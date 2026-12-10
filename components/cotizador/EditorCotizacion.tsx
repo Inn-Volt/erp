@@ -24,6 +24,7 @@ import { gananciaDesdeUtilidad } from '@/lib/cotizador/utilidad';
 import { aplicarUtilidadDelProyecto, conUtilidadDelProyecto, TIPOS_TRABAJO, utilidadesDelProyecto } from '@/lib/cotizador/margenes';
 import UtilidadProyecto from './UtilidadProyecto';
 import PanelRentabilidad from './PanelRentabilidad';
+import CotizacionRapida from './CotizacionRapida';
 import { rentabilidad } from '@/lib/cotizador/rentabilidad';
 import { costosEmpresaService, type ModeloBD } from '@/services/costosEmpresa';
 import EditorFormato from '@/components/EditorFormato';
@@ -33,7 +34,7 @@ import { useRouter } from 'next/navigation';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
 import {
-  Copy, Eye, FileDown, History, Link2, Loader2, Plus, RotateCcw, Save, Search, Send, Sparkles, XCircle, ClipboardList, CheckCircle2, FileSpreadsheet,
+  Copy, Eye, FileDown, History, Link2, Loader2, Plus, RotateCcw, Save, Search, Send, Sparkles, XCircle, ClipboardList, CheckCircle2, FileSpreadsheet, Zap,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import FaltaSQL from '@/components/FaltaSQL';
@@ -99,10 +100,12 @@ const huella = (d: CotizacionDoc) => JSON.stringify([
   d.valida_hasta_a_mano, d.incluir_fotos, d.proyecto_id, d.vendedor_id,
 ]);
 
-export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicitudInicial, otInicial, visitaInicial, proyectoInicial, hhInicial }: {
+export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicitudInicial, otInicial, visitaInicial, proyectoInicial, hhInicial, rapidaInicial }: {
   id: string | null; clonarDe?: string | null; clienteInicial?: string | null; solicitudInicial?: string | null; otInicial?: string | null; visitaInicial?: string | null; proyectoInicial?: string | null;
   /** Un anteproyecto de la Calculadora HH (hh_calculos.id): la cotización nace con sus trabajos. */
   hhInicial?: string | null;
+  /** Fase 27b: abrir la cotización rápida apenas carga (desde el historial, «Nueva rápida»). */
+  rapidaInicial?: boolean;
 }) {
   const router = useRouter();
   const { perfil, puede } = usePermisos();
@@ -145,12 +148,14 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   // Fase 27: tipo de trabajo y utilidad del proyecto (propuesta: la del último trabajo con el cliente).
   const fase27 = useFase(27);
   const [origenUtilidad, setOrigenUtilidad] = useState<string | null>(null);
+  // Fase 27b: «Nueva rápida» desde el historial abre la cotización rápida una vez.
+  const rapidaAbierta = useRef(false);
   // El modelo de costos de la empresa (fase 26, sin sueldos) para el panel de rentabilidad.
   const [modeloCostos, setModeloCostos] = useState<ModeloBD | null>(null);
   useEffect(() => { costosEmpresaService.modelo().then(setModeloCostos); }, []);
   const [abierto, setAbierto] = useState<Record<Bloque, boolean>>({ cliente: true, cotizacion: false, descripcion: true, presentacion: false, aclaraciones: false });
 
-  const [modal, setModal] = useState<null | 'revisar' | 'reenviar' | 'aprobar' | 'rechazar' | 'historial' | 'volver' | 'anular' | 'ia' | 'levantamiento' | 'planilla'>(null);
+  const [modal, setModal] = useState<null | 'revisar' | 'reenviar' | 'aprobar' | 'rechazar' | 'historial' | 'volver' | 'anular' | 'ia' | 'levantamiento' | 'planilla' | 'rapida'>(null);
   const [asistente, setAsistente] = useState<{ receta: RecetaCompleta; partidaId: string } | null>(null);
   // Receta nueva armada desde una partida (para usarla solo aquí o guardarla en la biblioteca).
   const [recetaNuevaPara, setRecetaNuevaPara] = useState<string | null>(null);
@@ -439,6 +444,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   // Fase 27: la utilidad de este proyecto (la de la cotización o, si aún no tiene, la de Ajustes).
   const utilProyecto = utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo);
   const esCargoL = (l: Linea) => d.partidas.find(p => p.id === l.partidaId)?.tipo === 'cargo';
+  useEffect(() => {
+    if (rapidaInicial && editable && !rapidaAbierta.current && !d.items.length) { rapidaAbierta.current = true; setModal('rapida'); }
+  }, [rapidaInicial, editable, d.items.length]);
   /** Al elegir el cliente de una cotización nueva: la utilidad del último trabajo con él. */
   const proponerUtilidad = async (clienteId: string) => {
     if (!fase27 || !editable || d.items.length || (d.utilidades && Object.keys(d.utilidades).length)) return;
@@ -1064,6 +1072,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => agregarPartida('instalacion')} title="Cada producto trae su mano de obra, ligada a él"><Plus size={14} /> Partida de instalación</button>
           <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => agregarPartida('venta')} title="Venta de producto: solo el producto, sin mano de obra"><Plus size={14} /> Partida de venta</button>
           <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => agregarPartida('cargo')} title="Traslado, logística, viático… Se cobra tal cual: monto fijo o un % de la cotización"><Plus size={14} /> Cargo operacional</button>
+          <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => setModal('rapida')}
+            title="Equipo, materiales y operación en pocos pasos, con el semáforo de rentabilidad"><Zap size={14} /> Cotización rápida</button>
           <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => setModal('ia')}><Sparkles size={14} /> Cotizar con IA</button>
           <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => setModal('planilla')}
             title="Partidas, ítems con costo, textos y plan desde un Excel"><FileSpreadsheet size={14} /> Importar planilla</button>
@@ -1461,6 +1471,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                 <button className="btn btn-ghost" onClick={() => agregarPartida('instalacion')}><Plus size={14} /> Partida de instalación</button>
                 <button className="btn btn-ghost" onClick={() => agregarPartida('venta')}><Plus size={14} /> Partida de venta</button>
                 <button className="btn btn-ghost" onClick={() => agregarPartida('cargo')} title="Traslado, logística, viático… Se cobra tal cual: monto fijo o un % de la cotización"><Plus size={14} /> Cargo operacional</button>
+                <button className="btn btn-primary" onClick={() => setModal('rapida')}><Zap size={14} /> Cotización rápida</button>
                 <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>En una de instalación, cada producto trae su mano de obra; en una de venta, solo el producto; un cargo se cobra tal cual.</span>
               </div>
             )}
@@ -1484,6 +1495,16 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
 
       {modal === 'levantamiento' && d.agendamiento_id && <DesdeLevantamiento agendaId={d.agendamiento_id} catalogo={catalogo} onInsertar={insertarLevantamiento} onClose={() => setModal(null)} />}
       {modal === 'planilla' && <ImportarPlanilla moneda={d.moneda} previsualizar={previsualizarIA} onInsertar={insertarPlanilla} onClose={() => setModal(null)} />}
+      {modal === 'rapida' && (
+        <CotizacionRapida catalogo={catalogo} moneda={d.moneda} valorUf={d.valor_uf} utilidades={utilProyecto} modelo={modeloCostos}
+          tituloInicial={d.titulo} tipoInicial={d.tipo_trabajo} onCerrar={() => setModal(null)}
+          onCrear={rr => {
+            setD(x => ({ ...x, titulo: x.titulo || rr.titulo, tipo_trabajo: x.tipo_trabajo || rr.tipo_trabajo,
+              partidas: [...x.partidas, ...rr.partidas], items: [...x.items, ...rr.items] }));
+            setModal(null);
+            success('Partidas creadas: ajústalas como cualquier otra');
+          }} />
+      )}
       {modal === 'ia' && <CotizarIAConversa moneda={d.moneda} catalogo={catalogo} recetas={recetas} previsualizar={previsualizarIA} onInsertar={insertarConversa} onClose={() => setModal(null)} guardarComo={id || 'nueva'}
         contexto={[d.titulo?.trim(), textoPlano(d.descripcion_general).trim()].filter(Boolean).join('. ').slice(0, 1500)} />}
       {(modal === 'revisar' || modal === 'reenviar') && cot && (
