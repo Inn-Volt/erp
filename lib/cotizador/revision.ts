@@ -18,6 +18,8 @@ const NO_IMPRIMIBLE = /[^\u0000-ÿ–—‘’“”•…€]/u;
 
 export function revisar(doc: CotizacionDoc, r: Resultado, cliente: Cliente | null, extra: {
   hoy: string; diasDeSiempre: number; correoContacto?: string | null; importante?: string | null; esQuienCotiza: boolean;
+  /** Fase 28: con la facturación activa, avisa de lo exento. */
+  facturacionActiva?: boolean;
   /** Fase 27: la rentabilidad con el modelo de costos (solo para quien cotiza viendo costos). */
   rentabilidad?: Rentabilidad | null;
 }): Aviso[] {
@@ -68,6 +70,13 @@ export function revisar(doc: CotizacionDoc, r: Resultado, cliente: Cliente | nul
   if (doc.valida_hasta_a_mano && doc.valida_hasta && doc.valida_hasta >= extra.hoy) {
     const dias = Math.round((new Date(doc.valida_hasta).getTime() - new Date(extra.hoy).getTime()) / 86_400_000);
     if (dias < extra.diasDeSiempre) a.push({ nivel: 'ambar', texto: `Validez corta: le quedan ${dias} día${dias === 1 ? '' : 's'}.`, ir: 'cot-bloque-cotizacion' });
+  }
+  // Fase 28: con la facturación activa, lo exento de IVA se confirma (como IV-0080, exenta porque no se facturaba).
+  if (extra.facturacionActiva) {
+    const exentas = lineas.filter(l => !l.cargo && Number(l.iva) === 0);
+    if (exentas.length) a.push({ nivel: 'ambar', ir: 'cot-presupuesto', texto: exentas.length === lineas.length
+      ? 'Toda la cotización va exenta de IVA y la facturación está activa: ¿de verdad es exenta?'
+      : `${exentas.length} línea${exentas.length === 1 ? '' : 's'} exenta${exentas.length === 1 ? '' : 's'} de IVA y la facturación está activa: ¿de verdad ${exentas.length === 1 ? 'es exenta' : 'son exentas'}?` });
   }
   // Fase 27: ¿cubre la empresa? Solo avisa (ámbar), para quien cotiza viendo costos.
   const rt = extra.esQuienCotiza ? extra.rentabilidad : null;

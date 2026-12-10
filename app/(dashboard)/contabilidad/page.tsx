@@ -5,6 +5,8 @@
  * - Libro de ventas: lo facturado en el mes (neto, exento e IVA de cada factura).
  * - Libro de compras: las facturas y boletas de proveedores del mes.
  * - IVA estimado: débito − crédito (referencial: no incluye PPM ni retenciones).
+ * - Fase 28, con la facturación activa: F29 estimado del mes = IVA + PPM (% de las ventas netas)
+ *   + retenciones de las boletas de honorarios del mes (referencial: lo confirma el contador).
  * Todo se descarga en un Excel para el contador.
  */
 
@@ -14,7 +16,8 @@ import { ChevronLeft, ChevronRight, Download, Info } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import { supabase } from '@/lib/supabase';
-import { desglosarCobro, ivaDelMes, type Desglose } from '@/lib/contabilidad';
+import { desglosarCobro, f29Estimado, ivaDelMes, type Desglose } from '@/lib/contabilidad';
+import { cobranzaService, type AjustesCobranza } from '@/services/cobranza';
 import { descargarExcel } from '@/lib/excel';
 import { finDeMes, mesDe, moverMes, nombreMes } from '@/lib/meses';
 import { comprasService, faltaFase15, tipoDoc, type Compra } from '@/services/compras';
@@ -48,6 +51,10 @@ export default function ContabilidadPage() {
   const [ventas, setVentas] = useState<Venta[]>([]);
   const [compras, setCompras] = useState<Compra[]>([]);
   const [gastos, setGastos] = useState(0);
+  // Fase 28: la facturación activa, el PPM y las retenciones de boletas de honorarios del mes.
+  const [aj, setAj] = useState<AjustesCobranza | null>(null);
+  const [retenciones, setRetenciones] = useState<number | null>(null);
+  useEffect(() => { cobranzaService.ajustes().then(setAj).catch(() => setAj(null)); }, []);
   const [sinCompras, setSinCompras] = useState(false);
   const [falta, setFalta] = useState(false);
   const [cargando, setCargando] = useState(true);
@@ -70,6 +77,10 @@ export default function ContabilidadPage() {
         pagado: Number(p.monto_pagado || 0), cotizacion_id: p.cotizacion_id,
       })));
       setGastos(((g.data || []) as { monto: number }[]).reduce((s, x) => s + Number(x.monto), 0));
+      // Lo retenido al pagar boletas de honorarios (costo bruto − lo pagado líquido); sin permiso, no se sabe.
+      const mo = await supabase.from('mano_obra').select('costo, monto_liquido').eq('honorarios', true).gte('fecha', desde).lte('fecha', hasta);
+      setRetenciones(mo.error ? null : ((mo.data || []) as { costo: number; monto_liquido: number | null }[])
+        .reduce((s, x) => s + Math.max(Number(x.costo) - Number(x.monto_liquido || 0), 0), 0));
       if (verCompras) {
         try { setCompras(await comprasService.listar({ desde, hasta })); setSinCompras(false); }
         catch (e) { if (faltaFase15(e)) setFalta(true); else { setCompras([]); setSinCompras(true); } }
@@ -85,8 +96,9 @@ export default function ContabilidadPage() {
     const conCredito = compras.filter(c => tipoDoc(c.tipo_doc).conIva || c.tipo_doc === 'factura_exenta');
     const k = conCredito.reduce((s, c) => ({ neto: s.neto + signo(c) * Number(c.neto), exento: s.exento + signo(c) * Number(c.exento), iva: s.iva + signo(c) * Number(c.iva), total: s.total + signo(c) * Number(c.total) }), { neto: 0, exento: 0, iva: 0, total: 0 });
     const sinCredito = compras.filter(c => !conCredito.includes(c)).reduce((s, c) => s + Number(c.total), 0);
-    return { v, k, sinCredito, iva: ivaDelMes(v.iva, k.iva) };
-  }, [ventas, compras]);
+    const f29 = f29Estimado({ debito: v.iva, credito: k.iva, ventasNetas: v.neto + v.exento, ppmPct: aj?.ppmPct || 0, retenciones: retenciones || 0 });
+    return { v, k, sinCredito, iva: ivaDelMes(v.iva, k.iva), f29 };
+  }, [ventas, compras, aj, retenciones]);
 
   const exportar = () => descargarExcel([
     { nombre: 'Ventas', filas: ventas.map(x => ({ Fecha: x.fecha, 'N° factura': x.factura, RUT: x.rut, Cliente: x.cliente, Detalle: x.detalle, Neto: x.neto, Exento: x.exento, IVA: x.iva, Total: x.total, Pagado: x.pagado })) },
@@ -102,6 +114,13 @@ export default function ContabilidadPage() {
       { Concepto: 'Compras sin IVA crédito (boletas y otros)', Monto: tot.sinCredito },
       { Concepto: 'Gastos rendidos por el equipo', Monto: gastos },
     ] },
+    ...(aj?.facturacionActiva ? [{ nombre: 'F29 estimado', filas: [
+      { Concepto: 'IVA a pagar (débito − crédito)', Monto: tot.f29.ivaAPagar },
+      { Concepto: `PPM (${aj.ppmPct} % de las ventas netas)`, Monto: tot.f29.ppm },
+      { Concepto: 'Retenciones de boletas de honorarios', Monto: tot.f29.retenciones },
+      { Concepto: 'Total estimado del F29 (referencial: lo confirma el contador)', Monto: tot.f29.total },
+      { Concepto: 'Remanente de IVA crédito', Monto: tot.f29.remanente },
+    ] }] : []),
   ], `Contabilidad_${mes}.xlsx`);
 
   if (falta) return <div className="anim-in"><PageHeader eyebrow="Finanzas" title="Contabilidad e IVA" /><FaltaSQL archivo="supabase_fase15_revision.sql" /></div>;
@@ -128,6 +147,15 @@ export default function ContabilidadPage() {
           : <Kpi t="IVA a pagar (estimado)" v={tot.iva.aPagar} c="#d97706" sub="sin PPM ni retenciones" />}
       </div>
 
+      {aj?.facturacionActiva && (
+        <div className="panel-y" style={{ padding: '0.9rem 1rem', marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.84rem', color: 'var(--text)' }}>
+          <p className="section-label" style={{ margin: 0 }}>F29 estimado del mes (referencial: lo confirma el contador)</p>
+          <span>IVA a pagar <b>{formatCLP(tot.f29.ivaAPagar)}</b>{tot.f29.remanente > 0 ? ` (remanente ${formatCLP(tot.f29.remanente)})` : ''}
+            {' '}+ PPM <b>{formatCLP(tot.f29.ppm)}</b>{aj.ppmPct ? ` (${String(aj.ppmPct).replace('.', ',')} % de las ventas netas)` : ' (sin % de PPM: ponlo en Ajustes de cotización)'}
+            {' '}+ retenciones de honorarios <b>{retenciones === null ? 'sin acceso' : formatCLP(tot.f29.retenciones)}</b></span>
+          <span style={{ fontSize: '1rem' }}>Total estimado: <b>{formatCLP(tot.f29.total)}</b></span>
+        </div>
+      )}
       <p style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: '0.78rem', color: 'var(--muted)', margin: '0 0 12px' }}>
         <Info size={13} style={{ flexShrink: 0, marginTop: 2 }} />
         Ventas = cobros marcados «Facturado» con fecha de factura en el mes (el neto y el IVA salen en la proporción de su cotización).

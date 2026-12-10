@@ -43,6 +43,11 @@ const lanzar = (e: unknown) => { if (e) throw e; };
 const SELECT_TRABAJO = 'id, folio, titulo, total, total_clp, iva, moneda, valor_uf, plan_cobro, trabajo_estado, trabajo_termino, aceptada_at, cliente_id, clientes(nombre_cliente, telefono, email, contacto_nombre)';
 
 export const cobranzaService = {
+  /** Fase 28: ¿la facturación está activa? (false si no se puede leer). */
+  async facturacionActiva(): Promise<boolean> {
+    const { data, error } = await supabase.from('ajustes_cotizacion').select('facturacion_activa').eq('id', 1).maybeSingle();
+    return !error && !!(data as { facturacion_activa?: boolean } | null)?.facturacion_activa;
+  },
   async ajustes(): Promise<AjustesCobranza> {
     const { data, error } = await supabase.from('ajustes_cotizacion').select('plan_cobro, facturacion_activa, ppm_pct').eq('id', 1).maybeSingle();
     if (error) {

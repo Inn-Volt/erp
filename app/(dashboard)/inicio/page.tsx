@@ -25,6 +25,7 @@ import type { Tarea } from '@/services/operacion';
 import { usePermisos } from '@/hooks/usePermisos';
 import { cuentaTrabajo } from '@/lib/cobranza';
 import { cobranzaService, ivaRatio, planDeTrabajo, totalPesos } from '@/services/cobranza';
+import { apartarParaSii } from '@/lib/contabilidad';
 import { fechaLocal, formatCLP, formatDate, sumarDias } from '@/utils';
 import { vendedoresService } from '@/services/vendedores';
 import { ESTADO_SOLICITUD_META, type EstadoSolicitud } from '@/types/solicitud';
@@ -60,6 +61,8 @@ export default function MiDiaPage() {
   // Fase 25: los trabajos con lo que el plan ya esperaba y no ha llegado, y lo por cobrar en total.
   const [atrasados, setAtrasados] = useState<{ id: string; folio: number; titulo: string | null; cliente: string | null; atrasado: number }[] | null>(null);
   const [porCobrar, setPorCobrar] = useState(0);
+  // Fase 28: lo que este mes hay que apartar para el SII (IVA y PPM de lo abonado).
+  const [apartaMes, setApartaMes] = useState(0);
   const [tareas, setTareas] = useState<Tarea[]>([]);
   const [anticipos, setAnticipos] = useState<Anticipo[]>([]);
   // Fase 19: el fondo de la persona reemplaza a los anticipos sueltos.
@@ -115,6 +118,12 @@ export default function MiDiaPage() {
             abonos: abonos.filter(a => a.cotizacion_id === t.id),
           }) }));
           setPorCobrar(cuentas.reduce((s, x) => s + x.c.saldo, 0));
+          const mesHoy = fechaLocal().slice(0, 7);
+          const deTrabajo = new Map(ts.map(t => [t.id, t]));
+          setApartaMes(abonos.filter(a => a.fecha.slice(0, 7) === mesHoy).reduce((s, a) => {
+            const t = deTrabajo.get(a.cotizacion_id);
+            return s + (t ? apartarParaSii(a.monto, ivaRatio(t), aj.ppmPct).total : 0);
+          }, 0));
           setAtrasados(cuentas.filter(x => x.c.atrasado > 0).sort((a, b) => b.c.atrasado - a.c.atrasado)
             .map(({ t, c }) => ({ id: t.id, folio: t.folio, titulo: t.titulo, cliente: t.clientes?.nombre_cliente || null, atrasado: c.atrasado })));
         } catch { setAtrasados([]); }
@@ -218,8 +227,9 @@ export default function MiDiaPage() {
         </>}
 
         {(puede('facturacion.ver') || puede('facturacion.gestionar')) && (
-          <Caja titulo="Cobranza" icono={<Wallet size={15} />} href="/facturacion" vacio={atrasados ? !porCobrar && !atrasados.length : !porFacturar.length && !vencidos.length}>
+          <Caja titulo="Cobranza" icono={<Wallet size={15} />} href="/facturacion" vacio={atrasados ? !porCobrar && !atrasados.length && !apartaMes : !porFacturar.length && !vencidos.length}>
             {atrasados && porCobrar > 0 && <p style={{ margin: 0, fontSize: '0.84rem' }}>Por cobrar <b>{formatCLP(porCobrar)}</b></p>}
+            {atrasados && apartaMes > 0 && <p style={{ margin: 0, fontSize: '0.84rem' }} title="El IVA y el PPM de lo abonado este mes">Este mes aparta <b>{formatCLP(apartaMes)}</b> para el SII</p>}
             {atrasados?.slice(0, 5).map(x => (
               <Link key={x.id} href="/facturacion" style={fila}>
                 <span style={{ flex: 1 }}>IV-{String(x.folio).padStart(4, '0')} · {x.titulo || 'Trabajo'}<span style={{ ...sub, color: 'var(--danger)' }}>{x.cliente ? `${x.cliente} · ` : ''}el plan ya lo esperaba</span></span>

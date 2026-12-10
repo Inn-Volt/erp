@@ -824,12 +824,13 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   // ── Revisar y enviar ──
   const avisos = useMemo(() => revisar(d, calc, cliente, {
     hoy, diasDeSiempre, correoContacto: contacto?.email, importante: ajustes?.importante, esQuienCotiza: puedeCostos,
+    facturacionActiva: !!ajustes?.facturacion_activa,
     // Fase 27: ¿cubre la empresa? (con el modelo de costos de la fase 26).
     rentabilidad: fase27 && puedeCostos && modeloCostos?.tarifaEquilibrio ? rentabilidad({
       resultado: calc, lineas: d.items, partidas: d.partidas, modelo: modeloCostos,
       utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1,
     }) : null,
-  }), [d, calc, cliente, hoy, diasDeSiempre, contacto?.email, ajustes?.importante, ajustes?.utilidad_por_tipo, puedeCostos, fase27, modeloCostos]);
+  }), [d, calc, cliente, hoy, diasDeSiempre, contacto?.email, ajustes?.importante, ajustes?.utilidad_por_tipo, ajustes?.facturacion_activa, puedeCostos, fase27, modeloCostos]);
 
   const datosMensaje = (doc: CotizacionDoc) => ({
     cliente: contacto?.nombre || cliente?.nombre_cliente || '',

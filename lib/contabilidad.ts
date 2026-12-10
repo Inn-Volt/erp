@@ -26,3 +26,24 @@ export function ivaDelMes(debito: number, credito: number): ResumenIva {
   const dif = Math.round(debito - credito);
   return { debito: Math.round(debito), credito: Math.round(credito), aPagar: Math.max(0, dif), remanente: Math.max(0, -dif) };
 }
+
+/**
+ * F29 estimado del mes (fase 28, referencial: lo confirma el contador). IVA débito − crédito (y el
+ * remanente del mes anterior), más el PPM (% de las ventas netas del mes) y las retenciones de las
+ * boletas de honorarios pagadas en el mes. Si el crédito pasa al débito, queda remanente.
+ */
+export interface F29 { debito: number; credito: number; ivaAPagar: number; remanente: number; ppm: number; retenciones: number; total: number }
+export function f29Estimado(o: { debito: number; credito: number; ventasNetas: number; ppmPct: number; retenciones: number; remanenteAnterior?: number }): F29 {
+  const dif = Math.round(o.debito - o.credito - Math.max(Number(o.remanenteAnterior) || 0, 0));
+  const ppm = Math.round(Math.max(o.ventasNetas, 0) * Math.max(Number(o.ppmPct) || 0, 0) / 100);
+  const retenciones = Math.round(Math.max(Number(o.retenciones) || 0, 0));
+  const ivaAPagar = Math.max(0, dif);
+  return { debito: Math.round(o.debito), credito: Math.round(o.credito), ivaAPagar, remanente: Math.max(0, -dif), ppm, retenciones, total: ivaAPagar + ppm + retenciones };
+}
+
+/** Cuánto apartar para el SII de un abono: su IVA (en la proporción de la cotización) y el PPM de su neto. */
+export function apartarParaSii(monto: number, ivaRatio: number, ppmPct: number) {
+  const iva = Math.round(monto * Math.min(Math.max(Number(ivaRatio) || 0, 0), 1));
+  const ppm = Math.round((monto - iva) * Math.max(Number(ppmPct) || 0, 0) / 100);
+  return { iva, ppm, total: iva + ppm };
+}
