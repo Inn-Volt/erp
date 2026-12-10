@@ -41,3 +41,23 @@ test('Un cargo operacional no se marca sin utilidad ni bajo el costo', () => {
   const a = avisos(items, partidas);
   assert.ok(!a.some(x => x.texto.includes('Traslado')), JSON.stringify(a));
 });
+
+test('Fase 27: avisos ámbar de rentabilidad (sin operación, horas propias bajo el equilibrio, sin marcar)', async () => {
+  const { rentabilidad } = await import('../../lib/cotizador/rentabilidad.ts');
+  const items = [
+    linea('socios', 88000, { categoria: 'mano_obra', cantidad: 6, costo: 60000, recurso: 'propio', horasPorUnidad: 8 }),   // $11.000/h
+    linea('ayudante', 90000, { categoria: 'mano_obra', costo: 60000 }),                                                       // sin marcar
+  ];
+  const partidas = P();
+  const r = calcular(items, partidas, 'CLP');
+  const rt = rentabilidad({ resultado: r, lineas: items, partidas, modelo: { tarifaEquilibrio: 12482, metaMes: 2995798 }, utilidades: { material: 20, mano_obra: 20, servicio: 30, operacion: 0 } });
+  const doc = { items, partidas, moneda: 'CLP', que_ve_cliente: 'partidas', secciones: [], descripcion_general: 'x', aclaraciones: 'y', titulo: 'T' } as unknown as CotizacionDoc;
+  const cli = { id: 'c', nombre_cliente: 'Cliente', rut: '1-9', email: 'a@b.cl' } as never;
+  const a = revisar(doc, r, cli, { hoy: '2026-12-10', diasDeSiempre: 15, esQuienCotiza: true, rentabilidad: rt });
+  assert.ok(a.some(x => x.nivel === 'ambar' && x.texto.startsWith('No tiene operación')));
+  assert.ok(a.some(x => x.nivel === 'ambar' && x.texto.includes('bajo el equilibrio')));
+  assert.ok(a.some(x => x.nivel === 'ambar' && x.texto.includes('sin marcar')));
+  // Quien no ve costos no los recibe; ninguno bloquea el envío.
+  assert.ok(!revisar(doc, r, cli, { hoy: '2026-12-10', diasDeSiempre: 15, esQuienCotiza: false, rentabilidad: rt }).some(x => x.texto.includes('equilibrio')));
+  assert.ok(a.filter(x => x.texto.includes('equilibrio') || x.texto.includes('operación')).every(x => x.nivel === 'ambar'));
+});

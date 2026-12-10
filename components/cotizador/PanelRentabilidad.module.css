@@ -1,0 +1,16 @@
+/* Panel «Rentabilidad» del cotizador (fase 27). */
+.panel { padding: 1rem; display: flex; flex-direction: column; gap: 6px; }
+.titulo { margin-top: 0; }
+.nota { margin: 0; font-size: 0.78rem; color: var(--muted); }
+.semaforo { display: flex; gap: 8px; align-items: flex-start; padding: 0.55rem 0.7rem; border-radius: 8px; font-size: 0.84rem; color: var(--text); }
+.semaforo small { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+.verde { background: color-mix(in srgb, var(--success) 14%, transparent); }
+.verde svg { color: var(--success); }
+.ambar { background: var(--y-soft); }
+.ambar svg { color: var(--y); }
+.rojo { background: var(--danger-soft); }
+.rojo svg { color: var(--danger); }
+.fila { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--text); }
+.fila span { color: var(--muted); }
+.bajo { color: var(--danger); }
+.aviso { margin: 0; font-size: 0.76rem; color: var(--y); }

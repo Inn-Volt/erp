@@ -105,6 +105,12 @@ export interface Linea extends CotizacionItem {
   ivaIncluido?: boolean;
   /** Línea de un cargo operacional calculada como % (el monto se guarda en el costo y se pone al día solo). */
   cargo?: CargoPorcentaje | null;
+  /** Fase 27: de quién son las horas de la mano de obra o el servicio: propias (pagan sueldos y fijos) o externas. */
+  recurso?: 'propio' | 'externo' | null;
+  /** Fase 27: horas propias por cada unidad de la línea (para el precio por hora propia). */
+  horasPorUnidad?: number | null;
+  /** Fase 27: la persona del equipo (trabajadores), si se eligió. */
+  trabajadorId?: string | null;
 }
 
 export interface PartidaCot extends Partida {
@@ -143,6 +149,10 @@ export interface CotizacionDoc {
   agendamiento_id?: string | null;
   /** Fase 7: cómo se cobra (hitos). Vacío: el de los ajustes. */
   plan_cobro?: HitoCobro[] | null;
+  /** Fase 27: la utilidad de este proyecto por tipo (con ella entra lo nuevo). Vacío: la de Ajustes. */
+  utilidades?: import('@/lib/cotizador/utilidad').UtilidadPorTipo | null;
+  /** Fase 27: el tipo de trabajo (las categorías de la Calculadora HH), para el análisis y el tablero. */
+  tipo_trabajo?: string | null;
   /** Fase 7: seguimiento del trabajo aprobado. */
   trabajo_estado?: EstadoTrabajo | null;
   trabajo_inicio?: string | null;

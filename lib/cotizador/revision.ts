@@ -7,6 +7,7 @@ import type { Cliente } from '@/types';
 import type { CotizacionDoc } from './tipos';
 import type { Resultado } from './calculo';
 import { revisarPlan } from './planCobro';
+import type { Rentabilidad } from './rentabilidad';
 
 /** `confirmar`: rojo que se puede enviar igual si se confirma (p. ej. vender con pérdida a sabiendas). */
 export interface Aviso { nivel: 'rojo' | 'ambar'; texto: string; ir?: string; confirmar?: 'perdida' }
@@ -17,6 +18,8 @@ const NO_IMPRIMIBLE = /[^\u0000-ÿ–—‘’“”•…€]/u;
 
 export function revisar(doc: CotizacionDoc, r: Resultado, cliente: Cliente | null, extra: {
   hoy: string; diasDeSiempre: number; correoContacto?: string | null; importante?: string | null; esQuienCotiza: boolean;
+  /** Fase 27: la rentabilidad con el modelo de costos (solo para quien cotiza viendo costos). */
+  rentabilidad?: Rentabilidad | null;
 }): Aviso[] {
   const a: Aviso[] = [];
   const lineas = doc.items || [];
@@ -65,6 +68,22 @@ export function revisar(doc: CotizacionDoc, r: Resultado, cliente: Cliente | nul
   if (doc.valida_hasta_a_mano && doc.valida_hasta && doc.valida_hasta >= extra.hoy) {
     const dias = Math.round((new Date(doc.valida_hasta).getTime() - new Date(extra.hoy).getTime()) / 86_400_000);
     if (dias < extra.diasDeSiempre) a.push({ nivel: 'ambar', texto: `Validez corta: le quedan ${dias} día${dias === 1 ? '' : 's'}.`, ir: 'cot-bloque-cotizacion' });
+  }
+  // Fase 27: ¿cubre la empresa? Solo avisa (ámbar), para quien cotiza viendo costos.
+  const rt = extra.esQuienCotiza ? extra.rentabilidad : null;
+  if (rt && lineas.length) {
+    const pesos = (v: number) => '$' + Math.round(v).toLocaleString('es-CL');
+    const pct = (v: number) => `${(Math.round(v * 10) / 10).toString().replace('.', ',')} %`;
+    if (!rt.tieneOperacion) a.push({ nivel: 'ambar', texto: 'No tiene operación (bencina, colación, traslados).', ir: 'cot-presupuesto' });
+    if (rt.precioHoraPropia !== null && (rt.semaforoHoras === 'rojo' || rt.semaforoHoras === 'ambar')) {
+      a.push({ nivel: 'ambar', ir: 'cot-presupuesto', texto: rt.semaforoHoras === 'rojo'
+        ? `Las horas propias quedan bajo el equilibrio (${pesos(rt.precioHoraPropia)}/h): se pierde plata.`
+        : `Las horas propias quedan bajo la utilidad del proyecto (${pesos(rt.precioHoraPropia)}/h de ${pesos(rt.horaObjetivo || 0)}/h).` });
+    }
+    if (rt.utilidad !== null && rt.utilidadObjetivo !== null && rt.utilidad < rt.utilidadObjetivo - 0.05) {
+      a.push({ nivel: 'ambar', texto: `La utilidad queda bajo la buscada (${pct(rt.utilidad)} de ${pct(rt.utilidadObjetivo)}).`, ir: 'cot-presupuesto' });
+    }
+    if (rt.sinMarcar > 0) a.push({ nivel: 'ambar', texto: 'Hay mano de obra sin marcar si sus horas son propias o externas.', ir: 'cot-presupuesto' });
   }
   // Sin repetir el mismo texto.
   return a.filter((x, i) => a.findIndex(y => y.texto === x.texto) === i);

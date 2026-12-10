@@ -20,7 +20,12 @@ import { correoAutomatico, enviarCorreo } from '@/lib/correo';
 import PlanCobro from './PlanCobro';
 import NumeroInput from '@/components/NumeroInput';
 import { textoPlano, tituloCorto } from '@/lib/textoFormato';
-import { gananciaDesdeUtilidad, gananciaPorOmision } from '@/lib/cotizador/utilidad';
+import { gananciaDesdeUtilidad } from '@/lib/cotizador/utilidad';
+import { aplicarUtilidadDelProyecto, conUtilidadDelProyecto, TIPOS_TRABAJO, utilidadesDelProyecto } from '@/lib/cotizador/margenes';
+import UtilidadProyecto from './UtilidadProyecto';
+import PanelRentabilidad from './PanelRentabilidad';
+import { rentabilidad } from '@/lib/cotizador/rentabilidad';
+import { costosEmpresaService, type ModeloBD } from '@/services/costosEmpresa';
 import EditorFormato from '@/components/EditorFormato';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -137,6 +142,12 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const [envios, setEnvios] = useState<EnvioCot[]>([]);
   const [buscaCliente, setBuscaCliente] = useState('');
   const [verCostos, setVerCostos] = useState(false);
+  // Fase 27: tipo de trabajo y utilidad del proyecto (propuesta: la del último trabajo con el cliente).
+  const fase27 = useFase(27);
+  const [origenUtilidad, setOrigenUtilidad] = useState<string | null>(null);
+  // El modelo de costos de la empresa (fase 26, sin sueldos) para el panel de rentabilidad.
+  const [modeloCostos, setModeloCostos] = useState<ModeloBD | null>(null);
+  useEffect(() => { costosEmpresaService.modelo().then(setModeloCostos); }, []);
   const [abierto, setAbierto] = useState<Record<Bloque, boolean>>({ cliente: true, cotizacion: false, descripcion: true, presentacion: false, aclaraciones: false });
 
   const [modal, setModal] = useState<null | 'revisar' | 'reenviar' | 'aprobar' | 'rechazar' | 'historial' | 'volver' | 'anular' | 'ia' | 'levantamiento' | 'planilla'>(null);
@@ -425,10 +436,21 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     if (cambios.size) setItems(items => items.map(l => (cambios.has(l.id) ? { ...l, costo: cambios.get(l.id)!, cantidad: 1, ganancia: 0 } : l)));
   }, [calc, d.items, d.partidas, editable, setItems]);
 
+  // Fase 27: la utilidad de este proyecto (la de la cotización o, si aún no tiene, la de Ajustes).
+  const utilProyecto = utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo);
+  const esCargoL = (l: Linea) => d.partidas.find(p => p.id === l.partidaId)?.tipo === 'cargo';
+  /** Al elegir el cliente de una cotización nueva: la utilidad del último trabajo con él. */
+  const proponerUtilidad = async (clienteId: string) => {
+    if (!fase27 || !editable || d.items.length || (d.utilidades && Object.keys(d.utilidades).length)) return;
+    const u = await cotizadorService.utilidadesDeCliente(clienteId, d.id || null);
+    if (u) { set({ utilidades: u }); setOrigenUtilidad('Del último trabajo con este cliente'); success('Utilidad del proyecto: la del último trabajo con este cliente'); }
+  };
   const agregarLineas = (pid: string, nuevasSin: Linea[]) => {
     // Lo nuevo entra siempre sin imprevistos (venga de la biblioteca, de una receta o de una planilla):
     // el precio sale solo del costo y la utilidad (con utilidad 0 % se vende a su costo).
-    const nuevas = nuevasSin.map(l => ((l.imprevistos || 0) ? { ...l, imprevistos: 0 } : l));
+    const sinImprevistos = nuevasSin.map(l => ((l.imprevistos || 0) ? { ...l, imprevistos: 0 } : l));
+    // Con la utilidad del proyecto, también lo del catálogo (un cargo operacional va tal cual).
+    const nuevas = d.partidas.find(p => p.id === pid)?.tipo === 'cargo' ? sinImprevistos : conUtilidadDelProyecto(sinImprevistos, utilProyecto);
     setItems(items => {
       // Al final de su partida (para que queden juntas en el orden del documento).
       let ultima = -1;
@@ -445,8 +467,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       if (patch.categoria && patch.categoria !== l.categoria && l.fuera && !l.cargo && patch.ganancia === undefined
         && l.ganancia !== null && l.ganancia !== undefined
         && d.partidas.find(p => p.id === l.partidaId)?.tipo !== 'cargo'
-        && Math.abs(l.ganancia - gananciaPorOmision(ajustes?.utilidad_por_tipo, l.categoria)) < 1e-6) {
-        return { ...l, ...patch, ganancia: gananciaPorOmision(ajustes?.utilidad_por_tipo, patch.categoria) };
+        && Math.abs(l.ganancia - gananciaDesdeUtilidad(utilProyecto[l.categoria])) < 1e-6) {
+        return { ...l, ...patch, ganancia: gananciaDesdeUtilidad(utilProyecto[patch.categoria]) };
       }
       return { ...l, ...patch };
     })),
@@ -521,7 +543,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     const n = cantidad > 0 ? cantidad : 1;
     // Si el producto ya está en la partida tal cual (sin cambios a mano), se suma a esa línea en
     // vez de repetirlo; su mano de obra ligada sigue la cantidad.
-    const igual = (l: Linea) => l.partidaId === p.id && l.itemId === a.id && !l.fuera && !l.ligadoA && l.descripcion === a.descripcion;
+    const igual = (l: Linea) => l.partidaId === p.id && l.itemId === a.id && !l.ajustada && !l.ligadoA && l.descripcion === a.descripcion;
     const ya = d.items.find(igual);
     if (ya) {
       setItems(items => {
@@ -570,14 +592,14 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
         const art = a ? mapa.get(a.id) : null;
         if (art && art.precio_venta !== null) {
           // En una de instalación la mano de obra que la IA ya trae va suelta: no se duplica.
-          items.push(...lineasDeArticulo(art, c.cantidad ?? 1, { id: p.id, tipo: 'venta' }, mapa, moneda, valorUf));
+          items.push(...conUtilidadDelProyecto(lineasDeArticulo(art, c.cantidad ?? 1, { id: p.id, tipo: 'venta' }, mapa, moneda, valorUf), utilProyecto));
         } else {
           items.push({
             id: nuevoId(), partidaId: p.id, descripcion: c.descripcion, categoria: c.categoria, unidad: c.unidad || 'un',
             cantidad: c.cantidad ?? 1, costo: aMoneda(c.costo || 0, moneda, valorUf, true), imprevistos: 0, margen: 0, precio: 0,
             iva: IVA, descuento: 0, fuera: true,
             // La planilla importada puede traer su propia utilidad; si no, la de Ajustes.
-            ganancia: c.utilidad !== undefined ? gananciaDesdeUtilidad(c.utilidad) : gananciaPorOmision(ajustes?.utilidad_por_tipo, c.categoria),
+            ganancia: c.utilidad !== undefined ? gananciaDesdeUtilidad(c.utilidad) : gananciaDesdeUtilidad(utilProyecto[c.categoria]),
           });
         }
       }
@@ -666,6 +688,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       ...(x.ot_id ? { ot_id: x.ot_id } : {}),
       ...(x.agendamiento_id ? { agendamiento_id: x.agendamiento_id } : {}),
       ...(ajustes && 'plan_cobro' in ajustes ? { plan_cobro: x.plan_cobro ?? ajustes.plan_cobro ?? null } : {}),
+      // Fase 27: la utilidad del proyecto queda guardada en la cotización (no cambia si después cambian los Ajustes).
+      ...(fase27 ? { utilidades: x.utilidades ?? utilidadesDelProyecto(null, ajustes?.utilidad_por_tipo), tipo_trabajo: x.tipo_trabajo || null } : {}),
       ...(proyectos.length || x.proyecto_id ? { proyecto_id: x.proyecto_id || null } : {}),
     };
   };
@@ -792,7 +816,12 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   // ── Revisar y enviar ──
   const avisos = useMemo(() => revisar(d, calc, cliente, {
     hoy, diasDeSiempre, correoContacto: contacto?.email, importante: ajustes?.importante, esQuienCotiza: puedeCostos,
-  }), [d, calc, cliente, hoy, diasDeSiempre, contacto?.email, ajustes?.importante, puedeCostos]);
+    // Fase 27: ¿cubre la empresa? (con el modelo de costos de la fase 26).
+    rentabilidad: fase27 && puedeCostos && modeloCostos?.tarifaEquilibrio ? rentabilidad({
+      resultado: calc, lineas: d.items, partidas: d.partidas, modelo: modeloCostos,
+      utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1,
+    }) : null,
+  }), [d, calc, cliente, hoy, diasDeSiempre, contacto?.email, ajustes?.importante, ajustes?.utilidad_por_tipo, puedeCostos, fase27, modeloCostos]);
 
   const datosMensaje = (doc: CotizacionDoc) => ({
     cliente: contacto?.nombre || cliente?.nombre_cliente || '',
@@ -1013,6 +1042,11 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           </div>
         </div>
       )}
+      {puedeCostos && verCostos && fase27 && (
+        <PanelRentabilidad conModelo={!!modeloCostos?.tarifaEquilibrio} equilibrio={modeloCostos?.tarifaEquilibrio ?? null}
+          r={rentabilidad({ resultado: calc, lineas: d.items, partidas: d.partidas, modelo: modeloCostos, utilidades: utilProyecto,
+            aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1 })} />
+      )}
       {editable && avisos.length > 0 && (
         <div className="panel-y" style={{ padding: '1rem' }}>
           <p className="section-label" style={{ marginTop: 0 }}>Antes de enviar</p>
@@ -1193,7 +1227,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                     {clientesF.length > 0 && (
                       <div style={{ position: 'absolute', zIndex: 20, left: 0, right: 0, marginTop: 4, background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 8, overflow: 'hidden' }}>
                         {clientesF.map(c => (
-                          <button key={c.id} type="button" onClick={() => { proponerContacto.current = true; set({ cliente_id: c.id, clientes: c, sucursal_id: null, contacto_id: null }); setBuscaCliente(''); }}
+                          <button key={c.id} type="button" onClick={() => { proponerContacto.current = true; set({ cliente_id: c.id, clientes: c, sucursal_id: null, contacto_id: null }); setBuscaCliente(''); proponerUtilidad(c.id); }}
                             style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.75rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', cursor: 'pointer', color: 'var(--text)', fontSize: '0.86rem' }}>
                             <b>{c.nombre_cliente}</b> <span style={{ color: 'var(--muted)', fontSize: '0.76rem' }}>{c.empresa || ''} {c.rut || ''}</span>
                           </button>
@@ -1300,6 +1334,22 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                   ))}
                 </div>
               </div>
+              {fase27 && (
+                <label><span style={etiqueta}>Tipo de trabajo</span>
+                  <select className="input" value={d.tipo_trabajo || ''} onChange={e => set({ tipo_trabajo: e.target.value || null })}>
+                    <option value="">Sin elegir</option>
+                    {TIPOS_TRABAJO.map(t => <option key={t} value={t}>{t}</option>)}
+                  </select></label>
+              )}
+              {fase27 && puedeCostos && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <span style={etiqueta}>Utilidad de este proyecto (de lo que paga el cliente): con ella entra todo lo nuevo, también lo del catálogo</span>
+                  <UtilidadProyecto valores={utilProyecto} editable={editable}
+                    origen={d.utilidades && Object.keys(d.utilidades).length ? (origenUtilidad || 'De esta cotización') : 'La de Ajustes (punto de partida)'}
+                    onCambiar={u => set({ utilidades: u })}
+                    onAplicar={() => setItems(items => aplicarUtilidadDelProyecto(items, utilProyecto, esCargoL))} />
+                </div>
+              )}
               {ajustes && 'plan_cobro' in ajustes && (
                 <div style={{ gridColumn: '1 / -1' }}>
                   <span style={etiqueta}>Forma de pago (cobros por hitos: cada uno cae en «Por facturar» cuando corresponde)</span>
@@ -1368,7 +1418,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                   }),
                   onAgregarDebajo: t => agregarPartida(t, p.id),
                   onArticulo: (a, n) => agregarArticulo(p, a, n),
-                  onFuera: (texto, n) => agregarLineas(p.id, [{ ...lineaFuera(texto, p.id), cantidad: n && n > 0 ? n : 1, ganancia: gananciaPorOmision(ajustes?.utilidad_por_tipo, 'material') }]),
+                  onFuera: (texto, n) => agregarLineas(p.id, [{ ...lineaFuera(texto, p.id), cantidad: n && n > 0 ? n : 1, ganancia: gananciaDesdeUtilidad(utilProyecto.material) }]),
                   onDuplicar: () => duplicarPartida(p),
                   onReceta: r => {
                     if (d.moneda === 'UF' && !(Number(d.valor_uf) > 0)) { warning('Está en UF: escribe el valor de la UF antes de agregar.'); return; }
@@ -1474,7 +1524,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           if (d.moneda === 'UF' && !(Number(d.valor_uf) > 0)) { warning('Está en UF: escribe el valor de la UF antes de agregar.'); return; }
           agregarLineas(cuadrillaPara, [{
             ...lineaFuera(c.descripcion, cuadrillaPara), categoria: 'mano_obra', unidad: 'día', cantidad: c.dias,
-            costo: aMoneda(c.porDia, d.moneda, d.valor_uf, true), ganancia: gananciaPorOmision(ajustes?.utilidad_por_tipo, 'mano_obra'),
+            costo: aMoneda(c.porDia, d.moneda, d.valor_uf, true), ganancia: gananciaDesdeUtilidad(utilProyecto.mano_obra),
           }]);
           setCuadrillaPara(null);
           success('Mano de obra agregada');

@@ -148,6 +148,15 @@ export const plantillasCotService = {
 };
 
 export const cotizadorService = {
+  /** Fase 27: la utilidad por tipo del último trabajo con ese cliente (para proponerla en uno nuevo). */
+  async utilidadesDeCliente(clienteId: string, excluir?: string | null): Promise<Record<string, number> | null> {
+    let q = supabase.from('cotizaciones').select('utilidades').eq('cliente_id', clienteId).not('utilidades', 'is', null)
+      .order('created_at', { ascending: false }).limit(1);
+    if (excluir) q = q.neq('id', excluir);
+    const { data, error } = await q;
+    if (error) return null;
+    return ((data || [])[0] as { utilidades?: Record<string, number> } | undefined)?.utilidades || null;
+  },
   async get(id: string): Promise<CotizacionDoc | null> {
     const { data, error } = await supabase.from('cotizaciones').select('*, clientes(*)').eq('id', id).maybeSingle();
     if (error) throw error;
