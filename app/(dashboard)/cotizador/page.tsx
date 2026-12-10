@@ -23,7 +23,7 @@ function Cotizador() {
   const clone = sp.get('clone');
   return (
     <EditorCotizacion key={id || clone || 'nueva'} id={id} clonarDe={clone}
-      clienteInicial={sp.get('cliente')} solicitudInicial={sp.get('solicitud')} otInicial={sp.get('ot')} visitaInicial={sp.get('visita')} proyectoInicial={sp.get('proyecto')} hhInicial={sp.get('hh')} />
+      clienteInicial={sp.get('cliente')} solicitudInicial={sp.get('solicitud')} otInicial={sp.get('ot')} visitaInicial={sp.get('visita')} proyectoInicial={sp.get('proyecto')} hhInicial={sp.get('hh')} rapidaInicial={sp.get('rapida') === '1'} />
   );
 }
 

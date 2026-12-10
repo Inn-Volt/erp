@@ -117,6 +117,7 @@ export default function HistorialCotizacionesPage() {
           {puede('cotizaciones.aprobar') && <Link href="/cotizador/plantillas" className="btn btn-ghost"><FileText size={14} /> Plantillas</Link>}
           {puede('biblioteca.ver') && <Link href="/biblioteca" className="btn btn-ghost"><Layers size={14} /> Recetas y catálogo</Link>}
           {puede('cotizaciones.aprobar') && <Link href="/cotizador/ajustes" className="btn btn-ghost"><Settings2 size={14} /> Ajustes</Link>}
+          {puede('cotizaciones.crear') && <Link href="/cotizador?rapida=1" className="btn btn-ghost" title="Equipo, materiales y operación en pocos pasos">Nueva rápida</Link>}
           {puede('cotizaciones.crear') && <Link href="/cotizador" className="btn btn-primary"><Plus size={14} /> Nueva cotización</Link>}
         </div>} />
 
