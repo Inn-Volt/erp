@@ -89,6 +89,7 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {editando && (
         <RegistrarAbono cotId={cotId} folio={folio} abono={editando === 'nuevo' ? null : editando} saldo={c.saldo} atrasado={c.atrasado}
+          ivaRatio={ivaRatio(t)} ppmPct={aj.ppmPct}
           onCerrar={() => setEditando(null)} onListo={listo} />
       )}
 
