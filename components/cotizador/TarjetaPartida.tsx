@@ -15,6 +15,7 @@ import { ArrowDown, ArrowUp, Copy, CornerDownRight, HardHat, Layers, Plus, Trash
 import BuscadorCatalogo from './BuscadorCatalogo';
 import { MenuAcciones, opcionMenu, campoChico } from './ui';
 import type { ArticuloCatalogo, CargoPorcentaje, Linea, Moneda, PartidaCot, QueVe, TipoPartida } from '@/lib/cotizador/tipos';
+import { gananciaParaUtilidad } from '@/lib/cotizador/margenes';
 import { CARGOS_RAPIDOS, IVA, UNIDADES_ITEM, UNIDADES_PARTIDA } from '@/lib/cotizador/tipos';
 import { CATEGORIA_COLORS, CATEGORIA_LABELS } from '@/types';
 import { agrupar, cantidadLegible, factorIva, filasDelCliente, formatMonto, porcentaje, q, qp, type Resultado } from '@/lib/cotizador/calculo';
@@ -428,7 +429,8 @@ function FilaLinea({ l, esLigada, cols, calc, moneda, fila, ligadas, conMano, de
   const c = calc.lineas.get(l.id);
   const deAntes = !l.itemId && !l.fuera;
   // En una partida de cargo, todo es «solo de esta cotización»: no hace falta decirlo.
-  const nueva = !!l.fuera && !l.ajustada && !esCargo;
+  // Fuera del catálogo y sin artículo: existe solo aquí (lo del catálogo con la utilidad del proyecto no).
+  const nueva = !!l.fuera && !l.ajustada && !l.itemId && !esCargo;
   // Un cargo calculado como %: su monto lo pone la cotización (y su base puede haber desaparecido).
   const pctCargo = esCargo && l.cargo ? l.cargo : null;
   const sinBase = !!pctCargo && pctCargo.base !== 'total' && pctCargo.base !== 'mano_obra' && !bases.some(b => b.x.id === pctCargo.base);
@@ -524,6 +526,23 @@ function FilaLinea({ l, esLigada, cols, calc, moneda, fila, ligadas, conMano, de
             <QuitarIva l={l} moneda={moneda} onCosto={patch => acc.cambiar(l.id, patch)} />
             <span>Utilidad</span>
             <span style={{ width: 84 }}><CeldaNum valor={c?.margenReal} decimales={1} sufijo="%" etiqueta="Utilidad %" onCambiar={v => { if (v !== null) acc.cambiar(l.id, { ganancia: gananciaParaUtilidad(v, l.descuento) }); }} /></span>
+          </div>
+        )}
+        {verCostos && !esCargo && (l.categoria === 'mano_obra' || l.categoria === 'servicio') && (
+          // Fase 27: si las horas son propias (pagan sueldos y fijos) o externas, y cuántas por unidad.
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4, paddingLeft: 4, alignItems: 'center', fontSize: '0.72rem', color: 'var(--muted)' }}>
+            <select value={l.recurso || ''} disabled={!editable} aria-label="De quién son las horas" title="Propias: las de los socios o el personal que se cobra"
+              onChange={e => acc.cambiar(l.id, { recurso: (e.target.value || null) as Linea['recurso'] })}
+              className="input" style={{ ...campoChico, width: 140, padding: '0.3rem 0.3rem' }}>
+              <option value="">¿Horas propias o externas?</option>
+              <option value="propio">Propias</option>
+              <option value="externo">Externas</option>
+            </select>
+            {l.recurso === 'propio' && <>
+              <span>Horas por {l.unidad || 'unidad'}</span>
+              <span style={{ width: 70 }}><CeldaNum valor={l.horasPorUnidad ?? null} decimales={2} etiqueta="Horas propias por unidad"
+                onCambiar={v => editable && acc.cambiar(l.id, { horasPorUnidad: v && v > 0 ? v : null })} /></span>
+            </>}
           </div>
         )}
       </div>
@@ -645,12 +664,6 @@ function FilaLinea({ l, esLigada, cols, calc, moneda, fila, ligadas, conMano, de
   );
 }
 
-/** La ganancia (lo que se suma al costo) que deja esa utilidad después del descuento de la línea. */
-function gananciaParaUtilidad(u: number, descuento?: number | null) {
-  const x = Math.min(Math.max(u, 0), 95) / 100;
-  const dto = Math.min(Math.max(descuento || 0, 0), 99.9) / 100;
-  return (1 / ((1 - x) * (1 - dto)) - 1) * 100;
-}
 
 /**
  * El costo siempre es neto. Si el precio que se tiene es de mercado (con IVA), se escribe tal
