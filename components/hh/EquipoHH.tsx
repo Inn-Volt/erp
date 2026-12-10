@@ -14,6 +14,8 @@ import { Check, ChevronDown, ChevronRight, Loader2, Plus, Star, Trash2, UserPlus
 import NumeroInput from '@/components/NumeroInput';
 import { useToast } from '@/hooks/useToast';
 import { formatCLP } from '@/utils';
+import { tarifaConUtilidad } from '@/lib/costosEmpresa';
+import { costosEmpresaService } from '@/services/costosEmpresa';
 import { estadoTarifa, formatoMonedaHH, formatoUF, type CargoHH, type Indicadores, type ParametrosHH } from '@/lib/hh/calculo';
 import { hhService, mensajeHH, type PersonaCargoHH, type PersonaHH } from '@/services/hh';
 import { AlertasTarifa, Campo, Interruptor, Vacio, type PropsPestana } from './comun';
@@ -35,6 +37,13 @@ export default function EquipoHH({ cat, valores, onCambio, configura, miId }: Pr
     if (!configura) return;
     hhService.usuariosParaVincular().then(setUsuarios).catch(e => toastError(mensajeHH(e, 'No se pudieron cargar los usuarios.')));
   }, [configura, toastError]);
+  // Fase 26: la tarifa de equilibrio de la empresa y quiénes son facturables (por su usuario), sin sueldos.
+  const [equilibrio, setEquilibrio] = useState<{ tarifa: number; usuarios: Set<string> } | null>(null);
+  useEffect(() => {
+    Promise.all([costosEmpresaService.modelo(), costosEmpresaService.equipoParaCotizar()]).then(([m, eq]) => {
+      if (m?.tarifaEquilibrio) setEquilibrio({ tarifa: m.tarifaEquilibrio, usuarios: new Set(eq.filter(x => x.facturable && x.usuario_id).map(x => x.usuario_id!)) });
+    });
+  }, []);
 
   const accion: Accion = async (f, ok) => {
     try { await f(); if (ok) success(ok); await onCambio(); }
@@ -85,15 +94,18 @@ export default function EquipoHH({ cat, valores, onCambio, configura, miId }: Pr
       {ay.arbol.map(({ p, nivel }) => (
         <TarjetaPersona key={p.id} p={p} nivel={nivel} cat={cat} valores={valores} usuarios={usuarios} vinculados={vinculados}
           configura={configura} esYo={p.id === ay.miPersona?.id} abierta={abiertas.has(p.id)} onAlternar={() => alternar(p.id)}
-          accion={accion} jefes={ay.arbol.map(x => x.p)} />
+          accion={accion} jefes={ay.arbol.map(x => x.p)}
+          equilibrio={equilibrio && p.profile_id && equilibrio.usuarios.has(p.profile_id) ? equilibrio.tarifa : null} />
       ))}
     </div>
   );
 }
 
-function TarjetaPersona({ p, nivel, cat, valores, usuarios, vinculados, configura, esYo, abierta, onAlternar, accion, jefes }: {
+function TarjetaPersona({ p, nivel, cat, valores, usuarios, vinculados, configura, esYo, abierta, onAlternar, accion, jefes, equilibrio }: {
   p: PersonaHH; nivel: number; cat: PropsPestana['cat']; valores: Indicadores; usuarios: Usuario[]; vinculados: Set<string | null>;
   configura: boolean; esYo: boolean; abierta: boolean; onAlternar: () => void; accion: Accion; jefes: PersonaHH[];
+  /** Fase 26: si es facturable en Equipo y costos, la tarifa de equilibrio de la empresa ($/h). */
+  equilibrio: number | null;
 }) {
   const [agregar, setAgregar] = useState('');
   const maneja = configura || !esYo;              // lo suyo, quien no configura lo maneja a medias
@@ -161,7 +173,7 @@ function TarjetaPersona({ p, nivel, cat, valores, usuarios, vinculados, configur
             {asignaciones.length === 0 && <p className={s.ayuda}>Sin cargos HH asignados.</p>}
             {asignaciones.map(a => {
               const c = cargo.get(a.cargo_id);
-              return c ? <FilaAsignacion key={`${a.id}:${a.tarifa_base_propia}`} a={a} c={c} p={cat.parametros} valores={valores} accion={accion} maneja={maneja} /> : null;
+              return c ? <FilaAsignacion key={`${a.id}:${a.tarifa_base_propia}`} a={a} c={c} p={cat.parametros} valores={valores} accion={accion} maneja={maneja} equilibrio={equilibrio} /> : null;
             })}
           </div>
 
@@ -182,12 +194,15 @@ function TarjetaPersona({ p, nivel, cat, valores, usuarios, vinculados, configur
   );
 }
 
-function FilaAsignacion({ a, c, p, valores, accion, maneja }: {
-  a: PersonaCargoHH; c: CargoHH; p: ParametrosHH; valores: Indicadores; accion: Accion; maneja: boolean;
+function FilaAsignacion({ a, c, p, valores, accion, maneja, equilibrio }: {
+  a: PersonaCargoHH; c: CargoHH; p: ParametrosHH; valores: Indicadores; accion: Accion; maneja: boolean; equilibrio: number | null;
 }) {
   const [tarifa, setTarifa] = useState<number | null>(a.tarifa_base_propia);
   const cambiada = tarifa !== a.tarifa_base_propia;
   const e = estadoTarifa(c, valores, p, tarifa);
+  // Con los costos reales de la empresa: la hora con la utilidad mínima de la calculadora (margen), en UF.
+  const conUtilidad = equilibrio && c.moneda_base === 'UF' && valores.uf > 0 ? tarifaConUtilidad(equilibrio, (Number(p.utilidad_minima) || 0) * 100) : null;
+  const bajoEquilibrio = !!equilibrio && e.clp < equilibrio;
   return (
     <div className={s.subtarjeta} style={{ opacity: a.activo && c.activo ? 1 : 0.55 }}>
       <span style={{ flex: '1 1 200px', minWidth: 0 }}>
@@ -196,6 +211,17 @@ function FilaAsignacion({ a, c, p, valores, accion, maneja }: {
           {formatCLP(e.clp)}/h · {formatoUF(e.uf)}{a.tarifa_base_propia ? ' · tarifa propia' : ''}{!c.activo ? ' · cargo inactivo' : ''}
         </span>
         <AlertasTarifa e={e} compacto />
+        {equilibrio && (
+          <span style={{ display: 'block', fontSize: '0.74rem', color: bajoEquilibrio ? 'var(--danger)' : 'var(--muted)' }}>
+            Equilibrio de la empresa: {formatCLP(equilibrio)}/h{bajoEquilibrio ? ' · su tarifa no cubre los costos reales' : ''}
+            {maneja && conUtilidad && (
+              <button type="button" className="btn btn-ghost btn-xs" style={{ marginLeft: 6 }}
+                title={`Equilibrio ÷ (1 − ${Math.round((Number(p.utilidad_minima) || 0) * 100)} % de utilidad mínima), en UF; se guarda con el botón de guardar`}
+                onClick={() => setTarifa(Math.round((conUtilidad / valores.uf) * 10000) / 10000)}>
+                Usar como tarifa propia ({formatCLP(conUtilidad)}/h)</button>
+            )}
+          </span>
+        )}
       </span>
       {maneja ? (
         <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>

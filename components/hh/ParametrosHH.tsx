@@ -20,9 +20,9 @@ import s from './hh.module.css';
 const PORCENTAJES: (keyof Parametros)[] = ['gastos_generales', 'utilidad_minima', 'recargo_urgencia', 'iva', 'gestion_proyecto'];
 const CAMPOS: [keyof Parametros, string, string?][] = [
   ['horas_facturables_mes', 'Horas facturables al mes', 'Las que de verdad se cobran en un mes'],
-  ['factor_costo_empresa', 'Factor costo empresa', 'Leyes sociales, seguros, EPP (1,35 = +35 %)'],
+  ['factor_costo_empresa', 'Factor costo empresa', 'Sobre el sueldo líquido: descuentos, leyes sociales, seguros, EPP (1,35 = +35 %)'],
   ['gastos_generales', 'Gastos generales', 'Vehículo, bencina, herramientas, software'],
-  ['utilidad_minima', 'Utilidad mínima'],
+  ['utilidad_minima', 'Utilidad mínima', 'De lo que se cobra, qué parte queda (margen, como en el cotizador)'],
   ['recargo_urgencia', 'Recargo por urgencia', 'Urgencia o fin de semana'],
   ['iva', 'IVA'],
   ['gestion_proyecto', 'Gestión de proyecto', 'Lo que se suma por coordinación y trámites (10 a 15 %)'],
