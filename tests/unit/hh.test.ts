@@ -55,12 +55,14 @@ test('La tarifa propia de la persona manda sobre la del cargo', () => {
 });
 
 test('Piso según costos y alerta «bajo el piso»; fuera del rango de mercado', () => {
-  // 1.200.000 × 1,35 ÷ 140 × 1,25 × 1,30 = 18.803,57 → 18.800
-  assert.equal(pisoCLP(1200000, P), 18800);
-  assert.equal(pisoCLP(2000000, P), 31300);
+  // La utilidad mínima es margen: 1.200.000 × 1,35 ÷ 140 × 1,25 ÷ (1 − 0,30) = 20.663,27 → 20.700
+  assert.equal(pisoCLP(1200000, P), 20700);
+  assert.equal(pisoCLP(2000000, P), 34400);
+  // Con el piso, de lo que se cobra queda de verdad el 30 % (sobre el costo con gastos generales).
+  assert.ok(Math.abs((1 - (1200000 * 1.35 / 140 * 1.25) / (pisoCLP(1200000, P) || 1)) - 0.30) < 0.005);
   assert.equal(pisoCLP(null, P), null);
   assert.equal(estadoTarifa(SEC, IND, P).bajoPiso, false);
-  const barato = estadoTarifa(SEC, IND, P, 0.2);                // 0,2 UF = $8.300 < $18.800
+  const barato = estadoTarifa(SEC, IND, P, 0.2);                // 0,2 UF = $8.300 < $20.700
   assert.equal(barato.clp, 8300);
   assert.equal(barato.bajoPiso, true);
   assert.equal(barato.mercado, 'bajo');

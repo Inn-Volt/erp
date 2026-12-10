@@ -25,6 +25,8 @@ import {
 } from '@/lib/cotizador/utilidad';
 import type { CategoriaItem } from '@/types';
 import { formatCLP } from '@/utils';
+import { pareceSueldo } from '@/lib/costosEmpresa';
+import { costosEmpresaService } from '@/services/costosEmpresa';
 
 const pct = (v: number | null) => (v === null ? '—' : `${v.toLocaleString('es-CL', { maximumFractionDigits: 1 })} %`);
 const restarMeses = (n: number) => { const d = new Date(); d.setMonth(d.getMonth() - n); return d.toISOString(); };
@@ -40,11 +42,18 @@ export default function UtilidadPage() {
   const [conImprevistos, setConImprevistos] = useState(false);
   const [ventasSugeridas, setVentasSugeridas] = useState<{ promedio: number; cuantas: number } | null>(null);
   const [costoPrueba, setCostoPrueba] = useState<number>(60000);
+  // Lo demás que guarda estructura_costos (fase 26: horas facturables, operación por día): se conserva al guardar.
+  const [otros, setOtros] = useState<Record<string, unknown>>({});
+  // Fase 26: cuántas personas facturables hay (sus sueldos ya están en la tarifa de equilibrio).
+  const [facturables, setFacturables] = useState(0);
 
   useEffect(() => {
     ajustesService.get().then(aj => {
       if (!('utilidad_por_tipo' in aj)) setFalta('fase13');
       const g = aj.estructura_costos || {};
+      const { gastos: _g, ventas_mensuales: _v, ganancia_deseada: _d, ...resto } = g as Record<string, unknown>;
+      void _g; void _v; void _d;
+      setOtros(resto);
       if (g.gastos?.length || g.ventas_mensuales) {
         setE({ gastos: g.gastos?.length ? g.gastos : e.gastos, ventas_mensuales: Number(g.ventas_mensuales) || 0, ganancia_deseada: Number(g.ganancia_deseada ?? 10) });
       }
@@ -52,6 +61,7 @@ export default function UtilidadPage() {
       if ('imprevistos_por_tipo' in aj) setConImprevistos(true);
     }).catch(err => { if (faltaFase4(err)) setFalta('fase4'); else toastError(err instanceof Error ? err.message : 'No se pudo cargar'); })
       .finally(() => setCargando(false));
+    costosEmpresaService.modelo().then(m => setFacturables(m?.personas || 0));
     // Lo que se vendió: cotizaciones aprobadas de los últimos 6 meses (neto).
     supabase.from('cotizaciones').select('subtotal, total_clp, moneda, aceptada_at').eq('estado', 'Aprobada').gte('aceptada_at', restarMeses(6))
       .then(({ data, error }) => {
@@ -72,7 +82,7 @@ export default function UtilidadPage() {
     setGuardando(true);
     try {
       await ajustesService.guardar({
-        estructura_costos: { ...e, gastos: e.gastos.filter(g => g.nombre.trim()).map(g => ({ nombre: g.nombre.trim(), monto: Number(g.monto) || 0 })) },
+        estructura_costos: { ...otros, ...e, gastos: e.gastos.filter(g => g.nombre.trim()).map(g => ({ nombre: g.nombre.trim(), monto: Number(g.monto) || 0 })) },
         utilidad_por_tipo: porTipo,
         ...(conImprevistos ? { imprevistos_por_tipo: {} } : {}),
       });
@@ -93,6 +103,13 @@ export default function UtilidadPage() {
         subtitle="Cuánta utilidad poner en cada cotización para pagar los gastos de InnVolt y que quede ganancia."
         actions={<Link href="/cotizador/ajustes" className="btn btn-ghost btn-sm"><ArrowLeft size={13} /> Ajustes</Link>} />
       {falta === 'fase13' && <div style={{ marginBottom: 12 }}><FaltaSQL archivo="supabase_fase13_utilidad.sql" /></div>}
+      {facturables > 0 && e.gastos.some(g => Number(g.monto) > 0 && pareceSueldo(g.nombre)) && (
+        <div className="panel-y" style={{ padding: '0.8rem 1rem', marginBottom: 12, fontSize: '0.86rem', color: 'var(--text)', background: 'var(--y-soft)' }}>
+          Hay {facturables === 1 ? 'una persona facturable' : `${facturables} personas facturables`}: sus sueldos ya están en la tarifa de equilibrio de
+          {' '}<Link href="/costos-empresa">Costos de la empresa</Link>. No los pongas también aquí como gasto fijo (se cobrarían dos veces):
+          deja solo los sueldos de quienes no cobran horas.
+        </div>
+      )}
 
       <div className="panel-y" style={{ ...tarjeta, marginBottom: 12, fontSize: '0.86rem', color: 'var(--text)' }}>
         <b>Utilidad = de lo que paga el cliente (neto), qué parte queda para InnVolt.</b>

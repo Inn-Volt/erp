@@ -20,11 +20,16 @@ import NumeroInput from '@/components/NumeroInput';
 import { ajustesService, faltaFase4 } from '@/services/cotizador';
 import { useToast } from '@/hooks/useToast';
 import { DATOS_ENCABEZADO, datoEncabezadoVisible, type AjustesCot } from '@/lib/cotizador/tipos';
+import { costosEmpresaService } from '@/services/costosEmpresa';
+import { formatCLP } from '@/utils';
 
 export default function AjustesCotPage() {
   const { success, error: toastError } = useToast();
   const [a, setA] = useState<AjustesCot | null>(null);
   const [ultimo, setUltimo] = useState(0);
+  // Fase 26: la tarifa de equilibrio del modelo de costos (lo que vale una hora propia para no perder).
+  const [equilibrio, setEquilibrio] = useState<number | null>(null);
+  useEffect(() => { costosEmpresaService.modelo().then(m => setEquilibrio(m?.tarifaEquilibrio ?? null)); }, []);
   const [proximo, setProximo] = useState('');
   const [falta, setFalta] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -102,7 +107,12 @@ export default function AjustesCotPage() {
           <div style={fila}>
             <label><span className="label-muted">Costo por hora general (sueldo + leyes ÷ horas)</span>
               <NumeroInput className="input" prefijo="$" value={a.costo_hora ?? 0} onChange={v => setA({ ...a, costo_hora: v })} placeholder="Ej.: 9.500" />
-              <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Para las horas de quien no tiene un costo propio (en Usuarios).</span></label>
+              <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Para las horas de quien no tiene un costo propio, y el valor inicial de la cuadrilla y del traslado.</span>
+              {equilibrio !== null && equilibrio !== Number(a.costo_hora) && (
+                <span style={{ fontSize: '0.74rem', color: 'var(--text)', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                  Sugerido por Costos de la empresa: {formatCLP(equilibrio)} (tarifa de equilibrio)
+                  <button type="button" className="btn btn-ghost btn-xs" onClick={() => setA({ ...a, costo_hora: equilibrio })}>Usar</button></span>
+              )}</label>
             <label><span className="label-muted">Descuento máximo sin aprobación (%)</span>
               <NumeroInput className="input" sufijo="%" value={a.descuento_max ?? null} onChange={v => setA({ ...a, descuento_max: v })} onVacio={() => setA({ ...a, descuento_max: null })} placeholder="Sin límite" />
               <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Sobre esto, el vendedor pide aprobación antes de enviar.</span></label>

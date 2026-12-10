@@ -4,15 +4,18 @@
  * Mano de obra por cuadrilla (del cotizador de antes, la hoja «Presupuesto Mano de Obra» del
  * Excel de InnVolt): cuántos técnicos y ayudantes, cuántos días y lo que cuesta el día de cada
  * uno. Entra como una línea de mano de obra «días × costo del día de la cuadrilla», con la
- * utilidad de siempre para la mano de obra. Los costos por día se recuerdan en este navegador.
+ * utilidad de siempre para la mano de obra. Fase 26: el costo del día de cada uno se toma del equipo
+ * (lo propio facturable a tarifa de equilibrio; lo externo con su boleta de honorarios); lo último
+ * usado se recuerda en este navegador solo como respaldo.
  */
 
 import NumeroInput from '@/components/NumeroInput';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HardHat, Plus } from 'lucide-react';
 import { Modal } from './ui';
 import { costoCuadrilla, descripcionCuadrilla, type Cuadrilla } from '@/lib/cotizador/herramientas';
 import { formatCLP } from '@/utils';
+import { costosEmpresaService, type PersonaParaCotizar } from '@/services/costosEmpresa';
 
 const CLAVE = 'innvolt.cuadrilla.v1';
 
@@ -33,6 +36,9 @@ export default function CalculadoraCuadrilla({ costoHora, onCerrar, onAgregar }:
 }) {
   const [c, setC] = useState<Cuadrilla>(() => inicial(costoHora));
   const [descripcion, setDescripcion] = useState('');
+  // El equipo con su costo del día (sin sueldos; vacío sin la fase 26 o sin permiso de ver costos).
+  const [equipo, setEquipo] = useState<PersonaParaCotizar[]>([]);
+  useEffect(() => { costosEmpresaService.equipoParaCotizar().then(e => setEquipo(e.filter(p => p.costo_dia))); }, []);
   const r = costoCuadrilla(c);
   const set = (patch: Partial<Cuadrilla>) => setC(x => ({ ...x, ...patch }));
   const texto = descripcion.trim() || descripcionCuadrilla(c);
@@ -62,6 +68,20 @@ export default function CalculadoraCuadrilla({ costoHora, onCerrar, onAgregar }:
         <label style={campo}><span className="label-muted" title="Colación, movilización, herramientas…">Extra</span>
           <NumeroInput className="input" sufijo="%" min={0} max={200} mostrarCero value={c.extra} onChange={v => set({ extra: v })} /></label>
       </div>
+      {equipo.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 10 }}>
+          {([['costoDiaTecnico', 'El técnico es'], ['costoDiaAyudante', 'El ayudante es']] as const).map(([k, t]) => (
+            <label key={k} style={campo}><span className="label-muted">{t}</span>
+              <select className="input" defaultValue="" aria-label={t}
+                onChange={e => { const p = equipo.find(x => x.id === e.target.value); if (p?.costo_dia) set({ [k]: p.costo_dia }); }}>
+                <option value="">Elegir del equipo…</option>
+                {equipo.map(p => (
+                  <option key={p.id} value={p.id}>{p.nombre} · {formatCLP(p.costo_dia || 0)} el día{p.facturable ? ' (propio, a equilibrio)' : p.tipo === 'externo' ? ' (externo)' : ''}</option>
+                ))}
+              </select></label>
+          ))}
+        </div>
+      )}
       <label style={campo}><span className="label-muted">Descripción (lo que lee el cliente)</span>
         <input className="input" value={descripcion} maxLength={200} onChange={e => setDescripcion(e.target.value)} placeholder={descripcionCuadrilla(c)} /></label>
       <div style={{ background: 'var(--bg3)', borderRadius: 8, padding: '0.6rem 0.8rem', fontSize: '0.86rem', color: 'var(--text)' }}>
