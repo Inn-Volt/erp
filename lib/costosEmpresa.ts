@@ -2,7 +2,9 @@
  * Costos de la empresa (fase 26): una sola fuente para lo que cuesta mantener InnVolt cada mes.
  * Las horas de los socios y del personal interno que se cobra (facturables) pagan sus sueldos y los
  * gastos fijos. De ahí salen:
- *   · costo mensual de una persona = bruto × (1 + aportes %) + (colación + movilización + otros) × días;
+ *   · costo mensual de una persona = bruto × (1 + aportes %) + (colación + movilización + otros) × días
+ *     (fase 32: con la calculadora de remuneraciones, su costo de la empresa + otros por día × días);
+ *   · gastos fijos en pesos o en UF (fase 32; los en UF se pasan a pesos con la UF del día);
  *   · meta del mes = costo del equipo facturable + gastos fijos;
  *   · tarifa de equilibrio = meta del mes ÷ horas facturables (lo mínimo para no perder).
  * La utilidad no se configura aquí: se decide en cada cotización (por partida o por ítem);
@@ -11,7 +13,8 @@
  * (pruebas: tests/unit/costosEmpresa.test.ts).
  */
 
-import { sueldoBruto, type JornadaInterno } from '@/lib/manoObra';
+import { conCalculadora, sueldoBruto, type JornadaInterno } from '@/lib/manoObra';
+import { montoGastoCLP, type GastoFijo } from '@/lib/cotizador/utilidad';
 
 const n = (v: unknown) => Number(v) || 0;
 
@@ -35,7 +38,7 @@ export interface PersonaCosto extends JornadaInterno {
   horas_facturables_mes?: number | null;
 }
 
-export interface GastoFijo { nombre: string; monto: number }
+export type { GastoFijo };
 
 export interface ModeloCostos {
   porPersona: { id: string; nombre: string; costoMensual: number; horasFacturables: number; costoHoraFacturable: number | null }[];
@@ -50,12 +53,14 @@ export interface ModeloCostos {
 
 /** Lo que cuesta un interno al mes (con aportes del empleador, colación, movilización y otros). */
 export function costoMensual(t: JornadaInterno): number {
+  if (conCalculadora(t)) return Math.round(n(t.costo_empresa_mes) + n(t.otros_dia) * n(t.dias_mes));
   return Math.round(sueldoBruto(t) * (1 + n(t.aportes_pct) / 100) + (n(t.colacion_dia) + n(t.movilizacion_dia) + n(t.otros_dia)) * n(t.dias_mes));
 }
 
 export const esFacturable = (p: PersonaCosto) => !!p.facturable && p.activo !== false && (p.tipo ?? 'interno') === 'interno';
 
-export function modeloCostos(o: { personas: PersonaCosto[]; gastos: GastoFijo[]; horasPorOmision?: number | null }): ModeloCostos {
+/** `uf`: para pasar a pesos los gastos fijos en UF (sin UF, esos gastos quedan en $0). */
+export function modeloCostos(o: { personas: PersonaCosto[]; gastos: GastoFijo[]; horasPorOmision?: number | null; uf?: number | null }): ModeloCostos {
   const horasOmision = n(o.horasPorOmision) > 0 ? n(o.horasPorOmision) : HORAS_FACTURABLES_POR_OMISION;
   const porPersona = o.personas.filter(esFacturable).map(p => {
     const costo = costoMensual(p);
@@ -63,7 +68,7 @@ export function modeloCostos(o: { personas: PersonaCosto[]; gastos: GastoFijo[];
     return { id: p.id, nombre: p.nombre, costoMensual: costo, horasFacturables: horas, costoHoraFacturable: horas > 0 ? Math.round(costo / horas) : null };
   });
   const costoEquipo = porPersona.reduce((s, p) => s + p.costoMensual, 0);
-  const gastosFijos = Math.round(o.gastos.reduce((s, g) => s + n(g.monto), 0));
+  const gastosFijos = Math.round(o.gastos.reduce((s, g) => s + montoGastoCLP(g, o.uf), 0));
   const horasFacturables = porPersona.reduce((s, p) => s + p.horasFacturables, 0);
   const metaMes = costoEquipo + gastosFijos;
 

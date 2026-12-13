@@ -30,8 +30,21 @@ export const utilidadDesdeGanancia = (g: number | null | undefined) =>
   g === null || g === undefined || g <= -100 ? 0 : (1 - 1 / (1 + g / 100)) * 100;
 export const precioConUtilidad = (costo: number, u: number) => costo / (1 - Math.min(Math.max(u, 0), TOPE) / 100);
 
-export interface GastoFijo { nombre: string; monto: number }
+/** Un gasto fijo del mes; `moneda` 'UF' (fase 32) = el monto está en UF (sin moneda = pesos). */
+export interface GastoFijo { nombre: string; monto: number; moneda?: 'CLP' | 'UF' }
 export interface EstructuraCostos { gastos: GastoFijo[]; ventas_mensuales: number; ganancia_deseada: number }
+
+/** El gasto en pesos: los en UF con la UF que se indique (sin UF, $0 para no inventar un valor). */
+export function montoGastoCLP(g: GastoFijo, uf?: number | null): number {
+  const m = Number(g.monto) || 0;
+  if (g.moneda !== 'UF') return m;
+  const v = Number(uf) || 0;
+  return v > 0 ? Math.round(m * v) : 0;
+}
+
+/** El total de los gastos fijos en pesos. */
+export const totalGastosFijos = (gastos: GastoFijo[] | null | undefined, uf?: number | null) =>
+  Math.round((gastos || []).reduce((s, g) => s + montoGastoCLP(g, uf), 0));
 export type UtilidadPorTipo = Partial<Record<CategoriaItem, number>>;
 
 export const GASTOS_SUGERIDOS = [
@@ -40,8 +53,8 @@ export const GASTOS_SUGERIDOS = [
   'Contador y trámites', 'Seguros', 'Herramientas y su desgaste', 'Software y suscripciones', 'Publicidad', 'Otros',
 ];
 
-export function recomendacion(e: EstructuraCostos) {
-  const gastos = e.gastos.reduce((s, g) => s + (Number(g.monto) || 0), 0);
+export function recomendacion(e: EstructuraCostos, uf?: number | null) {
+  const gastos = totalGastosFijos(e.gastos, uf);
   const ventas = Number(e.ventas_mensuales) || 0;
   const pctGastos = ventas > 0 ? (gastos / ventas) * 100 : null;
   const recomendada = pctGastos === null ? null : Math.min(pctGastos + (Number(e.ganancia_deseada) || 0), TOPE);
