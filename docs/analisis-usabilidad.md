@@ -29,57 +29,30 @@ seguir», al final).
 | 7 | 57 colores fijos se leían mal en modo oscuro, y el ámbar de los avisos no se leía bien sobre blanco. | Usan los colores del tema, y hay un `--warning` que se lee en ambos modos. |
 | 8 | Solo la cotización avisaba al salir con cambios sin guardar. | También avisan el presupuesto del proyecto y el cálculo de HH. El informe de visita y el acta de entrega no lo necesitan, porque se guardan solos. |
 
-## Pendiente, por prioridad
+## Segunda ronda (lo que recomendé y se hizo)
 
-### Alta
+| Tema | Qué se hizo |
+|---|---|
+| Menú | «Dashboard» pasó a **Resultados** y «Equipo y costos» a **Mano de obra** (no «Sueldos del equipo», porque la pantalla también tiene a los externos). Cada opción lleva una frase de para qué sirve: sale al pasar el mouse y en el buscador, que **busca también por ella** («sueldo» encuentra Mano de obra; «factura», Cobranza y Compras). |
+| Ayudas con el dedo | En vez de un «?» en 30 lugares, una sola pieza para las **257 explicaciones**: en celular y tablet, **tocar** un texto subrayado con puntos muestra su explicación, y **mantener apretado** un botón muestra la suya sin apretarlo. |
+| Letra diminuta | Ningún texto queda bajo 11,2 px. Se corrigieron 71 textos; solo quedan los rótulos del menú plegado y el número de la campana, que van en espacios fijos. |
+| Etiquetas de estado | Los estados de trabajos, OT y materiales usan los colores del tema, con fondo suave (`color-mix`). |
+| Listas vacías | Siete cargas que fallaban en silencio ahora dicen qué no cargó (biblioteca del cotizador, clientes, OT abiertas, plantillas, proyectos, bodegas). |
+| Link público | Si falla la descarga del PDF o la respuesta del cliente, el aviso sale en la misma página, ya no en una ventana del navegador. |
 
-**A. Nombres del menú que se confunden.** Estos son los casos:
-- Hay cinco nombres para cosas parecidas: «Trabajos», «Proyectos», «Órdenes de trabajo», «Mis OT» y
-  «Tareas». Quien llega nuevo no sabe dónde registrar qué.
-- «Equipo y costos» y «Costos de la empresa» suenan a lo mismo. La primera trata de quién sale la
-  mano de obra; la segunda, del costo fijo mensual.
-- «Dashboard» está en inglés y convive con «Mi día».
-- **Hecho:** «Dashboard» pasó a «Resultados» y «Equipo y costos» a «Mano de obra». No quedó
-  «Sueldos del equipo» porque la pantalla también tiene a los externos, que no tienen sueldo.
-- Falta:
-  - una línea de ayuda bajo cada opción del menú y en el buscador;
-  - decidir si «Proyectos» y «Trabajos» deben ser una sola cosa.
-- **Unir Proyectos y Trabajos necesita tu decisión.**
+## Lo que recomiendo NO hacer (por ahora)
 
-**B. Ayudas que solo se ven con el mouse.** Hay **122 explicaciones largas** escritas como texto
-flotante (`title`), por ejemplo qué es la utilidad, el IVA o las horas propias. En el celular y la
-tablet no aparecen. La propuesta es un botón «?» que muestre la ayuda al tocarlo, en las ~30 más
-importantes.
+- **Unir Proyectos y Trabajos.** Son cosas distintas: un *trabajo* es una cotización aprobada; un
+  *proyecto* junta varias cotizaciones y OT de una obra grande. Unirlos obliga a mover datos y
+  pantallas que ya usan. Con la frase de ayuda del menú se entiende la diferencia.
+- **Modo simple del editor de cotización.** Ustedes cotizan mirando costos y utilidad todo el
+  tiempo: esconderlos los haría ir y volver. Sí conviene, más adelante, separar el código del
+  editor en partes (es mantención, no cambia lo que ven).
+- **Primeros pasos.** La empresa ya está configurada, así que para ustedes no aparecería nunca.
+  Sirve si algún día entra otra empresa al sistema.
 
-**C. Letra diminuta.** Hay **71 textos de menos de 11 px**, sobre todo en la partida del cotizador
-(12) y en solicitudes (12). Conviene subirlos a un mínimo de 11,5 px, revisando cada pantalla en
-vivo, porque hay columnas justas.
-
-### Media
-
-**D. El editor de cotización está muy cargado.** Tiene 1.666 líneas y 37 estados, y es la pantalla
-más usada. La propuesta:
-- un modo «simple» que esconda los costos internos, la IA y las plantillas hasta que se pidan;
-- separar el código en partes (ya propuesto en `propuestas-fase31.md`).
-
-**E. Colores de estado en las etiquetas** (gastos, facturas, anticipos, pedidos, OT). Se mezclan
-con transparencia y por eso quedaron fijos. Se pueden pasar a `color-mix()` para que también sigan
-el tema.
-
-**F. Listas vacías sin explicación.** Hay 55 lugares donde un error al cargar se ignora. Está bien
-para fotos y nombres, pero en 3 o 4 casos el usuario ve una lista vacía sin saber por qué. Por
-ejemplo, las OT de bodega y los clientes al crear una OT.
-
-**G. Primeros pasos.** Un usuario nuevo llega a «Mi día» sin guía. Se puede agregar una lista
-corta que desaparece al completarse: datos de la empresa, costos, biblioteca y primer cliente.
-
-### Baja
-
-**H.** Tres avisos del link público del cliente (`/c/[token]`) siguen siendo del navegador. Quedó
-fuera de alcance; requiere tu visto bueno.
-
-**I.** Los mapas de colores de los gráficos son fijos a propósito (paletas validadas para claro y
-oscuro).
+Los mapas de colores de los gráficos, del PDF y de algunas etiquetas que van con letra blanca sobre
+color siguen fijos a propósito: así se leen igual en claro y en oscuro.
 
 ## Cómo seguir
 
@@ -93,5 +66,4 @@ oscuro).
 
    Donde se detenga o pregunte, ahí está lo siguiente que hay que arreglar.
 2. **Revisar en pantalla:** celular de 375 px, tablet de 768 px y notebook de 1280 px, en claro y en
-   oscuro. Las fichas y los diálogos de esta rama se verificaron con tipos, lint, pruebas y
-   compilación, pero no con sesión iniciada.
+   oscuro. Todo se verificó con tipos, lint, pruebas y compilación, pero no con sesión iniciada.
