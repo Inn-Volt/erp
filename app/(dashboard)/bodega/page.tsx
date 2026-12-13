@@ -100,7 +100,7 @@ function Registrar({ bodegas, catalogo, ots, tipoInicial, puedeAjustar, onClose,
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {TIPOS.filter(t => t.clave !== 'ajuste' || puedeAjustar).map(t => (
               <button key={t.clave} type="button" onClick={() => setTipo(t.clave)} className="btn btn-sm"
-                style={{ background: tipo === t.clave ? 'var(--y-brand)' : 'var(--bg3)', color: tipo === t.clave ? '#111' : 'var(--muted)' }}>{t.icono} {t.nombre}</button>
+                style={{ background: tipo === t.clave ? 'var(--y-brand)' : 'var(--bg3)', color: tipo === t.clave ? 'var(--on-accent)' : 'var(--muted)' }}>{t.icono} {t.nombre}</button>
             ))}
           </div>
           <div>
@@ -231,7 +231,7 @@ export default function BodegaPage() {
           <div style={{ display: 'flex', gap: 4 }}>
             {([['stock', 'Stock'], ['movimientos', 'Movimientos'], ['series', 'Series'], ['pedidos', 'Pedidos'], ['catastro', 'Catastro'],
               ...(puede('bodega.ajustar') ? [['bodegas', 'Bodegas']] : [])] as [typeof tab, string][]).map(([t, nombre]) => (
-              <button key={t} className="btn btn-sm" onClick={() => setTab(t)} style={{ background: tab === t ? 'var(--y-brand)' : 'var(--bg3)', color: tab === t ? '#111' : 'var(--muted)' }}>
+              <button key={t} className="btn btn-sm" onClick={() => setTab(t)} style={{ background: tab === t ? 'var(--y-brand)' : 'var(--bg3)', color: tab === t ? 'var(--on-accent)' : 'var(--muted)' }}>
                 {nombre}</button>
             ))}
           </div>

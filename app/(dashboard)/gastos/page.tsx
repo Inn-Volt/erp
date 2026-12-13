@@ -172,10 +172,10 @@ export default function GastosPage() {
         <div className="kpi-card"><p className="label-muted">Rendí este mes</p><p className="kpi-value">{formatCLP(suma(mios.filter(g => g.fecha.startsWith(mes))))}</p></div>
         {fondos && misCuentas ? <>
           <div className="kpi-card"><p className="label-muted">En mi fondo</p><p className="kpi-value">{formatCLP(misCuentas.disponible)}</p></div>
-          <div className="kpi-card"><p className="label-muted">Me deben</p><p className="kpi-value" style={{ color: '#2563eb' }}>{formatCLP(misCuentas.debemos)}</p></div>
+          <div className="kpi-card"><p className="label-muted">Me deben</p><p className="kpi-value" style={{ color: 'var(--info)' }}>{formatCLP(misCuentas.debemos)}</p></div>
           {verTodos && <div className="kpi-card"><p className="label-muted">Por pagar a todos</p><p className="kpi-value">{formatCLP(equipoFondos.reduce((t, f) => t + f.debemos, 0))}</p></div>}
         </> : <>
-          <div className="kpi-card"><p className="label-muted">Me deben</p><p className="kpi-value" style={{ color: '#2563eb' }}>{formatCLP(suma(mios.filter(porPagar)))}</p></div>
+          <div className="kpi-card"><p className="label-muted">Me deben</p><p className="kpi-value" style={{ color: 'var(--info)' }}>{formatCLP(suma(mios.filter(porPagar)))}</p></div>
           {paga && <div className="kpi-card"><p className="label-muted">Por pagar a todos</p><p className="kpi-value">{formatCLP(rendicion.reduce((s, [, m]) => s + m, 0))}</p></div>}
         </>}
       </div>
@@ -208,7 +208,7 @@ export default function GastosPage() {
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {verTodos && <div style={{ display: 'flex', gap: 4 }}>
             {([['mios', 'Mis rendiciones'], ['todos', 'Todas']] as [typeof vista, string][]).map(([k, t]) => (
-              <button key={k} className="btn btn-sm" onClick={() => setVista(k)} style={{ background: vista === k ? 'var(--y-brand)' : 'var(--bg3)', color: vista === k ? '#111' : 'var(--muted)' }}>{t}</button>
+              <button key={k} className="btn btn-sm" onClick={() => setVista(k)} style={{ background: vista === k ? 'var(--y-brand)' : 'var(--bg3)', color: vista === k ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
             ))}
           </div>}
           {verTodos && vista !== 'mios' && (

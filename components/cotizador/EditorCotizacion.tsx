@@ -1068,7 +1068,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           <p className="section-label" style={{ marginTop: 0 }}>Antes de enviar</p>
           {avisos.slice(0, 8).map((a, i) => (
             <button key={i} type="button" onClick={() => a.ir && irA(a.ir)}
-              style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '0.2rem 0', cursor: a.ir ? 'pointer' : 'default', fontSize: '0.78rem', color: a.nivel === 'rojo' ? 'var(--danger)' : '#d97706' }}>
+              style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '0.2rem 0', cursor: a.ir ? 'pointer' : 'default', fontSize: '0.78rem', color: a.nivel === 'rojo' ? 'var(--danger)' : 'var(--warning)' }}>
               • {a.texto}</button>
           ))}
           {avisos.length > 8 && <p style={{ fontSize: '0.74rem', color: 'var(--muted)', margin: 0 }}>y {avisos.length - 8} más.</p>}
@@ -1204,7 +1204,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
               {plantillas.map(p => <option key={p.id} value={p.id}>{p.nombre}{p.es_la_de_siempre ? ' · la de siempre' : ''}</option>)}
             </select>
             {d.plantilla_version ? <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>versión {d.plantilla_version}</span> : null}
-            {versionNueva && <button type="button" className="btn btn-ghost btn-xs" onClick={() => elegirPlantilla(versionNueva.id)} style={{ color: '#d97706' }}>
+            {versionNueva && <button type="button" className="btn btn-ghost btn-xs" onClick={() => elegirPlantilla(versionNueva.id)} style={{ color: 'var(--warning)' }}>
               La plantilla cambió (versión {d.plantilla_version} → {versionNueva.version}): traer la nueva</button>}
             {puedeAprobar && <Link href="/cotizador/plantillas" style={{ marginLeft: 'auto', fontSize: '0.78rem' }}>Administrar plantillas</Link>}
             {deshacerPlantilla && (
@@ -1322,7 +1322,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                 <div style={{ display: 'inline-flex', border: '1px solid var(--border2)', borderRadius: 8, padding: 2 }}>
                   {(['CLP', 'UF'] as const).map(m => (
                     <button key={m} type="button" onClick={() => { if (m === d.moneda) { setCambioMoneda(null); return; } if (!d.items.length) set({ moneda: m }); else setCambioMoneda(m); }}
-                      className="btn btn-sm" style={{ background: (cambioMoneda ?? d.moneda) === m ? 'var(--y-brand)' : 'transparent', color: (cambioMoneda ?? d.moneda) === m ? '#111' : 'var(--muted)' }}>
+                      className="btn btn-sm" style={{ background: (cambioMoneda ?? d.moneda) === m ? 'var(--y-brand)' : 'transparent', color: (cambioMoneda ?? d.moneda) === m ? 'var(--on-accent)' : 'var(--muted)' }}>
                       {m === 'CLP' ? 'Pesos (CLP)' : 'UF'}</button>
                   ))}
                 </div>

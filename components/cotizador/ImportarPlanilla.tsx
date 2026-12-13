@@ -83,7 +83,7 @@ export default function ImportarPlanilla({ moneda, previsualizar, onInsertar, on
 
           {p && <>
             {p.avisos.length > 0 && (
-              <div style={{ border: '1px solid rgba(217,119,6,.4)', borderRadius: 10, padding: '0.6rem 0.75rem', fontSize: '0.8rem', color: '#d97706' }}>
+              <div style={{ border: '1px solid rgba(217,119,6,.4)', borderRadius: 10, padding: '0.6rem 0.75rem', fontSize: '0.8rem', color: 'var(--warning)' }}>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 600 }}><AlertTriangle size={14} /> Revisa</div>
                 <ul style={{ margin: '4px 0 0', paddingLeft: '1.1rem' }}>{p.avisos.slice(0, 10).map((a, i) => <li key={i}>{a}</li>)}</ul>
                 {p.avisos.length > 10 && <span>y {p.avisos.length - 10} más.</span>}

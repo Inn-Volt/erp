@@ -107,7 +107,7 @@ export default function DesdeLevantamiento({ agendaId, catalogo, onInsertar, onC
                 Lo que tenga artículo en la biblioteca toma su precio; lo demás queda sin precio para valorizar.
               </p>
               {borradores > 0 && (
-                <p style={{ margin: 0, fontSize: '0.8rem', color: '#d97706', display: 'flex', gap: 6, alignItems: 'center' }}>
+                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--warning)', display: 'flex', gap: 6, alignItems: 'center' }}>
                   <AlertTriangle size={14} /> {borradores} informe{borradores === 1 ? ' está' : 's están'} en borrador: puede faltar información.</p>
               )}
               {bloqueLectura('Lo que pide el cliente', a.requisitos)}
@@ -134,7 +134,7 @@ export default function DesdeLevantamiento({ agendaId, catalogo, onInsertar, onC
                             <span style={{ color: 'var(--muted)' }}>· {f.informe}</span>
                             {f.especificacion && <span style={{ color: 'var(--muted)' }}>· {f.especificacion}</span>}
                             {f.marca && <span style={{ color: 'var(--muted)' }}>· {f.marca}</span>}
-                            {f.validacion && f.validacion !== 'Validado con el cliente' && <span style={{ color: '#d97706' }}>· {f.validacion}</span>}
+                            {f.validacion && f.validacion !== 'Validado con el cliente' && <span style={{ color: 'var(--warning)' }}>· {f.validacion}</span>}
                             {m ? (
                               <label style={{ display: 'flex', gap: 4, alignItems: 'center', color: 'var(--text)', cursor: 'pointer' }}>
                                 <input type="checkbox" checked={usarBiblio[f.id] !== false} onChange={e => setUsarBiblio(u => ({ ...u, [f.id]: e.target.checked }))} style={{ accentColor: 'var(--y-brand)' }} />

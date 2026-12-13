@@ -118,6 +118,7 @@
   --info:    #3a6df0;
   --purple:  #7a5af0;
   --orange:  #b45309;
+  --warning: #b45309;   /* aviso (ámbar): se lee sobre blanco */
   --danger-soft:  rgba(229,72,77,0.10);
   --success-soft: rgba(18,161,80,0.10);
   --info-soft:    rgba(58,109,240,0.10);
@@ -146,6 +147,7 @@
   --info:    #6f9bff;
   --purple:  #a48bff;
   --orange:  #fb923c;
+  --warning: #f5a524;
   --danger-soft:  rgba(255,107,111,0.14);
   --success-soft: rgba(61,220,132,0.13);
   --info-soft:    rgba(111,155,255,0.13);

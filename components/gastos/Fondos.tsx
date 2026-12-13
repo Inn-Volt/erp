@@ -54,7 +54,7 @@ export function MiFondo({ uid, cuentas, porConfirmar, onCambio, onLibro, onPdf }
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
         <div style={tarjeta}><span style={etiqueta}>Tienes para el día a día</span><span style={valor}>{formatCLP(cuentas.disponible)}</span></div>
-        <div style={tarjeta}><span style={etiqueta}>Te debemos (lo que pusiste)</span><span style={{ ...valor, color: cuentas.debemos > 0 ? '#2563eb' : 'var(--text)' }}>{formatCLP(cuentas.debemos)}</span></div>
+        <div style={tarjeta}><span style={etiqueta}>Te debemos (lo que pusiste)</span><span style={{ ...valor, color: cuentas.debemos > 0 ? 'var(--info)' : 'var(--text)' }}>{formatCLP(cuentas.debemos)}</span></div>
         {cuentas.por_confirmar > 0 && <div style={tarjeta}><span style={etiqueta}>Devoluciones por confirmar</span><span style={valor}>{formatCLP(cuentas.por_confirmar)}</span></div>}
         {cuentas.en_revision > 0 && <div style={tarjeta}><span style={etiqueta}>En gastos observados</span><span style={{ ...valor, color: 'var(--danger)' }}>{formatCLP(cuentas.en_revision)}</span></div>}
       </div>
@@ -122,7 +122,7 @@ export function FondosEquipo({ filas, equipo, porConfirmar, paga, yo, onCambio, 
                 {formatCLP(f.disponible)} en su fondo{f.por_confirmar > 0 ? ` · ${formatCLP(f.por_confirmar)} por confirmar` : ''}{f.en_revision > 0 ? ` · ${formatCLP(f.en_revision)} observado` : ''}
               </span>
             </span>
-            {f.debemos > 0 && <span style={{ fontSize: '0.84rem', color: '#2563eb', fontWeight: 700, whiteSpace: 'nowrap' }}>Le debes {formatCLP(f.debemos)}</span>}
+            {f.debemos > 0 && <span style={{ fontSize: '0.84rem', color: 'var(--info)', fontWeight: 700, whiteSpace: 'nowrap' }}>Le debes {formatCLP(f.debemos)}</span>}
             <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {paga && f.debemos > 0 && <button className="btn btn-primary btn-xs" onClick={() => setForm({ tipo: 'pagar', uid: f.usuario_id })}>Pagar</button>}
               {paga && <button className="btn btn-ghost btn-xs" onClick={() => setForm({ tipo: 'entregar', uid: f.usuario_id })}>Entregar</button>}
@@ -264,7 +264,7 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
                 <tr key={f.clave} style={{ borderTop: '1px solid var(--border2)', color: f.tachada ? 'var(--muted)' : 'var(--text)', textDecoration: f.tachada ? 'line-through' : undefined }}>
                   <td style={{ padding: '0.35rem 0.3rem', whiteSpace: 'nowrap' }}>{formatDate(f.fecha)}</td>
                   <td style={{ padding: '0.35rem 0.3rem' }}>
-                    <b style={{ fontWeight: 600 }}>{f.texto}</b>{f.enCamino ? <span style={{ color: '#d97706' }}> · en camino</span> : null}
+                    <b style={{ fontWeight: 600 }}>{f.texto}</b>{f.enCamino ? <span style={{ color: 'var(--warning)' }}> · en camino</span> : null}
                     <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--muted)' }}>{f.detalle}</span>
                   </td>
                   <td style={{ padding: '0.35rem 0.3rem', textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{monto(f.fondo)}</td>

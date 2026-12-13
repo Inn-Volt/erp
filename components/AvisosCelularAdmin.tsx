@@ -130,7 +130,7 @@ export default function AvisosCelularAdmin() {
                       <td style={{ padding: 4 }}>{q.usuario}</td>
                       <td style={{ padding: 4 }}>{q.dispositivo || '—'}</td>
                       <td style={{ padding: 4, whiteSpace: 'nowrap' }}>{fecha(q.ultimo_ok_at)}</td>
-                      <td style={{ padding: 4, color: (q.fallos || 0) > 2 ? '#d97706' : 'var(--muted)' }} title={q.ultimo_error || ''}>{q.fallos || 0}</td>
+                      <td style={{ padding: 4, color: (q.fallos || 0) > 2 ? 'var(--warning)' : 'var(--muted)' }} title={q.ultimo_error || ''}>{q.fallos || 0}</td>
                     </tr>
                   ))}
                 </tbody>

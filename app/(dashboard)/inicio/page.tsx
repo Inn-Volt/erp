@@ -260,7 +260,7 @@ export default function MiDiaPage() {
         {fondo && (fondo.disponible > 0 || fondo.debemos > 0 || fondo.en_revision > 0) && (
           <Caja titulo="Mi fondo" icono={<HandCoins size={15} />} href="/gastos">
             <div style={fila}><span style={{ flex: 1 }}>Tienes para el día a día</span><b>{formatCLP(fondo.disponible)}</b></div>
-            {fondo.debemos > 0 && <div style={fila}><span style={{ flex: 1 }}>Te debemos (lo que pusiste)</span><b style={{ color: '#2563eb' }}>{formatCLP(fondo.debemos)}</b></div>}
+            {fondo.debemos > 0 && <div style={fila}><span style={{ flex: 1 }}>Te debemos (lo que pusiste)</span><b style={{ color: 'var(--info)' }}>{formatCLP(fondo.debemos)}</b></div>}
             {fondo.en_revision > 0 && <div style={fila}><span style={{ flex: 1, color: 'var(--danger)' }}>Tienes gastos observados: corrígelos</span><b>{formatCLP(fondo.en_revision)}</b></div>}
           </Caja>
         )}

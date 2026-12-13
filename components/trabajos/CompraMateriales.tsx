@@ -188,7 +188,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {([['archivo', 'Foto o PDF', FileImage], ['texto', 'Pegar una lista', ClipboardPaste]] as const).map(([v, t, Icono]) => (
               <button key={v} className="btn btn-sm" onClick={() => setFuente(v)}
-                style={{ background: fuente === v ? 'var(--y-brand)' : 'var(--bg3)', color: fuente === v ? '#111' : 'var(--muted)' }}><Icono size={13} /> {t}</button>
+                style={{ background: fuente === v ? 'var(--y-brand)' : 'var(--bg3)', color: fuente === v ? 'var(--on-accent)' : 'var(--muted)' }}><Icono size={13} /> {t}</button>
             ))}
           </div>
           {fuente === 'archivo' ? (

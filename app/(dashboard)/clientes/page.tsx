@@ -371,7 +371,7 @@ export default function ClientesPage() {
                   <div>
                     <p style={{ fontWeight: 500, fontSize: '0.875rem' }}>{c.nombre_cliente}</p>
                     {c.empresa && <p style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{c.empresa}</p>}
-                    {c.estado_pago && c.estado_pago !== 'al_dia' && <p style={{ fontSize: '0.7rem', fontWeight: 700, color: c.estado_pago === 'bloqueado' ? 'var(--danger)' : '#d97706' }}>{c.estado_pago === 'bloqueado' ? 'Bloqueado por pagos' : 'Pagos atrasados'}</p>}
+                    {c.estado_pago && c.estado_pago !== 'al_dia' && <p style={{ fontSize: '0.7rem', fontWeight: 700, color: c.estado_pago === 'bloqueado' ? 'var(--danger)' : 'var(--warning)' }}>{c.estado_pago === 'bloqueado' ? 'Bloqueado por pagos' : 'Pagos atrasados'}</p>}
                     {/* Mobile-only: show RUT + phone inline */}
                     <p className="mobile-meta" style={{ fontSize: '0.72rem', color: 'var(--dim)', marginTop: '0.2rem' }}>
                       {c.rut && <span style={{ fontFamily: 'monospace' }}>{c.rut}</span>}

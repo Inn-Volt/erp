@@ -324,7 +324,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
       <div role="tablist" aria-label="Vistas del análisis" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
         {VISTAS.map(([v, t]) => (
           <button key={v} role="tab" aria-selected={vista === v} className="btn btn-sm" onClick={() => setVista(v)}
-            style={{ background: vista === v ? 'var(--y-brand)' : 'var(--bg3)', color: vista === v ? '#111' : 'var(--muted)' }}>{t}</button>
+            style={{ background: vista === v ? 'var(--y-brand)' : 'var(--bg3)', color: vista === v ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
         ))}
       </div>
 

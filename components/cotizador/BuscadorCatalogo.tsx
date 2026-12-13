@@ -214,7 +214,7 @@ export default function BuscadorCatalogo({ catalogo, moneda, valorUf, onElegir, 
                   onChange={e => { const n = Number(e.target.value.replace(',', '.')); if (Number.isFinite(n)) cambiar({ cantidad: n }); }} style={{ width: 64, textAlign: 'right' }} />
                 <span style={{ flex: '1 1 160px', minWidth: 0, fontSize: '0.82rem', color: 'var(--muted)' }}>{f.texto}</span>
                 <select className="input input-sm" value={f.elegido} onChange={e => cambiar({ elegido: e.target.value })} aria-label={`Qué es «${f.texto}»`}
-                  style={{ flex: '2 1 220px', width: 'auto', color: f.elegido ? 'var(--text)' : '#d97706' }}>
+                  style={{ flex: '2 1 220px', width: 'auto', color: f.elegido ? 'var(--text)' : 'var(--warning)' }}>
                   {f.opciones.map(o => <option key={o.id} value={o.id}>{o.descripcion} · {formatMonto(enPesos(o.precio_venta), moneda, true)}</option>)}
                   <option value="">Fuera del catálogo: «{f.texto}»</option>
                 </select>

@@ -136,7 +136,7 @@ export default function Cobranza() {
             </span>
             <span style={{ textAlign: 'right', flexShrink: 0 }}>
               <span style={{ display: 'block', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{c.saldo > 0 ? formatCLP(c.saldo) : formatCLP(c.abonado)}</span>
-              <span className="badge" style={{ background: c.atrasado > 0 ? '#dc2626' : 'var(--bg3)', color: c.atrasado > 0 ? '#fff' : COLOR_ESTADO[c.estado], fontSize: '0.7rem' }}>
+              <span className="badge" style={{ background: c.atrasado > 0 ? 'var(--danger)' : 'var(--bg3)', color: c.atrasado > 0 ? '#fff' : COLOR_ESTADO[c.estado], fontSize: '0.7rem' }}>
                 {c.atrasado > 0 ? `Atrasado ${formatCLP(c.atrasado)}` : c.saldo > 0 ? 'Saldo' : NOMBRE_ESTADO_CUENTA[c.estado]}</span>
             </span>
           </button>

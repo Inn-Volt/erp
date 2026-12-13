@@ -12,7 +12,7 @@ export function EstadoPill({ estado, vencida }: { estado: string; vencida?: bool
   return (
     <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
       <span className="badge" style={{ background: e.fondo, color: e.color, fontWeight: 700, fontSize: '0.72rem' }} title={e.ayuda}>{e.clave}</span>
-      {vencida && <span className="badge" style={{ background: 'rgba(217,119,6,.15)', color: '#d97706', fontWeight: 700, fontSize: '0.72rem' }}>Vencida</span>}
+      {vencida && <span className="badge" style={{ background: 'rgba(217,119,6,.15)', color: 'var(--warning)', fontWeight: 700, fontSize: '0.72rem' }}>Vencida</span>}
     </span>
   );
 }

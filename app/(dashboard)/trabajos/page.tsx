@@ -136,7 +136,7 @@ export default function TrabajosPage() {
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             {([['activos', 'Activos'], ...ESTADOS_TRABAJO.map(e => [e.clave, e.nombre]), ['todos', 'Todos'], ...(verCostos ? [['alertas', 'Con alertas']] : [])] as [typeof filtro, string][]).map(([k, t]) => (
-              <button key={k} className="btn btn-sm" onClick={() => setFiltro(k)} style={{ background: filtro === k ? 'var(--y-brand)' : 'var(--bg3)', color: filtro === k ? '#111' : 'var(--muted)' }}>{t}</button>
+              <button key={k} className="btn btn-sm" onClick={() => setFiltro(k)} style={{ background: filtro === k ? 'var(--y-brand)' : 'var(--bg3)', color: filtro === k ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
             ))}
           </div>
           <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>

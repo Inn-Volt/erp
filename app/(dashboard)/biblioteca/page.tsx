@@ -676,7 +676,7 @@ export default function BibliotecaPage() {
                   </div>
                   <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.85rem', color: 'var(--text)', textAlign: 'right' }}>
                     {formatCLP(it.costo)}<span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: '0.7rem' }}>/{it.unidad}</span>
-                    {conFase4 && <span style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: precioDe.get(it.id)?.precio_venta === null ? '#d97706' : 'var(--success)' }}>
+                    {conFase4 && <span style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: precioDe.get(it.id)?.precio_venta === null ? 'var(--warning)' : 'var(--success)' }}>
                       {precioDe.get(it.id)?.precio_venta === null || !precioDe.get(it.id) ? 'sin precio' : `venta ${formatCLP(precioDe.get(it.id)!.precio_venta!)}`}
                       {precioDe.get(it.id)?.familia_precio_nombre ? <span style={{ color: 'var(--muted)', fontWeight: 400 }}> · {precioDe.get(it.id)!.familia_precio_nombre}</span> : null}
                     </span>}

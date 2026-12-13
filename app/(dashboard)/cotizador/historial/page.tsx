@@ -171,7 +171,7 @@ export default function HistorialCotizacionesPage() {
                       <td style={{ padding: '0.65rem 0.9rem' }}>
                         <EstadoPill estado={c.estado} vencida={vencida(c)} />
                         {c.estado === 'Enviada' && c.vista_at && <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--info)' }}>La abrió el {formatDate(c.vista_at)}</span>}
-                        {porSeguir(c) && <span style={{ display: 'block', fontSize: '0.68rem', color: '#ea580c' }}>Sin respuesta hace {diasSinMovimiento({ seguimiento_at: c.seguimiento_at ?? null, enviada_at: c.enviada_at ?? null, created_at: c.created_at })} días</span>}
+                        {porSeguir(c) && <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--orange)' }}>Sin respuesta hace {diasSinMovimiento({ seguimiento_at: c.seguimiento_at ?? null, enviada_at: c.enviada_at ?? null, created_at: c.created_at })} días</span>}
                         {c.estado === 'Rechazada' && c.motivo_perdida && <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--muted)' }}>{c.motivo_perdida}</span>}
                       </td>
                       <td style={{ padding: '0.65rem 0.9rem', textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{formatMonto(c.total, c.moneda)}</td>
@@ -179,7 +179,7 @@ export default function HistorialCotizacionesPage() {
                       <td style={{ padding: '0.65rem 0.9rem', fontSize: '0.8rem', color: 'var(--muted)' }}>{c.vendedor_id ? equipo[c.vendedor_id]?.nombre?.split(' ')[0] || '—' : '—'}</td>
                       <td style={{ padding: '0.65rem 0.9rem' }} onClick={e => e.stopPropagation()}>
                         <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
-                          {porSeguir(c) && puede('cotizaciones.crear') && <button className="btn btn-ghost btn-xs" title="Hacer seguimiento" onClick={() => seguir(c)} style={{ color: '#ea580c' }}><BellRing size={12} /></button>}
+                          {porSeguir(c) && puede('cotizaciones.crear') && <button className="btn btn-ghost btn-xs" title="Hacer seguimiento" onClick={() => seguir(c)} style={{ color: 'var(--orange)' }}><BellRing size={12} /></button>}
                           {puede('cotizaciones.crear') && <button className="btn btn-ghost btn-xs" title="Clonar" onClick={() => clonar(c)}><Copy size={12} /></button>}
                         </div>
                       </td>

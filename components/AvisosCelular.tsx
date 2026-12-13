@@ -125,7 +125,7 @@ export default function AvisosCelular({ compacto = false }: { compacto?: boolean
             <div key={eq.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.35rem 0', fontSize: '0.84rem', borderBottom: '1px solid var(--border2)' }}>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', color: 'var(--text)' }}>{eq.dispositivo || 'Equipo'}{eq.endpoint === este ? ' · este' : ''}</span>
-                <span style={{ display: 'block', fontSize: '0.72rem', color: (eq.fallos || 0) > 2 ? '#d97706' : 'var(--muted)' }}>
+                <span style={{ display: 'block', fontSize: '0.72rem', color: (eq.fallos || 0) > 2 ? 'var(--warning)' : 'var(--muted)' }}>
                   {eq.ultimo_ok_at ? `Último aviso recibido: ${fecha(eq.ultimo_ok_at)}` : `Activado el ${fecha(eq.created_at)}`}
                   {(eq.fallos || 0) > 2 ? ` · ${eq.fallos} envíos fallidos` : ''}
                 </span>

@@ -275,7 +275,7 @@ export default function TarjetaPartida(props: {
                 <div style={{ display: 'inline-flex', border: '1px solid var(--border2)', borderRadius: 8, padding: 2 }}>
                   {(['producto', 'receta'] as const).map(m => (
                     <button key={m} type="button" onClick={() => { setModo(m); setModoElegido(true); }} className="btn btn-xs"
-                      style={{ background: modo === m ? 'var(--y-brand)' : 'transparent', color: modo === m ? '#111' : 'var(--muted)' }}>
+                      style={{ background: modo === m ? 'var(--y-brand)' : 'transparent', color: modo === m ? 'var(--on-accent)' : 'var(--muted)' }}>
                       {m === 'producto' ? 'Producto' : 'Receta'}</button>
                   ))}
                 </div>
@@ -409,7 +409,7 @@ export default function TarjetaPartida(props: {
           {queVe === 'partidas' && pc && lineas.length > 0 && (Number(p.cantidad) !== 1 || p.unidad !== 'global') && (
             <span>{pc.valorUnitario !== null
               ? <>Valor unitario: {formatMonto(pc.valorUnitario, moneda, true)} × {cantidadLegible(p.cantidad)} {p.unidad}</>
-              : <span style={{ color: '#d97706' }} title="El PDF imprime la cantidad como texto y solo el total">El valor unitario no da exacto: el PDF dirá «{cantidadLegible(p.cantidad)} {p.unidad}» y solo el total</span>}
+              : <span style={{ color: 'var(--warning)' }} title="El PDF imprime la cantidad como texto y solo el total">El valor unitario no da exacto: el PDF dirá «{cantidadLegible(p.cantidad)} {p.unidad}» y solo el total</span>}
             </span>
           )}
           {verCostos && !esCargo && lineas.length > 0 && (
@@ -483,14 +483,14 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
           )}
           {l.codigo && !nueva && <span style={{ fontFamily: 'monospace' }}>{l.codigo}</span>}
           {nueva && <span title="No está en la biblioteca: existe solo en esta cotización y no se agrega a la biblioteca."
-            style={{ ...etiqueta, background: 'rgba(217,119,6,.15)', color: '#d97706', cursor: 'help' }}>Solo en esta cotización</span>}
+            style={{ ...etiqueta, background: 'rgba(217,119,6,.15)', color: 'var(--warning)', cursor: 'help' }}>Solo en esta cotización</span>}
           {l.ajustada && <span style={{ ...etiqueta, background: 'var(--y-soft)', color: 'var(--text)' }}
             title="El costo o la utilidad se cambiaron en esta cotización; la biblioteca sigue igual">Ajustado aquí
             {editable && l.itemId && <button type="button" onClick={() => acc.alCatalogo(l.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: '0.66rem', fontWeight: 400 }}>↺ volver al de la biblioteca</button>}
           </span>}
           {deAntes && <span style={{ ...etiqueta, background: 'var(--bg3)', fontWeight: 400 }}>Línea de antes</span>}
           {nueva && (l.costo || 0) > 0 && (l.ganancia === null || l.ganancia === undefined) &&
-            <span style={{ color: '#d97706' }} title="Ponle utilidad para que no se venda a costo">sin utilidad: se vende a costo</span>}
+            <span style={{ color: 'var(--warning)' }} title="Ponle utilidad para que no se venda a costo">sin utilidad: se vende a costo</span>}
           {pctCargo && (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
               {editable ? <>
@@ -507,7 +507,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
                   style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: '0.66rem' }}>dejar el monto fijo</button>
               </> : <span>{porcentaje(pctCargo.pct)} de {pctCargo.base === 'total' ? 'toda la cotización' : pctCargo.base === 'mano_obra' ? 'la mano de obra y servicios'
                 : `la partida ${(bases.find(b => b.x.id === pctCargo.base)?.i ?? -1) + 1 || '?'}`}</span>}
-              {sinBase && <span style={{ color: '#d97706' }}>La partida base ya no está: quedó el monto de antes.</span>}
+              {sinBase && <span style={{ color: 'var(--warning)' }}>La partida base ya no está: quedó el monto de antes.</span>}
             </span>
           )}
           {esLigada && (l.cantidadAMano ? (
@@ -627,7 +627,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
             else acc.cambiar(l.id, { iva: e.target.checked ? 19 : 0 });
           }}
           style={{ accentColor: 'var(--y-brand)', width: 16, height: 16 }} />
-        <span style={{ fontSize: '0.6rem', color: exenta ? '#d97706' : 'var(--muted)', whiteSpace: 'nowrap' }}>{exenta ? 'exento' : '19 %'}</span>
+        <span style={{ fontSize: '0.6rem', color: exenta ? 'var(--warning)' : 'var(--muted)', whiteSpace: 'nowrap' }}>{exenta ? 'exento' : '19 %'}</span>
       </label>
 
       {/* Más acciones (y Quitar a la vista) */}
@@ -715,7 +715,7 @@ function NotaImprevistos({ l, moneda }: { l: Linea; moneda: Moneda }) {
   const conIva = factorIva(l) !== 1;
   const costo = (l.costo || 0) / factorIva(l);
   return (
-    <span style={{ display: 'block', fontSize: '0.66rem', fontWeight: 400, color: '#d97706', whiteSpace: 'nowrap' }}
+    <span style={{ display: 'block', fontSize: '0.66rem', fontWeight: 400, color: 'var(--warning)', whiteSpace: 'nowrap' }}
       title={`Cotización de antes: costo${conIva ? ' neto (sin el IVA que trae)' : ''} ${formatMonto(costo, moneda, true)} + ${porcentaje(imp)} de imprevistos = ${formatMonto(costo * (1 + imp / 100), moneda, true)} por unidad.`}>
       + {porcentaje(imp)} imprevistos
     </span>

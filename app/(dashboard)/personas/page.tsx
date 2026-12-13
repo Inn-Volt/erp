@@ -91,7 +91,7 @@ export default function PersonasPage() {
       )}
       <div style={{ display: 'flex', gap: 4, marginBottom: 12 }}>
         {([['personas', 'Personas', Users], ['organigrama', 'Organigrama', GitBranch], ['catalogo', 'Competencias', Award]] as const).map(([k, t, I]) => (
-          <button key={k} className="btn btn-sm" onClick={() => setTab(k)} style={{ background: tab === k ? 'var(--y-brand)' : 'var(--bg3)', color: tab === k ? '#111' : 'var(--muted)' }}><I size={13} /> {t}</button>
+          <button key={k} className="btn btn-sm" onClick={() => setTab(k)} style={{ background: tab === k ? 'var(--y-brand)' : 'var(--bg3)', color: tab === k ? 'var(--on-accent)' : 'var(--muted)' }}><I size={13} /> {t}</button>
         ))}
       </div>
 

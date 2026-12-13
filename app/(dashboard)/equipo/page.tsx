@@ -187,7 +187,7 @@ export default function EquipoPage() {
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {([['interno', 'Personal interno'], ['externo', 'Externos y subcontratos']] as const).map(([v, t]) => (
             <button key={v} className="btn btn-sm" onClick={() => setVista(v)}
-              style={{ background: vista === v ? 'var(--y-brand)' : 'var(--bg3)', color: vista === v ? '#111' : 'var(--muted)' }}>
+              style={{ background: vista === v ? 'var(--y-brand)' : 'var(--bg3)', color: vista === v ? 'var(--on-accent)' : 'var(--muted)' }}>
               {t} · {lista.filter(x => x.tipo === v && x.activo).length}</button>
           ))}
           <span style={{ flex: 1 }} />
