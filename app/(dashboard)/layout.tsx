@@ -7,6 +7,7 @@ import ToastContainer from '@/components/ToastContainer';
 import AppShell from '@/components/AppShell';
 import CapturaErrores from '@/components/CapturaErrores';
 import { DialogosRaiz } from '@/components/Dialogos';
+import AyudaTactil from '@/components/AyudaTactil';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, logout, userName, loading } = useAuth(true);
@@ -25,6 +26,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <AppShell userName={userName} userId={user?.id ?? null} onLogout={logout}>{children}</AppShell>
       <ToastContainer toasts={toasts} onRemove={removeToast} />
       <DialogosRaiz />
+      <AyudaTactil />
       {user && <CapturaErrores />}
     </PermisosProvider>
   );

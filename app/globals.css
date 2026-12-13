@@ -319,6 +319,10 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .btn-primary.btn-sm, .btn-primary.btn-xs { box-shadow: inset 0 -1.5px 0 rgba(168,119,0,0.35); }
 /* Con el dedo (celular, tablet): los botones chicos crecen hasta un tamaño que se toca sin errar. */
 @media (pointer: coarse) {
+  /* Un texto con explicación (title) se subraya con puntos: tocándolo se lee (AyudaTactil). */
+  :is(span, th, b, strong, small, abbr, p)[title]:not(:is(button, a, label) *) {
+    text-decoration: underline dotted; text-decoration-color: var(--muted); text-underline-offset: 3px;
+  }
   .btn-sm { height: 40px; }
   .btn-xs { height: 36px; padding: 0 0.7rem; }
 }
