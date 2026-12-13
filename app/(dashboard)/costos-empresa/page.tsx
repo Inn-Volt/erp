@@ -18,6 +18,9 @@ import FaltaSQL from '@/components/FaltaSQL';
 import NumeroInput from '@/components/NumeroInput';
 import { useFase } from '@/lib/fases';
 import { costoMensual, esFacturable, modeloCostos, tarifaConUtilidad } from '@/lib/costosEmpresa';
+import { montoGastoCLP } from '@/lib/cotizador/utilidad';
+import { PARAMETROS_VIGENTES } from '@/lib/remuneraciones';
+import { useValoresDia } from '@/hooks/useValoresDia';
 import { manoObraService, type Trabajador } from '@/services/manoObra';
 import { costosEmpresaService, type ParametrosCostos } from '@/services/costosEmpresa';
 import { useToast } from '@/hooks/useToast';
@@ -70,7 +73,10 @@ export default function CostosEmpresaPage() {
   useEffect(() => { cargar(); }, [cargar]);
 
   const internos = useMemo(() => (equipo || []).filter(t => t.tipo === 'interno' && t.activo), [equipo]);
-  const m = useMemo(() => modeloCostos({ personas: internos, gastos: par?.gastos || [], horasPorOmision: par?.horasFacturables }), [internos, par]);
+  // Fase 32: los gastos fijos en UF se pasan a pesos con la UF del día (o la de referencia).
+  const ufDia = useValoresDia();
+  const uf = ufDia?.uf ?? PARAMETROS_VIGENTES.uf;
+  const m = useMemo(() => modeloCostos({ personas: internos, gastos: par?.gastos || [], horasPorOmision: par?.horasFacturables, uf }), [internos, par, uf]);
 
   if (!fase26) return <div className="anim-in"><PageHeader eyebrow="Finanzas" title="Costos de la empresa" /><FaltaSQL archivo="supabase_fase26_costos_empresa.sql" /></div>;
   if (!equipo || !par) return <div className={`skeleton ${s.cargando}`} />;
@@ -124,7 +130,7 @@ export default function CostosEmpresaPage() {
 
       <section className={`panel-y ${s.bloque}`}>
         <div className={s.bloqueCabeza}><h2>Personas facturables</h2><Link className="btn btn-ghost btn-sm" href="/equipo">Mano de obra</Link></div>
-        {internos.length === 0 ? <p className={s.vacio}>Todavía no hay personal interno: agrégalo en Mano de obra con su sueldo líquido y descuentos.</p>
+        {internos.length === 0 ? <p className={s.vacio}>Todavía no hay personal interno: agrégalo en Mano de obra con su sueldo (la calculadora saca la liquidación y el costo).</p>
           : internos.map(t => {
             const pp = m.porPersona.find(p => p.id === t.id);
             return <FilaPersona key={t.id} t={t} horasOmision={par.horasFacturables} costoHora={pp ? pp.costoHoraFacturable : null}
@@ -136,7 +142,9 @@ export default function CostosEmpresaPage() {
         <div className={s.bloqueCabeza}><h2>Gastos fijos del mes</h2><Link className="btn btn-ghost btn-sm" href="/cotizador/utilidad">Editar en Utilidad</Link></div>
         {gastos.length === 0 ? <p className={s.vacio}>No hay gastos fijos: anótalos en Utilidad (contador, patente, celulares, software, herramientas…). Sin los sueldos de quienes cobran horas.</p>
           : <>
-            {gastos.map(g => <div key={g.nombre} className={s.fila}><span className={s.nombre}>{g.nombre}</span><span className={s.cifra}>{formatCLP(g.monto)}</span></div>)}
+            {gastos.map(g => <div key={g.nombre} className={s.fila}>
+              <span className={s.nombre}>{g.nombre}{g.moneda === 'UF' && <small style={{ color: 'var(--muted)' }}> · {g.monto.toLocaleString('es-CL', { maximumFractionDigits: 2 })} UF</small>}</span>
+              <span className={s.cifra}>{formatCLP(montoGastoCLP(g, uf))}</span></div>)}
             <div className={s.total}><span>Total</span><span>{formatCLP(m.gastosFijos)}</span></div>
           </>}
       </section>

@@ -91,8 +91,9 @@ volver a correr) y **aditivos** (no borran datos).
 | 27 | `supabase_fase27_margenes_proyecto.sql` | Utilidad y tipo de trabajo por cotización |
 | 28 | (sin SQL) | Empresa formal: F29 estimado y avisos |
 | 29 | `supabase_fase29_cierre_trabajo.sql` | Cierre del trabajo |
+| 32 | `supabase_fase32_remuneraciones.sql` | Calculadora de remuneraciones chilena y gastos fijos en UF |
 
-La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL.
+La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL. Si se vuelve a correr la 20 o la 26, hay que correr la 32 después.
 
 ---
 

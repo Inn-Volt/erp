@@ -9,9 +9,15 @@
  *             Costo del día = bruto × (1 + aportes del empleador %) ÷ días del mes + colación +
  *             movilización + otros. Las horas valen su parte del día: costo = costo del día ×
  *             horas ÷ horas de su jornada (9 h de 9 = el día completo).
+ *             Fase 32: con la calculadora de remuneraciones (lib/remuneraciones.ts) la ficha guarda el
+ *             costo de la empresa al mes ya calculado (costo_empresa_mes, con gratificación, topes,
+ *             impuesto y aportes del empleador): día = ese costo ÷ días trabajados + otros por día.
+ *             Si descuenta las vacaciones, los días trabajados son 1,25 menos al mes (15 hábiles al año).
  *  · Externo: se registra lo que se le paga líquido. Con boleta de honorarios la empresa además
  *             paga la retención al SII: costo = líquido ÷ (1 − retención %). Sin boleta, lo líquido.
  */
+
+import { diasEfectivos } from '@/lib/remuneraciones';
 
 /** Retención de la boleta de honorarios por omisión (2026). La que vale está en los ajustes. */
 export const RETENCION_HONORARIOS = 15.25;
@@ -19,6 +25,10 @@ export const RETENCION_HONORARIOS = 15.25;
 export interface JornadaInterno {
   sueldo_liquido: number; afp_pct: number; salud_pct: number; cesantia_pct: number; otros_descuentos: number;
   aportes_pct: number; dias_mes: number; horas_dia: number; colacion_dia: number; movilizacion_dia: number; otros_dia: number;
+  /** Fase 32: el costo de la empresa al mes que dio la calculadora (null = la fórmula de antes). */
+  costo_empresa_mes?: number | null;
+  /** Fase 32: el costo del día se reparte en los días que de verdad trabaja (sin vacaciones). */
+  descuenta_vacaciones?: boolean;
 }
 
 const n = (v: unknown) => Number(v) || 0;
@@ -37,8 +47,15 @@ export function descuentos(t: JornadaInterno) {
   return { bruto, afp: de(t.afp_pct), salud: de(t.salud_pct), cesantia: de(t.cesantia_pct), otros: Math.round(n(t.otros_descuentos)) };
 }
 
+/** Hay costo de la calculadora de remuneraciones (fase 32). */
+export const conCalculadora = (t: JornadaInterno) => t.costo_empresa_mes !== null && t.costo_empresa_mes !== undefined;
+
+/** Los días del mes en que se reparte el costo: los trabajados, menos las vacaciones si se descuentan. */
+export const diasDelCosto = (t: JornadaInterno) => diasEfectivos(n(t.dias_mes) || 1, t.descuenta_vacaciones);
+
 export function costoDia(t: JornadaInterno): number {
-  const dias = n(t.dias_mes) || 1;
+  const dias = diasDelCosto(t);
+  if (conCalculadora(t)) return Math.round(n(t.costo_empresa_mes) / dias + n(t.otros_dia));
   return Math.round((sueldoBruto(t) * (1 + n(t.aportes_pct) / 100)) / dias + n(t.colacion_dia) + n(t.movilizacion_dia) + n(t.otros_dia));
 }
 
