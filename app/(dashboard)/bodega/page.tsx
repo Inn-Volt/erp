@@ -174,7 +174,7 @@ export default function BodegaPage() {
       const [b, s, m, se, c] = await Promise.all([bodegaService.bodegas(), bodegaService.stock(), bodegaService.movimientos({}, 300), bodegaService.series(), catalogoService.getAll(false)]);
       setBodegas(b); setStock(s); setMovs(m); setSeries(se); setCatalogo(c);
       vendedoresService.mapa().then(setEquipo).catch(() => {});
-      otService.listar().then(o => setOts(o.filter(x => !['cerrada', 'anulada'].includes(x.estado)))).catch(() => {});
+      otService.listar().then(o => setOts(o.filter(x => !['cerrada', 'anulada'].includes(x.estado)))).catch(() => toastError('No se pudieron cargar las OT abiertas (para despachar a una OT). Recarga la página para intentarlo de nuevo.'));
     } catch (e) { if (faltaFase2(e)) setFalta(true); else toastError('No se pudo cargar la bodega: ' + (e instanceof Error ? e.message : '')); }
     finally { setCargando(false); }
   }, [toastError]);

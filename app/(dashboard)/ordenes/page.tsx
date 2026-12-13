@@ -142,7 +142,7 @@ export default function OrdenesPage() {
     } finally { setCargando(false); }
   }, [toastError]);
   useEffect(() => { cargar(); }, [cargar]);
-  useEffect(() => { if (nueva && !clientes.length) clientesService.getAll().then(setClientes).catch(() => {}); }, [nueva, clientes.length]);
+  useEffect(() => { if (nueva && !clientes.length) clientesService.getAll().then(setClientes).catch(() => toastError('No se pudieron cargar los clientes. Recarga la página para intentarlo de nuevo.')); }, [nueva, clientes.length, toastError]);
 
   const lista = useMemo(() => {
     const q = busca.trim().toLowerCase();

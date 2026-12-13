@@ -164,8 +164,8 @@ export default function PedidosMaterial({ otId, soloMios, equipo }: { otId?: str
 
   const cargar = useCallback(() => {
     pedidosService.listar({ otId, mios: soloMios ? perfil?.id : undefined }).then(setPedidos).catch(() => setPedidos([]));
-    if (despacha) Promise.all([bodegaService.bodegas(), bodegaService.stock()]).then(([b, s]) => { setBodegas(b.filter(x => x.activo)); setStock(s); }).catch(() => {});
-  }, [otId, soloMios, perfil?.id, despacha]);
+    if (despacha) Promise.all([bodegaService.bodegas(), bodegaService.stock()]).then(([b, s]) => { setBodegas(b.filter(x => x.activo)); setStock(s); }).catch(() => toastError('No se pudieron cargar las bodegas y el stock para despachar. Recarga la página para intentarlo de nuevo.'));
+  }, [otId, soloMios, perfil?.id, despacha, toastError]);
   useEffect(() => { cargar(); }, [cargar]);
 
   const nombreBodega = (id: string | null) => bodegas.find(b => b.id === id)?.nombre;

@@ -89,7 +89,7 @@ export default function TareasPage() {
     try {
       const [t, e] = await Promise.all([tareasService.listar(), vendedoresService.mapa()]);
       setTareas(t); setEquipo(e);
-      if (encendido('ot')) otService.listar().then(o => setOts(o.filter(x => !['cerrada', 'anulada'].includes(x.estado)))).catch(() => {});
+      if (encendido('ot')) otService.listar().then(o => setOts(o.filter(x => !['cerrada', 'anulada'].includes(x.estado)))).catch(() => toastError('No se pudieron cargar las OT abiertas (para ligar la tarea). Recarga la página para intentarlo de nuevo.'));
     } catch (err) { if (faltaFase2(err)) setFalta(true); else toastError('No se pudieron cargar las tareas: ' + (err instanceof Error ? err.message : '')); }
     finally { setCargando(false); }
   }, [toastError]);

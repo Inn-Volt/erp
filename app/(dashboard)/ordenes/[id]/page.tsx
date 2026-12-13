@@ -97,9 +97,9 @@ export default function DetalleOTPage() {
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [etiqueta, setEtiqueta] = useState('');
   useEffect(() => {
-    plantillasInformeService.listar().then(setPlantillasInf).catch(() => {});
-    proyectosService.listar().then(setProyectos).catch(() => {});
-  }, []);
+    plantillasInformeService.listar().then(setPlantillasInf).catch(() => toastError('No se pudieron cargar las plantillas de informe. Recarga la página para intentarlo de nuevo.'));
+    proyectosService.listar().then(setProyectos).catch(() => toastError('No se pudieron cargar los proyectos. Recarga la página para intentarlo de nuevo.'));
+  }, [toastError]);
   const guardarCampo = async (patch: Partial<OrdenTrabajo>) => {
     if (!ot) return;
     try { await otService.actualizar(ot.id, patch); setOt({ ...ot, ...patch }); setNotas(await otService.notas(ot.id)); }

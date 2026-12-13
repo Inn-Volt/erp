@@ -333,13 +333,13 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     const volver = () => {
       if (!pendiente || document.visibilityState !== 'visible') return;
       pendiente = false;
-      catalogoCotService.todos().then(setCatalogo).catch(() => {});
+      catalogoCotService.todos().then(setCatalogo).catch(() => warning('No se pudo cargar la biblioteca de precios: el buscador de productos queda vacío. Recarga la página para intentarlo de nuevo.'));
     };
     window.addEventListener(CATALOGO_PENDIENTE, marcar);
     window.addEventListener('focus', volver);
     document.addEventListener('visibilitychange', volver);
     return () => { window.removeEventListener(CATALOGO_PENDIENTE, marcar); window.removeEventListener('focus', volver); document.removeEventListener('visibilitychange', volver); };
-  }, []);
+  }, [warning]);
 
   // Sucursales y contactos del cliente. Al elegir un cliente (o en una cotización nueva) se
   // propone su contacto principal (o el único que tiene); se puede cambiar o dejar sin contacto.
