@@ -11,6 +11,7 @@ import { BellRing, CheckCircle2, CircleAlert, Loader2, RefreshCw, Send, Wrench }
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import { probarPush } from '@/lib/push';
 import { useToast } from '@/hooks/useToast';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 interface Estado {
   serviceRole: boolean;
@@ -120,7 +121,7 @@ export default function AvisosCelularAdmin() {
         <details>
           <summary style={{ cursor: 'pointer', fontSize: '0.84rem', color: 'var(--text)' }}>Equipos con avisos activos ({e.equipos.length})</summary>
           {e.equipos.length === 0 ? <p style={{ fontSize: '0.8rem', color: 'var(--muted)', margin: '6px 0' }}>Nadie los ha activado todavía. Cada persona los activa en su equipo desde Inicio o Mi cuenta.</p> : (
-            <div style={{ overflowX: 'auto' }}>
+            <TablaAdaptable corte="chico">
               <table style={{ width: '100%', fontSize: '0.8rem', borderCollapse: 'collapse', marginTop: 6 }}>
                 <thead><tr style={{ color: 'var(--muted)', textAlign: 'left' }}><th style={{ padding: 4 }}>Persona</th><th style={{ padding: 4 }}>Equipo</th><th style={{ padding: 4 }}>Último recibido</th><th style={{ padding: 4 }}>Fallos</th></tr></thead>
                 <tbody>
@@ -129,12 +130,12 @@ export default function AvisosCelularAdmin() {
                       <td style={{ padding: 4 }}>{q.usuario}</td>
                       <td style={{ padding: 4 }}>{q.dispositivo || '—'}</td>
                       <td style={{ padding: 4, whiteSpace: 'nowrap' }}>{fecha(q.ultimo_ok_at)}</td>
-                      <td style={{ padding: 4, color: (q.fallos || 0) > 2 ? '#d97706' : 'var(--muted)' }} title={q.ultimo_error || ''}>{q.fallos || 0}</td>
+                      <td style={{ padding: 4, color: (q.fallos || 0) > 2 ? 'var(--warning)' : 'var(--muted)' }} title={q.ultimo_error || ''}>{q.fallos || 0}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TablaAdaptable>
           )}
         </details>
       )}
@@ -145,7 +146,7 @@ export default function AvisosCelularAdmin() {
             Últimos avisos{resumen.length ? ` · 24 h: ${resumen.map(([k, n]) => `${n} ${EN_RESUMEN[k]?.[n === 1 ? 0 : 1] || k}`).join(', ')}` : ''}
           </summary>
           {e.avisos.length === 0 ? <p style={{ fontSize: '0.8rem', color: 'var(--muted)', margin: '6px 0' }}>Todavía no hay avisos con envío al celular.</p> : (
-            <div style={{ overflowX: 'auto' }}>
+            <TablaAdaptable corte="chico">
               <table style={{ width: '100%', fontSize: '0.8rem', borderCollapse: 'collapse', marginTop: 6 }}>
                 <thead><tr style={{ color: 'var(--muted)', textAlign: 'left' }}><th style={{ padding: 4 }}>Cuándo</th><th style={{ padding: 4 }}>Para</th><th style={{ padding: 4 }}>Aviso</th><th style={{ padding: 4 }}>Celular</th></tr></thead>
                 <tbody>
@@ -165,7 +166,7 @@ export default function AvisosCelularAdmin() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TablaAdaptable>
           )}
         </details>
       )}

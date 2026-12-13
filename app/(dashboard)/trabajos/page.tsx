@@ -26,6 +26,7 @@ import { formatCLP, formatDate, formatFolio } from '@/utils';
 import { useFase } from '@/lib/fases';
 import { cierresService } from '@/services/cierres';
 import { costosEmpresaService } from '@/services/costosEmpresa';
+import { confirmar } from '@/components/Dialogos';
 
 const pct = (v: number | null) => (v === null ? '—' : `${v.toFixed(1).replace('.', ',')} %`);
 const estadoDe = (t: Trabajo) => estadoControl(presupuestoDe(t), costoReal(t.resultado));
@@ -63,7 +64,7 @@ export default function TrabajosPage() {
   const { iniciar, modal: modalAnticipo, ocupado: iniciando } = useIniciarTrabajo(cargar);
 
   const mover = async (t: Trabajo, e: EstadoTrabajo) => {
-    if (e === 'terminado' && !confirm(`¿Marcar IV-${String(t.folio).padStart(4, '0')} como terminado? Los cobros «al terminar» pasan a Por facturar.`)) return;
+    if (e === 'terminado' && !(await confirmar(`¿Marcar IV-${String(t.folio).padStart(4, '0')} como terminado? Los cobros «al terminar» pasan a Por facturar.`))) return;
     setOcupado(t.id);
     try {
       await trabajosService.cambiarEstado(t.id, e);
@@ -135,7 +136,7 @@ export default function TrabajosPage() {
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             {([['activos', 'Activos'], ...ESTADOS_TRABAJO.map(e => [e.clave, e.nombre]), ['todos', 'Todos'], ...(verCostos ? [['alertas', 'Con alertas']] : [])] as [typeof filtro, string][]).map(([k, t]) => (
-              <button key={k} className="btn btn-sm" onClick={() => setFiltro(k)} style={{ background: filtro === k ? 'var(--y-brand)' : 'var(--bg3)', color: filtro === k ? '#111' : 'var(--muted)' }}>{t}</button>
+              <button key={k} className="btn btn-sm" onClick={() => setFiltro(k)} style={{ background: filtro === k ? 'var(--y-brand)' : 'var(--bg3)', color: filtro === k ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
             ))}
           </div>
           <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>

@@ -10,6 +10,7 @@ import { AlertTriangle, CircleAlert, Info } from 'lucide-react';
 import { TIPOS_COSTO } from '@/lib/controlProyecto';
 import type { Analisis } from '@/lib/analisisProyecto';
 import { CeldaGasto } from '@/components/trabajos/analisis/comun';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 const ICONO = { sobre: CircleAlert, alerta: AlertTriangle, info: Info };
 const COLOR = { sobre: 'var(--danger)', alerta: 'var(--y)', info: 'var(--muted)' };
@@ -31,7 +32,7 @@ export default function Resumen({ a }: { a: Analisis }) {
           </ul>
         </div>
       )}
-      <div style={{ overflowX: 'auto' }}>
+      <TablaAdaptable corte="grande">
         <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%' }}>
           <thead><tr>
             <th>Partida</th>
@@ -53,7 +54,7 @@ export default function Resumen({ a }: { a: Analisis }) {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TablaAdaptable>
       <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>
         Cada celda: lo gastado de lo presupuestado. Gastado = gastos rendidos + compras (con factura, el neto) + mano de obra y servicios;
         una boleta o factura con detalle se reparte en sus partidas. La barra se pone amarilla desde el 90 % y roja cuando se pasa.

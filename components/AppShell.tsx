@@ -47,7 +47,7 @@ type Item = { href: string; label: string; exacto?: boolean; permisos?: string[]
 const MENU: { grupo: string; icono: React.ElementType; items: Item[] }[] = [
   { grupo: 'Inicio', icono: Home, items: [
     { href: '/inicio', label: 'Mi día' },
-    { href: '/dashboard', label: 'Dashboard', permisos: ['dashboard.ver'] },
+    { href: '/dashboard', label: 'Resultados', permisos: ['dashboard.ver'] },
   ] },
   // El flujo, en orden: llega la solicitud → se coordina la visita → se cotiza → se sigue el trabajo.
   { grupo: 'Comercial', icono: TrendingUp, items: [
@@ -74,7 +74,7 @@ const MENU: { grupo: string; icono: React.ElementType; items: Item[] }[] = [
     { href: '/facturacion', label: 'Cobranza', permisos: ['facturacion.ver', 'facturacion.gestionar'] },
     { href: '/gastos', label: 'Gastos y anticipos', permisos: ['gastos.crear', 'gastos.ver_todos', 'gastos.aprobar'] },
     { href: '/compras', label: 'Compras a proveedores', permisos: ['compras.ver', 'compras.gestionar'] },
-    { href: '/equipo', label: 'Equipo y costos', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
+    { href: '/equipo', label: 'Mano de obra', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
     { href: '/costos-empresa', label: 'Costos de la empresa', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
     { href: '/contabilidad', label: 'Contabilidad e IVA', permisos: ['compras.ver', 'compras.gestionar', 'facturacion.gestionar'] },
   ] },
@@ -136,7 +136,7 @@ export default function AppShell({ userName, userId, onLogout, children }: {
   const requeridos = permisosDeRuta(pathname);
   const sinAccesoARuta = !cargando && !!requeridos && !puedeAlguno(requeridos);
 
-  // El inicio por omisión es el Dashboard: quien no lo ve entra a su primera pantalla.
+  // El inicio por omisión son los Resultados (/dashboard): quien no lo ve entra a su primera pantalla.
   useEffect(() => {
     if (sinAccesoARuta && pathname === '/dashboard' && primeraPermitida && primeraPermitida !== '/dashboard') {
       router.replace(primeraPermitida);

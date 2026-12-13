@@ -7,7 +7,7 @@
  * (horas facturables por omisión y operación por día en terreno). Muestra la meta del mes y la
  * tarifa de equilibrio con su cuenta paso a paso. La utilidad no se configura aquí: se decide en
  * cada cotización; abajo solo se ve a cuánto queda la hora con una utilidad dada.
- * Mismos permisos que Equipo y costos (los sueldos solo los ve quien los ve hoy).
+ * Mismos permisos que Mano de obra (los sueldos solo los ve quien los ve hoy).
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -123,8 +123,8 @@ export default function CostosEmpresaPage() {
       </div>
 
       <section className={`panel-y ${s.bloque}`}>
-        <div className={s.bloqueCabeza}><h2>Personas facturables</h2><Link className="btn btn-ghost btn-sm" href="/equipo">Equipo y costos</Link></div>
-        {internos.length === 0 ? <p className={s.vacio}>Todavía no hay personal interno: agrégalo en Equipo y costos con su sueldo líquido y descuentos.</p>
+        <div className={s.bloqueCabeza}><h2>Personas facturables</h2><Link className="btn btn-ghost btn-sm" href="/equipo">Mano de obra</Link></div>
+        {internos.length === 0 ? <p className={s.vacio}>Todavía no hay personal interno: agrégalo en Mano de obra con su sueldo líquido y descuentos.</p>
           : internos.map(t => {
             const pp = m.porPersona.find(p => p.id === t.id);
             return <FilaPersona key={t.id} t={t} horasOmision={par.horasFacturables} costoHora={pp ? pp.costoHoraFacturable : null}

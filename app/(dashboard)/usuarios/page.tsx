@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/useToast';
 import NumeroInput from '@/components/NumeroInput';
 import { useFase } from '@/lib/fases';
 import { descuentosMaxService } from '@/services/cotizador';
+import { confirmar } from '@/components/Dialogos';
 
 const iniciales = (u: Usuario) =>
   (u.nombre || u.email || '?').split(/[\s._@-]+/).filter(Boolean).slice(0, 2).map(s => s[0]).join('').toUpperCase();
@@ -237,8 +238,8 @@ function FichaUsuario({ u, roles, asignaciones, empresas, esYo, puedeGestionar, 
             </button>
             {!esYo && (
               <button className={u.activo ? 'btn btn-danger btn-sm' : 'btn btn-primary btn-sm'} disabled={ocupado === 'activo'}
-                onClick={() => {
-                  if (u.activo && !confirm(`¿Desactivar a ${u.nombre || u.email}? No podrá entrar al ERP hasta que lo actives de nuevo.`)) return;
+                onClick={async () => {
+                  if (u.activo && !(await confirmar(`¿Desactivar a ${u.nombre || u.email}? No podrá entrar al ERP hasta que lo actives de nuevo.`))) return;
                   correr('activo', () => usuariosService.setActivo(u.id, !u.activo), u.activo ? 'Usuario desactivado' : 'Usuario activado');
                 }}>
                 {u.activo ? <><UserX size={13} /> Desactivar usuario</> : <><UserCheck size={13} /> Activar usuario</>}

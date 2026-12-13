@@ -23,6 +23,7 @@ import {
   type ComponenteIA, type ComponenteRevisado, type MensajeIA, type PartidaRevisada, type PreguntaIA, type TurnoIA,
 } from '@/lib/cotizador/iaConversacion';
 import { CATEGORIA_COLORS, CATEGORIA_LABELS, type CategoriaItem, type Moneda, type PartidaIAResuelta } from '@/types';
+import { confirmar } from '@/components/Dialogos';
 
 export interface VistaPrevia { neto: number; iva: number; total: number; porPartida: number[] }
 interface Burbuja { rol: 'usuario' | 'asistente'; texto: string; preguntas?: PreguntaIA[] }
@@ -180,8 +181,8 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
     setTexto('');
     conversar(t ? { rol: 'usuario', texto: t } : null, generarYa);
   };
-  const reiniciar = () => {
-    if (chat.length && !confirm('¿Empezar una conversación nueva? Se pierde la actual.')) return;
+  const reiniciar = async () => {
+    if (chat.length && !(await confirmar('¿Empezar una conversación nueva? Se pierde la actual.'))) return;
     setChat([]); setPartidas(null); setResumen(''); setSupuestos([]); setVerResumen(false); setTexto('Requerimiento: '); setError(null); guardar(guardarComo, null);
   };
 
@@ -209,7 +210,7 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
     <span style={{ fontSize: '0.66rem', fontWeight: 700, color: CATEGORIA_COLORS[cat], border: `1px solid ${CATEGORIA_COLORS[cat]}55`, padding: '0 0.3rem', borderRadius: 4, whiteSpace: 'nowrap' }}>{CATEGORIA_LABELS[cat]}</span>
   );
   const etiqueta = (c: ComponenteRevisado) => (c.origen === 'nuevo'
-    ? <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#d97706', border: '1px solid #d97706', borderRadius: 4, padding: '0 0.3rem' }}>NUEVO · ESTIMADO IA</span>
+    ? <span style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--warning)', border: '1px solid #d97706', borderRadius: 4, padding: '0 0.3rem' }}>NUEVO · ESTIMADO IA</span>
     : c.receta
       ? <span style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--info)', border: '1px solid var(--info)', borderRadius: 4, padding: '0 0.3rem' }}>RECETA · {c.receta}</span>
       : <span style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--success)', border: '1px solid var(--success)', borderRadius: 4, padding: '0 0.3rem' }}>BIBLIOTECA{c.codigo ? ` · ${c.codigo}` : ''}</span>);
@@ -321,7 +322,7 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
                   <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{deRecetas.length ? `${deRecetas.length} de recetas · ` : ''}costo {formatMonto(costo(deBiblio), 'CLP')}</span>
                 </div>
                 <div style={{ border: '1px solid #d97706', borderRadius: 10, padding: '0.6rem 0.75rem' }}>
-                  <span className="label-muted" style={{ color: '#d97706' }}><Sparkles size={11} /> Nuevos (estimó la IA)</span>
+                  <span className="label-muted" style={{ color: 'var(--warning)' }}><Sparkles size={11} /> Nuevos (estimó la IA)</span>
                   <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text)' }}>{nuevos.length} ítem{nuevos.length === 1 ? '' : 's'}</div>
                   <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Costo estimado {formatMonto(costo(nuevos), 'CLP')}{sinCosto ? ` · ${sinCosto} sin costo` : ''}</span>
                 </div>

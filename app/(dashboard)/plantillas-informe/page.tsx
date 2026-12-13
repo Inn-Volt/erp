@@ -172,7 +172,7 @@ export default function PlantillasInformePage() {
         <div style={{ display: 'flex', gap: 4, marginBottom: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {(Object.keys(NOMBRE_TIPO) as TipoPlantillaInforme[]).map(t => (
             <button key={t} className="btn btn-sm" onClick={() => setTipo(t)}
-              style={{ background: tipo === t ? 'var(--y-brand)' : 'var(--bg3)', color: tipo === t ? '#111' : 'var(--muted)' }}>{NOMBRE_TIPO[t].nombre}</button>
+              style={{ background: tipo === t ? 'var(--y-brand)' : 'var(--bg3)', color: tipo === t ? 'var(--on-accent)' : 'var(--muted)' }}>{NOMBRE_TIPO[t].nombre}</button>
           ))}
           <span style={{ fontSize: '0.8rem', color: 'var(--muted)', marginLeft: 6 }}>{NOMBRE_TIPO[tipo].ayuda}</span>
         </div>

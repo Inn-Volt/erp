@@ -60,7 +60,7 @@ export function RevisarYEnviar({ avisos, para, telefono, mensajeWhatsapp, asunto
       )}
       {ambar.length > 0 && (
         <div style={{ border: '1px solid #d97706', borderRadius: 8, padding: '0.6rem 0.8rem', background: 'rgba(217,119,6,.07)' }}>
-          <p style={{ margin: '0 0 6px', fontWeight: 700, color: '#d97706', fontSize: '0.88rem' }}><AlertTriangle size={14} style={{ verticalAlign: -2 }} /> Revisa antes de enviar (se puede enviar igual)</p>
+          <p style={{ margin: '0 0 6px', fontWeight: 700, color: 'var(--warning)', fontSize: '0.88rem' }}><AlertTriangle size={14} style={{ verticalAlign: -2 }} /> Revisa antes de enviar (se puede enviar igual)</p>
           {ambar.map((a, i) => <AvisoFila key={i} a={a} onIrA={id => { onCerrar(); onIrA(id); }} />)}
         </div>
       )}
@@ -139,7 +139,7 @@ function PrimerPago({ cot, plan, monto, valores, onMonto }: {
         <div style={{ display: 'flex', gap: 4 }}>
           {([[true, '%'], [false, '$']] as const).map(([v, t]) => (
             <button key={t} type="button" className="btn btn-sm" onClick={() => setEnPct(v)}
-              style={{ background: enPct === v ? 'var(--y-brand)' : 'var(--bg2)', color: enPct === v ? '#111' : 'var(--muted)' }}>{t}</button>
+              style={{ background: enPct === v ? 'var(--y-brand)' : 'var(--bg2)', color: enPct === v ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
           ))}
         </div>
       </div>

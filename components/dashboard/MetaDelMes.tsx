@@ -17,6 +17,7 @@ import { metaMensualService } from '@/services/metaMensual';
 import { useOscuro } from '@/hooks/useOscuro';
 import { formatCLP, formatFolio } from '@/utils';
 import s from './MetaDelMes.module.css';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 // Los mismos dos colores del flujo de caja (validados para daltonismo en claro y oscuro).
 const SERIES = {
@@ -121,7 +122,7 @@ export default function MetaDelMes({ ventaMesKpi, tasaCierre }: {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className={s.scroll}>
+          <TablaAdaptable corte="chico">
             <table className={`iv-table ${s.tabla}`}>
               <thead><tr><th>Mes</th><th>Aprobado</th><th>Pipeline ponderado</th><th>Meta</th><th>Brecha</th><th>Horas propias por vender</th></tr></thead>
               <tbody>{proximos.map(p => (
@@ -132,7 +133,7 @@ export default function MetaDelMes({ ventaMesKpi, tasaCierre }: {
                 </tr>
               ))}</tbody>
             </table>
-          </div>
+          </TablaAdaptable>
           <p className={s.nota}>
             Aprobado: los trabajos por ejecutar que parten ese mes (fecha de inicio o de aprobación). Pipeline: lo que espera respuesta × la tasa de cierre
             ({tasaCierre === null ? 'sin historial' : `${tasaCierre} %`}), en el mes siguiente. Horas por vender: la brecha a tarifa de equilibrio

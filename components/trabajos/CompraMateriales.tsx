@@ -34,6 +34,7 @@ import { useLecturaIA } from '@/components/LeerDocumentoIA';
 import { cant, inputTabla, num } from '@/components/trabajos/analisis/comun';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP } from '@/utils';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 type Fila = LineaAsignada & { clave: number; partida_id: string | null };
 type Doc = Pick<DocumentoLeido, 'tipo_doc' | 'folio' | 'fecha' | 'proveedor_nombre' | 'proveedor_rut' | 'neto' | 'iva' | 'exento' | 'total' | 'descripcion'>;
@@ -187,7 +188,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {([['archivo', 'Foto o PDF', FileImage], ['texto', 'Pegar una lista', ClipboardPaste]] as const).map(([v, t, Icono]) => (
               <button key={v} className="btn btn-sm" onClick={() => setFuente(v)}
-                style={{ background: fuente === v ? 'var(--y-brand)' : 'var(--bg3)', color: fuente === v ? '#111' : 'var(--muted)' }}><Icono size={13} /> {t}</button>
+                style={{ background: fuente === v ? 'var(--y-brand)' : 'var(--bg3)', color: fuente === v ? 'var(--on-accent)' : 'var(--muted)' }}><Icono size={13} /> {t}</button>
             ))}
           </div>
           {fuente === 'archivo' ? (
@@ -279,7 +280,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
             {previa.length > 0 && (
               <div>
                 <p className="label-muted" style={{ margin: '0 0 4px' }}>Así quedan los materiales</p>
-                <div style={{ overflowX: 'auto' }}>
+                <TablaAdaptable corte="medio">
                   <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%' }}>
                     <thead><tr><th>Material</th><th style={num}>Presupuestado</th><th style={num}>Comprado antes</th><th style={num}>Esta compra</th><th style={num}>Queda</th></tr></thead>
                     <tbody>
@@ -296,7 +297,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TablaAdaptable>
               </div>
             )}
           </>}

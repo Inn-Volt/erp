@@ -31,6 +31,7 @@ import { CUANDO_COBRO, estadoTrabajo, type EstadoTrabajo, type HitoCobro } from 
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { formatCLP, formatDate } from '@/utils';
+import { confirmar } from '@/components/Dialogos';
 
 // Se carga solo cuando se muestra (no pesa en el cotizador).
 const AnalisisProyecto = dynamic(() => import('@/components/trabajos/AnalisisProyecto'), {
@@ -99,7 +100,7 @@ export default function TrabajoPanel({ cot, plan, onCambio, cliente, responsable
   };
 
   const mover = async (e: EstadoTrabajo) => {
-    if (e === 'terminado' && !confirm('¿Marcar el trabajo como terminado? Los cobros «al terminar» pasan a Por facturar.')) return;
+    if (e === 'terminado' && !(await confirmar('¿Marcar el trabajo como terminado? Los cobros «al terminar» pasan a Por facturar.'))) return;
     setOcupado(true);
     if (e === 'terminado' && plan.some(h => h.cuando === 'terminar' && enMonedaExtranjera(h))) await indicadoresDelDia(true);
     try { await trabajosService.cambiarEstado(cot.id, e); success(`Trabajo: ${estadoTrabajo(e).nombre.toLowerCase()}`); onCambio(); cargar(); }

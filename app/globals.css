@@ -118,6 +118,7 @@
   --info:    #3a6df0;
   --purple:  #7a5af0;
   --orange:  #b45309;
+  --warning: #b45309;   /* aviso (ámbar): se lee sobre blanco */
   --danger-soft:  rgba(229,72,77,0.10);
   --success-soft: rgba(18,161,80,0.10);
   --info-soft:    rgba(58,109,240,0.10);
@@ -146,6 +147,7 @@
   --info:    #6f9bff;
   --purple:  #a48bff;
   --orange:  #fb923c;
+  --warning: #f5a524;
   --danger-soft:  rgba(255,107,111,0.14);
   --success-soft: rgba(61,220,132,0.13);
   --info-soft:    rgba(111,155,255,0.13);
@@ -315,6 +317,11 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .btn-xs { height: 28px; padding: 0 0.6rem; font-size: 0.74rem; }
 /* Botones chicos: sombra más corta para no recargar las filas */
 .btn-primary.btn-sm, .btn-primary.btn-xs { box-shadow: inset 0 -1.5px 0 rgba(168,119,0,0.35); }
+/* Con el dedo (celular, tablet): los botones chicos crecen hasta un tamaño que se toca sin errar. */
+@media (pointer: coarse) {
+  .btn-sm { height: 40px; }
+  .btn-xs { height: 36px; padding: 0 0.7rem; }
+}
 
 /* ── Opciones de <select> nativas ────────────────────────
    El popup nativo no hereda el tema: sin esto, en oscuro las

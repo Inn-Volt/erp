@@ -35,6 +35,7 @@ import type { LecturaDocumento } from '@/lib/leerDocumento';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
+import { confirmar } from '@/components/Dialogos';
 
 interface Destino { valor: string; etiqueta: string; grupo: 'Trabajos' | 'Proyectos' }
 const lbl = { display: 'block', marginBottom: 5 } as const;
@@ -286,7 +287,7 @@ function ComprasContent() {
     catch (e) { toastError(mensajeCompra(e)); }
   };
   const eliminar = async (c: Compra) => {
-    if (!confirm(`¿Eliminar ${tipoDoc(c.tipo_doc).nombre.toLowerCase()} ${c.folio || ''} de ${c.proveedor_nombre}? No se puede deshacer.`)) return;
+    if (!(await confirmar(`¿Eliminar ${tipoDoc(c.tipo_doc).nombre.toLowerCase()} ${c.folio || ''} de ${c.proveedor_nombre}? No se puede deshacer.`))) return;
     try { await comprasService.eliminar(c); success('Compra eliminada'); cargar(); }
     catch (e) { toastError(mensajeCompra(e)); }
   };
@@ -323,8 +324,8 @@ function ComprasContent() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8, marginBottom: 12 }}>
         <div className="kpi-card"><p className="label-muted">Costo {mes ? `de ${nombreMes(mes)}` : 'total'} (neto)</p><p className="kpi-value">{formatCLP(netoMes)}</p></div>
         <div className="kpi-card" title="IVA de las facturas de compra: se descuenta del IVA de las ventas"><p className="label-muted">IVA crédito {mes ? 'del mes' : ''}</p><p className="kpi-value" style={{ color: 'var(--success)' }}>{formatCLP(ivaMes)}</p></div>
-        <button className="kpi-card" style={{ textAlign: 'left', cursor: 'pointer', borderColor: vista === 'por_pagar' ? '#d97706' : undefined }} onClick={() => setVista(v => (v === 'por_pagar' ? 'mes' : 'por_pagar'))}>
-          <p className="label-muted">Por pagar a proveedores · {porPagar.length}</p><p className="kpi-value" style={{ color: '#d97706' }}>{formatCLP(deudaTotal)}</p>
+        <button className="kpi-card" style={{ textAlign: 'left', cursor: 'pointer', borderColor: vista === 'por_pagar' ? 'var(--warning)' : undefined }} onClick={() => setVista(v => (v === 'por_pagar' ? 'mes' : 'por_pagar'))}>
+          <p className="label-muted">Por pagar a proveedores · {porPagar.length}</p><p className="kpi-value" style={{ color: 'var(--warning)' }}>{formatCLP(deudaTotal)}</p>
           {vencidas.length > 0 && <span style={{ fontSize: '0.74rem', color: 'var(--danger)' }}>{vencidas.length} vencida{vencidas.length === 1 ? '' : 's'}</span>}
         </button>
       </div>
@@ -332,8 +333,8 @@ function ComprasContent() {
       <div className="panel-y">
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: 4 }}>
-            <button className="btn btn-sm" onClick={() => setVista('mes')} style={{ background: vista === 'mes' ? 'var(--y-brand)' : 'var(--bg3)', color: vista === 'mes' ? '#111' : 'var(--muted)' }}>Por mes</button>
-            <button className="btn btn-sm" onClick={() => setVista('por_pagar')} style={{ background: vista === 'por_pagar' ? 'var(--y-brand)' : 'var(--bg3)', color: vista === 'por_pagar' ? '#111' : 'var(--muted)' }}>Por pagar</button>
+            <button className="btn btn-sm" onClick={() => setVista('mes')} style={{ background: vista === 'mes' ? 'var(--y-brand)' : 'var(--bg3)', color: vista === 'mes' ? 'var(--on-accent)' : 'var(--muted)' }}>Por mes</button>
+            <button className="btn btn-sm" onClick={() => setVista('por_pagar')} style={{ background: vista === 'por_pagar' ? 'var(--y-brand)' : 'var(--bg3)', color: vista === 'por_pagar' ? 'var(--on-accent)' : 'var(--muted)' }}>Por pagar</button>
           </div>
           {vista === 'mes' && (
             <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>

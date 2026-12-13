@@ -10,7 +10,7 @@
  * cambien la UF o las tarifas), salvo que se pida pasarlo a los valores de hoy.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CopyPlus, Download, FileDown, FilePlus2, FolderOpen, Loader2, Plus, RefreshCw, Save, StickyNote } from 'lucide-react';
 import NumeroInput from '@/components/NumeroInput';
@@ -30,6 +30,8 @@ import CalculosGuardados from './CalculosGuardados';
 import { Materiales, Operacion } from './Extras';
 import type { DatosCotizacionHH } from './CotizacionHHPDF';
 import s from './hh.module.css';
+import { confirmar } from '@/components/Dialogos';
+import { useAvisoSinGuardar } from '@/hooks/useSinGuardar';
 
 interface Borrador {
   id: string | null;
@@ -102,12 +104,8 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
   const bajoPiso = estados.filter(e => e?.bajoPiso).length;
 
   // Cerrar o recargar la pestaña con cambios sin guardar pide confirmación.
-  useEffect(() => {
-    if (!sucio) return;
-    const aviso = (e: BeforeUnloadEvent) => { e.preventDefault(); };
-    window.addEventListener('beforeunload', aviso);
-    return () => window.removeEventListener('beforeunload', aviso);
-  }, [sucio]);
+  // (y salir por el menú también pregunta).
+  useAvisoSinGuardar(sucio, 'el cálculo de HH');
 
   const cambiar = (c: Partial<Borrador>) => { setB(x => ({ ...x, ...c })); setSucio(true); };
   const cambiarLinea = (i: number, l: LineaHH) => cambiar({ lineas: b.lineas.map((x, j) => (j === i ? l : x)) });
@@ -128,14 +126,14 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
     setEditor(null);
   };
 
-  const descartar = () => !sucio || confirm('Hay cambios sin guardar en este cálculo. ¿Descartarlos?');
-  const empezarNuevo = () => { if (!descartar()) return; setB(nuevo(cat)); setSucio(false); };
+  const descartar = async () => !sucio || (await confirmar('Hay cambios sin guardar en este cálculo. ¿Descartarlos?'));
+  const empezarNuevo = async () => { if (!(await descartar())) return; setB(nuevo(cat)); setSucio(false); };
   const cargarLista = async () => {
     try { setLista(await hhService.calculos()); }
     catch (e) { toastError(mensajeHH(e, 'No se pudieron cargar los cálculos guardados.')); }
   };
   const abrir = async (id: string, duplicar: boolean) => {
-    if (!descartar()) return;
+    if (!(await descartar())) return;
     try {
       const { cabecera: c, lineas } = await hhService.calculo(id);
       const ls = lineas.map(lineaDesdeFila);
@@ -216,7 +214,7 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
         <CalculosGuardados lista={lista} miId={miId} configura={configura} actual={b.id} onCerrar={() => setVerLista(false)}
           onAbrir={id => abrir(id, false)} onDuplicar={id => abrir(id, true)}
           onEliminar={async c => {
-            if (!confirm(`¿Eliminar «${c.nombre}»? No se puede deshacer.`)) return;
+            if (!(await confirmar(`¿Eliminar «${c.nombre}»? No se puede deshacer.`))) return;
             try {
               await hhService.eliminarCalculo(c.id);
               if (b.id === c.id) { setB(x => ({ ...x, id: null, autor: null })); setSucio(true); }
@@ -271,7 +269,7 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
           {b.lineas.map((l, i) => (
             <TarjetaLinea key={l.key} l={l} i={i} total={b.lineas.length} r={t.lineas[i]} ind={ind} estado={estados[i]}
               onEditar={() => setEditor({ i })} onCantidad={v => cambiarLinea(i, { ...l, cantidad: v })} onDuplicar={() => duplicarLinea(i)}
-              onQuitar={() => confirm(`¿Quitar «${l.descripcion || 'este trabajo'}»?`) && cambiar({ lineas: b.lineas.filter((_, j) => j !== i) })}
+              onQuitar={async () => (await confirmar(`¿Quitar «${l.descripcion || 'este trabajo'}»?`)) && cambiar({ lineas: b.lineas.filter((_, j) => j !== i) })}
               onMover={d => mover(i, d)} />
           ))}
           <button type="button" className={s.agregar} onClick={() => setEditor({ i: null })}><Plus size={18} /> Agregar trabajo</button>

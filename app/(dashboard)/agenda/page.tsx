@@ -31,6 +31,7 @@ import { tipoDia } from '@/lib/feriados';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useFase } from '@/lib/fases';
 import { informesVisitaService } from '@/services/informes';
+import { confirmar } from '@/components/Dialogos';
 
 // ─── Utilidades de fecha ──────────────────────────────────────────────────────
 const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -246,7 +247,7 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
 
   const eliminar = async () => {
     if (!cita) return;
-    if (!confirm('¿Eliminar esta cita? No se puede deshacer.')) return;
+    if (!(await confirmar('¿Eliminar esta cita? No se puede deshacer.'))) return;
     try { await agendaService.delete(cita.id); success('Cita eliminada'); onDeleted(); onClose(); }
     catch (err) { toastError('Error: ' + (err instanceof Error ? err.message : '')); }
   };

@@ -40,6 +40,7 @@ import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { formatCLP, formatDate, formatFolio } from '@/utils';
 import type { CatalogoItem, Vendedor } from '@/types';
+import { confirmar } from '@/components/Dialogos';
 
 const lbl = { display: 'block', marginBottom: 6 } as const;
 const tarjeta = { padding: '1rem', display: 'flex', flexDirection: 'column', gap: 10 } as const;
@@ -257,7 +258,7 @@ export default function DetalleOTPage() {
   if (ot.estado === 'ejecutada' && puedeEjecutar)
     acciones.push(<button key="vol" className="btn btn-ghost" disabled={ocupado} onClick={() => cambiarEstado('en_progreso')}><RotateCcw size={14} /> Volver a progreso</button>);
   if (ot.estado === 'ejecutada' && puedeCerrar)
-    acciones.push(<button key="cer" className="btn btn-primary" disabled={ocupado} onClick={() => { if (confirm('¿Cerrar la OT? Pasa a "Por facturar".')) cambiarEstado('cerrada'); }}><Check size={14} /> Cerrar OT</button>);
+    acciones.push(<button key="cer" className="btn btn-primary" disabled={ocupado} onClick={async () => { if ((await confirmar('¿Cerrar la OT? Pasa a "Por facturar".'))) cambiarEstado('cerrada'); }}><Check size={14} /> Cerrar OT</button>);
   if (abierta && puedeCerrar)
     acciones.push(<button key="anu" className="btn btn-ghost" disabled={ocupado} style={{ color: 'var(--danger)' }} onClick={() => setMotivoPara('anulada')}><XCircle size={14} /> Anular</button>);
   if (!abierta && puedeCerrar)

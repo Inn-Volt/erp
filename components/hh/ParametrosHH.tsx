@@ -15,6 +15,7 @@ import { NOMBRE_FUENTE, RANGOS, hoyEnChile } from '@/lib/hh/indicadores';
 import { hhService, mensajeHH, type IndicadorGuardado, type TipoTareaHH } from '@/services/hh';
 import { Campo, Interruptor, fechaCL, type PropsPestana } from './comun';
 import s from './hh.module.css';
+import { confirmar } from '@/components/Dialogos';
 
 /** Los que se editan como porcentaje (0,25 ↔ 25 %). */
 const PORCENTAJES: (keyof Parametros)[] = ['gastos_generales', 'utilidad_minima', 'recargo_urgencia', 'iva', 'gestion_proyecto'];
@@ -122,7 +123,7 @@ function FilaTipo({ inicial, nuevo, onListo, onDescartar }: { inicial: TipoTarea
     } catch (e) { toastError(mensajeHH(e)); }
   };
   const borrar = async () => {
-    if (!confirm(`¿Borrar «${t.nombre}»? Los trabajos tipo que lo usan quedan sin tipo; los cálculos guardados no cambian.`)) return;
+    if (!(await confirmar(`¿Borrar «${t.nombre}»? Los trabajos tipo que lo usan quedan sin tipo; los cálculos guardados no cambian.`))) return;
     try { await hhService.eliminarTipo(t.clave); success('Tipo de tarea borrado.'); await onListo(); }
     catch (e) { toastError(mensajeHH(e, 'No se pudo borrar.')); }
   };

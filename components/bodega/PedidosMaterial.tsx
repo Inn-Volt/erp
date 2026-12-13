@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/useToast';
 import { usePermisos } from '@/hooks/usePermisos';
 import { formatDate } from '@/utils';
 import type { CatalogoItem, Vendedor } from '@/types';
+import { pedirTexto } from '@/components/Dialogos';
 
 const COLOR: Record<Pedido['estado'], string> = { pendiente: '#d97706', parcial: '#2563eb', despachado: '#16a34a', rechazado: '#dc2626', cancelado: '#78716c' };
 
@@ -193,7 +194,7 @@ export default function PedidosMaterial({ otId, soloMios, equipo }: { otId?: str
             <span style={{ flex: 1 }} />
             {despacha && ['pendiente', 'parcial'].includes(p.estado) && <button className="btn btn-primary btn-xs" onClick={() => setDespachando(p)}><PackageCheck size={12} /> Despachar</button>}
             {despacha && p.estado === 'pendiente' && <button className="btn btn-ghost btn-xs" onClick={async () => {
-              const m = prompt('¿Por qué se rechaza el pedido?'); if (!m?.trim()) return;
+              const m = (await pedirTexto({ mensaje: '¿Por qué se rechaza el pedido?', largo: true })); if (!m?.trim()) return;
               try { await pedidosService.actualizar(p.id, { estado: 'rechazado', motivo_rechazo: m.trim() }); cargar(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
             }}>Rechazar</button>}
             {p.pedido_por === perfil?.id && p.estado === 'pendiente' && <button className="btn btn-ghost btn-xs" onClick={async () => {

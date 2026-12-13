@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Finanzas → Equipo y costos (fase 20): de quién sale la mano de obra de los trabajos.
+ * Finanzas → Mano de obra (fase 20; antes «Equipo y costos»): de quién sale la mano de obra de los trabajos.
  *   · Personal interno: su sueldo líquido y sus descuentos (AFP, salud, cesantía y otros, los de cada
  *     uno) dan el bruto; con los aportes del empleador y su jornada (horas, días del mes, colación,
  *     movilización…), el costo de un día y de una hora. Con cuenta en el ERP registra sus horas.
@@ -171,12 +171,12 @@ export default function EquipoPage() {
   const visibles = useMemo(() => lista.filter(t => t.tipo === vista), [lista, vista]);
   const cuentaDe = (id: string | null) => cuentas.find(c => c.id === id)?.nombre;
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Finanzas" title="Equipo y costos" /><FaltaSQL archivo="supabase_fase20_control_proyecto.sql" /></div>;
+  if (falta) return <div className="anim-in"><PageHeader eyebrow="Finanzas" title="Mano de obra" /><FaltaSQL archivo="supabase_fase20_control_proyecto.sql" /></div>;
 
   return (
     <div className="anim-in">
       {ficha && <FormFicha ficha={ficha} retencion={retencion} cuentas={cuentas} onCerrar={() => setFicha(null)} onListo={() => { setFicha(null); cargar(); }} />}
-      <PageHeader eyebrow="Finanzas" title="Equipo y costos"
+      <PageHeader eyebrow="Finanzas" title="Mano de obra"
         subtitle="El costo de la mano de obra: el personal interno por su sueldo y jornada, y los externos por lo que se les paga."
         actions={<>
           {fase26 && <Link className="btn btn-ghost" href="/costos-empresa">Costos de la empresa</Link>}
@@ -187,7 +187,7 @@ export default function EquipoPage() {
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {([['interno', 'Personal interno'], ['externo', 'Externos y subcontratos']] as const).map(([v, t]) => (
             <button key={v} className="btn btn-sm" onClick={() => setVista(v)}
-              style={{ background: vista === v ? 'var(--y-brand)' : 'var(--bg3)', color: vista === v ? '#111' : 'var(--muted)' }}>
+              style={{ background: vista === v ? 'var(--y-brand)' : 'var(--bg3)', color: vista === v ? 'var(--on-accent)' : 'var(--muted)' }}>
               {t} · {lista.filter(x => x.tipo === v && x.activo).length}</button>
           ))}
           <span style={{ flex: 1 }} />

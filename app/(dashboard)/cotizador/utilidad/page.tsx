@@ -214,7 +214,7 @@ export default function UtilidadPage() {
                   <NumeroInput className="input" value={porTipo[t.clave]} decimales={1} sufijo="%" mostrarCero max={95}
                     onChange={v => setPorTipo(x => ({ ...x, [t.clave]: Math.min(v ?? 0, 95) }))} ariaLabel={`Utilidad de ${t.nombre}`} />
                 </div>
-                {r.recomendada !== null && porTipo[t.clave] < r.recomendada - 0.05 && <span style={{ fontSize: '0.72rem', color: '#d97706' }} title="Bajo la recomendada">bajo</span>}
+                {r.recomendada !== null && porTipo[t.clave] < r.recomendada - 0.05 && <span style={{ fontSize: '0.72rem', color: 'var(--warning)' }} title="Bajo la recomendada">bajo</span>}
               </div>
             ))}
             {r.recomendada !== null && (

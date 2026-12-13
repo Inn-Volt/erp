@@ -25,6 +25,7 @@ import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
+import { pedirTexto } from '@/components/Dialogos';
 
 interface CotFila { id: string; folio: number; titulo: string | null; estado: string; total: number; total_clp: number | null; enviada_at: string | null; proyecto_id: string | null; cliente_id: string | null; trabajo_estado?: string | null }
 interface OTFila { id: string; folio: number; titulo: string; estado: EstadoOT; fecha_programada: string | null; proyecto_id: string | null }
@@ -71,7 +72,7 @@ export default function DetalleProyectoPage() {
     if (error) toastError(error.message); else { success(proyecto ? 'Unida al proyecto' : 'Quitada del proyecto'); cargar(); }
   };
   const nuevaTarea = async () => {
-    const titulo = prompt('Nueva tarea del proyecto');
+    const titulo = (await pedirTexto('Nueva tarea del proyecto'));
     if (!titulo?.trim()) return;
     const { error } = await supabase.from('tareas').insert({ titulo: titulo.trim(), proyecto_id: id, asignado_id: p?.responsable_id || null, cliente_id: p?.cliente_id || null });
     if (error) toastError(error.message); else cargar();
@@ -105,7 +106,7 @@ export default function DetalleProyectoPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 8, marginBottom: 12 }}>
         <div className="kpi-card"><p className="label-muted">Vendido (aprobado)</p><p className="kpi-value">{formatCLP(Number(r?.venta || 0))}</p></div>
-        <div className="kpi-card"><p className="label-muted">Esperando al cliente</p><p className="kpi-value" style={{ color: '#2563eb' }}>{formatCLP(Number(r?.por_aprobar || 0))}</p></div>
+        <div className="kpi-card"><p className="label-muted">Esperando al cliente</p><p className="kpi-value" style={{ color: 'var(--info)' }}>{formatCLP(Number(r?.por_aprobar || 0))}</p></div>
         {verCostos && conTrabajos && <div className="kpi-card"><p className="label-muted">Costo cotizado</p><p className="kpi-value">{formatCLP(Number(r?.costo_cotizado || 0))}</p></div>}
         {verCostos && <div className="kpi-card"><p className="label-muted">{conTrabajos ? 'Gastos reales' : 'Costo (materiales + gastos)'}</p><p className="kpi-value">{formatCLP(costo)}</p>
           {p.presupuesto ? <p style={{ fontSize: '0.74rem', margin: 0, color: costo > Number(p.presupuesto) ? 'var(--danger)' : 'var(--muted)' }}>de {formatCLP(Number(p.presupuesto))} presupuestado</p> : null}</div>}

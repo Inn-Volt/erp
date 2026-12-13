@@ -29,6 +29,7 @@ import type { ArticuloCatalogo, Familia } from '@/lib/cotizador/tipos';
 import type { RecetaCompleta } from '@/lib/cotizador/recetas';
 import PageHeader from '@/components/PageHeader';
 import { usePermisos } from '@/hooks/usePermisos';
+import { confirmar, pedirTexto } from '@/components/Dialogos';
 
 // ─── Estilos base ─────────────────────────────────────────────────────────────
 const field: React.CSSProperties = {
@@ -72,7 +73,7 @@ function ItemModal({ item, familias, manosDeObra, conFase4, onClose, onSaved }: 
     if (!form.descripcion?.trim()) { error('La descripción es obligatoria'); return; }
     let motivo: string | null = null;
     if (conFase4 && (item?.ganancia_propia ?? null) !== (form.ganancia_propia ?? null) && item?.id) {
-      motivo = prompt('¿Por qué cambias la utilidad propia de este producto?')?.trim() || null;
+      motivo = (await pedirTexto({ mensaje: '¿Por qué cambias la utilidad propia de este producto?', largo: true }))?.trim() || null;
       if (!motivo) return;
     }
     setSaving(true);
@@ -216,10 +217,10 @@ function FamiliasPrecio({ familias, items, editable, onCambio }: { familias: Fam
     try { await familiasService.guardar(f); success(ok); onCambio(); }
     catch (e) { error(e instanceof Error ? e.message : 'No se pudo guardar'); }
   };
-  const cambiarUtilidad = (f: Familia, v: string) => {
+  const cambiarUtilidad = async (f: Familia, v: string) => {
     const u = Number(String(v).replace(',', '.'));
     if (!(u >= 0) || u > 95 || u === util(f.ganancia)) { onCambio(); return; }
-    const motivo = prompt(`Cambiar la utilidad de «${f.nombre}» de ${util(f.ganancia)} % a ${u} % cambia al instante el precio de sus ${usos[f.id] || 0} productos (las cotizaciones guardadas no cambian). ¿Por qué?`);
+    const motivo = (await pedirTexto(`Cambiar la utilidad de «${f.nombre}» de ${util(f.ganancia)} % a ${u} % cambia al instante el precio de sus ${usos[f.id] || 0} productos (las cotizaciones guardadas no cambian). ¿Por qué?`));
     if (!motivo?.trim()) { onCambio(); return; }
     guardar({ id: f.id, ganancia: gan(u), ultimo_motivo: motivo.trim() }, 'Utilidad cambiada');
   };
@@ -242,7 +243,7 @@ function FamiliasPrecio({ familias, items, editable, onCambio }: { familias: Fam
                 {REDONDEOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
               </select>
               {editable && <button className="btn btn-ghost btn-xs" disabled={f.activo && (usos[f.id] || 0) > 0} title={f.activo && usos[f.id] ? 'Solo se quita si nadie la usa' : undefined}
-                onClick={() => { const m = prompt(f.activo ? '¿Por qué se quita esta familia?' : '¿Por qué se reactiva?'); if (m?.trim()) guardar({ id: f.id, activo: !f.activo, ultimo_motivo: m.trim() }, f.activo ? 'Familia quitada' : 'Familia reactivada'); }}>
+                onClick={async () => { const m = (await pedirTexto(f.activo ? '¿Por qué se quita esta familia?' : '¿Por qué se reactiva?')); if (m?.trim()) guardar({ id: f.id, activo: !f.activo, ultimo_motivo: m.trim() }, f.activo ? 'Familia quitada' : 'Familia reactivada'); }}>
                 {f.activo ? 'Quitar' : 'Reactivar'}</button>}
             </div>
           ))}
@@ -360,13 +361,13 @@ export default function BibliotecaPage() {
   }, []);
 
   const eliminarItem = async (id: string, desc: string) => {
-    if (!confirm(`¿Eliminar "${desc}" del catálogo?`)) return;
+    if (!(await confirmar(`¿Eliminar "${desc}" del catálogo?`))) return;
     try { await catalogoService.delete(id); success('Ítem eliminado'); load(); }
     catch (e) { toastError('Error: ' + (e instanceof Error ? e.message : 'Error')); }
   };
   // Las recetas no se borran: se desactivan y se reactivan (con motivo), como en TecApp.
   const alternarReceta = async (id: string, nombre: string, activa: boolean) => {
-    const motivo = prompt(activa ? `¿Por qué se desactiva «${nombre}»?` : `¿Por qué se reactiva «${nombre}»?`);
+    const motivo = (await pedirTexto(activa ? `¿Por qué se desactiva «${nombre}»?` : `¿Por qué se reactiva «${nombre}»?`));
     if (!motivo?.trim()) return;
     try { await recetasCotService.activar(id, !activa); success(activa ? 'Receta desactivada' : 'Receta reactivada'); load(); }
     catch (e) { toastError('Error: ' + (e instanceof Error ? e.message : 'Error')); }
@@ -675,7 +676,7 @@ export default function BibliotecaPage() {
                   </div>
                   <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.85rem', color: 'var(--text)', textAlign: 'right' }}>
                     {formatCLP(it.costo)}<span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: '0.7rem' }}>/{it.unidad}</span>
-                    {conFase4 && <span style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: precioDe.get(it.id)?.precio_venta === null ? '#d97706' : 'var(--success)' }}>
+                    {conFase4 && <span style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: precioDe.get(it.id)?.precio_venta === null ? 'var(--warning)' : 'var(--success)' }}>
                       {precioDe.get(it.id)?.precio_venta === null || !precioDe.get(it.id) ? 'sin precio' : `venta ${formatCLP(precioDe.get(it.id)!.precio_venta!)}`}
                       {precioDe.get(it.id)?.familia_precio_nombre ? <span style={{ color: 'var(--muted)', fontWeight: 400 }}> · {precioDe.get(it.id)!.familia_precio_nombre}</span> : null}
                     </span>}

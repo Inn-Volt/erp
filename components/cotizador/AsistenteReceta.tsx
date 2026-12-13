@@ -102,7 +102,7 @@ export default function AsistenteReceta({ receta, partida, catalogo, moneda, val
                 <div style={{ display: 'inline-flex', border: '1px solid var(--border2)', borderRadius: 8, padding: 2 }}>
                   {[true, false].map(v => (
                     <button key={String(v)} type="button" onClick={() => set(p.clave, v)} className="btn btn-sm"
-                      style={{ background: resp[p.clave] === v ? 'var(--y-brand)' : 'transparent', color: resp[p.clave] === v ? '#111' : 'var(--muted)' }}>{v ? 'Sí' : 'No'}</button>
+                      style={{ background: resp[p.clave] === v ? 'var(--y-brand)' : 'transparent', color: resp[p.clave] === v ? 'var(--on-accent)' : 'var(--muted)' }}>{v ? 'Sí' : 'No'}</button>
                   ))}
                 </div>
               )}
@@ -131,7 +131,7 @@ export default function AsistenteReceta({ receta, partida, catalogo, moneda, val
             {lineas.length === 0 && <p style={{ padding: '0.7rem', color: 'var(--muted)', fontSize: '0.84rem', margin: 0 }}>Con esas respuestas no sale nada.</p>}
             {lineas.map(l => (
               <div key={l.id} style={{ display: 'flex', gap: 8, padding: '0.45rem 0.7rem', borderBottom: '1px solid var(--border2)', fontSize: '0.84rem', color: l.ligadoA ? 'var(--muted)' : 'var(--text)' }}>
-                <span style={{ flex: 1, minWidth: 0 }}>{l.ligadoA ? '↳ ' : ''}{l.descripcion}{l.fuera ? <span style={{ color: '#d97706', fontSize: '0.7rem' }}> · fuera del catálogo</span> : null}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>{l.ligadoA ? '↳ ' : ''}{l.descripcion}{l.fuera ? <span style={{ color: 'var(--warning)', fontSize: '0.7rem' }}> · fuera del catálogo</span> : null}</span>
                 <span style={{ whiteSpace: 'nowrap' }}>{Number(l.cantidad).toLocaleString('es-CL')} {l.unidad}</span>
                 <span style={{ whiteSpace: 'nowrap', minWidth: 80, textAlign: 'right' }}>{formatMonto(r.lineas.get(l.id)?.neto, moneda)}</span>
               </div>

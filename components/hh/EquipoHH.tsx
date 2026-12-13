@@ -21,6 +21,7 @@ import { hhService, mensajeHH, type PersonaCargoHH, type PersonaHH } from '@/ser
 import { AlertasTarifa, Campo, Interruptor, Vacio, type PropsPestana } from './comun';
 import { ayudasCatalogo, iniciales } from './catalogo';
 import s from './hh.module.css';
+import { confirmar } from '@/components/Dialogos';
 
 type Usuario = { id: string; nombre: string; email: string | null };
 type Accion = (f: () => Promise<void>, ok?: string) => Promise<void>;
@@ -104,7 +105,7 @@ export default function EquipoHH({ cat, valores, onCambio, configura, miId }: Pr
 function TarjetaPersona({ p, nivel, cat, valores, usuarios, vinculados, configura, esYo, abierta, onAlternar, accion, jefes, equilibrio }: {
   p: PersonaHH; nivel: number; cat: PropsPestana['cat']; valores: Indicadores; usuarios: Usuario[]; vinculados: Set<string | null>;
   configura: boolean; esYo: boolean; abierta: boolean; onAlternar: () => void; accion: Accion; jefes: PersonaHH[];
-  /** Fase 26: si es facturable en Equipo y costos, la tarifa de equilibrio de la empresa ($/h). */
+  /** Fase 26: si es facturable en Mano de obra, la tarifa de equilibrio de la empresa ($/h). */
   equilibrio: number | null;
 }) {
   const [agregar, setAgregar] = useState('');
@@ -244,7 +245,7 @@ function FilaAsignacion({ a, c, p, valores, accion, maneja, equilibrio }: {
         <Interruptor activo={a.activo} etiqueta={`${c.nombre} activo`} onChange={() => accion(() => hhService.guardarPersonaCargo({ id: a.id, activo: !a.activo }))} />
         {maneja && (
           <button className={s.iconoBtn} aria-label={`Quitar ${c.nombre}`}
-            onClick={() => confirm(`¿Quitar «${c.nombre}»?`) && accion(() => hhService.eliminarPersonaCargo(a.id), 'Cargo quitado.')}><Trash2 size={15} /></button>
+            onClick={async () => (await confirmar(`¿Quitar «${c.nombre}»?`)) && accion(() => hhService.eliminarPersonaCargo(a.id), 'Cargo quitado.')}><Trash2 size={15} /></button>
         )}
       </span>
     </div>

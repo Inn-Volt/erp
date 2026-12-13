@@ -218,7 +218,7 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
                     <input className="input" style={{ width: 70 }} value={c.unidad} aria-label="Unidad" placeholder="un" onChange={e => setC(i, { unidad: e.target.value })} />
                     <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.76rem', color: 'var(--muted)' }}>Costo
                       <NumeroInput className="input" envoltura={{ width: 110 }} prefijo="$" min={0} value={c.costo} onChange={v => setC(i, { costo: v })} /></label>
-                    <span style={{ fontSize: '0.7rem', color: '#d97706' }}>fuera de la biblioteca</span>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--warning)' }}>fuera de la biblioteca</span>
                   </span>
                 ) : (
                   <span style={{ flex: 1, minWidth: 200, fontSize: '0.88rem', fontWeight: 600, color: 'var(--text)' }}>
@@ -297,7 +297,7 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
 
       {avisos.length > 0 && (
         <div style={{ border: '1px solid #d97706', borderRadius: 8, padding: '0.5rem 0.75rem', background: 'rgba(217,119,6,.07)' }}>
-          {avisos.map((a, i) => <p key={i} style={{ margin: 0, fontSize: '0.8rem', color: '#d97706' }}>• {a}</p>)}
+          {avisos.map((a, i) => <p key={i} style={{ margin: 0, fontSize: '0.8rem', color: 'var(--warning)' }}>• {a}</p>)}
         </div>
       )}
       {ejemplo.lineas.length > 0 && (

@@ -20,6 +20,7 @@ import FirmaPad from '@/components/FirmaPad';
 import { supabase } from '@/lib/supabase';
 import { BUCKET_FOTOS, fotosService } from '@/services/fotos';
 import { dataUriABlob } from '@/services/operacion';
+import { confirmar } from '@/components/Dialogos';
 import {
   esFijo, filaLegible, fueraDeRango, NATURALEZAS, pathsDe, seccionesDe, SI_NO_NA, tipoDe, vacio, valorLegible,
   type CampoInforme, type FilaLista, type FotoInforme, type InformeLleno, type ValorCampo,
@@ -238,7 +239,7 @@ function CampoLista({ c, filas, ctx, onValor }: { c: CampoInforme; filas: FilaLi
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}>
             <b style={{ flex: 1, fontSize: '0.8rem', color: 'var(--y)' }}>{c.etiqueta} {i + 1}</b>
             <button type="button" className="btn btn-ghost btn-xs" aria-label={`Quitar ${c.etiqueta} ${i + 1}`}
-              onClick={() => { if (!filaLegible(sub, f) || confirm(`¿Quitar ${c.etiqueta.toLowerCase()} ${i + 1}?`)) onValor(filas.filter((_, j) => j !== i)); }}><Trash2 size={12} /></button>
+              onClick={async () => { if (!filaLegible(sub, f) || (await confirmar(`¿Quitar ${c.etiqueta.toLowerCase()} ${i + 1}?`))) onValor(filas.filter((_, j) => j !== i)); }}><Trash2 size={12} /></button>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 10 }}>
             {sub.map((s, si) => {

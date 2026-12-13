@@ -17,6 +17,7 @@ import { activarPush, desactivarPush, diagnosticoEquipo, estadoPush, probarPush,
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { usePermisos } from '@/hooks/usePermisos';
+import { confirmar } from '@/components/Dialogos';
 
 const AYUDA: Record<EstadoPush, string> = {
   'no-soportado': 'Este navegador no recibe avisos. En Android usa Chrome; en el computador, Chrome, Edge o Firefox; en iPhone, la app instalada.',
@@ -77,7 +78,7 @@ export default function AvisosCelular({ compacto = false }: { compacto?: boolean
     finally { setOcupado(false); leerEquipos(); }
   };
   const quitar = async (eq: Equipo) => {
-    if (!confirm(`¿Dejar de mandar avisos a «${eq.dispositivo || 'este equipo'}»?`)) return;
+    if (!(await confirmar({ mensaje: `¿Dejar de mandar avisos a «${eq.dispositivo || 'este equipo'}»?`, aceptar: 'Dejar de mandar', peligro: true }))) return;
     const { error } = await supabase.rpc('push_quitar', { p_endpoint: eq.endpoint });
     if (error) toastError(error.message); else success('Equipo quitado');
     leerEquipos();
@@ -124,7 +125,7 @@ export default function AvisosCelular({ compacto = false }: { compacto?: boolean
             <div key={eq.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.35rem 0', fontSize: '0.84rem', borderBottom: '1px solid var(--border2)' }}>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', color: 'var(--text)' }}>{eq.dispositivo || 'Equipo'}{eq.endpoint === este ? ' · este' : ''}</span>
-                <span style={{ display: 'block', fontSize: '0.72rem', color: (eq.fallos || 0) > 2 ? '#d97706' : 'var(--muted)' }}>
+                <span style={{ display: 'block', fontSize: '0.72rem', color: (eq.fallos || 0) > 2 ? 'var(--warning)' : 'var(--muted)' }}>
                   {eq.ultimo_ok_at ? `Último aviso recibido: ${fecha(eq.ultimo_ok_at)}` : `Activado el ${fecha(eq.created_at)}`}
                   {(eq.fallos || 0) > 2 ? ` · ${eq.fallos} envíos fallidos` : ''}
                 </span>

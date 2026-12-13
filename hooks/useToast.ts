@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useMemo } from 'react';
 import type { ToastMessage } from '@/types';
+import { errorLegible } from '@/lib/errorLegible';
 
 let globalToast: ((msg: Omit<ToastMessage, 'id'>) => void) | null = null;
 
@@ -12,7 +13,8 @@ export function useToastProvider() {
   const addToast = useCallback((msg: Omit<ToastMessage, 'id'>) => {
     const id = `toast-${++counterRef.current}`;
     setToasts(p => [...p, { ...msg, id }]);
-    setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 4000);
+    // Un error se lee con calma (y tiene su X para cerrarlo); lo demás se va solo.
+    setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), msg.type === 'error' ? 9000 : msg.type === 'warning' ? 6000 : 4000);
   }, []);
 
   // Register globally
@@ -36,7 +38,8 @@ export function useToast() {
   // pestaña parpadea y los datos nunca terminan de cargar).
   return useMemo(() => ({
     success: (message: string) => show({ type: 'success', message }),
-    error:   (message: string) => show({ type: 'error', message }),
+    // El error técnico (en inglés, de la base de datos o la red) se dice en palabras simples.
+    error:   (message: string) => show({ type: 'error', message: errorLegible(message) }),
     warning: (message: string) => show({ type: 'warning', message }),
     info:    (message: string) => show({ type: 'info', message }),
   }), [show]);

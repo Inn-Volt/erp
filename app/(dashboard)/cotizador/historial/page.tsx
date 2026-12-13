@@ -24,6 +24,7 @@ import { ESTADOS_COT, type CotizacionDoc, type EstadoCot } from '@/lib/cotizador
 import { formatMonto } from '@/lib/cotizador/calculo';
 import { DIAS_SEGUIMIENTO, type Vendedor } from '@/types';
 import { fechaLocal, formatDate } from '@/utils';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 type Filtro = 'abiertas' | 'todas' | 'vencidas' | 'seguir' | EstadoCot;
 const folioDe = (n: number) => `IV-${String(n || 0).padStart(4, '0')}`;
@@ -151,7 +152,7 @@ export default function HistorialCotizacionesPage() {
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 160 }} /></div>
           : lista.length === 0 ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>No hay cotizaciones en esta vista.</p>
           : (
-            <div style={{ overflowX: 'auto' }}>
+            <TablaAdaptable corte="medio">
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
                 <thead><tr>
                   {['N°', 'Cotización', 'Estado', 'Total', 'Fecha', 'Cotiza', ''].map(h => (
@@ -170,7 +171,7 @@ export default function HistorialCotizacionesPage() {
                       <td style={{ padding: '0.65rem 0.9rem' }}>
                         <EstadoPill estado={c.estado} vencida={vencida(c)} />
                         {c.estado === 'Enviada' && c.vista_at && <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--info)' }}>La abrió el {formatDate(c.vista_at)}</span>}
-                        {porSeguir(c) && <span style={{ display: 'block', fontSize: '0.68rem', color: '#ea580c' }}>Sin respuesta hace {diasSinMovimiento({ seguimiento_at: c.seguimiento_at ?? null, enviada_at: c.enviada_at ?? null, created_at: c.created_at })} días</span>}
+                        {porSeguir(c) && <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--orange)' }}>Sin respuesta hace {diasSinMovimiento({ seguimiento_at: c.seguimiento_at ?? null, enviada_at: c.enviada_at ?? null, created_at: c.created_at })} días</span>}
                         {c.estado === 'Rechazada' && c.motivo_perdida && <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--muted)' }}>{c.motivo_perdida}</span>}
                       </td>
                       <td style={{ padding: '0.65rem 0.9rem', textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{formatMonto(c.total, c.moneda)}</td>
@@ -178,7 +179,7 @@ export default function HistorialCotizacionesPage() {
                       <td style={{ padding: '0.65rem 0.9rem', fontSize: '0.8rem', color: 'var(--muted)' }}>{c.vendedor_id ? equipo[c.vendedor_id]?.nombre?.split(' ')[0] || '—' : '—'}</td>
                       <td style={{ padding: '0.65rem 0.9rem' }} onClick={e => e.stopPropagation()}>
                         <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
-                          {porSeguir(c) && puede('cotizaciones.crear') && <button className="btn btn-ghost btn-xs" title="Hacer seguimiento" onClick={() => seguir(c)} style={{ color: '#ea580c' }}><BellRing size={12} /></button>}
+                          {porSeguir(c) && puede('cotizaciones.crear') && <button className="btn btn-ghost btn-xs" title="Hacer seguimiento" onClick={() => seguir(c)} style={{ color: 'var(--orange)' }}><BellRing size={12} /></button>}
                           {puede('cotizaciones.crear') && <button className="btn btn-ghost btn-xs" title="Clonar" onClick={() => clonar(c)}><Copy size={12} /></button>}
                         </div>
                       </td>
@@ -186,7 +187,7 @@ export default function HistorialCotizacionesPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TablaAdaptable>
           )}
         <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.78rem' }}>
           {lista.length} cotizaciones · {formatMonto(lista.reduce((s, c) => s + montoClp(c), 0), 'CLP')}

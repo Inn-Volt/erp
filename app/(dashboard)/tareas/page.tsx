@@ -125,15 +125,15 @@ export default function TareasPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 8, marginBottom: 12 }}>
         <div className="kpi-card"><p className="label-muted">Mis pendientes</p><p className="kpi-value">{pendientesMias.length}</p></div>
-        <div className="kpi-card"><p className="label-muted">Atrasadas</p><p className="kpi-value" style={{ color: '#dc2626' }}>{pendientesMias.filter(t => t.fecha_limite && t.fecha_limite < hoy).length}</p></div>
-        <div className="kpi-card"><p className="label-muted">Para hoy</p><p className="kpi-value" style={{ color: '#d97706' }}>{pendientesMias.filter(t => t.fecha_limite === hoy).length}</p></div>
+        <div className="kpi-card"><p className="label-muted">Atrasadas</p><p className="kpi-value" style={{ color: 'var(--danger)' }}>{pendientesMias.filter(t => t.fecha_limite && t.fecha_limite < hoy).length}</p></div>
+        <div className="kpi-card"><p className="label-muted">Para hoy</p><p className="kpi-value" style={{ color: 'var(--warning)' }}>{pendientesMias.filter(t => t.fecha_limite === hoy).length}</p></div>
       </div>
 
       <div className="panel-y">
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: 4 }}>
             {([['mias', 'Mías'], ['asignadas', 'Que asigné'], ...(puede('tareas.ver') ? [['todas', 'Todas']] : [])] as [typeof vista, string][]).map(([k, t]) => (
-              <button key={k} className="btn btn-sm" onClick={() => setVista(k)} style={{ background: vista === k ? 'var(--y-brand)' : 'var(--bg3)', color: vista === k ? '#111' : 'var(--muted)' }}>{t}</button>
+              <button key={k} className="btn btn-sm" onClick={() => setVista(k)} style={{ background: vista === k ? 'var(--y-brand)' : 'var(--bg3)', color: vista === k ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
             ))}
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.86rem', color: 'var(--text)', cursor: 'pointer', marginLeft: 'auto' }}>
@@ -154,7 +154,7 @@ export default function TareasPage() {
                   <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: '0.9rem', textDecoration: hecha ? 'line-through' : 'none' }}>{t.titulo}</span>
                   {t.descripcion && <span style={{ display: 'block', fontSize: '0.82rem', color: 'var(--muted)', whiteSpace: 'pre-wrap' }}>{t.descripcion}</span>}
                   <span style={{ display: 'flex', flexWrap: 'wrap', gap: '0.2rem 0.8rem', fontSize: '0.76rem', color: 'var(--muted)', marginTop: 3 }}>
-                    {t.fecha_limite && <span style={{ color: atrasada ? '#dc2626' : undefined }}>{atrasada ? 'Atrasada · ' : ''}{formatDate(t.fecha_limite)}</span>}
+                    {t.fecha_limite && <span style={{ color: atrasada ? 'var(--danger)' : undefined }}>{atrasada ? 'Atrasada · ' : ''}{formatDate(t.fecha_limite)}</span>}
                     {t.prioridad !== 'Media' && <span style={{ color: COLOR_PRIO[t.prioridad] }}>{t.prioridad}</span>}
                     {t.asignado_id !== perfil?.id && <span>Responsable: {equipo[t.asignado_id || '']?.nombre || '—'}</span>}
                     {t.creado_por && t.creado_por !== t.asignado_id && t.asignado_id === perfil?.id && <span>De: {equipo[t.creado_por]?.nombre || '—'}</span>}

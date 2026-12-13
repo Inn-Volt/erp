@@ -1,0 +1,40 @@
+/*
+ * Líneas de la partida: se adaptan al ancho de la TARJETA (container query), no al de la pantalla.
+ * Con espacio, una tabla; sin espacio (notebook con el resumen al lado, tablet o celular), cada línea
+ * es una ficha: la descripción arriba a todo el ancho y los números abajo, cada uno con su nombre.
+ * Los cortes son el ancho mínimo de la tabla: columnas fijas + 180 px de descripción + márgenes.
+ */
+.lineas { container: partida / inline-size; }
+.grilla { display: grid; grid-template-columns: var(--cols); gap: 8px; align-items: start; }
+
+/* Ficha: con los costos (8 columnas fijas) bajo 950 px; sin ellos (7) bajo 860 px. */
+@container partida (max-width: 950px) {
+  .conCostos .cabecera { display: none; }
+  .conCostos .fila { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); row-gap: 8px; }
+  .conCostos .fila > :first-child { grid-column: 1 / -1; }
+  .conCostos .fila > :empty { display: none; }
+  .conCostos .fila > [data-celda="Cantidad"] { grid-column: span 2; }
+  .conCostos .fila > [data-celda] { flex-wrap: wrap; text-align: right; }
+  .conCostos .fila > [data-celda]::before {
+    content: attr(data-celda); display: block; flex-basis: 100%; margin-bottom: 2px; text-align: left;
+    font-size: 0.6rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+  }
+}
+@container partida (max-width: 860px) {
+  .sinCostos .cabecera { display: none; }
+  .sinCostos .fila { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); row-gap: 8px; }
+  .sinCostos .fila > :first-child { grid-column: 1 / -1; }
+  .sinCostos .fila > :empty { display: none; }
+  .sinCostos .fila > [data-celda="Cantidad"] { grid-column: span 2; }
+  .sinCostos .fila > [data-celda] { flex-wrap: wrap; text-align: right; }
+  .sinCostos .fila > [data-celda]::before {
+    content: attr(data-celda); display: block; flex-basis: 100%; margin-bottom: 2px; text-align: left;
+    font-size: 0.6rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+  }
+}
+
+/* Horas propias o externas (fase 27): en una sola fila, del alto de los demás campos. */
+.recurso { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; padding-left: 4px; }
+.recursoSelect { width: 138px; padding: 0.3rem 0.35rem; font-size: 0.74rem; }
+.horas { width: 84px; }
+.sinHoras :global(.input) { border-color: var(--y-brand); }

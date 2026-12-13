@@ -20,6 +20,8 @@ import { folioMovimiento, libroDelFondo, NOMBRE_MOVIMIENTO, type Cuentas, type F
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
+import TablaAdaptable from '@/components/TablaAdaptable';
+import { confirmar, pedirTexto } from '@/components/Dialogos';
 
 const tarjeta: React.CSSProperties = { border: '1px solid var(--border2)', borderRadius: 10, padding: '0.6rem 0.8rem', background: 'var(--bg2)' };
 const etiqueta: React.CSSProperties = { display: 'block', fontSize: '0.72rem', color: 'var(--muted)' };
@@ -38,7 +40,7 @@ export function MiFondo({ uid, cuentas, porConfirmar, onCambio, onLibro, onPdf }
   const { success, error: toastError } = useToast();
   const [devolver, setDevolver] = useState(false);
   const retirar = async (m: MovimientoFondo) => {
-    if (!confirm(`¿Retirar la devolución de ${formatCLP(m.monto)}? Vuelve a tu fondo.`)) return;
+    if (!(await confirmar(`¿Retirar la devolución de ${formatCLP(m.monto)}? Vuelve a tu fondo.`))) return;
     try { await fondosService.descartar(m.id, 'La retiró quien la declaró'); success('Devolución retirada'); onCambio(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
   };
@@ -52,7 +54,7 @@ export function MiFondo({ uid, cuentas, porConfirmar, onCambio, onLibro, onPdf }
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
         <div style={tarjeta}><span style={etiqueta}>Tienes para el día a día</span><span style={valor}>{formatCLP(cuentas.disponible)}</span></div>
-        <div style={tarjeta}><span style={etiqueta}>Te debemos (lo que pusiste)</span><span style={{ ...valor, color: cuentas.debemos > 0 ? '#2563eb' : 'var(--text)' }}>{formatCLP(cuentas.debemos)}</span></div>
+        <div style={tarjeta}><span style={etiqueta}>Te debemos (lo que pusiste)</span><span style={{ ...valor, color: cuentas.debemos > 0 ? 'var(--info)' : 'var(--text)' }}>{formatCLP(cuentas.debemos)}</span></div>
         {cuentas.por_confirmar > 0 && <div style={tarjeta}><span style={etiqueta}>Devoluciones por confirmar</span><span style={valor}>{formatCLP(cuentas.por_confirmar)}</span></div>}
         {cuentas.en_revision > 0 && <div style={tarjeta}><span style={etiqueta}>En gastos observados</span><span style={{ ...valor, color: 'var(--danger)' }}>{formatCLP(cuentas.en_revision)}</span></div>}
       </div>
@@ -85,7 +87,7 @@ export function FondosEquipo({ filas, equipo, porConfirmar, paga, yo, onCambio, 
     try { await fondosService.confirmar(m.id); success('Devolución confirmada'); onCambio(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
   };
   const noLlego = async (m: MovimientoFondo) => {
-    const motivo = prompt('¿Qué pasó con la devolución? (no llegó, monto distinto…)');
+    const motivo = (await pedirTexto({ mensaje: '¿Qué pasó con la devolución? (no llegó, monto distinto…)', largo: true }));
     if (!motivo?.trim()) return;
     try { await fondosService.descartar(m.id, motivo.trim()); success('Marcada como no llegada'); onCambio(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
   };
@@ -120,7 +122,7 @@ export function FondosEquipo({ filas, equipo, porConfirmar, paga, yo, onCambio, 
                 {formatCLP(f.disponible)} en su fondo{f.por_confirmar > 0 ? ` · ${formatCLP(f.por_confirmar)} por confirmar` : ''}{f.en_revision > 0 ? ` · ${formatCLP(f.en_revision)} observado` : ''}
               </span>
             </span>
-            {f.debemos > 0 && <span style={{ fontSize: '0.84rem', color: '#2563eb', fontWeight: 700, whiteSpace: 'nowrap' }}>Le debes {formatCLP(f.debemos)}</span>}
+            {f.debemos > 0 && <span style={{ fontSize: '0.84rem', color: 'var(--info)', fontWeight: 700, whiteSpace: 'nowrap' }}>Le debes {formatCLP(f.debemos)}</span>}
             <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {paga && f.debemos > 0 && <button className="btn btn-primary btn-xs" onClick={() => setForm({ tipo: 'pagar', uid: f.usuario_id })}>Pagar</button>}
               {paga && <button className="btn btn-ghost btn-xs" onClick={() => setForm({ tipo: 'entregar', uid: f.usuario_id })}>Entregar</button>}
@@ -238,7 +240,7 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { cargar(); }, [uid]);
   const revertir = async (m: MovimientoFondo) => {
-    const motivo = prompt(`¿Por qué se revierte ${folioMovimiento(m.folio)} (${NOMBRE_MOVIMIENTO[m.tipo].toLowerCase()} de ${formatCLP(m.monto)})?`);
+    const motivo = (await pedirTexto({ mensaje: `¿Por qué se revierte ${folioMovimiento(m.folio)} (${NOMBRE_MOVIMIENTO[m.tipo].toLowerCase()} de ${formatCLP(m.monto)})?`, largo: true }));
     if (!motivo?.trim()) return;
     try { await fondosService.revertir(m, motivo.trim()); success('Movimiento revertido'); cargar(); onCambio(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo revertir'); }
@@ -250,7 +252,7 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
         Hoy: <b>{formatCLP(cuentas.disponible)}</b> disponible en el fondo{cuentas.debemos > 0 ? <> · se le deben <b>{formatCLP(cuentas.debemos)}</b></> : ''}
         {cuentas.por_confirmar > 0 ? ` · ${formatCLP(cuentas.por_confirmar)} por confirmar` : ''}</p>}
       {!filas ? <div className="skeleton" style={{ height: 160 }} /> : filas.length === 0 ? <p style={{ color: 'var(--muted)', margin: 0 }}>Sin movimientos todavía.</p> : (
-        <div style={{ overflowX: 'auto' }}>
+        <TablaAdaptable corte="medio">
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', minWidth: 620 }}>
             <thead><tr style={{ color: 'var(--muted)', textAlign: 'left' }}>
               <th style={{ padding: '0.3rem' }}>Fecha</th><th style={{ padding: '0.3rem' }}>Qué</th>
@@ -262,7 +264,7 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
                 <tr key={f.clave} style={{ borderTop: '1px solid var(--border2)', color: f.tachada ? 'var(--muted)' : 'var(--text)', textDecoration: f.tachada ? 'line-through' : undefined }}>
                   <td style={{ padding: '0.35rem 0.3rem', whiteSpace: 'nowrap' }}>{formatDate(f.fecha)}</td>
                   <td style={{ padding: '0.35rem 0.3rem' }}>
-                    <b style={{ fontWeight: 600 }}>{f.texto}</b>{f.enCamino ? <span style={{ color: '#d97706' }}> · en camino</span> : null}
+                    <b style={{ fontWeight: 600 }}>{f.texto}</b>{f.enCamino ? <span style={{ color: 'var(--warning)' }}> · en camino</span> : null}
                     <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--muted)' }}>{f.detalle}</span>
                   </td>
                   <td style={{ padding: '0.35rem 0.3rem', textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{monto(f.fondo)}</td>
@@ -278,7 +280,7 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
               ))}
             </tbody>
           </table>
-        </div>
+        </TablaAdaptable>
       )}
       <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--muted)' }}>Los movimientos no se editan: si algo se registró mal, se revierte con su motivo y queda a la vista.</p>
     </Modal>

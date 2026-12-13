@@ -24,6 +24,7 @@ import { comprasService, faltaFase15, tipoDoc, type Compra } from '@/services/co
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 interface Venta extends Desglose {
   id: string; fecha: string; factura: string; cliente: string; rut: string; detalle: string; pagado: number; cotizacion_id: string | null;
@@ -164,7 +165,7 @@ export default function ContabilidadPage() {
 
       <div className="panel-y" style={{ marginBottom: 12 }}>
         <p className="section-label" style={{ margin: 0, padding: '0.9rem 1rem' }}>Libro de ventas</p>
-        <div style={{ overflowX: 'auto' }}>
+        <TablaAdaptable corte="medio">
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
             <thead><tr><th style={{ ...th, textAlign: 'left' }}>Fecha</th><th style={{ ...th, textAlign: 'left' }}>N°</th><th style={{ ...th, textAlign: 'left' }}>Cliente</th>
               <th style={th}>Neto</th><th style={th}>Exento</th><th style={th}>IVA</th><th style={th}>Total</th></tr></thead>
@@ -184,13 +185,13 @@ export default function ContabilidadPage() {
               )}
             </tbody>
           </table>
-        </div>
+        </TablaAdaptable>
       </div>
 
       <div className="panel-y">
         <p className="section-label" style={{ margin: 0, padding: '0.9rem 1rem' }}>Libro de compras</p>
         {sinCompras ? <p style={{ padding: '0 1rem 1rem', margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>No tienes permiso para ver las compras (pídelo en Usuarios: «Ver compras, libros e IVA del mes»).</p> : (
-          <div style={{ overflowX: 'auto' }}>
+          <TablaAdaptable corte="medio">
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
               <thead><tr><th style={{ ...th, textAlign: 'left' }}>Fecha</th><th style={{ ...th, textAlign: 'left' }}>Documento</th><th style={{ ...th, textAlign: 'left' }}>Proveedor</th>
                 <th style={th}>Neto</th><th style={th}>Exento</th><th style={th}>IVA</th><th style={th}>Total</th></tr></thead>
@@ -212,7 +213,7 @@ export default function ContabilidadPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TablaAdaptable>
         )}
         {gastos > 0 && <p style={{ margin: 0, padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', fontSize: '0.8rem', color: 'var(--muted)' }}>
           Además, el equipo rindió {formatCLP(gastos)} en gastos este mes (<Link href="/gastos">ver rendiciones</Link>). Si alguno tiene factura, ingrésala también en Compras para recuperar el IVA.</p>}

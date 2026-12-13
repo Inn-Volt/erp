@@ -14,6 +14,7 @@ import type { DestinoGasto } from '@/components/gastos/NuevoGasto';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
+import { pedirTexto } from '@/components/Dialogos';
 
 const COLOR: Record<Anticipo['estado'], string> = { entregado: '#2563eb', rendido: '#16a34a', anulado: '#78716c' };
 
@@ -76,7 +77,7 @@ export default function Anticipos({ anticipos, equipo, destinos, aprueba, yo, on
           <b style={{ fontVariantNumeric: 'tabular-nums', color: (a.saldo || 0) < 0 ? 'var(--danger)' : 'var(--text)' }}>{formatCLP(a.saldo ?? 0)}</b>
           <span className="badge" style={{ background: COLOR[a.estado], color: '#fff', fontSize: '0.68rem' }}>{a.estado === 'entregado' ? 'por rendir' : a.estado}</span>
           {aprueba && a.estado !== 'anulado' && <button className="btn btn-ghost btn-xs" onClick={async () => {
-            const m = prompt('¿Por qué se anula el anticipo?'); if (!m?.trim()) return;
+            const m = (await pedirTexto({ mensaje: '¿Por qué se anula el anticipo?', largo: true })); if (!m?.trim()) return;
             try { await anticiposService.anular(a.id, m.trim()); success('Anticipo anulado'); onCambio(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
           }}>Anular</button>}
         </div>

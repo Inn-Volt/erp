@@ -29,6 +29,7 @@ import { rentabilidad } from '@/lib/cotizador/rentabilidad';
 import { costosEmpresaService, type ModeloBD } from '@/services/costosEmpresa';
 import EditorFormato from '@/components/EditorFormato';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAncho } from '@/hooks/useAncho';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { pdf } from '@react-pdf/renderer';
@@ -79,6 +80,7 @@ import { marcarSinGuardar } from '@/hooks/useSinGuardar';
 import { linkPublico } from '@/services/cotizaciones';
 import { CATEGORIA_COLORS, CATEGORIA_LABELS, type CatalogoItem, type Cliente, type PartidaIAResuelta, type Vendedor } from '@/types';
 import { fechaLocal, formatDate, sumarDias, borradorDesdeAnalisis, mejorMatchCatalogo } from '@/utils';
+import { confirmar } from '@/components/Dialogos';
 
 const VER_COSTOS = 'innvolt-cotizacion-ver-costos';
 const folioDe = (n: number) => `IV-${String(n || 0).padStart(4, '0')}`;
@@ -145,6 +147,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const [envios, setEnvios] = useState<EnvioCot[]>([]);
   const [buscaCliente, setBuscaCliente] = useState('');
   const [verCostos, setVerCostos] = useState(false);
+  // El resumen va al lado cuando el editor (no la pantalla) tiene espacio: cuenta el menú abierto o cerrado.
+  const [medirEditor, anchoEditor] = useAncho();
+  const resumenAlLado = anchoEditor >= 1000;
   // Fase 27: tipo de trabajo y utilidad del proyecto (propuesta: la del último trabajo con el cliente).
   const fase27 = useFase(27);
   const [origenUtilidad, setOrigenUtilidad] = useState<string | null>(null);
@@ -380,7 +385,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     setTimeout(() => document.getElementById(`cot-partida-${p.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
   };
 
-  const cambiarTipo = (pid: string, tipo: TipoPartida) => {
+  const cambiarTipo = async (pid: string, tipo: TipoPartida) => {
     const suyas = d.items.filter(l => l.partidaId === pid);
     const antes = d.partidas.find(p => p.id === pid)?.tipo || 'instalacion';
     // De cargo a otra cosa (o al revés) solo con la partida vacía: sus líneas son de otra clase.
@@ -392,7 +397,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     }
     if (tipo === 'venta') {
       const ligadas = suyas.filter(l => l.ligadoA);
-      if (ligadas.length && !confirm(`Pasar a venta quita la mano de obra ligada a los productos (${ligadas.length} línea${ligadas.length === 1 ? '' : 's'}). ¿Seguir?`)) return;
+      if (ligadas.length && !(await confirmar(`Pasar a venta quita la mano de obra ligada a los productos (${ligadas.length} línea${ligadas.length === 1 ? '' : 's'}). ¿Seguir?`))) return;
       setItems(items => items.filter(l => !(l.partidaId === pid && l.ligadoA)));
     } else {
       // Instalación: cada producto del catálogo vuelve a traer su mano de obra.
@@ -909,7 +914,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const recargar = async () => { if (cot) await cargarDoc(cot.id); setModal(null); };
 
   // ── Plantilla ──
-  const elegirPlantilla = (pid: string) => {
+  const elegirPlantilla = async (pid: string) => {
     const pl = plantillas.find(p => p.id === pid) || null;
     // Las aclaraciones no dependen de la plantilla (son las de los ajustes): solo se ponen las de
     // los ajustes si las que hay vinieron de una plantilla de antes; si se escribieron a mano, se respetan.
@@ -918,7 +923,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       && plantillas.some(x => (x.aclaraciones || '').trim() === d.aclaraciones.trim());
     const aclaraciones = !d.aclaraciones.trim() || deUnaPlantilla ? base : d.aclaraciones;
     const escritos = [d.descripcion_general.trim() && 'la introducción', d.secciones.length && 'las secciones'].filter(Boolean);
-    if (escritos.length && !confirm(`Cambiar de plantilla reemplaza ${escritos.join(', ')} por los de «${pl?.nombre || 'Sin plantilla'}». ¿Seguir? (puedes deshacer hasta guardar)`)) return;
+    if (escritos.length && !(await confirmar(`Cambiar de plantilla reemplaza ${escritos.join(', ')} por los de «${pl?.nombre || 'Sin plantilla'}». ¿Seguir? (puedes deshacer hasta guardar)`))) return;
     setDeshacerPlantilla({ texto: `Se usó «${pl?.nombre || 'Sin plantilla'}».`, antes: d });
     if (!pl) set({ plantilla_id: null, plantilla_version: null, aclaraciones });
     else set({
@@ -1017,7 +1022,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   if (cot && d.estado === 'Aprobada' && puedeEditar && puedeAprobar) menuMas.push({ texto: 'Anular la aprobada', hacer: () => setModal('anular'), peligro: true });
 
   const bloqueResumen = (
-    <aside id="cot-resumen" style={{ display: 'flex', flexDirection: 'column', gap: 12, position: 'sticky', top: 12, alignSelf: 'start' }}>
+    <aside id="cot-resumen" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignSelf: 'start',
+      // Al lado: queda a la vista y, si es más alto que la pantalla, se desplaza solo. Abajo: normal.
+      ...(resumenAlLado ? { position: 'sticky', top: 12, maxHeight: 'calc(100svh - 24px)', overflowY: 'auto', overscrollBehavior: 'contain' } : {}) }}>
       <div className="panel-y" style={{ padding: '1rem' }}>
         <p className="section-label" style={{ marginTop: 0 }}>Lo que paga el cliente</p>
         {[['Subtotal', calc.totales.subtotal], ...(calc.totales.descuento ? [['Descuento', -calc.totales.descuento]] : []),
@@ -1061,7 +1068,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           <p className="section-label" style={{ marginTop: 0 }}>Antes de enviar</p>
           {avisos.slice(0, 8).map((a, i) => (
             <button key={i} type="button" onClick={() => a.ir && irA(a.ir)}
-              style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '0.2rem 0', cursor: a.ir ? 'pointer' : 'default', fontSize: '0.78rem', color: a.nivel === 'rojo' ? 'var(--danger)' : '#d97706' }}>
+              style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '0.2rem 0', cursor: a.ir ? 'pointer' : 'default', fontSize: '0.78rem', color: a.nivel === 'rojo' ? 'var(--danger)' : 'var(--warning)' }}>
               • {a.texto}</button>
           ))}
           {avisos.length > 8 && <p style={{ fontSize: '0.74rem', color: 'var(--muted)', margin: 0 }}>y {avisos.length - 8} más.</p>}
@@ -1104,7 +1111,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {(editable || d.items.length > 0) && (
         <div style={{ position: 'fixed', zIndex: 150, right: 'max(1.25rem, env(safe-area-inset-right))', bottom: 'calc(1.25rem + env(safe-area-inset-bottom))',
           display: 'flex', alignItems: 'center', gap: 10 }}>
-          {d.items.length > 0 && (
+          {d.items.length > 0 && !resumenAlLado && (
             <button type="button" className="cot-total-flotante" onClick={() => document.getElementById('cot-resumen')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               title="Ver el resumen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1, padding: '0.4rem 0.85rem', borderRadius: 12, cursor: 'pointer',
                 background: 'rgb(var(--surface))', color: 'var(--text)', border: '1px solid var(--borde-marca)', boxShadow: 'var(--shadow-pop)' }}>
@@ -1144,7 +1151,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           {cot && <button className="btn btn-ghost" onClick={() => setModal('historial')}><History size={14} /> Historial</button>}
           {cot && puedeEditar && <button className="btn btn-ghost" onClick={async () => {
-            if (sucio && !confirm('Hay cambios sin guardar que no van en la copia. ¿Clonar igual?')) return;
+            if (sucio && !(await confirmar('Hay cambios sin guardar que no van en la copia. ¿Clonar igual?'))) return;
             try { const nuevo = await cotizadorService.clonar(cot.id); success('Copia creada'); router.push(`/cotizador?edit=${nuevo}`); }
             catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo clonar'); }
           }}><Copy size={14} /> Clonar</button>}
@@ -1178,8 +1185,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {cot && d.estado !== 'Borrador' && <EstadoActual d={d} envios={envios} equipo={equipo} onAbrir={async p => { const u = await cotizadorService.urlArchivo(p); if (u) window.open(u, '_blank'); }} />}
       {!puedeEditar && <p style={{ fontSize: '0.84rem', color: 'var(--muted)', marginBottom: 10 }}>Solo lectura: no tienes permiso para editar cotizaciones.</p>}
 
-      <div className="cot-grid" style={{ display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0,1fr)', alignItems: 'start' }}>
-        <style>{`@media (min-width: 1200px) { .cot-grid { grid-template-columns: minmax(0,1fr) 18rem !important; } .cot-total-flotante { display: none !important; } }`}</style>
+      <div ref={medirEditor} className="cot-grid"
+        style={{ display: 'grid', gap: 16, gridTemplateColumns: resumenAlLado ? 'minmax(0,1fr) 17rem' : 'minmax(0,1fr)', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
           {/* Título */}
           <fieldset disabled={!editable} style={{ border: 'none', margin: 0, padding: 0 }}>
@@ -1197,7 +1204,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
               {plantillas.map(p => <option key={p.id} value={p.id}>{p.nombre}{p.es_la_de_siempre ? ' · la de siempre' : ''}</option>)}
             </select>
             {d.plantilla_version ? <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>versión {d.plantilla_version}</span> : null}
-            {versionNueva && <button type="button" className="btn btn-ghost btn-xs" onClick={() => elegirPlantilla(versionNueva.id)} style={{ color: '#d97706' }}>
+            {versionNueva && <button type="button" className="btn btn-ghost btn-xs" onClick={() => elegirPlantilla(versionNueva.id)} style={{ color: 'var(--warning)' }}>
               La plantilla cambió (versión {d.plantilla_version} → {versionNueva.version}): traer la nueva</button>}
             {puedeAprobar && <Link href="/cotizador/plantillas" style={{ marginLeft: 'auto', fontSize: '0.78rem' }}>Administrar plantillas</Link>}
             {deshacerPlantilla && (
@@ -1315,7 +1322,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                 <div style={{ display: 'inline-flex', border: '1px solid var(--border2)', borderRadius: 8, padding: 2 }}>
                   {(['CLP', 'UF'] as const).map(m => (
                     <button key={m} type="button" onClick={() => { if (m === d.moneda) { setCambioMoneda(null); return; } if (!d.items.length) set({ moneda: m }); else setCambioMoneda(m); }}
-                      className="btn btn-sm" style={{ background: (cambioMoneda ?? d.moneda) === m ? 'var(--y-brand)' : 'transparent', color: (cambioMoneda ?? d.moneda) === m ? '#111' : 'var(--muted)' }}>
+                      className="btn btn-sm" style={{ background: (cambioMoneda ?? d.moneda) === m ? 'var(--y-brand)' : 'transparent', color: (cambioMoneda ?? d.moneda) === m ? 'var(--on-accent)' : 'var(--muted)' }}>
                       {m === 'CLP' ? 'Pesos (CLP)' : 'UF'}</button>
                   ))}
                 </div>
@@ -1418,9 +1425,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                 acciones={{
                   onCambiar: patch => setPartidas(ps => ps.map(x => (x.id === p.id ? { ...x, ...patch } : x))),
                   onTipo: t => cambiarTipo(p.id, t),
-                  onQuitar: () => {
+                  onQuitar: async () => {
                     const n = d.items.filter(l => l.partidaId === p.id).length;
-                    if (n && !confirm(`¿Quitar la partida «${p.nombre || 'sin nombre'}» con sus ${n} línea${n === 1 ? '' : 's'}?`)) return;
+                    if (n && !(await confirmar(`¿Quitar la partida «${p.nombre || 'sin nombre'}» con sus ${n} línea${n === 1 ? '' : 's'}?`))) return;
                     setD(x => ({ ...x, partidas: x.partidas.filter(y => y.id !== p.id), items: x.items.filter(l => l.partidaId !== p.id) }));
                   },
                   onMover: dir => setPartidas(ps => {

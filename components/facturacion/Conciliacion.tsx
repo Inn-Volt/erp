@@ -150,9 +150,9 @@ export default function Conciliacion({ cobros = [], cuentas, onClose, onCambio }
               Bájala desde el banco (movimientos de la cuenta). Puedes subir la misma varias veces: cada movimiento se guarda una sola vez.</span>
           </div>
           <div style={{ display: 'flex', gap: 4 }}>
-            <button className="btn btn-sm" onClick={() => setVerCargos(false)} style={{ background: !verCargos ? 'var(--y-brand)' : 'var(--bg3)', color: !verCargos ? '#111' : 'var(--muted)' }}>
+            <button className="btn btn-sm" onClick={() => setVerCargos(false)} style={{ background: !verCargos ? 'var(--y-brand)' : 'var(--bg3)', color: !verCargos ? 'var(--on-accent)' : 'var(--muted)' }}>
               Abonos (pagos de clientes) · {abonos.length}</button>
-            <button className="btn btn-sm" onClick={() => setVerCargos(true)} style={{ background: verCargos ? 'var(--y-brand)' : 'var(--bg3)', color: verCargos ? '#111' : 'var(--muted)' }}>
+            <button className="btn btn-sm" onClick={() => setVerCargos(true)} style={{ background: verCargos ? 'var(--y-brand)' : 'var(--bg3)', color: verCargos ? 'var(--on-accent)' : 'var(--muted)' }}>
               Cargos (pagos a proveedores) · {cargos.length}</button>
           </div>
           {movs === null ? <div className="skeleton" style={{ height: 120 }} />

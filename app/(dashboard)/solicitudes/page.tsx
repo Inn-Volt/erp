@@ -27,6 +27,7 @@ import PageHeader from '@/components/PageHeader';
 import { usePermisos } from '@/hooks/usePermisos';
 import { supabase } from '@/lib/supabase';
 import { estadoOT } from '@/services/operacion';
+import { confirmar } from '@/components/Dialogos';
 
 const PRIORIDADES: PrioridadSolicitud[] = ['Baja', 'Media', 'Alta', 'Urgente'];
 
@@ -609,7 +610,7 @@ export default function SolicitudesPage() {
   }, [pedido, loading, solicitudes, puedeSol]);
 
   const handleDelete = async (s: Solicitud) => {
-    if (!confirm(`¿Eliminar la solicitud ${folioSol(s)}? No se puede deshacer.`)) return;
+    if (!(await confirmar(`¿Eliminar la solicitud ${folioSol(s)}? No se puede deshacer.`))) return;
     try {
       await solicitudesService.delete(s.id);
       success('Solicitud eliminada');

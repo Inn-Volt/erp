@@ -26,7 +26,7 @@ export default function ToastContainer({ toasts, onRemove }: Props) {
   return (
     <div className="toast-container">
       {toasts.map(t => (
-        <div key={t.id} className="toast" style={{ borderColor: COLORS[t.type] }}>
+        <div key={t.id} className="toast" role={t.type === 'error' ? 'alert' : 'status'} style={{ borderColor: COLORS[t.type] }}>
           <span style={{ flexShrink: 0, marginTop: 1 }}>{ICONS[t.type]}</span>
           <span style={{ flex: 1, color: 'var(--text)', lineHeight: 1.4 }}>{t.message}</span>
           <button aria-label="Cerrar aviso"

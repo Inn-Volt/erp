@@ -16,6 +16,7 @@ import { usuariosService, rolesService, type Rol, type UsuarioRol, type Usuario 
 import { CATALOGO, PLANTILLAS_BASE } from '@/lib/permisos';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
+import { confirmar } from '@/components/Dialogos';
 
 type Elegido = string | 'nuevo' | null;
 
@@ -101,7 +102,7 @@ export default function RolesPage() {
 
   const cambiarEstado = async () => {
     if (!rol) return;
-    if (rol.activo && !confirm(`¿Desactivar el rol «${rol.nombre}»? Deja de aparecer al asignar roles.`)) return;
+    if (rol.activo && !(await confirmar(`¿Desactivar el rol «${rol.nombre}»? Deja de aparecer al asignar roles.`))) return;
     try {
       await rolesService.setActivo(rol.id, !rol.activo);
       success(rol.activo ? 'Rol desactivado' : 'Rol reactivado');

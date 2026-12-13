@@ -33,6 +33,7 @@ import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
+import { confirmar, pedirTexto } from '@/components/Dialogos';
 
 const ESTADOS: Record<Gasto['estado'], { nombre: string; color: string }> = {
   rendido: { nombre: 'Rendido', color: '#2563eb' },
@@ -121,20 +122,20 @@ export default function GastosPage() {
 
   const pagar = async (uid: string) => {
     const ids = gastos.filter(g => g.usuario_id === uid && porPagar(g));
-    if (!confirm(`¿Marcar como pagados ${ids.length} gastos de ${equipo[uid]?.nombre || 'esta persona'} por ${formatCLP(suma(ids))}?`)) return;
+    if (!(await confirmar(`¿Marcar como pagados ${ids.length} gastos de ${equipo[uid]?.nombre || 'esta persona'} por ${formatCLP(suma(ids))}?`))) return;
     try { for (const g of ids) await gastosService.actualizar(g.id, { estado: 'reembolsado' }); success('Rendición pagada'); cargar(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo actualizar'); }
   };
 
   const observar = async (g: Gasto) => {
-    const motivo = prompt(`¿Qué hay que corregir en «${g.descripcion || categoria(g.categoria)}» (${formatCLP(Number(g.monto))})?`);
+    const motivo = (await pedirTexto({ mensaje: `¿Qué hay que corregir en «${g.descripcion || categoria(g.categoria)}» (${formatCLP(Number(g.monto))})?`, largo: true }));
     if (!motivo?.trim()) return;
     try { await gastosService.actualizar(g.id, { estado: 'observado', motivo_rechazo: motivo.trim() }); success('Gasto observado: le llega el aviso'); cargar(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo observar'); }
   };
 
   const eliminar = async (g: Gasto) => {
-    if (!confirm('¿Eliminar este gasto?')) return;
+    if (!(await confirmar('¿Eliminar este gasto?'))) return;
     try { await gastosService.eliminar(g.id); if (g.boleta_path) archivosOT.eliminar(g.boleta_path); cargar(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo eliminar'); }
   };
@@ -171,10 +172,10 @@ export default function GastosPage() {
         <div className="kpi-card"><p className="label-muted">Rendí este mes</p><p className="kpi-value">{formatCLP(suma(mios.filter(g => g.fecha.startsWith(mes))))}</p></div>
         {fondos && misCuentas ? <>
           <div className="kpi-card"><p className="label-muted">En mi fondo</p><p className="kpi-value">{formatCLP(misCuentas.disponible)}</p></div>
-          <div className="kpi-card"><p className="label-muted">Me deben</p><p className="kpi-value" style={{ color: '#2563eb' }}>{formatCLP(misCuentas.debemos)}</p></div>
+          <div className="kpi-card"><p className="label-muted">Me deben</p><p className="kpi-value" style={{ color: 'var(--info)' }}>{formatCLP(misCuentas.debemos)}</p></div>
           {verTodos && <div className="kpi-card"><p className="label-muted">Por pagar a todos</p><p className="kpi-value">{formatCLP(equipoFondos.reduce((t, f) => t + f.debemos, 0))}</p></div>}
         </> : <>
-          <div className="kpi-card"><p className="label-muted">Me deben</p><p className="kpi-value" style={{ color: '#2563eb' }}>{formatCLP(suma(mios.filter(porPagar)))}</p></div>
+          <div className="kpi-card"><p className="label-muted">Me deben</p><p className="kpi-value" style={{ color: 'var(--info)' }}>{formatCLP(suma(mios.filter(porPagar)))}</p></div>
           {paga && <div className="kpi-card"><p className="label-muted">Por pagar a todos</p><p className="kpi-value">{formatCLP(rendicion.reduce((s, [, m]) => s + m, 0))}</p></div>}
         </>}
       </div>
@@ -207,7 +208,7 @@ export default function GastosPage() {
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           {verTodos && <div style={{ display: 'flex', gap: 4 }}>
             {([['mios', 'Mis rendiciones'], ['todos', 'Todas']] as [typeof vista, string][]).map(([k, t]) => (
-              <button key={k} className="btn btn-sm" onClick={() => setVista(k)} style={{ background: vista === k ? 'var(--y-brand)' : 'var(--bg3)', color: vista === k ? '#111' : 'var(--muted)' }}>{t}</button>
+              <button key={k} className="btn btn-sm" onClick={() => setVista(k)} style={{ background: vista === k ? 'var(--y-brand)' : 'var(--bg3)', color: vista === k ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
             ))}
           </div>}
           {verTodos && vista !== 'mios' && (

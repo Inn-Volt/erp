@@ -14,6 +14,7 @@ import { TIPOS } from '@/lib/cotizador/utilidad';
 import type { UtilidadesProyecto } from '@/lib/cotizador/margenes';
 import type { CategoriaItem } from '@/types';
 import s from './UtilidadProyecto.module.css';
+import { confirmar } from '@/components/Dialogos';
 
 export default function UtilidadProyecto({ valores, origen, editable, onCambiar, onAplicar }: {
   valores: UtilidadesProyecto;
@@ -40,7 +41,7 @@ export default function UtilidadProyecto({ valores, origen, editable, onCambiar,
         <span className={s.origen}>{origen}. Cambia la de una partida o un ítem en su tarjeta.</span>
         {editable && (
           <button type="button" className="btn btn-ghost btn-xs" disabled={aplicada}
-            onClick={() => { if (confirm('¿Poner esta utilidad a todas las líneas de la cotización? (Los cargos operacionales quedan igual.)')) { onAplicar(); setAplicada(true); } }}>
+            onClick={async () => { if ((await confirmar('¿Poner esta utilidad a todas las líneas de la cotización? (Los cargos operacionales quedan igual.)'))) { onAplicar(); setAplicada(true); } }}>
             <RotateCcw size={12} /> {aplicada ? 'Aplicada' : 'Aplicar a toda la cotización'}</button>
         )}
       </div>
