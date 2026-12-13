@@ -41,6 +41,13 @@ import { descargarExcel } from '@/lib/excel';
 import type { HitoCobro } from '@/lib/cotizador/tipos';
 import { enMonedaExtranjera } from '@/lib/cotizador/planCobro';
 import { cobranzaService } from '@/services/cobranza';
+import { costosEmpresaService } from '@/services/costosEmpresa';
+import { cierresService, type CierreTrabajo as Cierre } from '@/services/cierres';
+import { resumenCierre, valorHoraPropia } from '@/lib/horaPropia';
+import { semaforoHora } from '@/lib/cotizador/rentabilidad';
+import { tarifaConUtilidad } from '@/lib/costosEmpresa';
+import { useFase } from '@/lib/fases';
+import CierreTrabajo from '@/components/trabajos/CierreTrabajo';
 import { indicadoresDelDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP } from '@/utils';
@@ -92,6 +99,21 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
   // El PPM de los ajustes de cobranza (fase 25): «Queda» lo descuenta de lo abonado.
   const [ppmPct, setPpmPct] = useState(0);
   useEffect(() => { cobranzaService.ajustes().then(x => setPpmPct(x.ppmPct)).catch(() => {}); }, []);
+  // Fase 29: quiénes son propios (facturables, fase 26), la tarifa de equilibrio y el cierre del trabajo.
+  const fase29 = useFase(29);
+  const [propios, setPropios] = useState<{ trab: Map<string, { horasDia: number }>; usuarios: Set<string>; equilibrio: number | null } | null>(null);
+  useEffect(() => {
+    Promise.all([costosEmpresaService.equipoParaCotizar(), costosEmpresaService.modelo()]).then(([eq, m]) => {
+      const fact = eq.filter(p => p.facturable && p.tipo === 'interno');
+      if (fact.length) setPropios({ trab: new Map(fact.map(p => [p.id, { horasDia: p.horas_dia }])), usuarios: new Set(fact.map(p => p.usuario_id).filter((x): x is string => !!x)), equilibrio: m?.tarifaEquilibrio ?? null });
+    });
+  }, []);
+  const [cierre, setCierre] = useState<Cierre | null>(null);
+  const [verCierre, setVerCierre] = useState(false);
+  useEffect(() => { if (fase29) cierresService.de(cotId).then(setCierre); }, [fase29, cotId]);
+  const fase27 = useFase(27);
+  const [utilMo, setUtilMo] = useState(0);
+  useEffect(() => { if (propios) cierresService.utilidadManoObra(cotId, fase27).then(setUtilMo).catch(() => {}); }, [propios, cotId, fase27]);
   const [fallo, setFallo] = useState('');
   const [vista, setVista] = useState<Vista>('resumen');
   const [nombres, setNombres] = useState<Record<string, string>>({});
@@ -140,6 +162,17 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
   const a = useMemo(() => base && analizar({
     presupuesto: base.p, lineas, movimientos: base.movs, cotizado: base.cotizado, horasDia, categorias: CATEGORIAS, nombres,
   }), [base, lineas, horasDia, nombres]);
+  // Fase 29: el valor de la hora propia (contribución real ÷ horas de las personas facturables).
+  const hora = useMemo(() => (a && base && propios ? valorHoraPropia({
+    venta: a.venta, movimientos: base.movs, propios: propios.trab, usuariosPropios: propios.usuarios, items: datos?.cot.items,
+  }) : null), [a, base, propios, datos]);
+  const semHora = hora ? semaforoHora(hora.valor, propios?.equilibrio, utilMo) : null;
+  const minima = tarifaConUtilidad(propios?.equilibrio, utilMo);
+  // Las líneas propias se presupuestan a tarifa de equilibrio y se pagan al costo del día: se comparan en horas.
+  const lineasPropias = useMemo(() => {
+    const items = new Set((datos?.cot.items || []).filter(i => i.recurso === 'propio').map(i => i.id));
+    return new Set(lineas.filter(l => (l.linea_id && items.has(l.linea_id)) || (l.trabajador_id && propios?.trab.has(l.trabajador_id))).map(l => l.clave));
+  }, [datos, lineas, propios]);
 
   // ── Editar el presupuesto ──
   const editando = borrador !== null;
@@ -221,6 +254,11 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
     ['Margen proyectado', <span key="m" style={{ color: a.margenProyectado < 0 ? 'var(--danger)' : 'var(--success)' }}>{formatCLP(a.margenProyectado)}</span>,
       `${pct(a.margenProyectadoPct)} de la venta neta`],
     ['Gastado', formatCLP(a.gastado), a.paraGastar > 0 ? `${pct((a.gastado / a.paraGastar) * 100)} de ${formatCLP(a.paraGastar)} presupuestado` : undefined],
+    ...(hora ? [['Hora propia',
+      <span key="h" style={{ color: semHora === 'rojo' ? 'var(--danger)' : semHora === 'ambar' ? 'var(--orange)' : semHora === 'verde' ? 'var(--success)' : undefined }}>{hora.valor === null ? '—' : formatCLP(hora.valor)}</span>,
+      hora.valor === null ? 'sin horas propias registradas'
+        : `${hora.horas} h reales${hora.horasCotizadas ? ` de ${hora.horasCotizadas} cotizadas` : ''}${propios?.equilibrio ? ` · equilibrio ${formatCLP(propios.equilibrio)}` : ''}${minima ? ` · mínima ${formatCLP(minima)}` : ''}`,
+    ] as [string, React.ReactNode, string?]] : []),
     ['Queda', <Queda key="q" v={s.saldo} />,
       !s.abonado ? 'sin abonos todavía'
         : `de ${formatCLP(s.abonado)} abonado${s.sinIva !== s.abonado ? ` (${formatCLP(s.sinIva)} sin IVA${s.ppm ? ` ni PPM ${formatCLP(s.ppm)}` : ''})` : s.ppm ? ` (sin PPM ${formatCLP(s.ppm)})` : ''}${s.saldo < 0 ? ': se ha gastado más' : ''}`],
@@ -245,8 +283,23 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
         <p className="section-label" style={{ margin: 0 }}><BarChart3 size={15} /> Análisis de proyecto</p>
         <span style={{ flex: 1 }} />
         {editaPresupuesto && !editando && <button className="btn btn-ghost btn-sm" onClick={empezar}><Pencil size={13} /> Editar presupuesto</button>}
+        {fase29 && <button className="btn btn-ghost btn-sm" onClick={() => setVerCierre(true)}>{cierre ? 'Cierre del trabajo' : 'Cerrar el trabajo'}</button>}
         <button className="btn btn-ghost btn-sm" onClick={exportar}><Download size={13} /> Exportar</button>
       </div>
+      {fase29 && !cierre && datos.cot.trabajo_estado === 'terminado' && (
+        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, background: 'var(--y-soft)', fontSize: '0.84rem', color: 'var(--text)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ flex: 1 }}>El trabajo terminó: haz su cierre (lo cotizado contra lo real y lo aprendido para la próxima vez).</span>
+          <button className="btn btn-primary btn-xs" onClick={() => setVerCierre(true)}>Cerrar el trabajo</button>
+        </div>
+      )}
+      {verCierre && (
+        <CierreTrabajo cotId={cotId} folio={`IV-${String(folio).padStart(4, '0')}`} cierre={cierre} onCerrar={() => setVerCierre(false)}
+          onGuardado={() => { setVerCierre(false); cierresService.de(cotId).then(setCierre); }}
+          resumen={resumenCierre({
+            venta: a.venta, costoCotizado: base.c.total.cotizado, porTipo: a.porTipo,
+            hora: hora ?? valorHoraPropia({ venta: a.venta, movimientos: base.movs, propios: new Map(), items: datos.cot.items }),
+          })} />
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
         {tarjetas.map(([t, v, sub]) => (
@@ -277,9 +330,13 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
       {vista === 'resumen' && <Resumen a={a} />}
       {vista === 'materiales' && <Materiales {...props} cotId={cotId} onRegistrarCompra={() => setModal({ tipo: 'compra' })} />}
       {(vista === 'mano_obra' || vista === 'servicio') && (
-        <Personas key={vista} {...props} clase={vista} equipo={equipo} retencion={retencion} registros={registros(vista)} registraOtros={registraOtros}
+        <Personas key={vista} {...props} clase={vista} equipo={equipo} retencion={retencion} registros={registros(vista)} registraOtros={registraOtros} propias={lineasPropias}
           onRegistrar={dia => setModal({ tipo: 'trabajo', clase: vista, base: dia ? registros(vista).filter(r => r.fecha === dia) : undefined })}
-          onCorregir={r => setModal({ tipo: 'trabajo', clase: vista, registro: r })} onPagar={pagar} onBorrar={borrar} />
+          onCorregir={r => setModal({ tipo: 'trabajo', clase: vista, registro: r })} onPagar={pagar} onBorrar={borrar}
+          onAsignar={async (ids, linea) => {
+            try { await manoObraService.asignarLinea(ids, linea); success(`${ids.length} registro${ids.length === 1 ? '' : 's'} asignado${ids.length === 1 ? '' : 's'}`); onCambio(); }
+            catch (e) { toastError(mensaje(e)); }
+          }} />
       )}
       {vista === 'operacion' && <Operacion {...props} onAgregarGasto={onRendirGasto ? (partida, categoria) => onRendirGasto({ partida_id: partida, categoria }) : undefined} />}
       {vista === 'flujo' && (

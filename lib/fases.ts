@@ -29,6 +29,8 @@ const MARCAS: Record<number, () => Promise<boolean>> = {
   26: async () => !(await supabase.from('trabajadores').select('facturable', { head: true }).limit(1)).error,
   // Fase 27 (supabase_fase27_margenes_proyecto.sql): utilidad por proyecto y tipo de trabajo en la cotización.
   27: async () => !(await supabase.from('cotizaciones').select('utilidades', { head: true }).limit(1)).error,
+  // Fase 29 (supabase_fase29_cierre_trabajo.sql): cierre del trabajo y lo aprendido al cotizar.
+  29: async () => !(await supabase.from('cierres_trabajo').select('cotizacion_id', { head: true, count: 'exact' }).limit(1)).error,
 };
 
 const cache = new Map<number, Promise<boolean>>();

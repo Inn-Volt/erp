@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, CircleAlert } from 'lucide-react';
 import type { Rentabilidad } from '@/lib/cotizador/rentabilidad';
 import { formatCLP } from '@/utils';
+import LoAprendido from './LoAprendido';
 import s from './PanelRentabilidad.module.css';
 
 const pct = (v: number | null) => (v === null ? '—' : `${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 }).format(v)} %`);
@@ -21,7 +22,11 @@ const TEXTO_SEMAFORO = {
   rojo: 'Bajo el equilibrio: estas horas pierden plata',
 } as const;
 
-export default function PanelRentabilidad({ r, conModelo, equilibrio }: { r: Rentabilidad; conModelo: boolean; equilibrio: number | null }) {
+export default function PanelRentabilidad({ r, conModelo, equilibrio, tipoTrabajo }: {
+  r: Rentabilidad; conModelo: boolean; equilibrio: number | null;
+  /** Fase 29: muestra lo aprendido en los trabajos cerrados de este tipo. */
+  tipoTrabajo?: string | null;
+}) {
   if (!conModelo) {
     return (
       <div className={`panel-y ${s.panel}`}>
@@ -50,6 +55,7 @@ export default function PanelRentabilidad({ r, conModelo, equilibrio }: { r: Ren
       {!r.tieneOperacion && <p className={s.aviso}>No tiene operación (bencina, colación, traslados).</p>}
       {r.sinMarcar > 0 && <p className={s.aviso}>{r.sinMarcar} {r.sinMarcar === 1 ? 'línea' : 'líneas'} de mano de obra sin decir si las horas son propias o externas.</p>}
       {r.propiasSinHoras > 0 && <p className={s.aviso}>{r.propiasSinHoras} {r.propiasSinHoras === 1 ? 'línea propia' : 'líneas propias'} sin horas por unidad.</p>}
+      <LoAprendido tipoTrabajo={tipoTrabajo} />
     </div>
   );
 }

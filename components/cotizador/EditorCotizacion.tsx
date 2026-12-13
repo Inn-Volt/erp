@@ -1052,7 +1052,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
         </div>
       )}
       {puedeCostos && verCostos && fase27 && (
-        <PanelRentabilidad conModelo={!!modeloCostos?.tarifaEquilibrio} equilibrio={modeloCostos?.tarifaEquilibrio ?? null}
+        <PanelRentabilidad conModelo={!!modeloCostos?.tarifaEquilibrio} equilibrio={modeloCostos?.tarifaEquilibrio ?? null} tipoTrabajo={d.tipo_trabajo}
           r={rentabilidad({ resultado: calc, lineas: d.items, partidas: d.partidas, modelo: modeloCostos, utilidades: utilProyecto,
             aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1 })} />
       )}
