@@ -18,6 +18,8 @@ export interface Trabajador {
   sueldo_liquido: number; afp_pct: number; salud_pct: number; cesantia_pct: number; otros_descuentos: number;
   aportes_pct: number; dias_mes: number; horas_dia: number; colacion_dia: number; movilizacion_dia: number; otros_dia: number;
   valor_jornada: number; honorarios: boolean; nota: string | null;
+  /** Fase 26: sus horas se cobran (socios y personal interno que se cobra) y cuántas al mes (vacío = las del modelo). */
+  facturable?: boolean; horas_facturables_mes?: number | null;
 }
 export type NuevoTrabajador = Omit<Trabajador, 'id'>;
 

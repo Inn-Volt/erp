@@ -122,7 +122,7 @@ function TarjetaCargo({ inicial, p, valores, abierto, onAlternar, onListo, onDes
             </Campo>
             <Campo etiqueta="Mercado mínimo"><NumeroInput className="input input-sm" decimales={dec} min={0} sufijo={c.moneda_base} {...num('mercado_min')} ariaLabel="Mercado mínimo" /></Campo>
             <Campo etiqueta="Mercado máximo"><NumeroInput className="input input-sm" decimales={dec} min={0} sufijo={c.moneda_base} {...num('mercado_max')} ariaLabel="Mercado máximo" /></Campo>
-            <Campo etiqueta="Sueldo de mercado (mes)" ayuda={e.piso !== null ? `Piso: ${formatCLP(e.piso)}/h` : 'Para calcular el piso'}>
+            <Campo etiqueta="Sueldo de mercado (líquido, al mes)" ayuda={e.piso !== null ? `Piso: ${formatCLP(e.piso)}/h` : 'Para calcular el piso'}>
               <NumeroInput className="input input-sm" prefijo="$" decimales={0} min={0} {...num('sueldo_mercado_clp')} ariaLabel="Sueldo de mercado" />
             </Campo>
             <Campo etiqueta="Orden en las listas">

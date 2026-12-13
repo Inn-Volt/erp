@@ -7,7 +7,8 @@
  *   Tarifa de hoy (CLP/h) = redondear(tarifa efectiva × UF o USD, redondeo_tarifa)
  *                           tarifa efectiva = la propia de la persona ?? la del cargo
  *   Piso (CLP/h)          = redondear(sueldo × factor costo empresa ÷ horas facturables
- *                                     × (1 + gastos generales) × (1 + utilidad mínima), redondeo_tarifa)
+ *                                     × (1 + gastos generales) ÷ (1 − utilidad mínima), redondeo_tarifa)
+ *                           (la utilidad mínima es margen sobre el precio, como en el cotizador)
  *   Línea                 = horas cobradas × tarifa + cantidad × horas de apoyo × tarifa del apoyo
  *                           horas cobradas = cantidad × horas reales × multiplicador (el apoyo no
  *                           lleva multiplicador: es terreno)
@@ -86,11 +87,16 @@ export function tarifaHoyCLP(tarifaBase: number, moneda: MonedaHH, ind: Indicado
 /** Pesos a UF, con 2 decimales. */
 export const enUF = (clp: number, uf: number) => (n(uf) > 0 ? dec2(n(clp) / n(uf)) : 0);
 
-/** Lo mínimo que hay que cobrar la hora para cubrir el sueldo de mercado, los costos y la utilidad. */
+/**
+ * Lo mínimo que hay que cobrar la hora para cubrir el sueldo de mercado (líquido), los costos y la
+ * utilidad. La utilidad mínima es margen sobre el precio (÷ (1 − u)), como en todo el cotizador: con
+ * 30 % queda de verdad el 30 % de lo que se cobra (antes, × (1 + u), quedaba ~23 %).
+ */
 export function pisoCLP(sueldoMercado: number | null | undefined, p: ParametrosHH): number | null {
   const s = n(sueldoMercado);
+  const u = Math.min(Math.max(n(p.utilidad_minima), 0), 0.95);
   if (s <= 0 || n(p.horas_facturables_mes) <= 0) return null;
-  return redondear(s * n(p.factor_costo_empresa) / n(p.horas_facturables_mes) * (1 + n(p.gastos_generales)) * (1 + n(p.utilidad_minima)), p.redondeo_tarifa);
+  return redondear(s * n(p.factor_costo_empresa) / n(p.horas_facturables_mes) * (1 + n(p.gastos_generales)) / (1 - u), p.redondeo_tarifa);
 }
 
 type PosicionMercado = 'bajo' | 'dentro' | 'sobre' | null;

@@ -8,6 +8,8 @@
  *   · Externos y subcontratos: lo que se les paga líquido por jornada y si dan boleta de honorarios
  *     (entonces el costo incluye la retención que se paga al SII; el % está aquí mismo).
  * Lo ve y lo cambia quien paga las rendiciones o configura el sistema (los sueldos no los ve nadie más).
+ * Fase 26: un interno puede ser «facturable» (sus horas se cobran y pagan los sueldos y los gastos
+ * fijos): entra en el modelo de Costos de la empresa, con sus horas facturables al mes.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -21,6 +23,8 @@ import { vendedoresService } from '@/services/vendedores';
 import { costoDia, costoExterno, costoHora, descuentos, RETENCION_HONORARIOS } from '@/lib/manoObra';
 import { avisoRut, formatearRut } from '@/lib/rut';
 import { useToast } from '@/hooks/useToast';
+import { useFase } from '@/lib/fases';
+import Link from 'next/link';
 import { formatCLP } from '@/utils';
 
 const lbl = { display: 'block', marginBottom: 5 } as const;
@@ -35,6 +39,7 @@ function FormFicha({ ficha, retencion, cuentas, onCerrar, onListo }: {
   const set = (p: Partial<NuevoTrabajador>) => setD(x => ({ ...x, ...p }));
   const id = 'id' in ficha ? ficha.id : null;
   const interno = d.tipo === 'interno';
+  const fase26 = useFase(26);
 
   const guardar = async () => {
     if (!d.nombre.trim()) { toastError('Indica el nombre'); return; }
@@ -93,6 +98,16 @@ function FormFicha({ ficha, retencion, cuentas, onCerrar, onListo }: {
               <option value="">Sin cuenta</option>
               {cuentas.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select></div>
+          {fase26 && <>
+            <label style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', color: 'var(--text)', fontSize: '0.88rem' }}>
+              <input type="checkbox" checked={!!d.facturable} onChange={e => set({ facturable: e.target.checked })} style={{ accentColor: 'var(--y-brand)', width: 16, height: 16 }} />
+              Sus horas se cobran (facturable): socios y personal interno que se cobra en las cotizaciones</label>
+            {d.facturable && (
+              <div><label className="label-muted" style={lbl} title="Las que de verdad se cobran al mes: no todo el tiempo se cobra (cotizar, comprar, trámites)">Horas facturables al mes</label>
+                <NumeroInput className="input" sufijo="h" value={d.horas_facturables_mes ?? null} min={1} max={300} placeholder="Las del modelo"
+                  onChange={v => set({ horas_facturables_mes: v || null })} onVacio={() => set({ horas_facturables_mes: null })} /></div>
+            )}
+          </>}
           <p style={{ gridColumn: '1 / -1', margin: 0, padding: '0.55rem 0.8rem', borderRadius: 8, background: 'var(--bg3)', fontSize: '0.84rem', color: 'var(--text)' }}>
             Sueldo bruto <b>{formatCLP(desc.bruto)}</b> · un día cuesta <b>{formatCLP(dia)}</b> · la hora <b>{formatCLP(hora)}</b>
             <span style={{ display: 'block', fontSize: '0.76rem', color: 'var(--muted)' }}>
@@ -129,6 +144,7 @@ export default function EquipoPage() {
   const [falta, setFalta] = useState(false);
   const [vista, setVista] = useState<TipoTrabajador>('interno');
   const [ficha, setFicha] = useState<Trabajador | NuevoTrabajador | null>(null);
+  const fase26 = useFase(26);
   const [retencion, setRetencion] = useState(RETENCION_HONORARIOS);
   const [retGuardada, setRetGuardada] = useState(RETENCION_HONORARIOS);
   const [cuentas, setCuentas] = useState<{ id: string; nombre: string }[]>([]);
@@ -162,7 +178,10 @@ export default function EquipoPage() {
       {ficha && <FormFicha ficha={ficha} retencion={retencion} cuentas={cuentas} onCerrar={() => setFicha(null)} onListo={() => { setFicha(null); cargar(); }} />}
       <PageHeader eyebrow="Finanzas" title="Equipo y costos"
         subtitle="El costo de la mano de obra: el personal interno por su sueldo y jornada, y los externos por lo que se les paga."
-        actions={<button className="btn btn-primary" onClick={() => setFicha(fichaVacia(vista))}><Plus size={14} /> {vista === 'interno' ? 'Nuevo interno' : 'Nuevo externo'}</button>} />
+        actions={<>
+          {fase26 && <Link className="btn btn-ghost" href="/costos-empresa">Costos de la empresa</Link>}
+          <button className="btn btn-primary" onClick={() => setFicha(fichaVacia(vista))}><Plus size={14} /> {vista === 'interno' ? 'Nuevo interno' : 'Nuevo externo'}</button>
+        </>} />
 
       <div className="panel-y">
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -189,7 +208,9 @@ export default function EquipoPage() {
           ) : visibles.map(t => (
             <div key={t.id} style={{ display: 'flex', gap: 12, padding: '0.8rem 1rem', borderTop: '1px solid var(--border2)', alignItems: 'center', flexWrap: 'wrap', opacity: t.activo ? 1 : 0.55 }}>
               <span style={{ flex: '1 1 220px', minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)' }}>{t.nombre}{!t.activo && <span className="badge" style={{ marginLeft: 6, fontSize: '0.68rem' }}>Inactivo</span>}</span>
+                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)' }}>{t.nombre}{!t.activo && <span className="badge" style={{ marginLeft: 6, fontSize: '0.68rem' }}>Inactivo</span>}
+                  {t.tipo === 'interno' && t.facturable && <span className="badge" style={{ marginLeft: 6, fontSize: '0.68rem', background: 'var(--y-soft)', color: 'var(--text)' }}
+                    title="Sus horas se cobran: entran en la tarifa de Costos de la empresa">Facturable{t.horas_facturables_mes ? ` · ${pctTxt(Number(t.horas_facturables_mes))} h/mes` : ''}</span>}</span>
                 <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--muted)' }}>
                   {[t.oficio, t.rut, t.tipo === 'interno' && t.usuario_id ? `cuenta: ${cuentaDe(t.usuario_id) || 'ligada'}` : null].filter(Boolean).join(' · ') || '—'}</span>
               </span>
