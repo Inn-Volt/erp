@@ -52,6 +52,7 @@ import { indicadoresDelDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP } from '@/utils';
 import { confirmar, pedirTexto } from '@/components/Dialogos';
+import { useAvisoSinGuardar } from '@/hooks/useSinGuardar';
 
 const FlujoCaja = dynamic(() => import('@/components/trabajos/FlujoCaja'), { ssr: false, loading: () => <div className="skeleton" style={{ height: 160 }} /> });
 const CompraMateriales = dynamic(() => import('@/components/trabajos/CompraMateriales'), { ssr: false });
@@ -189,6 +190,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
   }), [editando, borrador]);
   const originales = useMemo(() => new Map(guardadas.map(l => [l.clave, l])), [guardadas]);
   const cambiado = !!borrador && (quitadas.length > 0 || borrador.length !== guardadas.length || borrador.some(l => !l.id || !igual(l, originales.get(l.clave)!)));
+  useAvisoSinGuardar(cambiado, 'el presupuesto del proyecto');
   const empezar = () => { setBorrador(guardadas.map(l => ({ ...l }))); setQuitadas([]); };
   const descartar = async () => { if (cambiado && !(await confirmar('¿Descartar los cambios al presupuesto?'))) return; setBorrador(null); setQuitadas([]); };
   const guardar = async () => {

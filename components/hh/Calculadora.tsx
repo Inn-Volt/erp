@@ -10,7 +10,7 @@
  * cambien la UF o las tarifas), salvo que se pida pasarlo a los valores de hoy.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, CopyPlus, Download, FileDown, FilePlus2, FolderOpen, Loader2, Plus, RefreshCw, Save, StickyNote } from 'lucide-react';
 import NumeroInput from '@/components/NumeroInput';
@@ -31,6 +31,7 @@ import { Materiales, Operacion } from './Extras';
 import type { DatosCotizacionHH } from './CotizacionHHPDF';
 import s from './hh.module.css';
 import { confirmar } from '@/components/Dialogos';
+import { useAvisoSinGuardar } from '@/hooks/useSinGuardar';
 
 interface Borrador {
   id: string | null;
@@ -103,12 +104,8 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
   const bajoPiso = estados.filter(e => e?.bajoPiso).length;
 
   // Cerrar o recargar la pestaña con cambios sin guardar pide confirmación.
-  useEffect(() => {
-    if (!sucio) return;
-    const aviso = (e: BeforeUnloadEvent) => { e.preventDefault(); };
-    window.addEventListener('beforeunload', aviso);
-    return () => window.removeEventListener('beforeunload', aviso);
-  }, [sucio]);
+  // (y salir por el menú también pregunta).
+  useAvisoSinGuardar(sucio, 'el cálculo de HH');
 
   const cambiar = (c: Partial<Borrador>) => { setB(x => ({ ...x, ...c })); setSucio(true); };
   const cambiarLinea = (i: number, l: LineaHH) => cambiar({ lineas: b.lineas.map((x, j) => (j === i ? l : x)) });
