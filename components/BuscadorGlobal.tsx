@@ -14,7 +14,7 @@ import { supabase } from '@/lib/supabase';
 import { usePermisos } from '@/hooks/usePermisos';
 import { confirmarSalida } from '@/hooks/useSinGuardar';
 
-export interface PaginaBuscable { href: string; label: string; grupo: string }
+export interface PaginaBuscable { href: string; label: string; grupo: string; ayuda?: string }
 interface Resultado { clave: string; titulo: string; detalle?: string; href: string; tipo: 'pagina' | 'crear' | 'cliente' | 'cotizacion' | 'solicitud' | 'proyecto' }
 
 const CREAR: { titulo: string; href: string; permisos: string[]; claves: string }[] = [
@@ -119,8 +119,9 @@ export default function BuscadorGlobal({ paginas }: { paginas: PaginaBuscable[] 
     const crear = CREAR.filter(c => !c.permisos.length || puedeAlguno(c.permisos))
       .filter(c => !t || sinTildes(`${c.titulo} ${c.claves}`).includes(t))
       .map(c => ({ clave: `n${c.href}`, tipo: 'crear' as const, titulo: c.titulo, href: c.href }));
-    const pags = paginas.filter(p => !t || sinTildes(`${p.label} ${p.grupo}`).includes(t))
-      .map(p => ({ clave: `g${p.href}`, tipo: 'pagina' as const, titulo: p.label, detalle: p.grupo, href: p.href }));
+    // También por lo que hace: «sueldo» encuentra Mano de obra; «factura», Cobranza y Compras.
+    const pags = paginas.filter(p => !t || sinTildes(`${p.label} ${p.grupo} ${p.ayuda || ''}`).includes(t))
+      .map(p => ({ clave: `g${p.href}`, tipo: 'pagina' as const, titulo: p.label, detalle: p.ayuda ? `${p.grupo} · ${p.ayuda}` : p.grupo, href: p.href }));
     // Sin texto: solo los accesos para crear; escribiendo, también las secciones.
     return [...crear, ...(t ? pags : [])];
   }, [q, paginas, puedeAlguno]);
