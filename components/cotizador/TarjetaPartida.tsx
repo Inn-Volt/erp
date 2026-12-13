@@ -20,6 +20,7 @@ import { CARGOS_RAPIDOS, IVA, UNIDADES_ITEM, UNIDADES_PARTIDA } from '@/lib/coti
 import { CATEGORIA_COLORS, CATEGORIA_LABELS } from '@/types';
 import { agrupar, cantidadLegible, factorIva, filasDelCliente, formatMonto, porcentaje, q, qp, type Resultado } from '@/lib/cotizador/calculo';
 import type { RecetaCompleta } from '@/lib/cotizador/recetas';
+import tp from './TarjetaPartida.module.css';
 
 export interface AccionesPartida {
   onCambiar: (patch: Partial<PartidaCot>) => void;
@@ -145,9 +146,10 @@ export default function TarjetaPartida(props: {
   const utilidad = neto - costo;
   const recetasF = props.recetas.filter(r => !buscaReceta.trim() || r.nombre.toLowerCase().includes(buscaReceta.trim().toLowerCase())).slice(0, 50);
 
+  // Bajo ese ancho, cada línea pasa a ficha (TarjetaPartida.module.css).
   const cols = verCostos
-    ? 'minmax(240px,1fr) 156px 132px 92px 118px 80px 122px 52px 32px'
-    : 'minmax(240px,1fr) 156px 118px 118px 80px 122px 52px 32px';
+    ? 'minmax(180px,1fr) 136px 120px 76px 100px 68px 108px 40px 28px'
+    : 'minmax(180px,1fr) 136px 112px 100px 68px 108px 40px 28px';
   const th: React.CSSProperties = { fontSize: '0.66rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.4, color: 'var(--muted)', textAlign: 'right' };
 
   return (
@@ -333,8 +335,8 @@ export default function TarjetaPartida(props: {
                 : instalacion ? 'Busca arriba lo que lleva: cada producto trae su instalación.' : 'Busca arriba los productos que se venden.'}
             </p>
           ) : (
-            <div style={{ minWidth: verCostos ? 1040 : 820 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 8, padding: '0.45rem 0.7rem', borderBottom: '1px solid var(--border2)', borderLeft: '3px solid transparent' }}>
+            <div className={tp.lineas}><div className={verCostos ? tp.conCostos : tp.sinCostos} style={{ '--cols': cols } as React.CSSProperties}>
+              <div className={`${tp.grilla} ${tp.cabecera}`} style={{ padding: '0.45rem 0.7rem', borderBottom: '1px solid var(--border2)', borderLeft: '3px solid transparent' }}>
                 <span style={{ ...th, textAlign: 'left' }}>Descripción</span>
                 <span style={{ ...th, textAlign: 'left' }}>Cantidad</span>
                 {esCargo
@@ -357,7 +359,7 @@ export default function TarjetaPartida(props: {
                 return (
                   <div key={g.cabeza.id} style={{ borderBottom: '1px solid var(--border2)' }}>
                     {visibles.map(l => (
-                      <FilaLinea key={l.id} l={l} esLigada={l !== g.cabeza} cols={cols} calc={calc} moneda={moneda}
+                      <FilaLinea key={l.id} l={l} esLigada={l !== g.cabeza} calc={calc} moneda={moneda}
                         fila={l === g.cabeza ? filas.get(l.id) : undefined} ligadas={l === g.cabeza ? g.ligadas : []}
                         conMano={conMano && l === g.cabeza} desplegada={desplegada}
                         onDesplegar={() => setDesplegadas(s => { const x = new Set(s); if (x.has(g.cabeza.id)) x.delete(g.cabeza.id); else x.add(g.cabeza.id); return x; })}
@@ -369,7 +371,7 @@ export default function TarjetaPartida(props: {
                   </div>
                 );
               })}
-            </div>
+            </div></div>
           )}
         </div>
 
@@ -419,9 +421,9 @@ export default function TarjetaPartida(props: {
   );
 }
 
-function FilaLinea({ l, esLigada, cols, calc, moneda, fila, ligadas, conMano, desplegada, onDesplegar, producto, verCostos, editable, primera, ultima, partidas, acc,
+function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplegada, onDesplegar, producto, verCostos, editable, primera, ultima, partidas, acc,
   esCargo, bases, descPartida, descuentoMax }: {
-  l: Linea; esLigada: boolean; cols: string; calc: Resultado; moneda: Moneda;
+  l: Linea; esLigada: boolean; calc: Resultado; moneda: Moneda;
   fila?: ReturnType<typeof filasDelCliente>[number]; ligadas: Linea[]; conMano: boolean; desplegada: boolean; onDesplegar: () => void;
   producto: Linea | null; verCostos: boolean; editable: boolean; primera: boolean; ultima: boolean; partidas: PartidaCot[]; acc: AccionesLinea;
   esCargo: boolean; bases: { x: PartidaCot; i: number }[]; descPartida: number; descuentoMax: number | null;
@@ -453,7 +455,7 @@ function FilaLinea({ l, esLigada, cols, calc, moneda, fila, ligadas, conMano, de
   const unidades = UNIDADES_ITEM.includes(l.unidad) || !l.unidad ? UNIDADES_ITEM : [l.unidad, ...UNIDADES_ITEM];
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 8, padding: '0.5rem 0.7rem', alignItems: 'start', background: esLigada ? 'var(--bg3)' : undefined,
+    <div className={`${tp.grilla} ${tp.fila}`} style={{ padding: '0.5rem 0.7rem', background: esLigada ? 'var(--bg3)' : undefined,
       // Cada tipo con su color: material, mano de obra, servicio, operación.
       borderLeft: `3px solid ${CATEGORIA_COLORS[l.categoria] || 'transparent'}` }}>
       {/* Descripción */}
@@ -530,71 +532,73 @@ function FilaLinea({ l, esLigada, cols, calc, moneda, fila, ligadas, conMano, de
         )}
         {verCostos && !esCargo && (l.categoria === 'mano_obra' || l.categoria === 'servicio') && (
           // Fase 27: si las horas son propias (pagan sueldos y fijos) o externas, y cuántas por unidad.
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4, paddingLeft: 4, alignItems: 'center', fontSize: '0.72rem', color: 'var(--muted)' }}>
+          <div className={tp.recurso}>
             <select value={l.recurso || ''} disabled={!editable} aria-label="De quién son las horas" title="Propias: las de los socios o el personal que se cobra"
               onChange={e => acc.cambiar(l.id, { recurso: (e.target.value || null) as Linea['recurso'] })}
-              className="input" style={{ ...campoChico, width: 140, padding: '0.3rem 0.3rem' }}>
-              <option value="">¿Horas propias o externas?</option>
-              <option value="propio">Propias</option>
-              <option value="externo">Externas</option>
+              className={`input ${tp.recursoSelect}`} style={campoChico}>
+              <option value="">¿Propias o externas?</option>
+              <option value="propio">Horas propias</option>
+              <option value="externo">Horas externas</option>
             </select>
-            {l.recurso === 'propio' && <>
-              <span>Horas por {l.unidad || 'unidad'}</span>
-              <span style={{ width: 70 }}><CeldaNum valor={l.horasPorUnidad ?? null} decimales={2} etiqueta="Horas propias por unidad"
-                onCambiar={v => editable && acc.cambiar(l.id, { horasPorUnidad: v && v > 0 ? v : null })} /></span>
-            </>}
+            {l.recurso === 'propio' && (
+              <span className={`${tp.horas} ${l.horasPorUnidad ? '' : tp.sinHoras}`}>
+                <CeldaNum valor={l.horasPorUnidad ?? null} decimales={2} sufijo={sufijoHoras(l.unidad)}
+                  etiqueta={`Horas propias por cada ${l.unidad && !POR_PIEZA.has(l.unidad) ? l.unidad : 'unidad'}`}
+                  onCambiar={v => editable && acc.cambiar(l.id, { horasPorUnidad: v && v > 0 ? v : null })} />
+              </span>
+            )}
           </div>
         )}
       </div>
 
       {/* Cantidad con su unidad */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      <div data-celda="Cantidad" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
         <NumeroInput className="input" min={0} decimales={3} disabled={!editable || !!pctCargo} value={l.cantidad} ariaLabel="Cantidad"
-          onChange={v => acc.cantidad(l.id, v)} envoltura={{ width: 70 }} onKeyDown={siguienteCantidad}
+          onChange={v => acc.cantidad(l.id, v)} envoltura={{ width: 64 }} onKeyDown={siguienteCantidad}
           style={{ ...campoChico, textAlign: 'right', color: esLigada && !l.cantidadAMano ? 'var(--muted)' : undefined }} />
         {editable && nueva ? (
           <select value={l.unidad || 'un'} aria-label="Unidad" title="Unidad" onChange={e => acc.cambiar(l.id, { unidad: e.target.value })}
-            className="input" style={{ ...campoChico, width: 78, padding: '0.35rem 0.3rem' }}>
+            className="input" style={{ ...campoChico, width: 66, padding: '0.35rem 0.2rem' }}>
             {unidades.map(u => <option key={u} value={u}>{u}</option>)}
           </select>
         ) : (
-          <span title={l.unidad} style={{ width: 78, fontSize: '0.8rem', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingLeft: 4 }}>{l.unidad}</span>
+          <span title={l.unidad} style={{ width: 66, fontSize: '0.8rem', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingLeft: 4 }}>{l.unidad}</span>
         )}
       </div>
 
       {/* Costo, margen y utilidad (o el precio unitario, con los costos ocultos). Un cargo: su monto, tal cual. */}
       {esCargo ? <>
         {editable && !pctCargo
-          ? <CeldaNum valor={l.costo} etiqueta="Monto unitario del cargo (neto)" onCambiar={v => acc.cambiar(l.id, { costo: v ?? 0, ganancia: 0 })}
-            prefijo={moneda === 'UF' ? 'UF' : '$'} decimales={moneda === 'UF' ? 4 : 0} />
-          : <span style={der} title={pctCargo ? 'Calculado: se pone al día solo' : undefined}>{formatMonto(c?.precio, moneda, true)}</span>}
+          ? <div data-celda="Monto unit."><CeldaNum valor={l.costo} etiqueta="Monto unitario del cargo (neto)" onCambiar={v => acc.cambiar(l.id, { costo: v ?? 0, ganancia: 0 })}
+            prefijo={moneda === 'UF' ? 'UF' : '$'} decimales={moneda === 'UF' ? 4 : 0} /></div>
+          : <span data-celda="Monto unit." style={der} title={pctCargo ? 'Calculado: se pone al día solo' : undefined}>{formatMonto(c?.precio, moneda, true)}</span>}
         {verCostos && <span />}
       </> : verCostos ? (editable ? <>
-        <div>
+        <div data-celda="Costo unit.">
           <CeldaNum valor={l.costo} etiqueta={costoConIva ? 'Costo unitario con IVA incluido' : 'Costo unitario neto (no cambia la biblioteca)'} onCambiar={v => acc.ajustar(l.id, { costo: v ?? 0 })}
             prefijo={moneda === 'UF' ? 'UF' : '$'} decimales={moneda === 'UF' ? 4 : 0} />
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 2 }}>
             <QuitarIva l={l} moneda={moneda} onCosto={patch => acc.ajustar(l.id, patch)} />
           </div>
         </div>
-        <CeldaNum valor={c?.margenReal} decimales={1} sufijo="%" etiqueta="Utilidad: de lo que paga el cliente, qué parte queda para InnVolt" color={bajoCosto ? 'var(--danger)' : undefined}
-          onCambiar={v => { if (v !== null) acc.ajustar(l.id, { ganancia: gananciaParaUtilidad(v, l.descuento) }); }} />
+        <div data-celda="Utilidad"><CeldaNum valor={c?.margenReal} decimales={1} sufijo="%" etiqueta="Utilidad: de lo que paga el cliente, qué parte queda para InnVolt" color={bajoCosto ? 'var(--danger)' : undefined}
+          onCambiar={v => { if (v !== null) acc.ajustar(l.id, { ganancia: gananciaParaUtilidad(v, l.descuento) }); }} /></div>
       </> : <>
-        <span style={{ ...der, color: 'var(--muted)' }}>{formatMonto(l.costo, moneda, true)}{costoConIva && <span style={nota}>con IVA adentro</span>}
+        <span data-celda="Costo unit." style={{ ...der, color: 'var(--muted)' }}>{formatMonto(l.costo, moneda, true)}{costoConIva && <span style={nota}>con IVA adentro</span>}
           <NotaImprevistos l={l} moneda={moneda} /></span>
-        <span style={{ ...der, color: bajoCosto ? 'var(--danger)' : 'var(--muted)', fontWeight: bajoCosto ? 700 : 400 }}>{porcentaje(c?.margenReal)}</span>
+        <span data-celda="Utilidad" style={{ ...der, color: bajoCosto ? 'var(--danger)' : 'var(--muted)', fontWeight: bajoCosto ? 700 : 400 }}>{porcentaje(c?.margenReal)}</span>
       </>) : (
-        <span style={der}>{formatMonto(c?.precio, moneda, true)}</span>
+        <span data-celda="Precio unit." style={der}>{formatMonto(c?.precio, moneda, true)}</span>
       )}
 
       {/* Subtotal: precio × cantidad, antes del descuento */}
-      <span style={{ ...der, color: esLigada ? 'var(--muted)' : 'var(--text)' }}>
+      <span data-celda="Subtotal" style={{ ...der, color: esLigada ? 'var(--muted)' : 'var(--text)' }}>
         {formatMonto(brutoFila, moneda)}
         {delGrupo && fila && <span style={nota}>con instalación</span>}
       </span>
 
       {/* Descuento */}
-      <span>
+      <span data-celda="Desc.">
         {esCargo ? (
           <span style={{ ...der, display: 'block', color: 'var(--muted)' }} title="Un cargo operacional no lleva descuento">—</span>
         ) : variosDesc ? (
@@ -610,12 +614,12 @@ function FilaLinea({ l, esLigada, cols, calc, moneda, fila, ligadas, conMano, de
       </span>
 
       {/* Total de la línea: con su descuento (neto; el IVA se suma en el total de la cotización) */}
-      <span style={{ ...der, fontWeight: esLigada ? 400 : 700, color: esLigada ? 'var(--muted)' : 'var(--text)' }}>
+      <span data-celda="Total" style={{ ...der, fontWeight: esLigada ? 400 : 700, color: esLigada ? 'var(--muted)' : 'var(--text)' }}>
         {formatMonto(netoFila, moneda)}
       </span>
 
       {/* IVA: lleva IVA o es exento */}
-      <label style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, paddingTop: '0.35rem', cursor: editable ? 'pointer' : 'default' }}
+      <label data-celda="IVA" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, paddingTop: '0.35rem', cursor: editable ? 'pointer' : 'default' }}
         title={exenta ? 'Exento: va al total sin IVA. Márcalo para que lleve IVA 19 %' : 'Lleva IVA 19 %. Desmárcalo si es exento'}>
         <input type="checkbox" disabled={!editable} aria-label="Lleva IVA" checked={!exenta}
           onChange={e => {
@@ -750,6 +754,10 @@ function TextoQueCrece({ valor, onCambiar, disabled, placeholder, etiqueta, colo
 
 /** Un número de la tabla, con formato chileno (42.330 · 24,8): mientras se escribe se respeta el
  *  texto; al salir se ve formateado. Cada cambio válido se aplica al tiro. */
+/** Unidades que se cuentan por pieza: las horas van «por cada una» (h c/u); las demás, por su unidad (h/día). */
+const POR_PIEZA = new Set(['un', 'global', 'gl', 'pt', 'punto', 'par', 'juego', 'kit']);
+const sufijoHoras = (u?: string | null) => (!u || POR_PIEZA.has(u) ? 'h c/u' : `h/${u}`);
+
 function CeldaNum({ valor, onCambiar, etiqueta, decimales = 4, vacio = false, color, prefijo, sufijo }: {
   valor: number | null | undefined; onCambiar: (v: number | null) => void; etiqueta: string;
   decimales?: number; vacio?: boolean; color?: string; prefijo?: string; sufijo?: string;
