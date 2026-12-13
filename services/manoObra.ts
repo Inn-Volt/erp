@@ -10,6 +10,7 @@
 
 import { supabase } from '@/lib/supabase';
 import type { ModalidadPago } from '@/lib/controlProyecto';
+import type { EntradaRemuneracion } from '@/lib/remuneraciones';
 
 export type TipoTrabajador = 'interno' | 'externo';
 export interface Trabajador {
@@ -20,6 +21,8 @@ export interface Trabajador {
   valor_jornada: number; honorarios: boolean; nota: string | null;
   /** Fase 26: sus horas se cobran (socios y personal interno que se cobra) y cuántas al mes (vacío = las del modelo). */
   facturable?: boolean; horas_facturables_mes?: number | null;
+  /** Fase 32: lo ingresado en la calculadora de remuneraciones y el costo de la empresa al mes que dio. */
+  remuneracion?: EntradaRemuneracion | null; costo_empresa_mes?: number | null; descuenta_vacaciones?: boolean;
 }
 export type NuevoTrabajador = Omit<Trabajador, 'id'>;
 
@@ -41,7 +44,7 @@ export type NuevoRegistro = Pick<RegistroManoObra, 'cotizacion_id' | 'fecha' | '
 export const fichaVacia = (tipo: TipoTrabajador): NuevoTrabajador => ({
   tipo, nombre: '', rut: null, oficio: null, usuario_id: null, activo: true,
   sueldo_liquido: 0, afp_pct: 11.5, salud_pct: 7, cesantia_pct: 0.6, otros_descuentos: 0,
-  aportes_pct: 0, dias_mes: 22, horas_dia: 9, colacion_dia: 0, movilizacion_dia: 0, otros_dia: 0,
+  aportes_pct: 0, dias_mes: 22, horas_dia: 8.4, colacion_dia: 0, movilizacion_dia: 0, otros_dia: 0,
   valor_jornada: 0, honorarios: true, nota: null,
 });
 
@@ -59,8 +62,13 @@ export const manoObraService = {
     lanzar(error);
     return (data || []) as Trabajador[];
   },
-  async guardarFicha(id: string | null, t: NuevoTrabajador) {
-    const fila = { ...t, nombre: t.nombre.trim(), rut: t.rut?.trim() || null, oficio: t.oficio?.trim() || null, nota: t.nota?.trim() || null };
+  /** `conFase32`: guarda también lo de la calculadora de remuneraciones (sin la fase 32 esas columnas no existen). */
+  async guardarFicha(id: string | null, t: NuevoTrabajador, conFase32 = false) {
+    const { remuneracion, costo_empresa_mes, descuenta_vacaciones, ...resto } = t;
+    const conCalculo = conFase32
+      ? { ...resto, remuneracion: remuneracion ?? null, costo_empresa_mes: costo_empresa_mes ?? null, descuenta_vacaciones: !!descuenta_vacaciones }
+      : resto;
+    const fila = { ...conCalculo, nombre: t.nombre.trim(), rut: t.rut?.trim() || null, oficio: t.oficio?.trim() || null, nota: t.nota?.trim() || null };
     const { error } = id ? await supabase.from('trabajadores').update(fila).eq('id', id) : await supabase.from('trabajadores').insert([fila]);
     lanzar(error);
   },
