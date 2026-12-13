@@ -27,9 +27,9 @@ export function linkPublico(token: string): string {
 }
 
 /** Estados que significan venta concretada. */
-const ESTADOS_VENTA: EstadoCotizacion[] = ['Aprobada', 'Aceptado', 'Realizado', 'Entregado'];
-const ESTADOS_RECHAZO: EstadoCotizacion[] = ['Rechazada', 'Rechazado'];
-const ESTADOS_ESPERA: EstadoCotizacion[] = ['Enviada', 'Pendiente'];
+export const ESTADOS_VENTA: EstadoCotizacion[] = ['Aprobada', 'Aceptado', 'Realizado', 'Entregado'];
+export const ESTADOS_RECHAZO: EstadoCotizacion[] = ['Rechazada', 'Rechazado'];
+export const ESTADOS_ESPERA: EstadoCotizacion[] = ['Enviada', 'Pendiente'];
 
 /**
  * Refleja en la solicitud de origen lo que pasó con su cotización:
