@@ -44,7 +44,7 @@ export function ConfigDTE() {
   const titulo: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--y)', margin: 0 };
   if (!e) return null;
   return (
-    <div style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div id="factura-electronica" style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <p style={titulo}><Receipt size={13} /> Factura electrónica (SII)</p>
       {e.motivo && !e.tieneClave ? <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>{e.motivo}</p> : <>
         <p style={{ margin: 0, fontSize: '0.82rem', color: e.configurado ? 'var(--success)' : 'var(--muted)', display: 'flex', gap: 6, alignItems: 'center' }}>
