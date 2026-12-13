@@ -23,6 +23,8 @@ import { faseAplicada } from '@/lib/fases';
 import { cobranzaService, ivaRatio, planDeTrabajo, totalPesos } from '@/services/cobranza';
 import { indicadoresDelDia } from '@/hooks/useValoresDia';
 import { costoReal, type ResultadoTrabajo } from '@/services/trabajos';
+import { totalGastosFijos, type GastoFijo } from '@/lib/cotizador/utilidad';
+import { PARAMETROS_VIGENTES } from '@/lib/remuneraciones';
 import { usePermisos } from '@/hooks/usePermisos';
 import { fechaLocal, formatCLP, sumarDias } from '@/utils';
 
@@ -118,8 +120,9 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
         }
         porCliente = [...agrupado.entries()].map(([cliente, v]) => ({ cliente, ...v })).sort((a, b) => b.venta - a.venta).slice(0, 5);
       }
-      const est = (ajustes.data as { estructura_costos?: { gastos?: { monto: number }[] } | null } | null)?.estructura_costos;
-      const gastosFijos = (est?.gastos || []).reduce((s, g) => s + (Number(g.monto) || 0), 0);
+      const est = (ajustes.data as { estructura_costos?: { gastos?: GastoFijo[] } | null } | null)?.estructura_costos;
+      const ufDia = est?.gastos?.some(g => g.moneda === 'UF') ? (await indicadoresDelDia())?.uf.valor : null;
+      const gastosFijos = totalGastosFijos(est?.gastos, ufDia ?? PARAMETROS_VIGENTES.uf);
 
       setD({
         ...cobros,

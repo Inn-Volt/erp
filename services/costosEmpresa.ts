@@ -62,7 +62,9 @@ export const costosEmpresaService = {
     return {
       horasFacturables: num(e?.horas_facturables) || HORAS_FACTURABLES_POR_OMISION,
       operacionDia: num(e?.operacion_dia) || OPERACION_DIA_POR_OMISION,
-      gastos: Array.isArray(e?.gastos) ? e!.gastos!.map(g => ({ nombre: String(g.nombre || ''), monto: num(g.monto) })) : [],
+      gastos: Array.isArray(e?.gastos)
+        ? e!.gastos!.map(g => ({ nombre: String(g.nombre || ''), monto: num(g.monto), ...(g.moneda === 'UF' ? { moneda: 'UF' as const } : {}) }))
+        : [],
     };
   },
 

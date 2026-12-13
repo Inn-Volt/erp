@@ -8,6 +8,8 @@
  *   3. La ganancia que se quiere.
  *   → Utilidad mínima = gastos fijos ÷ ventas + ganancia. Con una calculadora de precio.
  * La utilidad por omisión de lo nuevo (por tipo) se guarda aquí y la usa el cotizador.
+ * Fase 32: cada gasto fijo puede ir en pesos o en UF (arriendos, seguros); los en UF se pasan a
+ * pesos con la UF del día.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -27,6 +29,9 @@ import type { CategoriaItem } from '@/types';
 import { formatCLP } from '@/utils';
 import { pareceSueldo } from '@/lib/costosEmpresa';
 import { costosEmpresaService } from '@/services/costosEmpresa';
+import { useValoresDia } from '@/hooks/useValoresDia';
+import { useFase } from '@/lib/fases';
+import { PARAMETROS_VIGENTES, pesos2 } from '@/lib/remuneraciones';
 
 const pct = (v: number | null) => (v === null ? '—' : `${v.toLocaleString('es-CL', { maximumFractionDigits: 1 })} %`);
 const restarMeses = (n: number) => { const d = new Date(); d.setMonth(d.getMonth() - n); return d.toISOString(); };
@@ -73,7 +78,11 @@ export default function UtilidadPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const r = useMemo(() => recomendacion(e), [e]);
+  // Fase 32: gastos en UF (sin el SQL, la base los sumaría como pesos: no se ofrece).
+  const conUF = useFase(32);
+  const ufDia = useValoresDia();
+  const uf = ufDia?.uf ?? PARAMETROS_VIGENTES.uf;
+  const r = useMemo(() => recomendacion(e, uf), [e, uf]);
   const usada = r.recomendada ?? porTipo.material;
   const precio = precioConUtilidad(costoPrueba || 0, usada);
   const setGasto = (i: number, patch: Partial<GastoFijo>) => setE(x => ({ ...x, gastos: x.gastos.map((g, j) => (j === i ? { ...g, ...patch } : g)) }));
@@ -82,7 +91,9 @@ export default function UtilidadPage() {
     setGuardando(true);
     try {
       await ajustesService.guardar({
-        estructura_costos: { ...otros, ...e, gastos: e.gastos.filter(g => g.nombre.trim()).map(g => ({ nombre: g.nombre.trim(), monto: Number(g.monto) || 0 })) },
+        estructura_costos: { ...otros, ...e, gastos: e.gastos.filter(g => g.nombre.trim()).map(g => ({
+          nombre: g.nombre.trim(), monto: Number(g.monto) || 0, ...(g.moneda === 'UF' ? { moneda: 'UF' as const } : {}),
+        })) },
         utilidad_por_tipo: porTipo,
         ...(conImprevistos ? { imprevistos_por_tipo: {} } : {}),
       });
@@ -128,12 +139,27 @@ export default function UtilidadPage() {
               Lo que hay que pagar cada mes aunque no se venda nada. Si el sueldo de un técnico ya lo cobras como mano de obra en las cotizaciones (HH), no lo pongas aquí: se contaría dos veces.
             </p>
             {e.gastos.map((g, i) => (
-              <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input className="input" style={{ flex: 1, minWidth: 0 }} value={g.nombre} onChange={ev => setGasto(i, { nombre: ev.target.value })} placeholder="Concepto" aria-label="Concepto" />
-                <div style={{ width: 150 }}>
-                  <NumeroInput className="input" value={g.monto || null} prefijo="$" onChange={v => setGasto(i, { monto: v ?? 0 })} onVacio={() => setGasto(i, { monto: 0 })} ariaLabel={`Monto de ${g.nombre}`} />
-                </div>
-                <button type="button" className="btn btn-ghost btn-xs" aria-label="Quitar" onClick={() => setE(x => ({ ...x, gastos: x.gastos.filter((_, j) => j !== i) }))}><Trash2 size={12} /></button>
+              <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                <input className="input" style={{ flex: '1 1 180px', minWidth: 0 }} value={g.nombre} onChange={ev => setGasto(i, { nombre: ev.target.value })} placeholder="Concepto" aria-label="Concepto" />
+                <span style={{ display: 'flex', gap: 6, alignItems: 'center', marginLeft: 'auto' }}>
+                  {(conUF || g.moneda === 'UF') && (
+                    <select className="input" style={{ width: 66, paddingInline: 6 }} value={g.moneda === 'UF' ? 'UF' : 'CLP'} aria-label={`Moneda de ${g.nombre}`}
+                      title="Pesos o UF (arriendos, seguros…: se pasa a pesos con la UF del día)"
+                      onChange={ev => setGasto(i, { moneda: ev.target.value === 'UF' ? 'UF' : undefined, monto: 0 })}>
+                      <option value="CLP">$</option><option value="UF">UF</option>
+                    </select>
+                  )}
+                  <div style={{ width: 150 }}>
+                    {g.moneda === 'UF'
+                      ? <NumeroInput className="input" value={g.monto || null} sufijo="UF" decimales={2} onChange={v => setGasto(i, { monto: v ?? 0 })} onVacio={() => setGasto(i, { monto: 0 })} ariaLabel={`Monto de ${g.nombre} en UF`} />
+                      : <NumeroInput className="input" value={g.monto || null} prefijo="$" onChange={v => setGasto(i, { monto: v ?? 0 })} onVacio={() => setGasto(i, { monto: 0 })} ariaLabel={`Monto de ${g.nombre}`} />}
+                  </div>
+                  <button type="button" className="btn btn-ghost btn-xs" aria-label="Quitar" onClick={() => setE(x => ({ ...x, gastos: x.gastos.filter((_, j) => j !== i) }))}><Trash2 size={12} /></button>
+                </span>
+                {g.moneda === 'UF' && g.monto > 0 && (
+                  <span style={{ flexBasis: '100%', textAlign: 'right', fontSize: '0.76rem', color: 'var(--muted)' }}>
+                    = {formatCLP(Math.round(g.monto * uf))} con la UF {ufDia ? 'de hoy' : 'de referencia'} ({pesos2(uf)})</span>
+                )}
               </div>
             ))}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
