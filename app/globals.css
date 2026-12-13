@@ -315,6 +315,11 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .btn-xs { height: 28px; padding: 0 0.6rem; font-size: 0.74rem; }
 /* Botones chicos: sombra más corta para no recargar las filas */
 .btn-primary.btn-sm, .btn-primary.btn-xs { box-shadow: inset 0 -1.5px 0 rgba(168,119,0,0.35); }
+/* Con el dedo (celular, tablet): los botones chicos crecen hasta un tamaño que se toca sin errar. */
+@media (pointer: coarse) {
+  .btn-sm { height: 40px; }
+  .btn-xs { height: 36px; padding: 0 0.7rem; }
+}
 
 /* ── Opciones de <select> nativas ────────────────────────
    El popup nativo no hereda el tema: sin esto, en oscuro las
