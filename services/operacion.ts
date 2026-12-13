@@ -13,13 +13,13 @@ import { comprimirImagen } from '@/services/fotos';
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 export type EstadoOT = 'por_coordinar' | 'coordinada' | 'en_progreso' | 'en_pausa' | 'ejecutada' | 'cerrada' | 'anulada';
 export const ESTADOS_OT: { clave: EstadoOT; nombre: string; color: string }[] = [
-  { clave: 'por_coordinar', nombre: 'Por coordinar', color: '#d97706' },
-  { clave: 'coordinada', nombre: 'Coordinada', color: '#2563eb' },
-  { clave: 'en_progreso', nombre: 'En progreso', color: '#7c3aed' },
-  { clave: 'en_pausa', nombre: 'En pausa', color: '#64748b' },
+  { clave: 'por_coordinar', nombre: 'Por coordinar', color: 'var(--warning)' },
+  { clave: 'coordinada', nombre: 'Coordinada', color: 'var(--info)' },
+  { clave: 'en_progreso', nombre: 'En progreso', color: 'var(--purple)' },
+  { clave: 'en_pausa', nombre: 'En pausa', color: 'var(--muted)' },
   { clave: 'ejecutada', nombre: 'Ejecutada', color: '#0d9488' },
-  { clave: 'cerrada', nombre: 'Cerrada', color: '#16a34a' },
-  { clave: 'anulada', nombre: 'Anulada', color: '#dc2626' },
+  { clave: 'cerrada', nombre: 'Cerrada', color: 'var(--success)' },
+  { clave: 'anulada', nombre: 'Anulada', color: 'var(--danger)' },
 ];
 export const estadoOT = (e: string) => ESTADOS_OT.find(x => x.clave === e) || ESTADOS_OT[0];
 export const folioOT = (n?: number | null) => `OT-${String(n ?? 0).padStart(4, '0')}`;

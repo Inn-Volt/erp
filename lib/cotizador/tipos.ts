@@ -73,9 +73,9 @@ export const CUANDO_COBRO: Record<HitoCobro['cuando'], string> = { aprobar: 'al 
 
 export type EstadoTrabajo = 'por_iniciar' | 'en_ejecucion' | 'terminado';
 export const ESTADOS_TRABAJO: { clave: EstadoTrabajo; nombre: string; color: string }[] = [
-  { clave: 'por_iniciar', nombre: 'Por iniciar', color: '#d97706' },
-  { clave: 'en_ejecucion', nombre: 'En ejecución', color: '#2563eb' },
-  { clave: 'terminado', nombre: 'Terminado', color: '#16a34a' },
+  { clave: 'por_iniciar', nombre: 'Por iniciar', color: 'var(--warning)' },
+  { clave: 'en_ejecucion', nombre: 'En ejecución', color: 'var(--info)' },
+  { clave: 'terminado', nombre: 'Terminado', color: 'var(--success)' },
 ];
 export const estadoTrabajo = (e?: string | null) => ESTADOS_TRABAJO.find(x => x.clave === e) || ESTADOS_TRABAJO[0];
 

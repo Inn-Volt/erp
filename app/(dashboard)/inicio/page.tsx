@@ -190,7 +190,7 @@ export default function MiDiaPage() {
                   <span style={{ fontWeight: 700, color: 'var(--y)', minWidth: 64 }}>SOL-{String(s.folio).padStart(4, '0')}</span>
                   <span style={{ flex: 1 }}>{s.descripcion.slice(0, 80)}
                     <span style={sub}>{s.clientes?.nombre_cliente || 'Sin cliente'} · {s.prioridad} · hace {diasDesde(s.created_at)} d</span></span>
-                  {m && <span style={{ fontSize: '0.68rem', fontWeight: 700, color: m.color, background: m.bg, borderRadius: 6, padding: '0.1rem 0.4rem', whiteSpace: 'nowrap' }}>
+                  {m && <span style={{ fontSize: '0.7rem', fontWeight: 700, color: m.color, background: m.bg, borderRadius: 6, padding: '0.1rem 0.4rem', whiteSpace: 'nowrap' }}>
                     {s.estado === 'LISTA_COTIZAR' ? 'Por cotizar' : m.label}</span>}
                 </Link>
               );

@@ -79,7 +79,7 @@ export default function ProyectosPage() {
                 </span>
                 <span style={{ textAlign: 'right', minWidth: 110 }}>
                   <b style={{ color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(Number(r?.venta || 0))}</b>
-                  <span className="badge" style={{ display: 'block', marginTop: 2, background: e.color, color: '#fff', fontSize: '0.68rem' }}>{e.nombre}</span>
+                  <span className="badge" style={{ display: 'block', marginTop: 2, background: e.color, color: '#fff', fontSize: '0.7rem' }}>{e.nombre}</span>
                 </span>
               </Link>
             );

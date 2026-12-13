@@ -139,7 +139,7 @@ export default function ConfiguracionPage() {
               { label: 'Sitio web', key: 'web', placeholder: 'www.empresa.cl' },
             ].map(({ label, key, placeholder }) => (
               <div key={key}>
-                <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.55rem' }}>{label}</label>
+                <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.7rem' }}>{label}</label>
                 <input
                   className="input input-sm"
                   value={(config as unknown as Record<string, string>)[key] || ''}
@@ -157,11 +157,11 @@ export default function ConfiguracionPage() {
             <p style={sectionLabel}><Percent size={13} /> Configuración fiscal</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
               <div>
-                <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.55rem' }}>IVA (%)</label>
+                <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.7rem' }}>IVA (%)</label>
                 <input type="number" min="0" max="99" step="1" className="input input-sm" value={config.iva_porcentaje} onChange={set('iva_porcentaje')} />
               </div>
               <div>
-                <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.55rem' }}>Moneda</label>
+                <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.7rem' }}>Moneda</label>
                 <select className="input input-sm" value={config.moneda} onChange={set('moneda')}>
                   <option value="CLP">CLP — Peso Chileno</option>
                   <option value="USD">USD — Dólar</option>
@@ -175,7 +175,7 @@ export default function ConfiguracionPage() {
           <div style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', padding: '1.5rem' }}>
             <p style={sectionLabel}><Hash size={13} /> Numeración de folios</p>
             <div>
-              <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.55rem' }}>Próximo folio</label>
+              <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.7rem' }}>Próximo folio</label>
               <input type="number" min="1" step="1" className="input input-sm" value={config.proximo_folio} onChange={set('proximo_folio')} />
               <p style={{ fontSize: '0.72rem', color: 'var(--muted)', marginTop: '0.4rem' }}>
                 La siguiente cotización será <strong style={{ color: 'var(--y)' }}>IV-{String(config.proximo_folio).padStart(4, '0')}</strong>
@@ -189,11 +189,11 @@ export default function ConfiguracionPage() {
           <p style={sectionLabel}><Settings size={13} /> Textos por defecto</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1rem' }}>
             <div>
-              <label className="label-muted" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.55rem' }}>Condiciones comerciales por defecto</label>
+              <label className="label-muted" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.7rem' }}>Condiciones comerciales por defecto</label>
               <textarea className="input" value={config.condiciones_default} onChange={set('condiciones_default')} rows={5} style={{ resize: 'vertical', fontSize: '0.82rem', lineHeight: 1.6 }} />
             </div>
             <div>
-              <label className="label-muted" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.55rem' }}>Garantía por defecto</label>
+              <label className="label-muted" style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.7rem' }}>Garantía por defecto</label>
               <textarea className="input" value={config.garantia_default} onChange={set('garantia_default')} rows={5} style={{ resize: 'vertical', fontSize: '0.82rem', lineHeight: 1.6 }} />
             </div>
           </div>

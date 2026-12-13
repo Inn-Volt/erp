@@ -207,13 +207,13 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
   const ctxActual = () => contextoDe(chat, resumen, supuestos);
 
   const chipCat = (cat: CategoriaItem) => (
-    <span style={{ fontSize: '0.66rem', fontWeight: 700, color: CATEGORIA_COLORS[cat], border: `1px solid ${CATEGORIA_COLORS[cat]}55`, padding: '0 0.3rem', borderRadius: 4, whiteSpace: 'nowrap' }}>{CATEGORIA_LABELS[cat]}</span>
+    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: CATEGORIA_COLORS[cat], border: `1px solid ${CATEGORIA_COLORS[cat]}55`, padding: '0 0.3rem', borderRadius: 4, whiteSpace: 'nowrap' }}>{CATEGORIA_LABELS[cat]}</span>
   );
   const etiqueta = (c: ComponenteRevisado) => (c.origen === 'nuevo'
-    ? <span style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--warning)', border: '1px solid #d97706', borderRadius: 4, padding: '0 0.3rem' }}>NUEVO · ESTIMADO IA</span>
+    ? <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--warning)', border: '1px solid #d97706', borderRadius: 4, padding: '0 0.3rem' }}>NUEVO · ESTIMADO IA</span>
     : c.receta
-      ? <span style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--info)', border: '1px solid var(--info)', borderRadius: 4, padding: '0 0.3rem' }}>RECETA · {c.receta}</span>
-      : <span style={{ fontSize: '0.66rem', fontWeight: 700, color: 'var(--success)', border: '1px solid var(--success)', borderRadius: 4, padding: '0 0.3rem' }}>BIBLIOTECA{c.codigo ? ` · ${c.codigo}` : ''}</span>);
+      ? <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--info)', border: '1px solid var(--info)', borderRadius: 4, padding: '0 0.3rem' }}>RECETA · {c.receta}</span>
+      : <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--success)', border: '1px solid var(--success)', borderRadius: 4, padding: '0 0.3rem' }}>BIBLIOTECA{c.codigo ? ` · ${c.codigo}` : ''}</span>);
 
   return (
     <div className="modal-overlay">

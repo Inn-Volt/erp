@@ -204,7 +204,7 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
                     <span style={{ ...num, color: 'var(--muted)' }}>{formatCLP(r.costo)}</span>
                     {r.tipo !== 'interno' && (
                       <button className="badge" disabled={!registraOtros} onClick={() => onPagar(r)} title={registraOtros ? 'Cambiar' : undefined}
-                        style={{ border: 'none', cursor: registraOtros ? 'pointer' : 'default', fontSize: '0.68rem', background: r.pagado ? 'var(--success-soft)' : 'var(--y-soft)', color: r.pagado ? 'var(--success)' : 'var(--text)' }}>
+                        style={{ border: 'none', cursor: registraOtros ? 'pointer' : 'default', fontSize: '0.7rem', background: r.pagado ? 'var(--success-soft)' : 'var(--y-soft)', color: r.pagado ? 'var(--success)' : 'var(--text)' }}>
                         {r.pagado ? `Pagado${r.documento ? ` · BH ${r.documento}` : ''}` : 'Por pagar'}</button>
                     )}
                     {registraOtros && <>

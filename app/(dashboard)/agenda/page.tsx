@@ -615,7 +615,7 @@ function AgendaContent() {
                       style={{ display: 'flex', gap: '0.85rem', padding: '0.8rem 1rem', borderTop: '1px solid var(--border2)', cursor: 'pointer', alignItems: 'flex-start' }}>
                       <div style={{ minWidth: 52, textAlign: 'center', flexShrink: 0 }}>
                         <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: '0.95rem', color: 'var(--text)' }}>{hhmm(c.hora_inicio) || '—'}</div>
-                        {c.hora_fin && <div style={{ fontSize: '0.66rem', color: 'var(--faint)' }}>{hhmm(c.hora_fin)}</div>}
+                        {c.hora_fin && <div style={{ fontSize: '0.7rem', color: 'var(--faint)' }}>{hhmm(c.hora_fin)}</div>}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.titulo}</p>

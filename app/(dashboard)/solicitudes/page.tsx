@@ -391,13 +391,13 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
           {/* Cabecera */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <EstadoBadge estado={sol.estado} />
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.2rem 0.55rem', borderRadius: 6, background: PRIORIDAD_META[sol.prioridad].bg, color: PRIORIDAD_META[sol.prioridad].color, fontSize: '0.66rem', fontWeight: 700 }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.2rem 0.55rem', borderRadius: 6, background: PRIORIDAD_META[sol.prioridad].bg, color: PRIORIDAD_META[sol.prioridad].color, fontSize: '0.7rem', fontWeight: 700 }}>
               {sol.prioridad}
             </span>
           </div>
 
           <div>
-            <p className="label-muted" style={{ fontSize: '0.55rem', marginBottom: '0.15rem' }}>Cliente</p>
+            <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.15rem' }}>Cliente</p>
             <p style={{ fontSize: '0.9rem', color: 'var(--text)', fontWeight: 600 }}>{sol.clientes?.nombre_cliente || 'Sin cliente'}{sol.contacto ? ` · ${sol.contacto}` : ''}</p>
             {(sol.contacto_telefono || sol.contacto_email || sol.direccion || sol.origen) && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.8rem', marginTop: 6, fontSize: '0.8rem' }}>
@@ -413,14 +413,14 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
           </div>
 
           <div>
-            <p className="label-muted" style={{ fontSize: '0.55rem', marginBottom: '0.15rem' }}>Requerimiento</p>
+            <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.15rem' }}>Requerimiento</p>
             <p style={{ fontSize: '0.85rem', color: 'var(--text)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{sol.descripcion}</p>
           </div>
 
           {sol.tipos_servicio.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
               {sol.tipos_servicio.map(t => (
-                <span key={t} style={{ fontSize: '0.66rem', padding: '0.2rem 0.5rem', borderRadius: 999, background: 'var(--bg3)', border: '1px solid var(--border2)', color: 'var(--muted)' }}>{TIPO_SERVICIO_LABEL[t]}</span>
+                <span key={t} style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', borderRadius: 999, background: 'var(--bg3)', border: '1px solid var(--border2)', color: 'var(--muted)' }}>{TIPO_SERVICIO_LABEL[t]}</span>
               ))}
             </div>
           )}
@@ -453,11 +453,11 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 
                 {a.necesidades.length > 0 && (
                   <div>
-                    <p className="label-muted" style={{ fontSize: '0.55rem', marginBottom: '0.35rem' }}>Necesidades técnicas</p>
+                    <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.35rem' }}>Necesidades técnicas</p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                       {a.necesidades.map((n, i) => (
                         <div key={i} style={{ fontSize: '0.8rem', color: 'var(--text)' }}>
-                          <b>{n.titulo}</b>{n.tipo_servicio ? <span style={{ color: 'var(--faint)', fontSize: '0.68rem' }}> · {n.tipo_servicio}</span> : null}
+                          <b>{n.titulo}</b>{n.tipo_servicio ? <span style={{ color: 'var(--faint)', fontSize: '0.7rem' }}> · {n.tipo_servicio}</span> : null}
                           {n.detalle && <span style={{ color: 'var(--muted)' }}> — {n.detalle}</span>}
                         </div>
                       ))}
@@ -467,7 +467,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 
                 {a.items_sugeridos.length > 0 && (
                   <div>
-                    <p className="label-muted" style={{ fontSize: '0.55rem', marginBottom: '0.35rem' }}>Ítems sugeridos (sin precio)</p>
+                    <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.35rem' }}>Ítems sugeridos (sin precio)</p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                       {a.items_sugeridos.map((it, i) => (
                         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.76rem' }}>
@@ -489,7 +489,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
                       {a.informacion_faltante.map((f, i) => (
                         <div key={i} style={{ fontSize: '0.78rem' }}>
                           <span style={{ color: 'var(--text)' }}>• {f.pregunta}</span>
-                          {f.por_que && <span style={{ color: 'var(--faint)', fontSize: '0.68rem' }}> ({f.por_que})</span>}
+                          {f.por_que && <span style={{ color: 'var(--faint)', fontSize: '0.7rem' }}> ({f.por_que})</span>}
                         </div>
                       ))}
                     </div>
@@ -498,7 +498,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 
                 {/* Agregar info y reanalizar */}
                 <div>
-                  <p className="label-muted" style={{ fontSize: '0.55rem', marginBottom: '0.3rem' }}>Agregar información y reanalizar</p>
+                  <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.3rem' }}>Agregar información y reanalizar</p>
                   <textarea className="input" value={infoExtra} onChange={e => setInfoExtra(e.target.value)} rows={2}
                     placeholder="Ej: son 2 puertas peatonales, cableado aprox. 30 m, hay canalización EMT existente…" style={{ resize: 'vertical' }} />
                   <button onClick={() => analizar(true)} disabled={analizando || !infoExtra.trim()} className="btn btn-ghost btn-sm" style={{ marginTop: '0.4rem' }}>
@@ -513,7 +513,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 
           {/* Estado */}
           <div>
-            <p className="label-muted" style={{ fontSize: '0.55rem', marginBottom: '0.3rem' }}>Estado</p>
+            <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.3rem' }}>Estado</p>
             <select className="input" value={sol.estado} onChange={e => cambiarEstado(e.target.value as EstadoSolicitud)}>
               {ESTADOS_SOLICITUD.map(s => <option key={s} value={s}>{ESTADO_SOLICITUD_META[s].label}</option>)}
             </select>
@@ -522,7 +522,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
           {/* Historial */}
           {sol.historial?.length > 0 && (
             <div>
-              <p className="label-muted" style={{ fontSize: '0.55rem', marginBottom: '0.35rem' }}>Historial</p>
+              <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.35rem' }}>Historial</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                 {sol.historial.slice().reverse().map((h, i) => (
                   <div key={i} style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>
@@ -733,7 +733,7 @@ export default function SolicitudesPage() {
 function EstadoBadge({ estado }: { estado: EstadoSolicitud }) {
   const m = ESTADO_SOLICITUD_META[estado];
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.6rem', borderRadius: 6, background: m.bg, color: m.color, fontSize: '0.66rem', fontWeight: 700, fontFamily: 'var(--font-display)', whiteSpace: 'nowrap' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.6rem', borderRadius: 6, background: m.bg, color: m.color, fontSize: '0.7rem', fontWeight: 700, fontFamily: 'var(--font-display)', whiteSpace: 'nowrap' }}>
       <span style={{ width: 6, height: 6, borderRadius: '50%', background: m.color }} />
       {m.label}
     </span>

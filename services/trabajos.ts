@@ -44,10 +44,10 @@ export const anticipoPendienteDe = (e: unknown): string | null => {
 
 export type EstadoMaterial = 'pendiente' | 'comprado' | 'en_obra' | 'instalado';
 export const ESTADOS_MATERIAL: { clave: EstadoMaterial; nombre: string; color: string }[] = [
-  { clave: 'pendiente', nombre: 'Por comprar', color: '#d97706' },
-  { clave: 'comprado', nombre: 'Comprado', color: '#2563eb' },
-  { clave: 'en_obra', nombre: 'En obra', color: '#7c3aed' },
-  { clave: 'instalado', nombre: 'Instalado', color: '#16a34a' },
+  { clave: 'pendiente', nombre: 'Por comprar', color: 'var(--warning)' },
+  { clave: 'comprado', nombre: 'Comprado', color: 'var(--info)' },
+  { clave: 'en_obra', nombre: 'En obra', color: 'var(--purple)' },
+  { clave: 'instalado', nombre: 'Instalado', color: 'var(--success)' },
 ];
 export interface MaterialTrabajo {
   id: string; cotizacion_id: string; linea_id: string; descripcion: string; unidad: string | null; cantidad: number;

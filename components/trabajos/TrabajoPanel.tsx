@@ -40,7 +40,7 @@ const AnalisisProyecto = dynamic(() => import('@/components/trabajos/AnalisisPro
 
 export function ChipTrabajo({ estado }: { estado?: string | null }) {
   const e = estadoTrabajo(estado);
-  return <span className="badge" style={{ background: e.color + '1f', color: e.color, fontWeight: 700 }}>{e.nombre}</span>;
+  return <span className="badge" style={{ background: `color-mix(in srgb, ${e.color} 12%, transparent)`, color: e.color, fontWeight: 700 }}>{e.nombre}</span>;
 }
 
 /** Margen sobre la venta neta, en %. */
@@ -153,7 +153,7 @@ export default function TrabajoPanel({ cot, plan, onCambio, cliente, responsable
               <div key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.86rem', padding: '0.35rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' }}>
                 <span style={{ flex: 1 }}>{c.hito || 'Cobro'}{c.moneda && c.monto_moneda ? ` · ${detalleHito({ nombre: '', porcentaje: 0, cuando: 'aprobar', tipo: c.moneda, valor: Number(c.monto_moneda) })}` : c.porcentaje ? ` · ${String(c.porcentaje).replace('.', ',')} %` : ''}{c.numero_factura ? <span style={{ color: 'var(--muted)' }}> · fact. {c.numero_factura}</span> : null}</span>
                 <b style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(Number(c.monto))}</b>
-                <span className="badge" style={{ background: (pagado ? '#16a34a' : e?.color || '#64748b') + '1f', color: pagado ? '#16a34a' : e?.color, fontSize: '0.7rem' }}>{pagado ? 'Pagado' : e?.nombre}</span>
+                <span className="badge" style={{ background: `color-mix(in srgb, ${pagado ? 'var(--success)' : e?.color || 'var(--muted)'} 12%, transparent)`, color: pagado ? 'var(--success)' : e?.color, fontSize: '0.7rem' }}>{pagado ? 'Pagado' : e?.nombre}</span>
               </div>
             );
           })}
