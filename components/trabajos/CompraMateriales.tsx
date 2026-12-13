@@ -13,7 +13,8 @@
  * La cantidad de cada línea se guarda en la unidad del material, para que el pendiente cuadre.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { cobranzaService } from '@/services/cobranza';
 import { Check, ClipboardPaste, FileImage, Loader2, Plus, Receipt, ShoppingCart, Sparkles, X } from 'lucide-react';
 import NumeroInput from '@/components/NumeroInput';
 import type { Analisis } from '@/lib/analisisProyecto';
@@ -58,6 +59,9 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
   const porId = useMemo(() => new Map(materiales.map(m => [m.id, m])), [materiales]);
 
   const [fuente, setFuente] = useState<'archivo' | 'texto'>('archivo');
+  // Fase 28: con la facturación activa, comprar con boleta pierde el IVA crédito.
+  const [facturando, setFacturando] = useState(false);
+  useEffect(() => { cobranzaService.facturacionActiva().then(setFacturando); }, []);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [texto, setTexto] = useState('');
   const [leyendo, setLeyendo] = useState(false);
@@ -210,7 +214,8 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 8 }}>
               <label style={lbl}><span className="label-muted">Documento</span>
                 <select className="input" value={doc.tipo_doc} onChange={e => cambiarTipo(e.target.value as TipoDoc)}>
-                  {TIPOS_DOC.map(t => <option key={t.clave} value={t.clave}>{t.nombre}</option>)}</select></label>
+                  {TIPOS_DOC.map(t => <option key={t.clave} value={t.clave}>{t.nombre}</option>)}</select>
+                {facturando && doc.tipo_doc === 'boleta' && <span style={{ fontSize: '0.72rem', color: 'var(--y)' }}>Pide factura a nombre de InnVolt: con boleta pierdes el 19 % de IVA crédito.</span>}</label>
               <label style={{ ...lbl, gridColumn: 'span 2' }}><span className="label-muted">Proveedor</span>
                 <input className="input" value={doc.proveedor_nombre} onChange={e => setD({ proveedor_nombre: e.target.value })} placeholder="Ferretería…" /></label>
               <label style={lbl}><span className="label-muted">RUT</span>

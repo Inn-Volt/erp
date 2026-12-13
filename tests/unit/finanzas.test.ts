@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { avisoRut, formatearRut, rutValido } from '../../lib/rut.ts';
 import { fechaCL, numeroCL, parsearCartola, sugerirCobro, sugerirCompra } from '../../lib/cartola.ts';
-import { desglosarCobro, ivaDelMes } from '../../lib/contabilidad.ts';
+import { apartarParaSii, desglosarCobro, f29Estimado, ivaDelMes } from '../../lib/contabilidad.ts';
 import { cobroAbierto, cobroAbonado, cobroPagado, saldoCobro } from '../../lib/cobros.ts';
 
 test('RUT: dígito verificador y formato', () => {
@@ -74,4 +74,26 @@ test('Cobros: el pago va aparte de la factura (un anticipo pagado sin factura qu
   assert.deepEqual([cobroPagado(garantia), cobroAbierto(garantia)], [false, false]);
   assert.equal(cobroPagado({ etapa: 'facturado', monto: 0, monto_pagado: 0 }), false);
   assert.equal(saldoCobro({ etapa: 'facturado', monto: 100, monto_pagado: 150 }), 0);   // pagó de más: saldo 0
+});
+
+test('F29 estimado de un mes inventado: 2 ventas afectas, 3 compras con factura, 1 con boleta y 2 boletas de honorarios', () => {
+  // Ventas: $1.190.000 y $595.000 con IVA → neto $1.500.000, IVA $285.000.
+  const v1 = desglosarCobro(1190000), v2 = desglosarCobro(595000);
+  assert.deepEqual([v1.neto + v2.neto, v1.iva + v2.iva], [1500000, 285000]);
+  // Compras con factura: IVA $38.000 + $19.000 + $9.500 = $66.500 (la de boleta no da crédito).
+  const credito = 38000 + 19000 + 9500;
+  // Boletas de honorarios: $100.000 y $50.000 líquidos con 15,25 % → retención $17.994 + $8.997.
+  const ret = (liq: number) => Math.round(liq / (1 - 0.1525)) - liq;
+  const f = f29Estimado({ debito: 285000, credito, ventasNetas: 1500000, ppmPct: 0.25, retenciones: ret(100000) + ret(50000) });
+  assert.deepEqual([f.ivaAPagar, f.ppm, f.retenciones, f.total], [218500, 3750, 26991, 249241]);
+  // Con más crédito que débito: remanente y sin IVA a pagar (el PPM y las retenciones igual se pagan).
+  const r = f29Estimado({ debito: 50000, credito: 80000, ventasNetas: 263158, ppmPct: 1, retenciones: 0 });
+  assert.deepEqual([r.ivaAPagar, r.remanente, r.ppm, r.total], [0, 30000, 2632, 2632]);
+  // El remanente del mes anterior se descuenta.
+  assert.equal(f29Estimado({ debito: 100000, credito: 20000, ventasNetas: 0, ppmPct: 0, retenciones: 0, remanenteAnterior: 30000 }).ivaAPagar, 50000);
+});
+
+test('Aparta para el SII de un abono: su IVA y el PPM de su neto', () => {
+  assert.deepEqual(apartarParaSii(1190000, 190000 / 1190000, 0.25), { iva: 190000, ppm: 2500, total: 192500 });
+  assert.deepEqual(apartarParaSii(500000, 0, 0), { iva: 0, ppm: 0, total: 0 });   // exenta y sin PPM
 });

@@ -9,6 +9,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { cobranzaService } from '@/services/cobranza';
 import { useSearchParams } from 'next/navigation';
 import { Check, Download, FileText, Loader2, Paperclip, Pencil, Plus, Search, ShoppingCart, Trash2, X } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
@@ -52,6 +53,9 @@ function FormCompra({ compra, destinos, proveedores, destinoInicial, onClose, on
   const [guardando, setGuardando] = useState(false);
   const set = (p: Partial<NuevaCompra>) => setD(x => ({ ...x, ...p }));
   const conIva = tipoDoc(d.tipo_doc).conIva;
+  // Fase 28: con la facturación activa, una compra con boleta pierde el IVA crédito.
+  const [facturando, setFacturando] = useState(false);
+  useEffect(() => { cobranzaService.facturacionActiva().then(setFacturando); }, []);
   // Fase 20: partida del trabajo (opcional) y tipo de costo.
   const fase20 = useFase(20);
   const partidas = usePartidasDe(destino.startsWith('cot:') ? destino.slice(4) : null, fase20);
@@ -128,7 +132,8 @@ function FormCompra({ compra, destinos, proveedores, destinoInicial, onClose, on
           <div><label className="label-muted" style={lbl}>Documento</label>
             <select aria-label="Documento" className="input" style={ia('tipo_doc')} value={d.tipo_doc} onChange={e => cambiarTipo(e.target.value as TipoDoc)}>
               {TIPOS_DOC.map(t => <option key={t.clave} value={t.clave}>{t.nombre}</option>)}
-            </select></div>
+            </select>
+            {facturando && d.tipo_doc === 'boleta' && <span style={{ display: 'block', marginTop: 4, fontSize: '0.74rem', color: 'var(--y)' }}>Pide factura a nombre de InnVolt: con boleta pierdes el 19 % de IVA crédito.</span>}</div>
           <div><label className="label-muted" style={lbl}>N° (folio)</label>
             <input aria-label="N° (folio)" className="input" style={ia('folio')} value={d.folio || ''} onChange={e => set({ folio: e.target.value })} placeholder="12345" /></div>
           <div><label className="label-muted" style={lbl}>Fecha del documento</label>

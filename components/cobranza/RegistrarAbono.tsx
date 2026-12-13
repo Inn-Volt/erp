@@ -11,14 +11,17 @@ import { Camera, CheckCircle2, Loader2, Paperclip } from 'lucide-react';
 import { Modal } from '@/components/cotizador/ui';
 import NumeroInput from '@/components/NumeroInput';
 import { MEDIOS_ABONO, type MedioAbono } from '@/lib/cobranza';
+import { apartarParaSii } from '@/lib/contabilidad';
 import { cobranzaService, type Abono } from '@/services/cobranza';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP } from '@/utils';
 
 const lbl = { display: 'block', marginBottom: 4 } as const;
 
-export default function RegistrarAbono({ cotId, folio, abono, saldo, atrasado, onCerrar, onListo }: {
+export default function RegistrarAbono({ cotId, folio, abono, saldo, atrasado, ivaRatio = 0, ppmPct = 0, onCerrar, onListo }: {
   cotId: string; folio: string;
+  /** Fase 28: para decir cuánto de este abono apartar para el SII (IVA de la cotización y PPM). */
+  ivaRatio?: number; ppmPct?: number;
   /** Para corregir uno ya anotado. */
   abono?: Abono | null;
   saldo: number; atrasado: number;
@@ -62,6 +65,11 @@ export default function RegistrarAbono({ cotId, folio, abono, saldo, atrasado, o
       <div>
         <label className="label-muted" style={lbl}>Monto recibido</label>
         <NumeroInput className="input" prefijo="$" decimales={0} value={monto} onChange={v => setMonto(Math.max(0, Math.round(v)))} ariaLabel="Monto del abono" autoFocus />
+        {monto > 0 && apartarParaSii(monto, ivaRatio, ppmPct).total > 0 && (() => {
+          const ap = apartarParaSii(monto, ivaRatio, ppmPct);
+          return <span style={{ display: 'block', marginTop: 4, fontSize: '0.76rem', color: 'var(--muted)' }}>
+            De este abono, aparta <b style={{ color: 'var(--text)' }}>{formatCLP(ap.total)}</b> para el SII (IVA {formatCLP(ap.iva)}{ap.ppm ? ` + PPM ${formatCLP(ap.ppm)}` : ''}).</span>;
+        })()}
         {!abono && atajos.length > 0 && (
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
             {atajos.map(([t, v]) => <button key={t} type="button" className="btn btn-ghost btn-xs" onClick={() => setMonto(v)}>{t}</button>)}

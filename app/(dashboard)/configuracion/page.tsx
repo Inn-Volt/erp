@@ -10,6 +10,7 @@ import AvisosCelularAdmin from '@/components/AvisosCelularAdmin';
 import AdminSistema from '@/components/AdminSistema';
 import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
+import EmpresaFormal from '@/components/configuracion/EmpresaFormal';
 
 interface Config {
   nombre: string;
@@ -125,7 +126,7 @@ export default function ConfiguracionPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '2px' }}>
 
         {/* Datos empresa */}
-        <div style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', borderTop: '2px solid var(--y-brand)', padding: '1.5rem' }}>
+        <div id="empresa" style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', borderTop: '2px solid var(--y-brand)', padding: '1.5rem' }}>
           <p style={sectionLabel}><Building2 size={13} /> Datos de la empresa</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
             {[
@@ -209,6 +210,9 @@ export default function ConfiguracionPage() {
 
         {/* Avisos al celular (push): configurarlos y revisar que lleguen */}
         <AvisosCelularAdmin />
+
+        {/* Fase 28: lo que falta para facturar con IVA (no cambia nada solo) */}
+        <EmpresaFormal />
 
         {/* Respaldo en Excel y errores recientes de la app */}
         <AdminSistema />
