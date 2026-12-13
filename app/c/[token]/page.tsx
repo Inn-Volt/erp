@@ -50,6 +50,8 @@ export default function CotizacionClientePage() {
   const [verCond, setVerCond] = useState(false);
   const [form, setForm] = useState({ nombre: '', rut: '', comentario: '', motivo: '', acepto: false, firma: '' });
   const [msgFinal, setMsgFinal] = useState('');
+  // Un problema al descargar o responder: se dice en la misma página (antes, una ventana del navegador).
+  const [aviso, setAviso] = useState('');
 
   const cargar = useCallback(async () => {
     try {
@@ -98,7 +100,7 @@ export default function CotizacionClientePage() {
             : null} />,
       ).toBlob();
       saveAs(blob, nombrePDF(doc, cot.cliente.nombre_cliente));
-    } catch { alert('No se pudo generar el PDF. Intenta nuevamente.'); }
+    } catch { setAviso('No se pudo generar el PDF. Intenta nuevamente.'); }
     finally { setGenPDF(false); }
   };
 
@@ -110,13 +112,14 @@ export default function CotizacionClientePage() {
         body: JSON.stringify({ accion, nombre: form.nombre, rut: form.rut, comentario: form.comentario, motivo: form.motivo, firma: accion === 'aceptar' ? form.firma : '' }),
       });
       const data = await res.json();
-      if (!res.ok) { alert(data?.error || 'No se pudo enviar tu respuesta.'); return; }
+      if (!res.ok) { setAviso(data?.error || 'No se pudo enviar tu respuesta.'); return; }
+      setAviso('');
       setMsgFinal(accion === 'aceptar'
         ? '¡Gracias! Recibimos tu aceptación. Te contactaremos para coordinar el inicio de los trabajos.'
         : 'Gracias por tu respuesta. Si más adelante quieres retomar el proyecto, estaremos disponibles.');
       setModo('listo');
       cargar();
-    } catch { alert('Error de conexión. Intenta nuevamente.'); }
+    } catch { setAviso('No hay conexión. Revisa tu internet e intenta nuevamente.'); }
     finally { setEnviando(false); }
   };
 
@@ -375,6 +378,16 @@ export default function CotizacionClientePage() {
             <button style={{ ...btnSec, flex: '0 0 auto', padding: '0 14px' }} onClick={descargarPDF} disabled={genPDF} title="Descargar PDF">{genPDF ? <Loader2 size={18} className="iv-spin" /> : <FileText size={18} />}</button>
             <button style={{ ...btnPrim, background: C.ok }} onClick={() => setModo('aceptar')}><CheckCircle2 size={18} /> Aceptar cotización</button>
           </div>
+        </div>
+      )}
+
+      {aviso && (
+        <div role="alert" style={{ position: 'fixed', left: 12, right: 12, bottom: 'calc(84px + env(safe-area-inset-bottom))', zIndex: 60, maxWidth: 560, margin: '0 auto',
+          display: 'flex', alignItems: 'flex-start', gap: 10, background: C.badBg, color: C.bad, border: `1px solid ${C.bad}33`, borderRadius: 12, padding: '12px 14px',
+          boxShadow: '0 8px 24px rgba(26,24,19,0.15)', fontSize: 14, lineHeight: 1.45 }}>
+          <span style={{ flex: 1 }}>{aviso}</span>
+          <button type="button" onClick={() => setAviso('')} aria-label="Cerrar aviso"
+            style={{ background: 'none', border: 'none', color: C.bad, cursor: 'pointer', fontSize: 18, lineHeight: 1, padding: 0 }}>×</button>
         </div>
       )}
     </main>
