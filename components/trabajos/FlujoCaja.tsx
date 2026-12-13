@@ -12,7 +12,7 @@
  * Ingresos con IVA (lo que paga el cliente) y egresos a costo (con factura, el neto).
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Loader2, RotateCcw, Save } from 'lucide-react';
 import {
@@ -23,21 +23,11 @@ import type { HitoCobro } from '@/lib/cotizador/tipos';
 import { enMonedaExtranjera, montosHitos } from '@/lib/cotizador/planCobro';
 import { useValoresDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
+import { useOscuro } from '@/hooks/useOscuro';
 import { formatCLP, formatDate } from '@/utils';
 
 // Colores de las dos series (validados para daltonismo en claro y oscuro): plan azul (punteado), real naranjo.
 const SERIES = { claro: { plan: '#2a78d6', real: '#eb6834', grilla: '#e7e3d9', eje: '#77705f' }, oscuro: { plan: '#3987e5', real: '#d95926', grilla: '#38352d', eje: '#a39d8e' } };
-function useOscuro() {
-  const [oscuro, setOscuro] = useState(false);
-  useEffect(() => {
-    const ver = () => setOscuro(document.documentElement.classList.contains('dark'));
-    ver();
-    const obs = new MutationObserver(ver);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    return () => obs.disconnect();
-  }, []);
-  return oscuro;
-}
 const millones = (v: number) => (Math.abs(v) >= 1e6 ? `$${(v / 1e6).toFixed(1).replace('.', ',')} M` : `$${Math.round(v / 1000)} mil`);
 const num: React.CSSProperties = { textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 const pctTxt = (v: number) => String(v).replace('.', ',');

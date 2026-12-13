@@ -14,6 +14,8 @@ import { ESTADO_COLORS, INNVOLT_INFO } from '@/types';
 import { formatCLP, formatMoneda, formatFolio, formatDate, fechaLocal } from '@/utils';
 import PageHeader from '@/components/PageHeader';
 import PanelDinero from '@/components/PanelDinero';
+import MetaDelMes from '@/components/dashboard/MetaDelMes';
+import { usePermisos } from '@/hooks/usePermisos';
 
 /** Embudo comercial: cuántos casos hay en cada etapa del flujo. */
 interface Embudo { solicitudes: number | null; citas: number | null; pendientes: number; ventas: number; }
@@ -45,6 +47,9 @@ function Skeleton({ h = 48 }: { h?: number }) {
 
 export default function DashboardPage() {
   const router = useRouter();
+  // Fase 30: la meta del mes son cifras internas (costos).
+  const { puede } = usePermisos();
+  const verMeta = puede('cotizaciones.ver_costos') || puede('gastos.aprobar');
   const [kpis, setKpis] = useState<KpiData | null>(null);
   const [recientes, setRecientes] = useState<Cotizacion[]>([]);
   const [totalClientes, setTotalClientes] = useState(0);
@@ -126,6 +131,9 @@ export default function DashboardPage() {
 
       {/* Dinero: cobrado, por cobrar, caja, margen real y punto de equilibrio (según permisos) */}
       {!loading && <PanelDinero ventaNetaMes={kpis?.venta_mes || 0} />}
+
+      {/* Meta del mes: contribución vs sueldos y fijos, horas propias, próximos 3 meses y rankings (fase 30) */}
+      {!loading && verMeta && <MetaDelMes ventaMesKpi={kpis?.venta_mes || 0} tasaCierre={kpis?.tasa_cierre ?? null} />}
 
       {/* Embudo comercial: del requerimiento a la venta */}
       {!loading && embudo && (
