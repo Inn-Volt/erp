@@ -88,7 +88,7 @@ export default function AdminSistema() {
 
   if (!admin) return null;
   const caja: React.CSSProperties = { background: 'var(--bg2)', border: '1px solid var(--border2)', padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: 10 };
-  const titulo: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--y)', margin: 0 };
+  const titulo: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--y)', margin: 0 };
 
   return <>
     {fase15 && <ConfigDTE />}

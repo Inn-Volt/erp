@@ -43,49 +43,50 @@ import { permisosDeRuta } from '@/lib/permisos';
  * `sub`: vive dentro de la opción de arriba (Cotizaciones → Nueva, Plantillas, Ajustes):
  * va con sangría bajo ella y solo se ve estando en esa sección, o al abrirla con la flecha.
  */
-type Item = { href: string; label: string; exacto?: boolean; permisos?: string[]; sub?: boolean; modulo?: string };
+/** ayuda: para qué sirve, en una frase (al pasar el mouse y en el buscador, que también busca por ella). */
+type Item = { href: string; label: string; ayuda?: string; exacto?: boolean; permisos?: string[]; sub?: boolean; modulo?: string };
 const MENU: { grupo: string; icono: React.ElementType; items: Item[] }[] = [
   { grupo: 'Inicio', icono: Home, items: [
-    { href: '/inicio', label: 'Mi día' },
-    { href: '/dashboard', label: 'Resultados', permisos: ['dashboard.ver'] },
+    { href: '/inicio', label: 'Mi día', ayuda: 'Lo que toca hoy: visitas, cotizaciones por seguir, cobros y gastos pendientes.' },
+    { href: '/dashboard', label: 'Resultados', ayuda: 'Ventas, cobranza y meta del mes, de un vistazo.', permisos: ['dashboard.ver'] },
   ] },
   // El flujo, en orden: llega la solicitud → se coordina la visita → se cotiza → se sigue el trabajo.
   { grupo: 'Comercial', icono: TrendingUp, items: [
-    { href: '/solicitudes', label: 'Solicitudes', permisos: ['solicitudes.ver'] },
-    { href: '/agenda', label: 'Agenda y visitas', permisos: ['agenda.ver'] },
-    { href: '/cotizador/historial', label: 'Cotizaciones', permisos: ['cotizaciones.ver'] },
-    { href: '/cotizador', label: 'Nueva cotización', exacto: true, permisos: ['cotizaciones.crear'], sub: true },
-    { href: '/cotizador/plantillas', label: 'Plantillas', permisos: ['cotizaciones.aprobar'], sub: true },
-    { href: '/cotizador/ajustes', label: 'Ajustes', permisos: ['cotizaciones.aprobar'], sub: true },
-    { href: '/cotizador/utilidad', label: 'Utilidad', permisos: ['cotizaciones.aprobar'], sub: true },
-    { href: '/clientes', label: 'Clientes', permisos: ['clientes.ver'] },
-    { href: '/calculo-hh', label: 'Calculadora HH', permisos: ['hh.ver', 'hh.configurar'] },
+    { href: '/solicitudes', label: 'Solicitudes', ayuda: 'Los requerimientos que llegan de los clientes, antes de cotizar.', permisos: ['solicitudes.ver'] },
+    { href: '/agenda', label: 'Agenda y visitas', ayuda: 'Visitas técnicas y citas del equipo, en calendario.', permisos: ['agenda.ver'] },
+    { href: '/cotizador/historial', label: 'Cotizaciones', ayuda: 'Todas las cotizaciones: buscar, seguir, aprobar o rechazar.', permisos: ['cotizaciones.ver'] },
+    { href: '/cotizador', label: 'Nueva cotización', ayuda: 'Armar una cotización desde cero.', exacto: true, permisos: ['cotizaciones.crear'], sub: true },
+    { href: '/cotizador/plantillas', label: 'Plantillas', ayuda: 'Los textos con que parte cada cotización (introducción, aclaraciones).', permisos: ['cotizaciones.aprobar'], sub: true },
+    { href: '/cotizador/ajustes', label: 'Ajustes', ayuda: 'Validez, aclaraciones, garantías y numeración de las cotizaciones.', permisos: ['cotizaciones.aprobar'], sub: true },
+    { href: '/cotizador/utilidad', label: 'Utilidad', ayuda: 'Cuánta utilidad poner para cubrir los gastos de la empresa y ganar.', permisos: ['cotizaciones.aprobar'], sub: true },
+    { href: '/clientes', label: 'Clientes', ayuda: 'Datos de cada cliente, sus sucursales y su historial.', permisos: ['clientes.ver'] },
+    { href: '/calculo-hh', label: 'Calculadora HH', ayuda: 'El valor de la hora-hombre por cargo, en UF, para cotizar mano de obra.', permisos: ['hh.ver', 'hh.configurar'] },
   ] },
   { grupo: 'Seguimiento', icono: ClipboardCheck, items: [
-    { href: '/trabajos', label: 'Trabajos', permisos: ['cotizaciones.ver'] },
-    { href: '/proyectos', label: 'Proyectos', permisos: ['proyectos.ver', 'proyectos.gestionar'] },
-    { href: '/tareas', label: 'Tareas' },
+    { href: '/trabajos', label: 'Trabajos', ayuda: 'Cada cotización aprobada: avance, gastos reales, cobro y cierre.', permisos: ['cotizaciones.ver'] },
+    { href: '/proyectos', label: 'Proyectos', ayuda: 'Obras grandes que juntan varias cotizaciones y órdenes de trabajo.', permisos: ['proyectos.ver', 'proyectos.gestionar'] },
+    { href: '/tareas', label: 'Tareas', ayuda: 'Pendientes internos del equipo, con responsable y fecha.' },
     // Apagados (lib/modulos.ts): siguen aquí para encenderlos sin tocar el menú.
-    { href: '/mis-ot', label: 'Mis OT', permisos: ['ot.ejecutar'], modulo: 'ot' },
-    { href: '/ordenes', label: 'Órdenes de trabajo', permisos: ['ot.ver', 'ot.ejecutar'], modulo: 'ot' },
-    { href: '/bodega', label: 'Bodega', permisos: ['bodega.ver', 'bodega.mover'], modulo: 'bodega' },
+    { href: '/mis-ot', label: 'Mis OT', ayuda: 'Las órdenes de trabajo asignadas a ti.', permisos: ['ot.ejecutar'], modulo: 'ot' },
+    { href: '/ordenes', label: 'Órdenes de trabajo', ayuda: 'Lo que hay que ejecutar en terreno: visitas, informes y cierre.', permisos: ['ot.ver', 'ot.ejecutar'], modulo: 'ot' },
+    { href: '/bodega', label: 'Bodega', ayuda: 'Stock de materiales por bodega, entradas, salidas y equipos con serie.', permisos: ['bodega.ver', 'bodega.mover'], modulo: 'bodega' },
   ] },
   { grupo: 'Finanzas', icono: Wallet, items: [
-    { href: '/facturacion', label: 'Cobranza', permisos: ['facturacion.ver', 'facturacion.gestionar'] },
-    { href: '/gastos', label: 'Gastos y anticipos', permisos: ['gastos.crear', 'gastos.ver_todos', 'gastos.aprobar'] },
-    { href: '/compras', label: 'Compras a proveedores', permisos: ['compras.ver', 'compras.gestionar'] },
-    { href: '/equipo', label: 'Mano de obra', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
-    { href: '/costos-empresa', label: 'Costos de la empresa', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
-    { href: '/contabilidad', label: 'Contabilidad e IVA', permisos: ['compras.ver', 'compras.gestionar', 'facturacion.gestionar'] },
+    { href: '/facturacion', label: 'Cobranza', ayuda: 'Lo que te deben de cada trabajo: abonos, saldos y atrasos.', permisos: ['facturacion.ver', 'facturacion.gestionar'] },
+    { href: '/gastos', label: 'Gastos y anticipos', ayuda: 'Rendir gastos con boleta, anticipos y fondos del equipo.', permisos: ['gastos.crear', 'gastos.ver_todos', 'gastos.aprobar'] },
+    { href: '/compras', label: 'Compras a proveedores', ayuda: 'Facturas y boletas de proveedores: IVA crédito y lo que falta pagar.', permisos: ['compras.ver', 'compras.gestionar'] },
+    { href: '/equipo', label: 'Mano de obra', ayuda: 'Costo de la mano de obra: sueldos del personal interno y valor de los externos.', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
+    { href: '/costos-empresa', label: 'Costos de la empresa', ayuda: 'Gastos fijos del mes y el valor mínimo de una hora propia para no perder.', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
+    { href: '/contabilidad', label: 'Contabilidad e IVA', ayuda: 'Libro de ventas, libro de compras e IVA del mes, para el contador.', permisos: ['compras.ver', 'compras.gestionar', 'facturacion.gestionar'] },
   ] },
   { grupo: 'Mi empresa', icono: Building2, items: [
-    { href: '/biblioteca', label: 'Biblioteca de precios', permisos: ['biblioteca.ver'] },
-    { href: '/usuarios', label: 'Usuarios', permisos: ['usuarios.ver', 'usuarios.gestionar'] },
-    { href: '/roles', label: 'Roles y permisos', permisos: ['roles.gestionar'] },
-    { href: '/plantillas-informe', label: 'Plantillas de informe', permisos: ['cotizaciones.aprobar', 'configuracion.gestionar'] },
-    { href: '/personas', label: 'Personas y competencias', permisos: ['personas.ver', 'personas.gestionar'], modulo: 'personas' },
-    { href: '/auditoria', label: 'Auditoría', permisos: ['auditoria.ver'] },
-    { href: '/configuracion', label: 'Configuración', permisos: ['configuracion.gestionar'] },
+    { href: '/biblioteca', label: 'Biblioteca de precios', ayuda: 'Materiales, mano de obra y recetas con sus costos, para cotizar.', permisos: ['biblioteca.ver'] },
+    { href: '/usuarios', label: 'Usuarios', ayuda: 'Quién entra al sistema y con qué roles.', permisos: ['usuarios.ver', 'usuarios.gestionar'] },
+    { href: '/roles', label: 'Roles y permisos', ayuda: 'Qué puede ver y hacer cada rol.', permisos: ['roles.gestionar'] },
+    { href: '/plantillas-informe', label: 'Plantillas de informe', ayuda: 'Formularios de los informes de visita y del acta de entrega.', permisos: ['cotizaciones.aprobar', 'configuracion.gestionar'] },
+    { href: '/personas', label: 'Personas y competencias', ayuda: 'Competencias y certificaciones de cada persona del equipo.', permisos: ['personas.ver', 'personas.gestionar'], modulo: 'personas' },
+    { href: '/auditoria', label: 'Auditoría', ayuda: 'Quién creó, cambió o eliminó qué, y cuándo.', permisos: ['auditoria.ver'] },
+    { href: '/configuracion', label: 'Configuración', ayuda: 'Datos de la empresa, textos por defecto e inteligencia artificial.', permisos: ['configuracion.gestionar'] },
   ] },
 ];
 
@@ -132,7 +133,7 @@ export default function AppShell({ userName, userId, onLogout, children }: {
     .filter(g => g.items.length > 0), [puedeAlguno]);
   const primeraPermitida = menu[0]?.items[0]?.href || null;
   // Las secciones a las que se puede saltar desde el buscador (las mismas del menú).
-  const paginas = useMemo(() => menu.flatMap(g => g.items.map(it => ({ href: it.href, label: it.label, grupo: g.grupo }))), [menu]);
+  const paginas = useMemo(() => menu.flatMap(g => g.items.map(it => ({ href: it.href, label: it.label, grupo: g.grupo, ayuda: it.ayuda }))), [menu]);
   const requeridos = permisosDeRuta(pathname);
   const sinAccesoARuta = !cargando && !!requeridos && !puedeAlguno(requeridos);
 
@@ -249,7 +250,7 @@ export default function AppShell({ userName, userId, onLogout, children }: {
                     const hijos = it.sub ? [] : hijosDe(g.items, idx);
                     const activo = marcada === it;
                     const enlace = (
-                      <Link key={it.href} href={it.href} onClick={e => guardia(e, it.href)} aria-current={activo ? 'page' : undefined}
+                      <Link key={it.href} href={it.href} title={it.ayuda} onClick={e => guardia(e, it.href)} aria-current={activo ? 'page' : undefined}
                         className={`relative rounded-lg transition ${it.sub ? 'ml-3 px-3 py-1.5 text-[13px]' : 'px-3 py-2 text-sm'} ${
                           activo ? 'bg-surface-3 font-medium text-content' : 'text-content-muted hover:bg-surface-3 hover:text-content'}`}>
                         {activo && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-innvolt" />}
@@ -391,7 +392,7 @@ export default function AppShell({ userName, userId, onLogout, children }: {
             {g.items.map(it => {
               const activo = marcada === it;
               return (
-                <Link key={it.href} href={it.href} role="menuitem" onClick={e => { guardia(e, it.href); setFlotante(null); }} aria-current={activo ? 'page' : undefined}
+                <Link key={it.href} href={it.href} title={it.ayuda} role="menuitem" onClick={e => { guardia(e, it.href); setFlotante(null); }} aria-current={activo ? 'page' : undefined}
                   className={`relative block rounded-lg transition ${it.sub ? 'ml-3 px-3 py-1.5 text-[13px]' : 'px-3 py-2 text-sm'} ${
                     activo ? 'bg-surface-3 font-medium text-content' : 'text-content-muted hover:bg-surface-3 hover:text-content'}`}>
                   {activo && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-innvolt" />}

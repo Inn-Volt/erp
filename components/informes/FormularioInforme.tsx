@@ -76,7 +76,7 @@ export default function FormularioInforme({ informe, onCambiar, editable = true,
             <div style={{ border: '1px solid var(--border2)', borderRadius: 10, padding: '0.6rem 0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '6px 14px' }}>
               {fijos.map(c => (
                 <div key={c.clave} style={{ minWidth: 0 }}>
-                  <span className="label-muted" style={{ display: 'block', fontSize: '0.68rem' }}>{c.etiqueta}</span>
+                  <span className="label-muted" style={{ display: 'block', fontSize: '0.7rem' }}>{c.etiqueta}</span>
                   <span style={{ fontSize: '0.9rem', color: vacio(informe.respuestas[c.clave]) ? 'var(--muted)' : 'var(--text)', overflowWrap: 'anywhere' }}>
                     {vacio(informe.respuestas[c.clave]) ? 'Sin registrar en la visita' : String(informe.respuestas[c.clave])}</span>
                 </div>
@@ -96,8 +96,8 @@ export default function FormularioInforme({ informe, onCambiar, editable = true,
                 <div key={`${c.clave || 'campo'}-${ci}`} style={{ display: 'flex', flexDirection: 'column', gap: 5, gridColumn: ancho ? '1 / -1' : undefined, minWidth: 0 }}>
                   <span className="label-muted" style={{ color: falta ? 'var(--danger)' : undefined, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'baseline' }}>
                     <span>{c.etiqueta}{c.requerido && editable ? <span style={{ color: 'var(--danger)' }}> *</span> : null}</span>
-                    {editable && nat && <span style={{ fontSize: '0.66rem', fontWeight: 500, textTransform: 'none', letterSpacing: 0, color: 'var(--muted)', border: '1px solid var(--border2)', borderRadius: 99, padding: '0 0.4rem' }}>{nat}</span>}
-                    {editable && c.interno && <span style={{ fontSize: '0.66rem', fontWeight: 500, textTransform: 'none', letterSpacing: 0, color: 'var(--muted)' }}>· no sale en el PDF</span>}
+                    {editable && nat && <span style={{ fontSize: '0.7rem', fontWeight: 500, textTransform: 'none', letterSpacing: 0, color: 'var(--muted)', border: '1px solid var(--border2)', borderRadius: 99, padding: '0 0.4rem' }}>{nat}</span>}
+                    {editable && c.interno && <span style={{ fontSize: '0.7rem', fontWeight: 500, textTransform: 'none', letterSpacing: 0, color: 'var(--muted)' }}>· no sale en el PDF</span>}
                   </span>
                   {c.ayuda && editable && <span style={{ fontSize: '0.76rem', color: 'var(--muted)', marginTop: -3 }}>{c.ayuda}</span>}
                   <Campo c={c} v={v} ctx={ctx} onValor={x => responder(c.clave, x)} />

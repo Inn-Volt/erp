@@ -162,7 +162,7 @@ export default function HistorialCotizacionesPage() {
                 <tbody>
                   {lista.map(c => (
                     <tr key={c.id} {...filaClicable} role="link" onClick={() => router.push(`/cotizador?edit=${c.id}`)} style={{ cursor: 'pointer', borderTop: '1px solid var(--border2)' }}>
-                      <td style={{ padding: '0.65rem 0.9rem', fontWeight: 700, color: 'var(--y)', whiteSpace: 'nowrap' }}>{folioDe(c.folio)}{c.revision > 0 && <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--muted)', fontWeight: 400 }}>Rev. {c.revision}</span>}</td>
+                      <td style={{ padding: '0.65rem 0.9rem', fontWeight: 700, color: 'var(--y)', whiteSpace: 'nowrap' }}>{folioDe(c.folio)}{c.revision > 0 && <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--muted)', fontWeight: 400 }}>Rev. {c.revision}</span>}</td>
                       <td style={{ padding: '0.65rem 0.9rem', maxWidth: 380 }}>
                         <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.titulo}</span>
                         <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{c.clientes?.nombre_cliente || 'Sin cliente'}{c.clientes?.empresa ? ` · ${c.clientes.empresa}` : ''}</span>
@@ -170,9 +170,9 @@ export default function HistorialCotizacionesPage() {
                       </td>
                       <td style={{ padding: '0.65rem 0.9rem' }}>
                         <EstadoPill estado={c.estado} vencida={vencida(c)} />
-                        {c.estado === 'Enviada' && c.vista_at && <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--info)' }}>La abrió el {formatDate(c.vista_at)}</span>}
-                        {porSeguir(c) && <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--orange)' }}>Sin respuesta hace {diasSinMovimiento({ seguimiento_at: c.seguimiento_at ?? null, enviada_at: c.enviada_at ?? null, created_at: c.created_at })} días</span>}
-                        {c.estado === 'Rechazada' && c.motivo_perdida && <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--muted)' }}>{c.motivo_perdida}</span>}
+                        {c.estado === 'Enviada' && c.vista_at && <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--info)' }}>La abrió el {formatDate(c.vista_at)}</span>}
+                        {porSeguir(c) && <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--orange)' }}>Sin respuesta hace {diasSinMovimiento({ seguimiento_at: c.seguimiento_at ?? null, enviada_at: c.enviada_at ?? null, created_at: c.created_at })} días</span>}
+                        {c.estado === 'Rechazada' && c.motivo_perdida && <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--muted)' }}>{c.motivo_perdida}</span>}
                       </td>
                       <td style={{ padding: '0.65rem 0.9rem', textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{formatMonto(c.total, c.moneda)}</td>
                       <td style={{ padding: '0.65rem 0.9rem', fontSize: '0.8rem', color: 'var(--muted)', whiteSpace: 'nowrap' }}>{formatDate(c.fecha_emision || c.created_at)}</td>

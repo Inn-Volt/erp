@@ -11,5 +11,5 @@ const COLOR: Record<EstadoControl, { fondo: string; texto: string }> = {
 
 export function ChipEstado({ estado }: { estado: EstadoControl }) {
   const c = COLOR[estado];
-  return <span className="badge" style={{ background: c.fondo, color: c.texto, fontWeight: 700, fontSize: '0.68rem', whiteSpace: 'nowrap' }}>{NOMBRE_ESTADO[estado]}</span>;
+  return <span className="badge" style={{ background: c.fondo, color: c.texto, fontWeight: 700, fontSize: '0.7rem', whiteSpace: 'nowrap' }}>{NOMBRE_ESTADO[estado]}</span>;
 }

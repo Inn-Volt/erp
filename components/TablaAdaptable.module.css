@@ -9,7 +9,7 @@
   .chico tr:hover td { background: transparent; }
   .chico td { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; border: 0 !important; padding: 0.22rem 0 !important; text-align: right !important; white-space: normal !important; }
   .chico td > * { max-width: 100%; }
-  .chico td::before { content: attr(data-columna); flex-shrink: 0; max-width: 45%; text-align: left; font-size: 0.68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .chico td::before { content: attr(data-columna); flex-shrink: 0; max-width: 45%; text-align: left; font-size: 0.7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
   .chico td[data-columna=""]::before { content: none; }
   .chico td:empty { display: none; }
   /* Una celda con varias líneas (título y cliente, estado y aviso): el nombre arriba y el contenido abajo. */
@@ -26,7 +26,7 @@
   .medio tr:hover td { background: transparent; }
   .medio td { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; border: 0 !important; padding: 0.22rem 0 !important; text-align: right !important; white-space: normal !important; }
   .medio td > * { max-width: 100%; }
-  .medio td::before { content: attr(data-columna); flex-shrink: 0; max-width: 45%; text-align: left; font-size: 0.68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .medio td::before { content: attr(data-columna); flex-shrink: 0; max-width: 45%; text-align: left; font-size: 0.7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
   .medio td[data-columna=""]::before { content: none; }
   .medio td:empty { display: none; }
   /* Una celda con varias líneas (título y cliente, estado y aviso): el nombre arriba y el contenido abajo. */
@@ -43,7 +43,7 @@
   .grande tr:hover td { background: transparent; }
   .grande td { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; border: 0 !important; padding: 0.22rem 0 !important; text-align: right !important; white-space: normal !important; }
   .grande td > * { max-width: 100%; }
-  .grande td::before { content: attr(data-columna); flex-shrink: 0; max-width: 45%; text-align: left; font-size: 0.68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .grande td::before { content: attr(data-columna); flex-shrink: 0; max-width: 45%; text-align: left; font-size: 0.7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
   .grande td[data-columna=""]::before { content: none; }
   .grande td:empty { display: none; }
   /* Una celda con varias líneas (título y cliente, estado y aviso): el nombre arriba y el contenido abajo. */

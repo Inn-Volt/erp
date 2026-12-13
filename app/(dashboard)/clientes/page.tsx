@@ -354,7 +354,7 @@ export default function ClientesPage() {
               {/* Table header — hidden on mobile via CSS */}
               <div className="clientes-list-header">
                 {['Cliente', 'RUT', 'Teléfono', 'Estado', ''].map(h => (
-                  <span key={h} className="label-muted" style={{ fontSize: '0.55rem' }}>{h}</span>
+                  <span key={h} className="label-muted" style={{ fontSize: '0.7rem' }}>{h}</span>
                 ))}
               </div>
               {filtered.map(c => (

@@ -35,7 +35,7 @@ export function EstadoTexto({ c }: { c: Pick<Celda, 'presupuesto' | 'gastado' | 
   if (c.estado === 'ok') return null;
   const sobre = c.estado === 'sobre';
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: '0.68rem', fontWeight: 700, color: sobre ? 'var(--danger)' : 'var(--y)' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: '0.7rem', fontWeight: 700, color: sobre ? 'var(--danger)' : 'var(--y)' }}>
       {sobre ? <CircleAlert size={11} /> : <AlertTriangle size={11} />}
       {sobre ? (c.presupuesto > 0 ? 'se pasó' : 'sin presupuesto') : `${Math.round((c.gastado / c.presupuesto) * 100)} %`}
     </span>
@@ -66,5 +66,5 @@ export function Queda({ v }: { v: number }) {
 export function Marca({ texto, tono = 'y' }: { texto: string; tono?: 'y' | 'danger' | 'muted' }) {
   const fondo = tono === 'danger' ? 'var(--danger-soft)' : tono === 'muted' ? 'var(--bg3)' : 'var(--y-soft)';
   const color = tono === 'danger' ? 'var(--danger)' : tono === 'muted' ? 'var(--muted)' : 'var(--text)';
-  return <span className="badge" style={{ marginLeft: 4, fontSize: '0.64rem', background: fondo, color, whiteSpace: 'nowrap' }}>{texto}</span>;
+  return <span className="badge" style={{ marginLeft: 4, fontSize: '0.7rem', background: fondo, color, whiteSpace: 'nowrap' }}>{texto}</span>;
 }

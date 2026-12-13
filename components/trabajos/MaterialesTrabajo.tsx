@@ -58,7 +58,7 @@ export default function MaterialesTrabajo({ cotId, editable }: { cotId: string; 
                     aria-label={`Estado de ${m.descripcion}`} style={{ width: 'auto', padding: '0.2rem 0.5rem', fontSize: '0.78rem', color: e.color, fontWeight: 600 }}>
                     {ESTADOS_MATERIAL.map(x => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}
                   </select>
-                : <span className="badge" style={{ background: e.color + '1f', color: e.color, fontSize: '0.7rem' }}>{e.nombre}</span>}
+                : <span className="badge" style={{ background: `color-mix(in srgb, ${e.color} 12%, transparent)`, color: e.color, fontSize: '0.7rem' }}>{e.nombre}</span>}
             </div>
           );
         })}

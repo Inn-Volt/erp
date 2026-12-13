@@ -288,7 +288,7 @@ export default function Facturas({ conAbonos = false }: { conAbonos?: boolean })
             return (
               <button key={t.clave} type="button" onClick={() => { setFiltro('por_cobrar'); setTramo(activo ? '' : t.clave); }}
                 style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '0.45rem 0.8rem', borderRadius: 8, cursor: 'pointer',
-                  border: `1px solid ${activo ? t.color : 'var(--border2)'}`, background: activo ? t.color + '14' : 'transparent' }}>
+                  border: `1px solid ${activo ? t.color : 'var(--border2)'}`, background: activo ? `color-mix(in srgb, ${t.color} 8%, transparent)` : 'transparent' }}>
                 <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{t.nombre} · {enTramo.length}</span>
                 <b style={{ color: enTramo.length ? t.color : 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(enTramo.reduce((s, p) => s + saldo(p), 0))}</b>
               </button>

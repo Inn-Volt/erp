@@ -72,14 +72,14 @@ export default function IAEstadoCard() {
                     {on ? <CheckCircle2 size={14} color="var(--success)" /> : <Circle size={14} color="var(--faint)" />}
                     {INFO[p].nombre}
                   </span>
-                  {on && <span style={{ fontSize: '0.66rem', color: 'var(--y)', fontWeight: 700 }}>{pos + 1}º en usarse</span>}
+                  {on && <span style={{ fontSize: '0.7rem', color: 'var(--y)', fontWeight: 700 }}>{pos + 1}º en usarse</span>}
                 </div>
                 <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{INFO[p].costo}</span>
                 {on ? (
                   <>
-                    <span style={{ fontSize: '0.68rem', color: 'var(--faint)', fontFamily: 'monospace' }}>{estado.modelos[p]}</span>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--faint)', fontFamily: 'monospace' }}>{estado.modelos[p]}</span>
                     {p === 'groq' && estado.vision?.groq && (
-                      <span style={{ fontSize: '0.68rem', color: 'var(--faint)' }}>
+                      <span style={{ fontSize: '0.7rem', color: 'var(--faint)' }}>
                         Boletas y facturas (fotos): <span style={{ fontFamily: 'monospace' }}>{estado.vision.groq}</span></span>
                     )}
                     <button onClick={() => probar(p)} disabled={probando !== null} className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start', marginTop: 4 }}>
@@ -96,7 +96,7 @@ export default function IAEstadoCard() {
                   <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>
                     No configurado. Crea la key en{' '}
                     <a href={INFO[p].link} target="_blank" rel="noreferrer" style={{ color: 'var(--y)' }}>{INFO[p].linkTxt}</a>{' '}
-                    y agrégala como <code style={{ fontSize: '0.68rem' }}>{INFO[p].env}</code>.
+                    y agrégala como <code style={{ fontSize: '0.7rem' }}>{INFO[p].env}</code>.
                   </span>
                 )}
               </div>

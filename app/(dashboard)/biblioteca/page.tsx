@@ -582,7 +582,7 @@ export default function BibliotecaPage() {
   const catChip = (activo: boolean): React.CSSProperties => ({
     padding: '0.28rem 0.6rem', background: activo ? 'var(--y-soft)' : 'var(--bg3)',
     color: activo ? 'var(--y)' : 'var(--muted)', border: `1px solid ${activo ? 'var(--y)' : 'var(--border2)'}`,
-    cursor: 'pointer', fontSize: '0.62rem', fontWeight: 600, whiteSpace: 'nowrap',
+    cursor: 'pointer', fontSize: '0.7rem', fontWeight: 600, whiteSpace: 'nowrap',
     borderRadius: 'var(--r-sm)',
   });
 
@@ -606,7 +606,7 @@ export default function BibliotecaPage() {
         subtitle="Materiales, mano de obra y recetas con sus costos"
         actions={<>
           {ultimaSync && (
-            <span style={{ fontSize: '0.62rem', color: 'var(--muted)', whiteSpace: 'nowrap' }} title={`Última sincronización: ${new Date(ultimaSync).toLocaleString('es-CL')}`}>
+            <span style={{ fontSize: '0.7rem', color: 'var(--muted)', whiteSpace: 'nowrap' }} title={`Última sincronización: ${new Date(ultimaSync).toLocaleString('es-CL')}`}>
               Sync: {new Date(ultimaSync).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
@@ -646,7 +646,7 @@ export default function BibliotecaPage() {
           {familias.map(([f, n]) => (
             <button key={f} style={catChip(familiaSel === f)} onClick={() => setFamiliaSel(f)}>{f} ({n})</button>
           ))}
-          {search.trim() && <span style={{ fontSize: '0.62rem', color: 'var(--y)', marginLeft: '0.3rem' }}>· buscando en todo el catálogo</span>}
+          {search.trim() && <span style={{ fontSize: '0.7rem', color: 'var(--y)', marginLeft: '0.3rem' }}>· buscando en todo el catálogo</span>}
         </div>
       )}
 
@@ -721,11 +721,11 @@ export default function BibliotecaPage() {
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
                 {r.componentes.slice(0, 5).map((c, i) => (
-                  <span key={i} style={{ fontSize: '0.62rem', color: 'var(--muted)', background: 'var(--bg3)', padding: '0.1rem 0.4rem', borderRadius: 'var(--r-xs)', borderLeft: `2px solid ${CATEGORIA_COLORS[c.categoria]}` }}>
+                  <span key={i} style={{ fontSize: '0.7rem', color: 'var(--muted)', background: 'var(--bg3)', padding: '0.1rem 0.4rem', borderRadius: 'var(--r-xs)', borderLeft: `2px solid ${CATEGORIA_COLORS[c.categoria]}` }}>
                     {c.descripcion}
                   </span>
                 ))}
-                {r.componentes.length > 5 && <span style={{ fontSize: '0.62rem', color: 'var(--muted)' }}>+{r.componentes.length - 5}</span>}
+                {r.componentes.length > 5 && <span style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>+{r.componentes.length - 5}</span>}
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '0.4rem', borderTop: '1px solid var(--border-soft)' }}>
                 <span style={{ fontSize: '0.78rem', color: 'var(--muted)', fontFamily: 'var(--font-display)' }}>Costo interno</span>

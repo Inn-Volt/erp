@@ -208,8 +208,8 @@ export default function EquipoPage() {
           ) : visibles.map(t => (
             <div key={t.id} style={{ display: 'flex', gap: 12, padding: '0.8rem 1rem', borderTop: '1px solid var(--border2)', alignItems: 'center', flexWrap: 'wrap', opacity: t.activo ? 1 : 0.55 }}>
               <span style={{ flex: '1 1 220px', minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)' }}>{t.nombre}{!t.activo && <span className="badge" style={{ marginLeft: 6, fontSize: '0.68rem' }}>Inactivo</span>}
-                  {t.tipo === 'interno' && t.facturable && <span className="badge" style={{ marginLeft: 6, fontSize: '0.68rem', background: 'var(--y-soft)', color: 'var(--text)' }}
+                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)' }}>{t.nombre}{!t.activo && <span className="badge" style={{ marginLeft: 6, fontSize: '0.7rem' }}>Inactivo</span>}
+                  {t.tipo === 'interno' && t.facturable && <span className="badge" style={{ marginLeft: 6, fontSize: '0.7rem', background: 'var(--y-soft)', color: 'var(--text)' }}
                     title="Sus horas se cobran: entran en la tarifa de Costos de la empresa">Facturable{t.horas_facturables_mes ? ` · ${pctTxt(Number(t.horas_facturables_mes))} h/mes` : ''}</span>}</span>
                 <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--muted)' }}>
                   {[t.oficio, t.rut, t.tipo === 'interno' && t.usuario_id ? `cuenta: ${cuentaDe(t.usuario_id) || 'ligada'}` : null].filter(Boolean).join(' · ') || '—'}</span>

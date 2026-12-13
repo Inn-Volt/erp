@@ -164,8 +164,8 @@ export default function PedidosMaterial({ otId, soloMios, equipo }: { otId?: str
 
   const cargar = useCallback(() => {
     pedidosService.listar({ otId, mios: soloMios ? perfil?.id : undefined }).then(setPedidos).catch(() => setPedidos([]));
-    if (despacha) Promise.all([bodegaService.bodegas(), bodegaService.stock()]).then(([b, s]) => { setBodegas(b.filter(x => x.activo)); setStock(s); }).catch(() => {});
-  }, [otId, soloMios, perfil?.id, despacha]);
+    if (despacha) Promise.all([bodegaService.bodegas(), bodegaService.stock()]).then(([b, s]) => { setBodegas(b.filter(x => x.activo)); setStock(s); }).catch(() => toastError('No se pudieron cargar las bodegas y el stock para despachar. Recarga la página para intentarlo de nuevo.'));
+  }, [otId, soloMios, perfil?.id, despacha, toastError]);
   useEffect(() => { cargar(); }, [cargar]);
 
   const nombreBodega = (id: string | null) => bodegas.find(b => b.id === id)?.nombre;
@@ -185,7 +185,7 @@ export default function PedidosMaterial({ otId, soloMios, equipo }: { otId?: str
         <div key={p.id} style={{ border: '1px solid var(--border2)', borderLeft: `3px solid ${COLOR[p.estado]}`, borderRadius: 8, padding: '0.55rem 0.7rem', fontSize: '0.84rem' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <b style={{ color: 'var(--text)' }}>{folioPedido(p.folio)}</b>
-            <span className="badge" style={{ background: COLOR[p.estado], color: '#fff', fontSize: '0.68rem' }}>{p.estado}</span>
+            <span className="badge" style={{ background: COLOR[p.estado], color: '#fff', fontSize: '0.7rem' }}>{p.estado}</span>
             {!otId && p.ot_id && p.ordenes_trabajo && <Link href={`/ordenes/${p.ot_id}`}>{folioOT(p.ordenes_trabajo.folio)}</Link>}
             <span style={{ color: 'var(--muted)', fontSize: '0.76rem' }}>
               {p.pedido_por ? equipo[p.pedido_por]?.nombre?.split(' ')[0] : ''} · {formatDate(p.created_at)}{p.para_fecha ? ` · para el ${formatDate(p.para_fecha)}` : ''}

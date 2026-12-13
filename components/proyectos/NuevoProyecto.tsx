@@ -17,7 +17,7 @@ export default function NuevoProyecto({ inicial, onCerrar, onListo }: { inicial?
   const [equipo, setEquipo] = useState<Record<string, Vendedor>>({});
   const [f, setF] = useState<Partial<Proyecto>>({ nombre: '', estado: 'planificado', ...inicial });
   const [ocupado, setOcupado] = useState(false);
-  useEffect(() => { clientesService.getAll().then(setClientes).catch(() => {}); vendedoresService.mapa().then(setEquipo); }, []);
+  useEffect(() => { clientesService.getAll().then(setClientes).catch(() => toastError('No se pudieron cargar los clientes. Recarga la página para intentarlo de nuevo.')); vendedoresService.mapa().then(setEquipo).catch(() => {}); }, [toastError]);
   const guardar = async () => {
     if (!f.nombre?.trim()) { toastError('Ponle nombre al proyecto'); return; }
     setOcupado(true);
