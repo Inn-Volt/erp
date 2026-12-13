@@ -24,6 +24,7 @@ import { PLAN_COBRO_BASE, QUE_VE, TITULO_VALORIZACION, type Plantilla, type Secc
 import PlanCobro from '@/components/cotizador/PlanCobro';
 import { revisarPlan } from '@/lib/cotizador/planCobro';
 import { nuevoId } from '@/lib/cotizador/calculo';
+import { pedirTexto } from '@/components/Dialogos';
 
 const VACIA: Plantilla = { id: '', nombre: '', para_que: '', descripcion: '', aclaraciones: '', que_ve_cliente: 'partidas', titulo_valorizacion: '', secciones: [], es_la_de_siempre: false, activa: true, version: 1 };
 
@@ -161,7 +162,7 @@ export default function PlantillasPage() {
               {editable && sel.id && <button className="btn btn-ghost" onClick={() => setSel({ ...sel, id: '', nombre: `${sel.nombre} (copia)`, es_la_de_siempre: false })}><Copy size={14} /> Duplicar</button>}
               {editable && sel.id && !sel.es_la_de_siempre && <button className="btn btn-ghost" onClick={async () => { try { await plantillasCotService.deSiempre(sel.id); success('Ahora es la de siempre'); cargar(); setSel({ ...sel, es_la_de_siempre: true, activa: true }); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); } }}><Star size={14} /> Usar como la de siempre</button>}
               {editable && sel.id && !sel.es_la_de_siempre && <button className="btn btn-ghost" onClick={async () => {
-                const motivo = prompt(sel.activa ? '¿Por qué se desactiva?' : '¿Por qué se reactiva?');
+                const motivo = (await pedirTexto(sel.activa ? '¿Por qué se desactiva?' : '¿Por qué se reactiva?'));
                 if (!motivo?.trim()) return;
                 try { await plantillasCotService.guardar({ id: sel.id, activa: !sel.activa }); success(sel.activa ? 'Desactivada' : 'Reactivada'); cargar(); setSel({ ...sel, activa: !sel.activa }); }
                 catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }

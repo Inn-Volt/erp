@@ -17,6 +17,7 @@ import { activarPush, desactivarPush, diagnosticoEquipo, estadoPush, probarPush,
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { usePermisos } from '@/hooks/usePermisos';
+import { confirmar } from '@/components/Dialogos';
 
 const AYUDA: Record<EstadoPush, string> = {
   'no-soportado': 'Este navegador no recibe avisos. En Android usa Chrome; en el computador, Chrome, Edge o Firefox; en iPhone, la app instalada.',
@@ -77,7 +78,7 @@ export default function AvisosCelular({ compacto = false }: { compacto?: boolean
     finally { setOcupado(false); leerEquipos(); }
   };
   const quitar = async (eq: Equipo) => {
-    if (!confirm(`¿Dejar de mandar avisos a «${eq.dispositivo || 'este equipo'}»?`)) return;
+    if (!(await confirmar({ mensaje: `¿Dejar de mandar avisos a «${eq.dispositivo || 'este equipo'}»?`, aceptar: 'Dejar de mandar', peligro: true }))) return;
     const { error } = await supabase.rpc('push_quitar', { p_endpoint: eq.endpoint });
     if (error) toastError(error.message); else success('Equipo quitado');
     leerEquipos();

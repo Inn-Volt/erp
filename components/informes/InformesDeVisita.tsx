@@ -18,6 +18,7 @@ import {
 } from '@/services/informes';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal } from '@/utils';
+import { confirmar } from '@/components/Dialogos';
 
 export interface DatosVisitaPDF {
   fecha: string; titulo: string; responsable: string;
@@ -84,7 +85,7 @@ export default function InformesDeVisita({ agendaId, editable, datos, tiposServi
     finally { setOcupado(null); }
   };
   const eliminar = async (i: InformeVisita) => {
-    if (!confirm(`¿Eliminar el informe ${folioInforme(i.folio)} (${i.plantilla_nombre || 'informe'})? No se puede deshacer.`)) return;
+    if (!(await confirmar(`¿Eliminar el informe ${folioInforme(i.folio)} (${i.plantilla_nombre || 'informe'})? No se puede deshacer.`))) return;
     try { await informesVisitaService.eliminar(i.id); cargar(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo eliminar'); }
   };

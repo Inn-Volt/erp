@@ -51,6 +51,7 @@ import CierreTrabajo from '@/components/trabajos/CierreTrabajo';
 import { indicadoresDelDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP } from '@/utils';
+import { confirmar, pedirTexto } from '@/components/Dialogos';
 
 const FlujoCaja = dynamic(() => import('@/components/trabajos/FlujoCaja'), { ssr: false, loading: () => <div className="skeleton" style={{ height: 160 }} /> });
 const CompraMateriales = dynamic(() => import('@/components/trabajos/CompraMateriales'), { ssr: false });
@@ -189,7 +190,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
   const originales = useMemo(() => new Map(guardadas.map(l => [l.clave, l])), [guardadas]);
   const cambiado = !!borrador && (quitadas.length > 0 || borrador.length !== guardadas.length || borrador.some(l => !l.id || !igual(l, originales.get(l.clave)!)));
   const empezar = () => { setBorrador(guardadas.map(l => ({ ...l }))); setQuitadas([]); };
-  const descartar = () => { if (cambiado && !confirm('¿Descartar los cambios al presupuesto?')) return; setBorrador(null); setQuitadas([]); };
+  const descartar = async () => { if (cambiado && !(await confirmar('¿Descartar los cambios al presupuesto?'))) return; setBorrador(null); setQuitadas([]); };
   const guardar = async () => {
     if (!borrador) return;
     if (borrador.some(l => !l.descripcion.trim())) { toastError('Cada línea necesita una descripción.'); return; }
@@ -207,7 +208,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
     finally { setGuardando(false); }
   };
   const restablecer = async () => {
-    if (!confirm('¿Volver a copiar la cotización? Se pierden los cambios hechos al presupuesto.')) return;
+    if (!(await confirmar({ mensaje: '¿Volver a copiar la cotización? Se pierden los cambios hechos al presupuesto.', aceptar: 'Copiar de nuevo', peligro: true }))) return;
     setGuardando(true);
     try { await anteproyectoService.restablecer(cotId); success('Presupuesto copiado de nuevo desde la cotización'); setBorrador(null); setQuitadas([]); onCambio(); }
     catch (e) { toastError(mensaje(e)); }
@@ -216,12 +217,12 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
 
   // ── Mano de obra: pagos y registros ──
   const pagar = async (r: ManoObraCP) => {
-    const doc = !r.pagado && r.tipo === 'externo' && r.honorarios && !r.documento ? prompt('N° de la boleta de honorarios (opcional)') : undefined;
+    const doc = !r.pagado && r.tipo === 'externo' && r.honorarios && !r.documento ? (await pedirTexto('N° de la boleta de honorarios (opcional)')) : undefined;
     try { await manoObraService.marcarPagado(r.id, !r.pagado, doc ?? undefined); onCambio(); }
     catch (e) { toastError(mensaje(e)); }
   };
   const borrar = async (r: ManoObraCP) => {
-    if (!confirm(`¿Quitar a ${r.nombre} del ${r.fecha.split('-').reverse().join('-')}?`)) return;
+    if (!(await confirmar(`¿Quitar a ${r.nombre} del ${r.fecha.split('-').reverse().join('-')}?`))) return;
     try { await manoObraService.eliminar(r.id); onCambio(); }
     catch (e) { toastError(mensaje(e)); }
   };

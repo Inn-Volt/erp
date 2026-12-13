@@ -16,6 +16,7 @@ import { estadoDTE } from '@/components/facturacion/FacturaElectronica';
 import { cobranzaService } from '@/services/cobranza';
 import { useToast } from '@/hooks/useToast';
 import s from './EmpresaFormal.module.css';
+import { confirmar } from '@/components/Dialogos';
 
 interface Punto { clave: string; texto: string; listo: boolean; detalle?: string; href?: string; enlace?: string }
 
@@ -55,7 +56,7 @@ export default function EmpresaFormal() {
     const pregunta = activa
       ? '¿Activar la facturación? Desde ahora, aprobar o terminar un trabajo crea sus cobros en «Facturas» para seguir la OC, la HES y la factura. Los abonos siguen igual.'
       : '¿Pausar la facturación? Aprobar o terminar un trabajo deja de crear cobros en «Facturas». Lo ya creado no se borra.';
-    if (!confirm(pregunta)) return;
+    if (!(await confirmar(pregunta))) return;
     setGuardando(true);
     try {
       await cobranzaService.guardarAjustes({ facturacion_activa: activa, ppm_pct: aj.ppm_pct });

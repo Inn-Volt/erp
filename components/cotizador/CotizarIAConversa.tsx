@@ -23,6 +23,7 @@ import {
   type ComponenteIA, type ComponenteRevisado, type MensajeIA, type PartidaRevisada, type PreguntaIA, type TurnoIA,
 } from '@/lib/cotizador/iaConversacion';
 import { CATEGORIA_COLORS, CATEGORIA_LABELS, type CategoriaItem, type Moneda, type PartidaIAResuelta } from '@/types';
+import { confirmar } from '@/components/Dialogos';
 
 export interface VistaPrevia { neto: number; iva: number; total: number; porPartida: number[] }
 interface Burbuja { rol: 'usuario' | 'asistente'; texto: string; preguntas?: PreguntaIA[] }
@@ -180,8 +181,8 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
     setTexto('');
     conversar(t ? { rol: 'usuario', texto: t } : null, generarYa);
   };
-  const reiniciar = () => {
-    if (chat.length && !confirm('¿Empezar una conversación nueva? Se pierde la actual.')) return;
+  const reiniciar = async () => {
+    if (chat.length && !(await confirmar('¿Empezar una conversación nueva? Se pierde la actual.'))) return;
     setChat([]); setPartidas(null); setResumen(''); setSupuestos([]); setVerResumen(false); setTexto('Requerimiento: '); setError(null); guardar(guardarComo, null);
   };
 

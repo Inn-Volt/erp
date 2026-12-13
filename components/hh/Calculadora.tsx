@@ -30,6 +30,7 @@ import CalculosGuardados from './CalculosGuardados';
 import { Materiales, Operacion } from './Extras';
 import type { DatosCotizacionHH } from './CotizacionHHPDF';
 import s from './hh.module.css';
+import { confirmar } from '@/components/Dialogos';
 
 interface Borrador {
   id: string | null;
@@ -128,14 +129,14 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
     setEditor(null);
   };
 
-  const descartar = () => !sucio || confirm('Hay cambios sin guardar en este cálculo. ¿Descartarlos?');
-  const empezarNuevo = () => { if (!descartar()) return; setB(nuevo(cat)); setSucio(false); };
+  const descartar = async () => !sucio || (await confirmar('Hay cambios sin guardar en este cálculo. ¿Descartarlos?'));
+  const empezarNuevo = async () => { if (!(await descartar())) return; setB(nuevo(cat)); setSucio(false); };
   const cargarLista = async () => {
     try { setLista(await hhService.calculos()); }
     catch (e) { toastError(mensajeHH(e, 'No se pudieron cargar los cálculos guardados.')); }
   };
   const abrir = async (id: string, duplicar: boolean) => {
-    if (!descartar()) return;
+    if (!(await descartar())) return;
     try {
       const { cabecera: c, lineas } = await hhService.calculo(id);
       const ls = lineas.map(lineaDesdeFila);
@@ -216,7 +217,7 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
         <CalculosGuardados lista={lista} miId={miId} configura={configura} actual={b.id} onCerrar={() => setVerLista(false)}
           onAbrir={id => abrir(id, false)} onDuplicar={id => abrir(id, true)}
           onEliminar={async c => {
-            if (!confirm(`¿Eliminar «${c.nombre}»? No se puede deshacer.`)) return;
+            if (!(await confirmar(`¿Eliminar «${c.nombre}»? No se puede deshacer.`))) return;
             try {
               await hhService.eliminarCalculo(c.id);
               if (b.id === c.id) { setB(x => ({ ...x, id: null, autor: null })); setSucio(true); }
@@ -271,7 +272,7 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
           {b.lineas.map((l, i) => (
             <TarjetaLinea key={l.key} l={l} i={i} total={b.lineas.length} r={t.lineas[i]} ind={ind} estado={estados[i]}
               onEditar={() => setEditor({ i })} onCantidad={v => cambiarLinea(i, { ...l, cantidad: v })} onDuplicar={() => duplicarLinea(i)}
-              onQuitar={() => confirm(`¿Quitar «${l.descripcion || 'este trabajo'}»?`) && cambiar({ lineas: b.lineas.filter((_, j) => j !== i) })}
+              onQuitar={async () => (await confirmar(`¿Quitar «${l.descripcion || 'este trabajo'}»?`)) && cambiar({ lineas: b.lineas.filter((_, j) => j !== i) })}
               onMover={d => mover(i, d)} />
           ))}
           <button type="button" className={s.agregar} onClick={() => setEditor({ i: null })}><Plus size={18} /> Agregar trabajo</button>

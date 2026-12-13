@@ -80,6 +80,7 @@ import { marcarSinGuardar } from '@/hooks/useSinGuardar';
 import { linkPublico } from '@/services/cotizaciones';
 import { CATEGORIA_COLORS, CATEGORIA_LABELS, type CatalogoItem, type Cliente, type PartidaIAResuelta, type Vendedor } from '@/types';
 import { fechaLocal, formatDate, sumarDias, borradorDesdeAnalisis, mejorMatchCatalogo } from '@/utils';
+import { confirmar } from '@/components/Dialogos';
 
 const VER_COSTOS = 'innvolt-cotizacion-ver-costos';
 const folioDe = (n: number) => `IV-${String(n || 0).padStart(4, '0')}`;
@@ -384,7 +385,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     setTimeout(() => document.getElementById(`cot-partida-${p.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
   };
 
-  const cambiarTipo = (pid: string, tipo: TipoPartida) => {
+  const cambiarTipo = async (pid: string, tipo: TipoPartida) => {
     const suyas = d.items.filter(l => l.partidaId === pid);
     const antes = d.partidas.find(p => p.id === pid)?.tipo || 'instalacion';
     // De cargo a otra cosa (o al revés) solo con la partida vacía: sus líneas son de otra clase.
@@ -396,7 +397,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     }
     if (tipo === 'venta') {
       const ligadas = suyas.filter(l => l.ligadoA);
-      if (ligadas.length && !confirm(`Pasar a venta quita la mano de obra ligada a los productos (${ligadas.length} línea${ligadas.length === 1 ? '' : 's'}). ¿Seguir?`)) return;
+      if (ligadas.length && !(await confirmar(`Pasar a venta quita la mano de obra ligada a los productos (${ligadas.length} línea${ligadas.length === 1 ? '' : 's'}). ¿Seguir?`))) return;
       setItems(items => items.filter(l => !(l.partidaId === pid && l.ligadoA)));
     } else {
       // Instalación: cada producto del catálogo vuelve a traer su mano de obra.
@@ -913,7 +914,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const recargar = async () => { if (cot) await cargarDoc(cot.id); setModal(null); };
 
   // ── Plantilla ──
-  const elegirPlantilla = (pid: string) => {
+  const elegirPlantilla = async (pid: string) => {
     const pl = plantillas.find(p => p.id === pid) || null;
     // Las aclaraciones no dependen de la plantilla (son las de los ajustes): solo se ponen las de
     // los ajustes si las que hay vinieron de una plantilla de antes; si se escribieron a mano, se respetan.
@@ -922,7 +923,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       && plantillas.some(x => (x.aclaraciones || '').trim() === d.aclaraciones.trim());
     const aclaraciones = !d.aclaraciones.trim() || deUnaPlantilla ? base : d.aclaraciones;
     const escritos = [d.descripcion_general.trim() && 'la introducción', d.secciones.length && 'las secciones'].filter(Boolean);
-    if (escritos.length && !confirm(`Cambiar de plantilla reemplaza ${escritos.join(', ')} por los de «${pl?.nombre || 'Sin plantilla'}». ¿Seguir? (puedes deshacer hasta guardar)`)) return;
+    if (escritos.length && !(await confirmar(`Cambiar de plantilla reemplaza ${escritos.join(', ')} por los de «${pl?.nombre || 'Sin plantilla'}». ¿Seguir? (puedes deshacer hasta guardar)`))) return;
     setDeshacerPlantilla({ texto: `Se usó «${pl?.nombre || 'Sin plantilla'}».`, antes: d });
     if (!pl) set({ plantilla_id: null, plantilla_version: null, aclaraciones });
     else set({
@@ -1150,7 +1151,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           {cot && <button className="btn btn-ghost" onClick={() => setModal('historial')}><History size={14} /> Historial</button>}
           {cot && puedeEditar && <button className="btn btn-ghost" onClick={async () => {
-            if (sucio && !confirm('Hay cambios sin guardar que no van en la copia. ¿Clonar igual?')) return;
+            if (sucio && !(await confirmar('Hay cambios sin guardar que no van en la copia. ¿Clonar igual?'))) return;
             try { const nuevo = await cotizadorService.clonar(cot.id); success('Copia creada'); router.push(`/cotizador?edit=${nuevo}`); }
             catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo clonar'); }
           }}><Copy size={14} /> Clonar</button>}
@@ -1424,9 +1425,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                 acciones={{
                   onCambiar: patch => setPartidas(ps => ps.map(x => (x.id === p.id ? { ...x, ...patch } : x))),
                   onTipo: t => cambiarTipo(p.id, t),
-                  onQuitar: () => {
+                  onQuitar: async () => {
                     const n = d.items.filter(l => l.partidaId === p.id).length;
-                    if (n && !confirm(`¿Quitar la partida «${p.nombre || 'sin nombre'}» con sus ${n} línea${n === 1 ? '' : 's'}?`)) return;
+                    if (n && !(await confirmar(`¿Quitar la partida «${p.nombre || 'sin nombre'}» con sus ${n} línea${n === 1 ? '' : 's'}?`))) return;
                     setD(x => ({ ...x, partidas: x.partidas.filter(y => y.id !== p.id), items: x.items.filter(l => l.partidaId !== p.id) }));
                   },
                   onMover: dir => setPartidas(ps => {

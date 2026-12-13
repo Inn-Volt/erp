@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
 import TablaAdaptable from '@/components/TablaAdaptable';
+import { confirmar, pedirTexto } from '@/components/Dialogos';
 
 const tarjeta: React.CSSProperties = { border: '1px solid var(--border2)', borderRadius: 10, padding: '0.6rem 0.8rem', background: 'var(--bg2)' };
 const etiqueta: React.CSSProperties = { display: 'block', fontSize: '0.72rem', color: 'var(--muted)' };
@@ -39,7 +40,7 @@ export function MiFondo({ uid, cuentas, porConfirmar, onCambio, onLibro, onPdf }
   const { success, error: toastError } = useToast();
   const [devolver, setDevolver] = useState(false);
   const retirar = async (m: MovimientoFondo) => {
-    if (!confirm(`¿Retirar la devolución de ${formatCLP(m.monto)}? Vuelve a tu fondo.`)) return;
+    if (!(await confirmar(`¿Retirar la devolución de ${formatCLP(m.monto)}? Vuelve a tu fondo.`))) return;
     try { await fondosService.descartar(m.id, 'La retiró quien la declaró'); success('Devolución retirada'); onCambio(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
   };
@@ -86,7 +87,7 @@ export function FondosEquipo({ filas, equipo, porConfirmar, paga, yo, onCambio, 
     try { await fondosService.confirmar(m.id); success('Devolución confirmada'); onCambio(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
   };
   const noLlego = async (m: MovimientoFondo) => {
-    const motivo = prompt('¿Qué pasó con la devolución? (no llegó, monto distinto…)');
+    const motivo = (await pedirTexto({ mensaje: '¿Qué pasó con la devolución? (no llegó, monto distinto…)', largo: true }));
     if (!motivo?.trim()) return;
     try { await fondosService.descartar(m.id, motivo.trim()); success('Marcada como no llegada'); onCambio(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
   };
@@ -239,7 +240,7 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { cargar(); }, [uid]);
   const revertir = async (m: MovimientoFondo) => {
-    const motivo = prompt(`¿Por qué se revierte ${folioMovimiento(m.folio)} (${NOMBRE_MOVIMIENTO[m.tipo].toLowerCase()} de ${formatCLP(m.monto)})?`);
+    const motivo = (await pedirTexto({ mensaje: `¿Por qué se revierte ${folioMovimiento(m.folio)} (${NOMBRE_MOVIMIENTO[m.tipo].toLowerCase()} de ${formatCLP(m.monto)})?`, largo: true }));
     if (!motivo?.trim()) return;
     try { await fondosService.revertir(m, motivo.trim()); success('Movimiento revertido'); cargar(); onCambio(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo revertir'); }

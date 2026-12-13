@@ -21,6 +21,7 @@ import { hhService, mensajeHH, type PersonaCargoHH, type PersonaHH } from '@/ser
 import { AlertasTarifa, Campo, Interruptor, Vacio, type PropsPestana } from './comun';
 import { ayudasCatalogo, iniciales } from './catalogo';
 import s from './hh.module.css';
+import { confirmar } from '@/components/Dialogos';
 
 type Usuario = { id: string; nombre: string; email: string | null };
 type Accion = (f: () => Promise<void>, ok?: string) => Promise<void>;
@@ -244,7 +245,7 @@ function FilaAsignacion({ a, c, p, valores, accion, maneja, equilibrio }: {
         <Interruptor activo={a.activo} etiqueta={`${c.nombre} activo`} onChange={() => accion(() => hhService.guardarPersonaCargo({ id: a.id, activo: !a.activo }))} />
         {maneja && (
           <button className={s.iconoBtn} aria-label={`Quitar ${c.nombre}`}
-            onClick={() => confirm(`¿Quitar «${c.nombre}»?`) && accion(() => hhService.eliminarPersonaCargo(a.id), 'Cargo quitado.')}><Trash2 size={15} /></button>
+            onClick={async () => (await confirmar(`¿Quitar «${c.nombre}»?`)) && accion(() => hhService.eliminarPersonaCargo(a.id), 'Cargo quitado.')}><Trash2 size={15} /></button>
         )}
       </span>
     </div>

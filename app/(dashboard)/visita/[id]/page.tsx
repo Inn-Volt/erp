@@ -23,6 +23,7 @@ import type { Cliente } from '@/types';
 import { ESTADO_AGENDA_META, RESPONSABLE_LABEL, type Agendamiento } from '@/types/agenda';
 import { TIPO_SERVICIO_OPCIONES } from '@/types/solicitud';
 import { formatDate } from '@/utils';
+import { confirmar } from '@/components/Dialogos';
 
 type Visita = Agendamiento & {
   clientes?: Cliente | null;
@@ -88,7 +89,7 @@ export default function VisitaPage() {
         toastError('Falta un informe completado: complétalo o escribe por qué se cierra sin él.');
         return;
       }
-      if (!sinInforme && !confirm('¿Marcar la visita como realizada? Se avisa para cotizar.')) return;
+      if (!sinInforme && !(await confirmar('¿Marcar la visita como realizada? Se avisa para cotizar.'))) return;
       const { error } = sinInforme
         ? await supabase.rpc('visita_cerrar', { p_agenda: v.id, p_motivo: motivo.trim() })
         : await supabase.rpc('visita_realizada', { p_agenda: v.id });

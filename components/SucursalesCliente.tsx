@@ -10,6 +10,7 @@ import { MapPin, Phone, Plus, Star, Trash2, UserRound, X, Check } from 'lucide-r
 import LinksMapa from '@/components/LinksMapa';
 import { faltaFase2, sucursalesService, type Contacto, type Sucursal } from '@/services/operacion';
 import { useToast } from '@/hooks/useToast';
+import { confirmar } from '@/components/Dialogos';
 
 type Edit = { tipo: 'sucursal'; d: Partial<Sucursal> } | { tipo: 'contacto'; d: Partial<Contacto> } | null;
 
@@ -38,7 +39,7 @@ export default function SucursalesCliente({ clienteId, editable }: { clienteId: 
     } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo guardar'); }
   };
   const quitar = async (tipo: 'sucursal' | 'contacto', id: string) => {
-    if (!confirm('¿Quitar?')) return;
+    if (!(await confirmar('¿Quitar?'))) return;
     try {
       if (tipo === 'sucursal') await sucursalesService.guardarSucursal({ id, activo: false });
       else await sucursalesService.guardarContacto({ id, activo: false });

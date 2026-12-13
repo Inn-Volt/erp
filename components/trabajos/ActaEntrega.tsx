@@ -23,6 +23,7 @@ import {
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { formatDate } from '@/utils';
+import { confirmar } from '@/components/Dialogos';
 
 const campo = 'w-full rounded-xl border border-line bg-surface px-3.5 py-3 text-base text-content outline-none focus:border-[var(--y-brand)]';
 type Cot = { id: string; folio: number; titulo: string; cliente?: { nombre: string; rut?: string | null; direccion?: string | null } };
@@ -91,8 +92,8 @@ export default function ActaEntrega({ cot, acta: inicial, responsable, onCerrar,
 
   const set = (patch: Partial<EntregaTrabajo>) => { cambiado.current = true; setD(x => ({ ...x, ...patch })); };
   const setInforme = (i: InformeLleno) => set({ ...i });
-  const elegirPlantilla = (pid: string) => {
-    if (Object.keys(d.respuestas || {}).length && !confirm('Cambiar de plantilla borra lo respondido. ¿Seguir?')) return;
+  const elegirPlantilla = async (pid: string) => {
+    if (Object.keys(d.respuestas || {}).length && !(await confirmar('Cambiar de plantilla borra lo respondido. ¿Seguir?'))) return;
     set(informeDesde(plantillas.find(p => p.id === pid) || null));
   };
   const cerrar = async () => { if (cambiado.current && !firmado) await subir(d); onCambio(); onCerrar(); };

@@ -25,6 +25,7 @@ import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
+import { pedirTexto } from '@/components/Dialogos';
 
 interface CotFila { id: string; folio: number; titulo: string | null; estado: string; total: number; total_clp: number | null; enviada_at: string | null; proyecto_id: string | null; cliente_id: string | null; trabajo_estado?: string | null }
 interface OTFila { id: string; folio: number; titulo: string; estado: EstadoOT; fecha_programada: string | null; proyecto_id: string | null }
@@ -71,7 +72,7 @@ export default function DetalleProyectoPage() {
     if (error) toastError(error.message); else { success(proyecto ? 'Unida al proyecto' : 'Quitada del proyecto'); cargar(); }
   };
   const nuevaTarea = async () => {
-    const titulo = prompt('Nueva tarea del proyecto');
+    const titulo = (await pedirTexto('Nueva tarea del proyecto'));
     if (!titulo?.trim()) return;
     const { error } = await supabase.from('tareas').insert({ titulo: titulo.trim(), proyecto_id: id, asignado_id: p?.responsable_id || null, cliente_id: p?.cliente_id || null });
     if (error) toastError(error.message); else cargar();

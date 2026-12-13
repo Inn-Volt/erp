@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/useToast';
 import { formatCLP } from '@/utils';
 import type { CatalogoItem, Vendedor } from '@/types';
 import TablaAdaptable from '@/components/TablaAdaptable';
+import { pedirTexto } from '@/components/Dialogos';
 
 type TipoReg = 'entrada' | 'salida' | 'ajuste' | 'traslado';
 const TIPOS: { clave: TipoReg; nombre: string; icono: React.ReactNode; permiso: string }[] = [
@@ -197,7 +198,7 @@ export default function BodegaPage() {
   const valorizado = filasStock.reduce((s, f) => s + f.total * (art[f.id]?.costo || 0), 0);
 
   const nuevaBodega = async () => {
-    const n = prompt('Nombre de la nueva bodega (ej. "Camioneta Joaquín")');
+    const n = (await pedirTexto('Nombre de la nueva bodega (ej. "Camioneta Joaquín")'));
     if (!n?.trim()) return;
     try { await bodegaService.crearBodega(n.trim()); success('Bodega creada'); cargar(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo crear'); }

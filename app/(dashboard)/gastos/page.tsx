@@ -33,6 +33,7 @@ import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
+import { confirmar, pedirTexto } from '@/components/Dialogos';
 
 const ESTADOS: Record<Gasto['estado'], { nombre: string; color: string }> = {
   rendido: { nombre: 'Rendido', color: '#2563eb' },
@@ -121,20 +122,20 @@ export default function GastosPage() {
 
   const pagar = async (uid: string) => {
     const ids = gastos.filter(g => g.usuario_id === uid && porPagar(g));
-    if (!confirm(`¿Marcar como pagados ${ids.length} gastos de ${equipo[uid]?.nombre || 'esta persona'} por ${formatCLP(suma(ids))}?`)) return;
+    if (!(await confirmar(`¿Marcar como pagados ${ids.length} gastos de ${equipo[uid]?.nombre || 'esta persona'} por ${formatCLP(suma(ids))}?`))) return;
     try { for (const g of ids) await gastosService.actualizar(g.id, { estado: 'reembolsado' }); success('Rendición pagada'); cargar(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo actualizar'); }
   };
 
   const observar = async (g: Gasto) => {
-    const motivo = prompt(`¿Qué hay que corregir en «${g.descripcion || categoria(g.categoria)}» (${formatCLP(Number(g.monto))})?`);
+    const motivo = (await pedirTexto({ mensaje: `¿Qué hay que corregir en «${g.descripcion || categoria(g.categoria)}» (${formatCLP(Number(g.monto))})?`, largo: true }));
     if (!motivo?.trim()) return;
     try { await gastosService.actualizar(g.id, { estado: 'observado', motivo_rechazo: motivo.trim() }); success('Gasto observado: le llega el aviso'); cargar(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo observar'); }
   };
 
   const eliminar = async (g: Gasto) => {
-    if (!confirm('¿Eliminar este gasto?')) return;
+    if (!(await confirmar('¿Eliminar este gasto?'))) return;
     try { await gastosService.eliminar(g.id); if (g.boleta_path) archivosOT.eliminar(g.boleta_path); cargar(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo eliminar'); }
   };

@@ -15,6 +15,7 @@ import { ConfigDTE } from '@/components/facturacion/FacturaElectronica';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal } from '@/utils';
+import { confirmar } from '@/components/Dialogos';
 
 interface ErrorApp { id: string; created_at: string; usuario_id: string | null; url: string | null; mensaje: string; detalle: string | null; navegador: string | null }
 
@@ -64,7 +65,7 @@ export default function AdminSistema() {
   }, [admin, fase15, cargar]);
 
   const borrar = async () => {
-    if (!confirm('¿Borrar todos los errores anotados?')) return;
+    if (!(await confirmar('¿Borrar todos los errores anotados?'))) return;
     const { error } = await supabase.from('errores_app').delete().not('id', 'is', null);
     if (error) toastError(error.message); else { success('Errores borrados'); cargar(); }
   };

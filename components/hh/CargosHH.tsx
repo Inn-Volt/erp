@@ -16,6 +16,7 @@ import { estadoTarifa, formatoMonedaHH, formatoUF, type CargoHH, type Indicadore
 import { hhService, mensajeHH } from '@/services/hh';
 import { AlertasTarifa, Campo, Interruptor, type PropsPestana } from './comun';
 import s from './hh.module.css';
+import { confirmar } from '@/components/Dialogos';
 
 const vacio = (orden: number): CargoHH => ({
   id: '', nombre: '', moneda_base: 'UF', tarifa_base: 0, mercado_min: null, mercado_max: null, sueldo_mercado_clp: null, notas: null, activo: true, orden,
@@ -79,7 +80,7 @@ function TarjetaCargo({ inicial, p, valores, abierto, onAlternar, onListo, onDes
     finally { setOcupado(false); }
   };
   const borrar = async () => {
-    if (!confirm(`¿Borrar el cargo «${c.nombre}»? Si ya se usa, mejor desactívalo.`)) return;
+    if (!(await confirmar(`¿Borrar el cargo «${c.nombre}»? Si ya se usa, mejor desactívalo.`))) return;
     try { await hhService.eliminarCargo(c.id); success('Cargo borrado.'); await onListo(); }
     catch (err) { toastError(mensajeHH(err, 'No se pudo borrar.')); }
   };

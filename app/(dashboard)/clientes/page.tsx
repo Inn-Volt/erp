@@ -15,6 +15,7 @@ import { usePermisos } from '@/hooks/usePermisos';
 import { useFase } from '@/lib/fases';
 import { avisoRut, formatearRut } from '@/lib/rut';
 import { ORIGENES } from '@/types/solicitud';
+import { confirmar } from '@/components/Dialogos';
 
 const EMPTY_CLIENTE: Omit<Cliente, 'id' | 'created_at' | 'updated_at'> = {
   nombre_cliente: '',
@@ -220,7 +221,7 @@ export default function ClientesPage() {
   };
 
   const handleDelete = async (id: string, nombre: string) => {
-    if (!confirm(`¿Eliminar cliente "${nombre}"? Esta acción no se puede deshacer.`)) return;
+    if (!(await confirmar(`¿Eliminar cliente "${nombre}"? Esta acción no se puede deshacer.`))) return;
     try {
       await clientesService.delete(id);
       success('Cliente eliminado');

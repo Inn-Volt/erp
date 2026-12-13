@@ -13,6 +13,7 @@ import { fetchConSesion } from '@/lib/fetchConSesion';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import type { PorFacturar } from '@/services/operacion';
+import { confirmar } from '@/components/Dialogos';
 
 interface EstadoDTE { configurado: boolean; tieneClave?: boolean; ambiente?: 'prueba' | 'produccion'; acteco?: string | null; comuna?: string | null; sucursal?: string | null; motivo?: string }
 
@@ -83,7 +84,7 @@ export function EmitirDTE({ p, puedeEmitir, onEmitida }: { p: PorFacturar; puede
     if (data?.signedUrl) window.open(data.signedUrl, '_blank'); else toastError('No se pudo abrir el PDF');
   };
   const emitir = async () => {
-    if (!confirm(`¿Emitir la ${tipo === 33 ? 'factura electrónica' : 'factura exenta electrónica'} ante el SII? No se puede deshacer (se anula con una nota de crédito).`)) return;
+    if (!(await confirmar(`¿Emitir la ${tipo === 33 ? 'factura electrónica' : 'factura exenta electrónica'} ante el SII? No se puede deshacer (se anula con una nota de crédito).`))) return;
     setEmitiendo(true);
     try {
       const r = await fetchConSesion('/api/dte', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'emitir', id: p.id, tipo }) });

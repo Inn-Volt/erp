@@ -16,6 +16,7 @@ import { useValoresDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
 import { formatCLP, formatDate } from '@/utils';
 import RegistrarAbono from './RegistrarAbono';
+import { confirmar } from '@/components/Dialogos';
 
 export const folioIV = (folio: number) => `IV-${String(folio).padStart(4, '0')}`;
 
@@ -73,7 +74,7 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
   const folio = folioIV(t.folio);
   const listo = () => { setEditando(null); cargar(); onCambio?.(); };
   const borrar = async (a: Abono) => {
-    if (!confirm(`¿Borrar el abono de ${formatCLP(a.monto)} del ${formatDate(a.fecha)}?`)) return;
+    if (!(await confirmar(`¿Borrar el abono de ${formatCLP(a.monto)} del ${formatDate(a.fecha)}?`))) return;
     try { await cobranzaService.eliminarAbono(a); listo(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo borrar'); }
   };

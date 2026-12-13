@@ -14,6 +14,7 @@ import { anteproyectoService, type LineaAsignable } from '@/services/anteproyect
 import { manoObraService, type RegistroManoObra, type TrabajadorElegible } from '@/services/manoObra';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatDate } from '@/utils';
+import { confirmar } from '@/components/Dialogos';
 
 const fila: React.CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.84rem', padding: '0.35rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' };
 const horasTxt = (r: RegistroManoObra) => (r.horas !== null ? `${String(Number(r.horas)).replace('.', ',')} h` : `${String(Number(r.jornadas)).replace('.', ',')} días`);
@@ -65,7 +66,7 @@ export default function MisHoras({ cotId }: { cotId: string }) {
     finally { setGuardando(false); }
   };
   const quitar = async (r: RegistroManoObra) => {
-    if (!confirm(`¿Quitar tus ${horasTxt(r)} del ${formatDate(r.fecha)}?`)) return;
+    if (!(await confirmar(`¿Quitar tus ${horasTxt(r)} del ${formatDate(r.fecha)}?`))) return;
     try { await manoObraService.eliminar(r.id); cargar(); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo quitar (pasados 7 días, pídeselo a quien paga)'); }
   };

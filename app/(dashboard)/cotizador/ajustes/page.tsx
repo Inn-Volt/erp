@@ -22,6 +22,7 @@ import { useToast } from '@/hooks/useToast';
 import { DATOS_ENCABEZADO, datoEncabezadoVisible, type AjustesCot } from '@/lib/cotizador/tipos';
 import { costosEmpresaService } from '@/services/costosEmpresa';
 import { formatCLP } from '@/utils';
+import { pedirTexto } from '@/components/Dialogos';
 
 export default function AjustesCotPage() {
   const { success, error: toastError } = useToast();
@@ -70,7 +71,7 @@ export default function AjustesCotPage() {
   const cambiarNumero = async () => {
     const n = parseInt(proximo);
     if (!(n > ultimo)) { toastError(`Tiene que ser mayor que ${ultimo}`); return; }
-    const motivo = prompt('¿Por qué cambias el próximo N°?');
+    const motivo = (await pedirTexto({ mensaje: '¿Por qué cambias el próximo N°?', largo: true }));
     if (!motivo?.trim()) return;
     try { await ajustesService.proximoNumero(n, motivo.trim()); success(`La próxima cotización será IV-${String(n).padStart(4, '0')}`); setProximo(''); }
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }

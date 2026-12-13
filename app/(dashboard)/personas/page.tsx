@@ -14,6 +14,7 @@ import { faltaFase5, personasService, type Competencia, type UsuarioCompetencia 
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatDate, sumarDias } from '@/utils';
+import { confirmar, pedirTexto } from '@/components/Dialogos';
 
 type Perfil = { id: string; nombre: string | null; email: string | null; cargo: string | null; area: string | null; jefe_id: string | null; activo: boolean };
 
@@ -162,8 +163,8 @@ export default function PersonasPage() {
           ))}
           {edita && <div style={{ padding: '0.7rem 1rem', borderTop: '1px solid var(--border2)' }}>
             <button className="btn btn-ghost btn-sm" onClick={async () => {
-              const n = prompt('Nombre de la competencia o certificación'); if (!n?.trim()) return;
-              const cert = confirm('¿Es una certificación con vencimiento? (Aceptar = sí; Cancelar = habilidad)');
+              const n = (await pedirTexto('Nombre de la competencia o certificación')); if (!n?.trim()) return;
+              const cert = (await confirmar({ titulo: n.trim(), mensaje: '¿Es una certificación con vencimiento (licencia, curso, examen)? Si no, queda como habilidad.', aceptar: 'Sí, certificación', cancelar: 'No, habilidad' }));
               try { await personasService.guardarCompetencia({ nombre: n.trim(), tipo: cert ? 'certificacion' : 'habilidad', requiere_vencimiento: cert }); cargar(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
             }}><Plus size={13} /> Competencia</button>
           </div>}

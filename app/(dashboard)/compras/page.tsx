@@ -35,6 +35,7 @@ import type { LecturaDocumento } from '@/lib/leerDocumento';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
+import { confirmar } from '@/components/Dialogos';
 
 interface Destino { valor: string; etiqueta: string; grupo: 'Trabajos' | 'Proyectos' }
 const lbl = { display: 'block', marginBottom: 5 } as const;
@@ -286,7 +287,7 @@ function ComprasContent() {
     catch (e) { toastError(mensajeCompra(e)); }
   };
   const eliminar = async (c: Compra) => {
-    if (!confirm(`¿Eliminar ${tipoDoc(c.tipo_doc).nombre.toLowerCase()} ${c.folio || ''} de ${c.proveedor_nombre}? No se puede deshacer.`)) return;
+    if (!(await confirmar(`¿Eliminar ${tipoDoc(c.tipo_doc).nombre.toLowerCase()} ${c.folio || ''} de ${c.proveedor_nombre}? No se puede deshacer.`))) return;
     try { await comprasService.eliminar(c); success('Compra eliminada'); cargar(); }
     catch (e) { toastError(mensajeCompra(e)); }
   };

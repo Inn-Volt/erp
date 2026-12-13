@@ -14,6 +14,7 @@ import { formatoHoras } from '@/lib/hh/calculo';
 import { hhService, mensajeHH, type TrabajoTipoHH } from '@/services/hh';
 import { Campo, Interruptor, Vacio, type PropsPestana } from './comun';
 import s from './hh.module.css';
+import { confirmar } from '@/components/Dialogos';
 
 type Borrador = Omit<TrabajoTipoHH, 'id'> & { id?: string };
 
@@ -51,7 +52,7 @@ export default function TrabajosTipoHH({ cat, onCambio }: PropsPestana) {
     catch (e) { toastError(mensajeHH(e)); }
   };
   const borrar = async (t: TrabajoTipoHH) => {
-    if (!confirm(`¿Borrar «${t.nombre}»? Los cálculos guardados que lo usan no cambian.`)) return;
+    if (!(await confirmar(`¿Borrar «${t.nombre}»? Los cálculos guardados que lo usan no cambian.`))) return;
     try { await hhService.eliminarTrabajo(t.id); success('Trabajo tipo borrado.'); setAbierto(null); await onCambio(); }
     catch (e) { toastError(mensajeHH(e, 'No se pudo borrar.')); }
   };
