@@ -39,11 +39,12 @@ seguir», al final).
 - «Equipo y costos» y «Costos de la empresa» suenan a lo mismo. La primera trata de quién sale la
   mano de obra; la segunda, del costo fijo mensual.
 - «Dashboard» está en inglés y convive con «Mi día».
-- La propuesta:
+- **Hecho:** «Dashboard» pasó a «Resultados» y «Equipo y costos» a «Mano de obra». No quedó
+  «Sueldos del equipo» porque la pantalla también tiene a los externos, que no tienen sueldo.
+- Falta:
   - una línea de ayuda bajo cada opción del menú y en el buscador;
-  - renombrar «Dashboard» a «Resultados» y «Equipo y costos» a «Sueldos del equipo»;
   - decidir si «Proyectos» y «Trabajos» deben ser una sola cosa.
-- **Necesita tu decisión.** Son nombres que ya conoce el equipo.
+- **Unir Proyectos y Trabajos necesita tu decisión.**
 
 **B. Ayudas que solo se ven con el mouse.** Hay **122 explicaciones largas** escritas como texto
 flotante (`title`), por ejemplo qué es la utilidad, el IVA o las horas propias. En el celular y la

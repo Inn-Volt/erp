@@ -105,7 +105,7 @@ export default function EquipoHH({ cat, valores, onCambio, configura, miId }: Pr
 function TarjetaPersona({ p, nivel, cat, valores, usuarios, vinculados, configura, esYo, abierta, onAlternar, accion, jefes, equilibrio }: {
   p: PersonaHH; nivel: number; cat: PropsPestana['cat']; valores: Indicadores; usuarios: Usuario[]; vinculados: Set<string | null>;
   configura: boolean; esYo: boolean; abierta: boolean; onAlternar: () => void; accion: Accion; jefes: PersonaHH[];
-  /** Fase 26: si es facturable en Equipo y costos, la tarifa de equilibrio de la empresa ($/h). */
+  /** Fase 26: si es facturable en Mano de obra, la tarifa de equilibrio de la empresa ($/h). */
   equilibrio: number | null;
 }) {
   const [agregar, setAgregar] = useState('');

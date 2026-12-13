@@ -12,7 +12,7 @@ Storage) · **Netlify**. Producción: <https://innvolt-erp.netlify.app>.
 
 | Área | Qué hace | Dónde |
 |---|---|---|
-| Mi día y Dashboard | Tareas, cobros atrasados, KPI comerciales, panel de dinero y **Meta del mes** (contribución vs sueldos y fijos, horas propias, próximos 3 meses, rankings) | `/inicio`, `/dashboard` |
+| Mi día y Resultados | Tareas, cobros atrasados, KPI comerciales, panel de dinero y **Meta del mes** (contribución vs sueldos y fijos, horas propias, próximos 3 meses, rankings) | `/inicio`, `/dashboard` |
 | Clientes | Fichas de clientes y su historial | `/clientes` |
 | Solicitudes, agenda y levantamientos | Requerimientos de clientes, visitas técnicas y levantamientos en terreno | `/solicitudes`, `/agenda`, `/levantamiento`, `/visita` |
 | Cotizador | Partidas e ítems, **utilidad por proyecto** (por tipo, partida o ítem), horas propias o externas, panel de **Rentabilidad**, **Cotización rápida**, revisión antes de enviar, PDF y link público para aceptar | `/cotizador`, `/c/[token]` |

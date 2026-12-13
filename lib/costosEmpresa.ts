@@ -68,14 +68,14 @@ export function modeloCostos(o: { personas: PersonaCosto[]; gastos: GastoFijo[];
   const metaMes = costoEquipo + gastosFijos;
 
   const avisos: string[] = [];
-  if (!porPersona.length) avisos.push('Nadie está marcado como facturable: marca en Equipo y costos a quienes cobran sus horas (los socios y el personal interno que se cobra).');
+  if (!porPersona.length) avisos.push('Nadie está marcado como facturable: marca en Mano de obra a quienes cobran sus horas (los socios y el personal interno que se cobra).');
   const sueldoFijo = o.gastos.find(g => n(g.monto) > 0 && pareceSueldo(g.nombre));
   if (sueldoFijo && porPersona.length) {
     avisos.push(`El gasto fijo «${sueldoFijo.nombre}» parece un sueldo y hay personas facturables: sus sueldos ya están en la tarifa, así se cobrarían dos veces. Deja ahí solo los sueldos de quienes no cobran horas.`);
   }
   for (const p of porPersona) {
     if (p.horasFacturables > HORAS_MAXIMAS_CREIBLES) avisos.push(`${p.nombre}: ${p.horasFacturables} horas facturables al mes es mucho (no todo el tiempo se cobra: cotizar, comprar, trámites). Revisa si son más de ${HORAS_MAXIMAS_CREIBLES}.`);
-    if (!p.costoMensual) avisos.push(`${p.nombre} es facturable pero su sueldo está en $0: complétalo en Equipo y costos.`);
+    if (!p.costoMensual) avisos.push(`${p.nombre} es facturable pero su sueldo está en $0: complétalo en Mano de obra.`);
   }
   return {
     porPersona, costoEquipo, gastosFijos, horasFacturables, metaMes, avisos,

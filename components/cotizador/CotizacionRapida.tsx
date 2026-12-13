@@ -100,7 +100,7 @@ export default function CotizacionRapida({ catalogo, moneda, valorUf, utilidades
 
       <section className={s.paso}>
         <h3>2. Tiempo</h3>
-        {personas.length === 0 ? <p className={s.nota}>Sin equipo con costos: agrégalo en Equipo y costos (o arma la mano de obra después en la partida).</p>
+        {personas.length === 0 ? <p className={s.nota}>Sin equipo con costos: agrégalo en Mano de obra (o arma la mano de obra después en la partida).</p>
           : personas.map(p => (
             <div key={p.id} className={s.persona}>
               <span className={s.nombre}>{p.nombre}<small>{p.facturable && p.tipo === 'interno' ? `propio · ${formatCLP(costoDiaRapida(p, modelo?.tarifaEquilibrio ?? null))} el día (equilibrio)` : `${p.tipo === 'externo' ? 'externo' : 'interno'} · ${formatCLP(p.costoDia || 0)} el día`}</small></span>

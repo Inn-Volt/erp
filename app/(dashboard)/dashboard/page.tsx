@@ -106,8 +106,8 @@ export default function DashboardPage() {
       {/* Header */}
       <PageHeader
         eyebrow="Resumen del sistema"
-        title="Panel comercial"
-        subtitle="Del requerimiento a la venta, de un vistazo"
+        title="Resultados"
+        subtitle="Ventas, dinero y meta del mes, de un vistazo"
         actions={<>
           <button onClick={() => router.push('/cotizador')} className="btn btn-primary">
             <Plus size={14} /> Nueva Cotización

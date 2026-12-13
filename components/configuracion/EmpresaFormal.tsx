@@ -46,7 +46,7 @@ export default function EmpresaFormal() {
       { clave: 'ppm', texto: 'PPM (% que te indica tu contador)', listo: (Number(x.ppm_pct) || 0) > 0,
         detalle: (Number(x.ppm_pct) || 0) > 0 ? `${String(x.ppm_pct).replace('.', ',')} %` : undefined, href: '/cotizador/ajustes', enlace: 'Ajustes de cotización' },
       { clave: 'retencion', texto: 'Retención de boletas de honorarios', listo: x.retencion_honorarios !== null && x.retencion_honorarios !== undefined,
-        detalle: x.retencion_honorarios !== null && x.retencion_honorarios !== undefined ? `${String(x.retencion_honorarios).replace('.', ',')} %` : undefined, href: '/equipo', enlace: 'Equipo y costos' },
+        detalle: x.retencion_honorarios !== null && x.retencion_honorarios !== undefined ? `${String(x.retencion_honorarios).replace('.', ',')} %` : undefined, href: '/equipo', enlace: 'Mano de obra' },
     ]);
   }, []);
   useEffect(() => { cargar().catch(() => setPuntos([])); }, [cargar]);
