@@ -20,6 +20,7 @@ import { folioMovimiento, libroDelFondo, NOMBRE_MOVIMIENTO, type Cuentas, type F
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 const tarjeta: React.CSSProperties = { border: '1px solid var(--border2)', borderRadius: 10, padding: '0.6rem 0.8rem', background: 'var(--bg2)' };
 const etiqueta: React.CSSProperties = { display: 'block', fontSize: '0.72rem', color: 'var(--muted)' };
@@ -250,7 +251,7 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
         Hoy: <b>{formatCLP(cuentas.disponible)}</b> disponible en el fondo{cuentas.debemos > 0 ? <> · se le deben <b>{formatCLP(cuentas.debemos)}</b></> : ''}
         {cuentas.por_confirmar > 0 ? ` · ${formatCLP(cuentas.por_confirmar)} por confirmar` : ''}</p>}
       {!filas ? <div className="skeleton" style={{ height: 160 }} /> : filas.length === 0 ? <p style={{ color: 'var(--muted)', margin: 0 }}>Sin movimientos todavía.</p> : (
-        <div style={{ overflowX: 'auto' }}>
+        <TablaAdaptable corte="medio">
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', minWidth: 620 }}>
             <thead><tr style={{ color: 'var(--muted)', textAlign: 'left' }}>
               <th style={{ padding: '0.3rem' }}>Fecha</th><th style={{ padding: '0.3rem' }}>Qué</th>
@@ -278,7 +279,7 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
               ))}
             </tbody>
           </table>
-        </div>
+        </TablaAdaptable>
       )}
       <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--muted)' }}>Los movimientos no se editan: si algo se registró mal, se revierte con su motivo y queda a la vista.</p>
     </Modal>

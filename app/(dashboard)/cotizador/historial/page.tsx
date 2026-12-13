@@ -24,6 +24,7 @@ import { ESTADOS_COT, type CotizacionDoc, type EstadoCot } from '@/lib/cotizador
 import { formatMonto } from '@/lib/cotizador/calculo';
 import { DIAS_SEGUIMIENTO, type Vendedor } from '@/types';
 import { fechaLocal, formatDate } from '@/utils';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 type Filtro = 'abiertas' | 'todas' | 'vencidas' | 'seguir' | EstadoCot;
 const folioDe = (n: number) => `IV-${String(n || 0).padStart(4, '0')}`;
@@ -151,7 +152,7 @@ export default function HistorialCotizacionesPage() {
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 160 }} /></div>
           : lista.length === 0 ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>No hay cotizaciones en esta vista.</p>
           : (
-            <div style={{ overflowX: 'auto' }}>
+            <TablaAdaptable corte="medio">
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
                 <thead><tr>
                   {['N°', 'Cotización', 'Estado', 'Total', 'Fecha', 'Cotiza', ''].map(h => (
@@ -186,7 +187,7 @@ export default function HistorialCotizacionesPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TablaAdaptable>
           )}
         <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.78rem' }}>
           {lista.length} cotizaciones · {formatMonto(lista.reduce((s, c) => s + montoClp(c), 0), 'CLP')}

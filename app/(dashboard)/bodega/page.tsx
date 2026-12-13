@@ -25,6 +25,7 @@ import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { formatCLP } from '@/utils';
 import type { CatalogoItem, Vendedor } from '@/types';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 type TipoReg = 'entrada' | 'salida' | 'ajuste' | 'traslado';
 const TIPOS: { clave: TipoReg; nombre: string; icono: React.ReactNode; permiso: string }[] = [
@@ -248,7 +249,7 @@ export default function BodegaPage() {
           <div style={{ overflowX: 'auto' }}>
             {tab === 'stock' && (filasStock.length === 0
               ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>Sin stock. Registra una entrada para empezar.</p>
-              : <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              : <TablaAdaptable corte="chico"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead><tr><th style={th}>Artículo</th>{!bodegaFiltro && bodegas.map(b => <th key={b.id} style={{ ...th, textAlign: 'right' }}>{b.nombre}</th>)}<th style={{ ...th, textAlign: 'right' }}>Total</th></tr></thead>
                 <tbody>{filasStock.map(f => (
                   <tr key={f.id}>
@@ -256,10 +257,10 @@ export default function BodegaPage() {
                     {!bodegaFiltro && bodegas.map(b => <td key={b.id} style={{ ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: f.por[b.id] ? 'var(--text)' : 'var(--muted)' }}>{f.por[b.id] || '—'}</td>)}
                     <td style={{ ...td, textAlign: 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: f.total < 0 ? 'var(--danger)' : 'var(--text)' }}>{f.total} <span style={{ color: 'var(--muted)', fontWeight: 400 }}>{art[f.id]?.unidad}</span></td>
                   </tr>))}</tbody>
-              </table>)}
+              </table></TablaAdaptable>)}
 
             {tab === 'movimientos' && (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <TablaAdaptable corte="chico"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead><tr><th style={th}>Fecha</th><th style={th}>Tipo</th><th style={th}>Artículo</th><th style={{ ...th, textAlign: 'right' }}>Cant.</th><th style={th}>Bodega</th><th style={th}>Detalle</th></tr></thead>
                 <tbody>{movs.filter(m => (!bodegaFiltro || m.bodega_id === bodegaFiltro) && coincide(m.articulo_id, m.serie || '')).map(m => (
                   <tr key={m.id}>
@@ -273,11 +274,11 @@ export default function BodegaPage() {
                       {m.ot_id && m.nota ? ' · ' : ''}{m.nota}{(m.ot_id || m.nota) ? ' · ' : ''}{equipo[m.usuario_id || '']?.nombre?.split(' ')[0] || ''}
                     </td>
                   </tr>))}</tbody>
-              </table>)}
+              </table></TablaAdaptable>)}
 
             {tab === 'series' && (series.length === 0
               ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>Aún no hay equipos con número de serie.</p>
-              : <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              : <TablaAdaptable corte="chico"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead><tr><th style={th}>Serie</th><th style={th}>Artículo</th><th style={th}>Dónde está</th><th style={th}>Bodega / OT</th></tr></thead>
                 <tbody>{series.filter(s => (!bodegaFiltro || s.bodega_id === bodegaFiltro) && coincide(s.articulo_id, s.serie)).map(s => (
                   <tr key={`${s.articulo_id}-${s.serie}`}>
@@ -286,13 +287,13 @@ export default function BodegaPage() {
                     <td style={{ ...td, color: s.estado === 'en bodega' ? 'var(--success)' : 'var(--muted)' }}>{s.estado}</td>
                     <td style={td}>{s.ot_id ? <Link href={`/ordenes/${s.ot_id}`}>Ver OT</Link> : bod[s.bodega_id]?.nombre}</td>
                   </tr>))}</tbody>
-              </table>)}
+              </table></TablaAdaptable>)}
 
             {tab === 'pedidos' && <div style={{ padding: '1rem' }}><PedidosMaterial equipo={equipo} /></div>}
 
             {tab === 'catastro' && (catastro === null ? <div style={{ padding: '1.5rem' }}><Loader2 className="iv-spin" /></div> : catastro.length === 0
               ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>Aún no hay equipos instalados con serie. Se anotan solos al sacar un equipo con su serie para una OT.</p>
-              : <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              : <TablaAdaptable corte="chico"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead><tr><th style={th}>Cliente / lugar</th><th style={th}>Equipo</th><th style={th}>Serie</th><th style={th}>Instalado</th><th style={th}>OT</th></tr></thead>
                 <tbody>{catastro.filter(c => !q || `${c.nombre_cliente || ''} ${c.sucursal_nombre || ''} ${c.descripcion} ${c.serie} ${c.marca || ''} ${c.modelo || ''}`.toLowerCase().includes(q)).map(c => (
                   <tr key={`${c.articulo_id}-${c.serie}`}>
@@ -302,7 +303,7 @@ export default function BodegaPage() {
                     <td style={{ ...td, color: 'var(--muted)' }}>{formatDate(c.instalado_at)}</td>
                     <td style={td}><Link href={`/ordenes/${c.ot_id}`}>OT-{String(c.ot_folio).padStart(4, '0')}</Link></td>
                   </tr>))}</tbody>
-              </table>)}
+              </table></TablaAdaptable>)}
 
             {tab === 'bodegas' && (
               <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 8 }}>

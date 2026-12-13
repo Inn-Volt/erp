@@ -21,6 +21,7 @@ import { nombrePartida, porPartida, SelectPartida } from '@/components/trabajos/
 import type { EdicionPresupuesto } from '@/components/trabajos/analisis/tipos';
 import AsignarEnLote from '@/components/trabajos/analisis/AsignarEnLote';
 import { formatCLP, formatDate } from '@/utils';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 export const MODALIDADES: { clave: ModalidadPago; nombre: string; ayuda: string }[] = [
   { clave: 'interno', nombre: 'Interno', ayuda: 'El costo sale de su ficha (sueldo y jornada)' },
@@ -79,7 +80,7 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <span style={{ fontSize: '0.84rem', color: 'var(--text)' }}>
         {porDia ? 'Mano de obra (por día)' : 'Servicios (por hora)'}: <b>{formatCLP(t.gastado)}</b> gastados de {formatCLP(t.presupuesto)} · queda <Queda v={t.queda} /></span>
-      <div style={{ overflowX: 'auto' }}>
+      <TablaAdaptable corte="grande">
         <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%' }}>
           <thead><tr>
             <th>{porDia ? 'Quién o qué' : 'Servicio'}</th><th>Partida</th><th>Modalidad</th>
@@ -165,7 +166,7 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
               {porDia ? 'Sin mano de obra presupuestada ni registrada.' : 'Sin servicios presupuestados ni registrados (ingeniería, planos…).'}</td></tr>}
           </tbody>
         </table>
-      </div>
+      </TablaAdaptable>
       {onAsignar && !ed && <AsignarEnLote sueltas={sueltas} lineas={filas} onAsignar={onAsignar} />}
       {ed && (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>

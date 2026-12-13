@@ -25,6 +25,7 @@ import { useValoresDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
 import { useOscuro } from '@/hooks/useOscuro';
 import { formatCLP, formatDate } from '@/utils';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 // Colores de las dos series (validados para daltonismo en claro y oscuro): plan azul (punteado), real naranjo.
 const SERIES = { claro: { plan: '#2a78d6', real: '#eb6834', grilla: '#e7e3d9', eje: '#77705f' }, oscuro: { plan: '#3987e5', real: '#d95926', grilla: '#38352d', eje: '#a39d8e' } };
@@ -123,7 +124,7 @@ export default function FlujoCaja({ plan, planPorOmision, guardado, presupuesto,
         </ResponsiveContainer>
       </div>
 
-      <div style={{ overflowX: 'auto' }}>
+      <TablaAdaptable corte="grande">
         <table className="iv-table" style={{ fontSize: '0.78rem', width: '100%' }}>
           <thead><tr>
             <th>Semana</th><th>Desde</th><th>Hasta</th><th style={num}>Ingreso plan</th><th style={num}>Egreso plan</th><th style={num}>Neto plan</th>
@@ -147,7 +148,7 @@ export default function FlujoCaja({ plan, planPorOmision, guardado, presupuesto,
             ))}
           </tbody>
         </table>
-      </div>
+      </TablaAdaptable>
 
       <div>
         <p className="label-muted" style={{ margin: '0 0 6px' }}>Cuánto se gasta de cada partida por semana (%)</p>

@@ -17,6 +17,7 @@ import { cant, inputTabla, Marca, num, Queda } from '@/components/trabajos/anali
 import { nombrePartida, porPartida, SelectPartida } from '@/components/trabajos/analisis/Materiales';
 import type { EdicionPresupuesto } from '@/components/trabajos/analisis/tipos';
 import { formatCLP } from '@/utils';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 export default function Operacion({ a, partidas, edicion, onAgregarGasto }: {
   a: Analisis; partidas: PartidaOpcion[]; edicion: EdicionPresupuesto;
@@ -43,7 +44,7 @@ export default function Operacion({ a, partidas, edicion, onAgregarGasto }: {
           <button className="btn btn-primary btn-sm" onClick={() => onAgregarGasto(partida, categoria)}><Receipt size={13} /> Agregar gasto</button>
         </>}
       </div>
-      <div style={{ overflowX: 'auto' }}>
+      <TablaAdaptable corte="grande">
         <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%' }}>
           <thead><tr>
             <th>Gasto de operación</th><th>Partida</th>
@@ -88,7 +89,7 @@ export default function Operacion({ a, partidas, edicion, onAgregarGasto }: {
             {!filas.length && !sueltas.length && <tr><td colSpan={ed ? 8 : 5} style={{ color: 'var(--muted)' }}>Sin gastos de operación presupuestados ni rendidos.</td></tr>}
           </tbody>
         </table>
-      </div>
+      </TablaAdaptable>
       {ed && (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <SelectPartida partidas={partidas} value={partida} onChange={setPartida} etiqueta="Partida de la línea nueva" />

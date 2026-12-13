@@ -17,6 +17,7 @@ import type { Analisis, LineaAnalisis } from '@/lib/analisisProyecto';
 import { cant, inputTabla, Marca, num, Queda } from '@/components/trabajos/analisis/comun';
 import type { EdicionPresupuesto } from '@/components/trabajos/analisis/tipos';
 import { formatCLP } from '@/utils';
+import TablaAdaptable from '@/components/TablaAdaptable';
 
 export function SelectPartida({ partidas, value, onChange, etiqueta = 'Partida' }: {
   partidas: PartidaOpcion[]; value: string | null; onChange: (id: string | null) => void; etiqueta?: string;
@@ -59,7 +60,7 @@ export default function Materiales({ a, partidas, edicion, cotId, onRegistrarCom
         <Link href={`/compras?trabajo=${cotId}`} style={{ fontSize: '0.8rem' }}>Ver las compras del trabajo</Link>
         {onRegistrarCompra && <button className="btn btn-primary btn-sm" onClick={onRegistrarCompra}><Sparkles size={13} /> Registrar compra (IA)</button>}
       </div>
-      <div style={{ overflowX: 'auto' }}>
+      <TablaAdaptable corte="grande">
         <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%' }}>
           <thead><tr>
             <th>Material</th><th>Partida</th><th style={num}>Cotizado</th><th style={num}>Comprado</th><th style={num}>Pendiente</th>
@@ -116,7 +117,7 @@ export default function Materiales({ a, partidas, edicion, cotId, onRegistrarCom
             {!filas.length && !sueltas.length && <tr><td colSpan={ed ? 10 : 8} style={{ color: 'var(--muted)' }}>Sin materiales presupuestados ni compras.</td></tr>}
           </tbody>
         </table>
-      </div>
+      </TablaAdaptable>
       {ed && (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <SelectPartida partidas={partidas} value={partidaNueva} onChange={setPartidaNueva} etiqueta="Partida del material nuevo" />

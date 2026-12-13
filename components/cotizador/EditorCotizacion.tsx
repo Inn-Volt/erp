@@ -29,6 +29,7 @@ import { rentabilidad } from '@/lib/cotizador/rentabilidad';
 import { costosEmpresaService, type ModeloBD } from '@/services/costosEmpresa';
 import EditorFormato from '@/components/EditorFormato';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAncho } from '@/hooks/useAncho';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { pdf } from '@react-pdf/renderer';
@@ -145,6 +146,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const [envios, setEnvios] = useState<EnvioCot[]>([]);
   const [buscaCliente, setBuscaCliente] = useState('');
   const [verCostos, setVerCostos] = useState(false);
+  // El resumen va al lado cuando el editor (no la pantalla) tiene espacio: cuenta el menú abierto o cerrado.
+  const [medirEditor, anchoEditor] = useAncho();
+  const resumenAlLado = anchoEditor >= 1000;
   // Fase 27: tipo de trabajo y utilidad del proyecto (propuesta: la del último trabajo con el cliente).
   const fase27 = useFase(27);
   const [origenUtilidad, setOrigenUtilidad] = useState<string | null>(null);
@@ -1017,7 +1021,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   if (cot && d.estado === 'Aprobada' && puedeEditar && puedeAprobar) menuMas.push({ texto: 'Anular la aprobada', hacer: () => setModal('anular'), peligro: true });
 
   const bloqueResumen = (
-    <aside id="cot-resumen" style={{ display: 'flex', flexDirection: 'column', gap: 12, position: 'sticky', top: 12, alignSelf: 'start' }}>
+    <aside id="cot-resumen" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignSelf: 'start',
+      // Al lado: queda a la vista y, si es más alto que la pantalla, se desplaza solo. Abajo: normal.
+      ...(resumenAlLado ? { position: 'sticky', top: 12, maxHeight: 'calc(100svh - 24px)', overflowY: 'auto', overscrollBehavior: 'contain' } : {}) }}>
       <div className="panel-y" style={{ padding: '1rem' }}>
         <p className="section-label" style={{ marginTop: 0 }}>Lo que paga el cliente</p>
         {[['Subtotal', calc.totales.subtotal], ...(calc.totales.descuento ? [['Descuento', -calc.totales.descuento]] : []),
@@ -1104,7 +1110,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {(editable || d.items.length > 0) && (
         <div style={{ position: 'fixed', zIndex: 150, right: 'max(1.25rem, env(safe-area-inset-right))', bottom: 'calc(1.25rem + env(safe-area-inset-bottom))',
           display: 'flex', alignItems: 'center', gap: 10 }}>
-          {d.items.length > 0 && (
+          {d.items.length > 0 && !resumenAlLado && (
             <button type="button" className="cot-total-flotante" onClick={() => document.getElementById('cot-resumen')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               title="Ver el resumen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1, padding: '0.4rem 0.85rem', borderRadius: 12, cursor: 'pointer',
                 background: 'rgb(var(--surface))', color: 'var(--text)', border: '1px solid var(--borde-marca)', boxShadow: 'var(--shadow-pop)' }}>
@@ -1178,8 +1184,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {cot && d.estado !== 'Borrador' && <EstadoActual d={d} envios={envios} equipo={equipo} onAbrir={async p => { const u = await cotizadorService.urlArchivo(p); if (u) window.open(u, '_blank'); }} />}
       {!puedeEditar && <p style={{ fontSize: '0.84rem', color: 'var(--muted)', marginBottom: 10 }}>Solo lectura: no tienes permiso para editar cotizaciones.</p>}
 
-      <div className="cot-grid" style={{ display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0,1fr)', alignItems: 'start' }}>
-        <style>{`@media (min-width: 1200px) { .cot-grid { grid-template-columns: minmax(0,1fr) 18rem !important; } .cot-total-flotante { display: none !important; } }`}</style>
+      <div ref={medirEditor} className="cot-grid"
+        style={{ display: 'grid', gap: 16, gridTemplateColumns: resumenAlLado ? 'minmax(0,1fr) 17rem' : 'minmax(0,1fr)', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
           {/* Título */}
           <fieldset disabled={!editable} style={{ border: 'none', margin: 0, padding: 0 }}>
