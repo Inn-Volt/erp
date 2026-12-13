@@ -65,7 +65,7 @@ export default function EmpresaFormal() {
     finally { setGuardando(false); }
   };
 
-  if (!puntos || !aj) return <div className="skeleton" style={{ height: 120 }} />;
+  if (!puntos || !aj) return <div className={`skeleton ${s.cargando}`} />;
   const faltan = puntos.filter(p => !p.listo).length;
   return (
     <section className={`panel-y ${s.panel}`}>

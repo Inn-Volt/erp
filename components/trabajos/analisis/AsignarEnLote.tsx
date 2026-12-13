@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { Link2, Loader2 } from 'lucide-react';
 import type { LineaAnalisis, SinLinea } from '@/lib/analisisProyecto';
 import { formatCLP } from '@/utils';
+import css from './AsignarEnLote.module.css';
 
 export default function AsignarEnLote({ sueltas, lineas, onAsignar }: {
   sueltas: SinLinea[]; lineas: LineaAnalisis[];
@@ -34,16 +35,16 @@ export default function AsignarEnLote({ sueltas, lineas, onAsignar }: {
   };
 
   return (
-    <div className="panel-y" style={{ padding: '0.7rem 0.8rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div className={`panel-y ${css.panel}`}>
       <span className="label-muted">Asignar lo sin línea a una línea del presupuesto</span>
       {asignables.map(s => (
-        <label key={s.clave} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.82rem', color: 'var(--text)' }}>
-          <input type="checkbox" checked={elegidas.has(s.clave)} onChange={() => alternar(s.clave)} style={{ accentColor: 'var(--y-brand)' }} />
-          <span style={{ flex: 1 }}>{s.etiqueta}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(s.gastado)}</span>
+        <label key={s.clave} className={css.fila}>
+          <input type="checkbox" checked={elegidas.has(s.clave)} onChange={() => alternar(s.clave)} />
+          <span>{s.etiqueta}</span><span className={css.monto}>{formatCLP(s.gastado)}</span>
         </label>
       ))}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-        <select className="input input-sm" style={{ flex: '1 1 220px' }} value={destino} onChange={e => setDestino(e.target.value)} aria-label="Línea del presupuesto">
+      <div className={css.acciones}>
+        <select className={`input input-sm ${css.destino}`} value={destino} onChange={e => setDestino(e.target.value)} aria-label="Línea del presupuesto">
           <option value="">Elegir la línea…</option>
           {destinos.map(x => <option key={x.linea.clave} value={x.linea.id}>{x.linea.descripcion}</option>)}
         </select>
