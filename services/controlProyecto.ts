@@ -19,6 +19,7 @@ export interface CotizacionControl {
   id: string; folio: number; titulo: string | null; items: Linea[]; partidas: PartidaCot[]; moneda: Moneda | null; valor_uf: number | null;
   total: number | null; total_clp: number | null; plan_cobro: HitoCobro[] | null; flujo_plan: unknown;
   trabajo_inicio: string | null; aceptada_at: string | null;
+  trabajo_estado?: string | null;
 }
 export interface DatosControl {
   cot: CotizacionControl; gastos: GastoCP[]; compras: CompraCP[]; manoObra: ManoObraCP[]; horas: HoraCP[]; cobros: CobroCP[];
@@ -46,7 +47,7 @@ export const controlProyectoService = {
   async datos(cotId: string): Promise<DatosControl> {
     const [c, g, k, m, h, cobros, presupuesto] = await Promise.all([
       supabase.from('cotizaciones')
-        .select('id, folio, titulo, items, partidas, moneda, valor_uf, total, total_clp, plan_cobro, flujo_plan, trabajo_inicio, aceptada_at')
+        .select('id, folio, titulo, items, partidas, moneda, valor_uf, total, total_clp, plan_cobro, flujo_plan, trabajo_inicio, aceptada_at, trabajo_estado')
         .eq('id', cotId).single(),
       supabase.from('gastos').select('id, fecha, monto, categoria, descripcion, estado, partida_id, usuario_id').eq('cotizacion_id', cotId),
       supabase.from('compras')

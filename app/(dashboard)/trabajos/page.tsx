@@ -23,6 +23,9 @@ import { ESTADOS_TRABAJO, type EstadoTrabajo } from '@/lib/cotizador/tipos';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { formatCLP, formatDate, formatFolio } from '@/utils';
+import { useFase } from '@/lib/fases';
+import { cierresService } from '@/services/cierres';
+import { costosEmpresaService } from '@/services/costosEmpresa';
 
 const pct = (v: number | null) => (v === null ? '—' : `${v.toFixed(1).replace('.', ',')} %`);
 const estadoDe = (t: Trabajo) => estadoControl(presupuestoDe(t), costoReal(t.resultado));
@@ -39,6 +42,15 @@ export default function TrabajosPage() {
   const [busca, setBusca] = useState('');
   const [ocupado, setOcupado] = useState<string | null>(null);
   const verCostos = puede('cotizaciones.ver_costos');
+  // Fase 29: el valor de la hora propia de los trabajos cerrados, contra la tarifa de equilibrio.
+  const fase29 = useFase(29);
+  const [horaPropia, setHoraPropia] = useState<Map<string, number>>(new Map());
+  const [equilibrio, setEquilibrio] = useState<number | null>(null);
+  useEffect(() => {
+    if (!fase29 || !verCostos) return;
+    cierresService.valoresHora().then(setHoraPropia);
+    costosEmpresaService.modelo().then(m => setEquilibrio(m?.tarifaEquilibrio ?? null));
+  }, [fase29, verCostos]);
   const mueve = puede('cotizaciones.crear');
 
   const cargar = useCallback(async () => {
@@ -53,7 +65,11 @@ export default function TrabajosPage() {
   const mover = async (t: Trabajo, e: EstadoTrabajo) => {
     if (e === 'terminado' && !confirm(`¿Marcar IV-${String(t.folio).padStart(4, '0')} como terminado? Los cobros «al terminar» pasan a Por facturar.`)) return;
     setOcupado(t.id);
-    try { await trabajosService.cambiarEstado(t.id, e); success('Trabajo actualizado'); await cargar(); }
+    try {
+      await trabajosService.cambiarEstado(t.id, e);
+      success(e === 'terminado' && fase29 && verCostos ? 'Trabajo terminado: haz su cierre en el Análisis de proyecto' : 'Trabajo actualizado');
+      await cargar();
+    }
     catch (err) { toastError(err instanceof Error ? err.message : 'No se pudo'); }
     finally { setOcupado(null); }
   };
@@ -175,6 +191,11 @@ export default function TrabajosPage() {
                       : <span style={{ display: 'block', color: estado === 'por_iniciar' ? 'var(--muted)' : 'var(--y)' }}>
                           sin costos cargados <span style={{ color: 'var(--muted)' }}>(cotizado {pct(margenPct(venta, cotizado))})</span>
                         </span>}
+                    {horaPropia.has(t.id) && (
+                      <span style={{ display: 'block', color: equilibrio && (horaPropia.get(t.id) || 0) < equilibrio ? 'var(--danger)' : 'var(--text)' }}
+                        title="Del cierre del trabajo: margen de contribución real ÷ horas propias registradas">
+                        hora propia {formatCLP(horaPropia.get(t.id) || 0)}</span>
+                    )}
                   </span>
                 )}
                 {mueve && (

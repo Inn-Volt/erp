@@ -25,6 +25,7 @@ import type { ArticuloCatalogo, Linea, Moneda, PartidaCot } from '@/lib/cotizado
 import { costosEmpresaService, type ModeloBD } from '@/services/costosEmpresa';
 import { formatCLP } from '@/utils';
 import s from './CotizacionRapida.module.css';
+import LoAprendido from './LoAprendido';
 
 const TEXTO_SEMAFORO = { verde: 'cubre los costos y la utilidad', ambar: 'bajo la utilidad del proyecto', rojo: 'bajo el equilibrio: pierde plata' } as const;
 
@@ -153,6 +154,7 @@ export default function CotizacionRapida({ catalogo, moneda, valorUf, utilidades
           ? <p className={`${s.semaforo} ${s[r.rent.semaforoHoras]}`}>Hora propia {formatCLP(r.rent.precioHoraPropia)} ({r.rent.horasPropias} h): {TEXTO_SEMAFORO[r.rent.semaforoHoras]}</p>
           : <p className={s.nota}>Elige días de alguien propio para ver el precio de la hora propia.</p>}
         {sinPrecio > 0 && <p className={s.nota}>{sinPrecio} material{sinPrecio === 1 ? '' : 'es'} sin costo: complétalo{sinPrecio === 1 ? '' : 's'} en la partida.</p>}
+        <LoAprendido tipoTrabajo={tipo || null} />
         <p className={s.nota}>Con la utilidad del proyecto; después se ajusta por partida o por ítem.</p>
       </section>
     </Modal>

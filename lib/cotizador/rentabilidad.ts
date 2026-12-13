@@ -17,6 +17,16 @@ import type { UtilidadesProyecto } from './margenes';
 
 export type Semaforo = 'verde' | 'ambar' | 'rojo';
 
+/**
+ * Semáforo de la hora propia: rojo bajo el equilibrio (pierde plata); ámbar bajo la hora con la
+ * utilidad de mano de obra del proyecto (equilibrio ÷ (1 − utilidad)); verde si la cubre.
+ */
+export function semaforoHora(precio: number | null, equilibrio: number | null | undefined, utilidadManoObraPct: number): Semaforo | null {
+  if (precio === null || !equilibrio) return null;
+  const u = Math.min(Math.max(Number(utilidadManoObraPct) || 0, 0), 95) / 100;
+  return precio < equilibrio ? 'rojo' : precio < equilibrio / (1 - u) - 0.5 ? 'ambar' : 'verde';
+}
+
 export interface Rentabilidad {
   horasPropias: number;
   /** Neto de las líneas propias con horas (en pesos). */
@@ -84,8 +94,7 @@ export function rentabilidad(o: {
   const uMo = Math.min(Math.max(n(o.utilidades.mano_obra), 0), 95) / 100;
   const horaObjetivo = eq ? eq / (1 - uMo) : null;
   const precioHoraPropia = horasPropias > 0 ? netoPropio / horasPropias : null;
-  const semaforoHoras: Semaforo | null = precioHoraPropia === null || !eq ? null
-    : precioHoraPropia < eq ? 'rojo' : horaObjetivo !== null && precioHoraPropia < horaObjetivo - 0.5 ? 'ambar' : 'verde';
+  const semaforoHoras = semaforoHora(precioHoraPropia, eq, n(o.utilidades.mano_obra));
   const totalCostoTipos = [...costoPorTipo.values()].reduce((s, v) => s + v, 0);
   const utilidadObjetivo = totalCostoTipos > 0
     ? [...costoPorTipo.entries()].reduce((s, [t, v]) => s + v * n(o.utilidades[t as keyof UtilidadesProyecto]), 0) / totalCostoTipos : null;

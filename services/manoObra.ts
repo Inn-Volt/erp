@@ -48,6 +48,12 @@ export const fichaVacia = (tipo: TipoTrabajador): NuevoTrabajador => ({
 const lanzar = (error: { message: string } | null) => { if (error) throw error; };
 
 export const manoObraService = {
+  /** Fase 29: varios registros a una línea del presupuesto (y su partida) de una vez; el costo no cambia. */
+  async asignarLinea(ids: string[], linea: { id: string; partida_id: string | null }) {
+    if (!ids.length) return;
+    const { error } = await supabase.from('mano_obra').update({ presupuesto_linea_id: linea.id, partida_id: linea.partida_id }).in('id', ids);
+    lanzar(error);
+  },
   async equipo(): Promise<Trabajador[]> {
     const { data, error } = await supabase.from('trabajadores').select('*').order('activo', { ascending: false }).order('nombre');
     lanzar(error);

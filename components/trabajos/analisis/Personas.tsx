@@ -19,6 +19,7 @@ import type { TrabajadorElegible } from '@/services/manoObra';
 import { cant, inputTabla, Marca, num, Queda } from '@/components/trabajos/analisis/comun';
 import { nombrePartida, porPartida, SelectPartida } from '@/components/trabajos/analisis/Materiales';
 import type { EdicionPresupuesto } from '@/components/trabajos/analisis/tipos';
+import AsignarEnLote from '@/components/trabajos/analisis/AsignarEnLote';
 import { formatCLP, formatDate } from '@/utils';
 
 export const MODALIDADES: { clave: ModalidadPago; nombre: string; ayuda: string }[] = [
@@ -28,7 +29,7 @@ export const MODALIDADES: { clave: ModalidadPago; nombre: string; ayuda: string 
 ];
 const nombreModalidad = (m: string | null | undefined) => MODALIDADES.find(x => x.clave === m)?.nombre || '—';
 
-export default function Personas({ clase, a, partidas, edicion, equipo, retencion, registros, registraOtros, onRegistrar, onCorregir, onPagar, onBorrar }: {
+export default function Personas({ clase, a, partidas, edicion, equipo, retencion, registros, registraOtros, onRegistrar, onCorregir, onPagar, onBorrar, onAsignar, propias }: {
   clase: 'mano_obra' | 'servicio';
   a: Analisis; partidas: PartidaOpcion[]; edicion: EdicionPresupuesto;
   equipo: TrabajadorElegible[]; retencion: number;
@@ -40,6 +41,10 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
   onCorregir: (r: ManoObraCP) => void;
   onPagar: (r: ManoObraCP) => void;
   onBorrar: (r: ManoObraCP) => void;
+  /** Fase 29: asignar varios registros sin línea a una línea del presupuesto. */
+  onAsignar?: (ids: string[], linea: { id: string; partida_id: string | null }) => Promise<void>;
+  /** Fase 29: claves de las líneas propias (se comparan en horas, no en pesos). */
+  propias?: Set<string>;
 }) {
   const porDia = clase === 'mano_obra';
   const [partidaNueva, setPartidaNueva] = useState<string | null>(partidas[0]?.id ?? null);
@@ -136,7 +141,9 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
                   <td style={num}>{cant(x.hecho)} {unidad}</td>
                   <td style={num}>{x.pendiente > 0 ? `${cant(x.pendiente)} ${unidad}` : x.demas > 0 ? <span style={{ color: 'var(--danger)' }}>+{cant(x.demas)} {unidad}</span> : '—'}</td>
                   <td style={num}>{formatCLP(x.gastado)}</td>
-                  <td style={num}><Queda v={x.queda} /></td>
+                  <td style={num}>{propias?.has(l.clave)
+                    ? <span title="Propia: se presupuesta a tarifa de equilibrio y se paga al costo del día; compárala en días u horas"><Marca texto="propia" tono="muted" /></span>
+                    : <Queda v={x.queda} />}</td>
                   {ed && <td><button className="btn btn-ghost btn-xs" aria-label={`Quitar ${l.descripcion}`} onClick={() => edicion.quitar(l.clave)}><Trash2 size={12} /></button></td>}
                 </tr>
               );
@@ -159,6 +166,7 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
           </tbody>
         </table>
       </div>
+      {onAsignar && !ed && <AsignarEnLote sueltas={sueltas} lineas={filas} onAsignar={onAsignar} />}
       {ed && (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <SelectPartida partidas={partidas} value={partidaNueva} onChange={setPartidaNueva} etiqueta="Partida de la línea nueva" />
