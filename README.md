@@ -1,269 +1,139 @@
-# InnVolt ERP — Cotizador
+# InnVolt ERP
 
-Sistema de cotizaciones profesional para proyectos eléctricos.  
-Stack: **Next.js 15** · **TypeScript** · **TailwindCSS** · **Supabase** · **Netlify**
+ERP de InnVolt para proyectos eléctricos, solares y de pantallas LED: de la solicitud del cliente a la
+cotización, el trabajo en terreno, los costos reales, la cobranza y la contabilidad.
 
----
-
-## Características
-
-- ✅ Autenticación con Supabase Auth
-- ✅ Dashboard con KPIs en tiempo real
-- ✅ CRUD completo de clientes
-- ✅ Cotizador con ítems dinámicos (material, mano de obra, servicio)
-- ✅ Cálculo automático de IVA, márgenes y utilidad
-- ✅ Generación de PDF (cliente + listado interno)
-- ✅ Exportar/importar Excel (.xlsx)
-- ✅ Historial filtrable y ordenable
-- ✅ Cambio de estado por cotización
-- ✅ Clonar cotizaciones
-- ✅ Configuración de empresa editable
-- ✅ Diseño oscuro profesional (InnVolt branding)
-- ✅ Responsive (móvil, tablet, escritorio)
+Stack: **Next.js 16** (App Router) · **React 19** · **TypeScript** · **Supabase** (Postgres, Auth, RLS,
+Storage) · **Netlify**. Producción: <https://innvolt-erp.netlify.app>.
 
 ---
 
-## Instalación paso a paso
+## Módulos
 
-### 1. Clonar o descomprimir el proyecto
-
-```bash
-# Si usas Git:
-git clone https://github.com/tu-usuario/innvolt-cotizador.git
-cd innvolt-cotizador
-
-# O descomprime el ZIP y entra a la carpeta:
-cd cotizador-iv
-```
-
-### 2. Instalar dependencias
-
-```bash
-npm install
-```
-
-### 3. Configurar Supabase
-
-#### 3.1 Crear proyecto en Supabase
-
-1. Ve a [https://supabase.com](https://supabase.com) y crea una cuenta si no tienes.
-2. Crea un nuevo proyecto. Anota la **URL** y la **anon key** (en Settings → API).
-
-#### 3.2 Ejecutar el esquema SQL
-
-1. En el panel de Supabase, ve a **SQL Editor**.
-2. Copia y pega el contenido de `supabase_schema.sql`.
-3. Ejecuta el script completo.
-
-#### 3.3 Crear usuario administrador
-
-1. Ve a **Authentication → Users → Add user**.
-2. Crea tu usuario con email y contraseña.
-3. (Opcional) Agrega en **User Metadata**: `{ "nombre": "Admin InnVolt" }`
-
-### 4. Variables de entorno
-
-Crea el archivo `.env.local` en la raíz del proyecto:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxxxxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-```
-
-Reemplaza con tus valores reales de Supabase.
-
-### 5. Ejecutar en desarrollo
-
-```bash
-npm run dev
-```
-
-Abre [http://localhost:3000](http://localhost:3000).
-
----
-
-## Deploy en Netlify
-
-### Opción A: Desde GitHub (recomendado)
-
-1. Sube el proyecto a GitHub:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit"
-   git remote add origin https://github.com/tu-usuario/innvolt-cotizador.git
-   git push -u origin main
-   ```
-
-2. Ve a [https://netlify.com](https://netlify.com) → **Add new site → Import from Git**.
-
-3. Conecta tu repositorio GitHub.
-
-4. En **Build settings**:
-   - Build command: `npm run build`
-   - Publish directory: `.next`
-
-5. En **Environment variables**, agrega:
-   ```
-   NEXT_PUBLIC_SUPABASE_URL     = tu_url
-   NEXT_PUBLIC_SUPABASE_ANON_KEY = tu_anon_key
-   ```
-
-6. Haz clic en **Deploy site**.
-
-7. Instala el plugin de Next.js para Netlify (se detecta automáticamente por `netlify.toml`).
-
-### Opción B: Netlify CLI
-
-```bash
-npm install -g netlify-cli
-netlify login
-netlify init
-netlify env:set NEXT_PUBLIC_SUPABASE_URL "tu_url"
-netlify env:set NEXT_PUBLIC_SUPABASE_ANON_KEY "tu_key"
-netlify deploy --prod
-```
-
----
-
-## Estructura del proyecto
-
-```
-cotizador-iv/
-├── app/
-│   ├── (auth)/
-│   │   └── page.tsx              # Login
-│   ├── (dashboard)/
-│   │   ├── layout.tsx            # Layout con sidebar
-│   │   ├── page.tsx              # Redirect → /dashboard
-│   │   ├── dashboard/page.tsx    # Dashboard KPIs
-│   │   ├── clientes/page.tsx     # CRUD clientes
-│   │   ├── cotizador/
-│   │   │   ├── page.tsx          # Cotizador principal
-│   │   │   └── historial/page.tsx
-│   │   └── configuracion/page.tsx
-│   ├── globals.css               # Design system
-│   └── layout.tsx
-├── components/
-│   ├── ToastContainer.tsx
-│   └── pdf/
-│       ├── PresupuestoPDF.tsx    # PDF cliente
-│       └── ListadoInternoPDF.tsx # PDF interno
-├── hooks/
-│   ├── useAuth.ts
-│   └── useToast.ts
-├── lib/
-│   └── supabase.ts
-├── services/
-│   ├── clientes.ts
-│   └── cotizaciones.ts
-├── types/
-│   └── index.ts
-├── utils/
-│   └── index.ts
-├── supabase_schema.sql
-├── netlify.toml
-├── package.json
-└── .env.local.example
-```
-
----
-
-## Uso del cotizador
-
-### Crear cotización
-
-1. Ve a **Cotizador** en el sidebar.
-2. Selecciona un cliente (busca por nombre, empresa o RUT).
-3. Agrega ítems: **Material**, **Mano de Obra** o **Servicio**.
-4. Para cada ítem: ingresa descripción, cantidad, costo interno y margen → el precio de venta se calcula solo.
-5. Ajusta el descuento sobre mano de obra si corresponde.
-6. Haz clic en **Guardar**.
-
-### Generar PDF
-
-1. Después de guardar, aparece el botón **PDF** en la barra superior.
-2. Elige entre:
-   - **PDF Cliente**: incluye todos los ítems, IVA y condiciones comerciales.
-   - **Listado interno**: solo materiales con costos internos (confidencial).
-
-### Importar Excel
-
-- El archivo debe tener columnas: `Descripcion`, `Cantidad`, `Unidad`, `Costo unitario`, `Margen (%)`, `Precio venta`, `Categoria`.
-- Haz clic en **Excel** en la barra superior para subir el archivo.
-
-### Historial
-
-- Filtra por estado, busca por folio o cliente.
-- Cambia el estado directamente desde la tabla.
-- Descarga el PDF desde el historial.
-- Clona una cotización existente.
-
----
-
-## Personalización
-
-### Cambiar datos de empresa
-
-Ve a **Configuración** en el sidebar → edita todos los datos → **Guardar cambios**.
-
-O bien edita directamente en `types/index.ts` el objeto `INNVOLT_INFO` para cambiar los valores por defecto en PDF.
-
-### Cambiar colores del diseño
-
-En `app/globals.css`, edita las variables CSS:
-
-```css
-:root {
-  --y:     #ffc600;   /* Amarillo InnVolt — color principal */
-  --black: #000000;   /* Fondo */
-  --bg:    #080808;   /* Fondo secundario */
-  /* ... */
-}
-```
-
----
-
-## Solución de problemas
-
-| Problema | Solución |
-|---|---|
-| Error "Faltan variables de entorno" | Verifica que `.env.local` esté en la raíz con las claves correctas |
-| No se puede iniciar sesión | Verifica que el usuario esté creado en Supabase Auth |
-| Error al guardar cotización | Verifica que el SQL se ejecutó correctamente en Supabase |
-| PDF no se descarga | Instala `@react-pdf/renderer` y `file-saver` (`npm install`) |
-| Error de CORS en Supabase | Agrega tu dominio en Supabase > Settings > API > Allowed origins |
-
----
-
-## Scripts disponibles
-
-```bash
-npm run dev     # Servidor de desarrollo
-npm run build   # Build de producción
-npm run start   # Inicia el build de producción localmente
-npm run lint    # ESLint
-```
-
----
-
-## Tecnologías utilizadas
-
-| Librería | Versión | Uso |
+| Área | Qué hace | Dónde |
 |---|---|---|
-| Next.js | 15 | Framework principal |
-| TypeScript | 5 | Tipado |
-| TailwindCSS | 4 | Estilos |
-| Supabase JS | 2 | Auth + DB |
-| @react-pdf/renderer | 4 | Generación PDF |
-| xlsx | 0.18 | Excel |
-| file-saver | 2 | Descarga archivos |
-| lucide-react | 0.475 | Iconos |
-| zustand | 5 | Estado global (disponible) |
-| recharts | 2 | Gráficos (disponible) |
+| Mi día y Dashboard | Tareas, cobros atrasados, KPI comerciales, panel de dinero y **Meta del mes** (contribución vs sueldos y fijos, horas propias, próximos 3 meses, rankings) | `/inicio`, `/dashboard` |
+| Clientes | Fichas de clientes y su historial | `/clientes` |
+| Solicitudes, agenda y levantamientos | Requerimientos de clientes, visitas técnicas y levantamientos en terreno | `/solicitudes`, `/agenda`, `/levantamiento`, `/visita` |
+| Cotizador | Partidas e ítems, **utilidad por proyecto** (por tipo, partida o ítem), horas propias o externas, panel de **Rentabilidad**, **Cotización rápida**, revisión antes de enviar, PDF y link público para aceptar | `/cotizador`, `/c/[token]` |
+| Calculadora HH y Biblioteca | Anteproyecto por horas hombre que se pasa al cotizador; precios de materiales | `/calculo-hh`, `/biblioteca` |
+| Trabajos y proyectos | Estado del trabajo, anteproyecto, **Análisis de proyecto** (presupuesto vs real, valor de la hora propia, flujo de caja) y **cierre del trabajo** | `/trabajos`, `/proyectos` |
+| Operación | Órdenes de trabajo, mis OT, bodega, gastos y anticipos, fondos, compras a proveedores | `/ordenes`, `/mis-ot`, `/bodega`, `/gastos`, `/compras` |
+| Cobranza | Abonos libres por trabajo, plan de cobro (%, $, UF, US$, «el resto»), lo que se aparta para el SII | `/facturacion` |
+| Costos de la empresa | Personas facturables, gastos fijos, **tarifa de equilibrio** y meta del mes | `/costos-empresa`, `/equipo` |
+| Contabilidad | Libros de ventas y compras, IVA y **F29 estimado** (con PPM y retenciones) | `/contabilidad` |
+| Administración | Usuarios, roles y permisos, personas y competencias, auditoría, configuración (empresa, factura electrónica, «pasar a empresa formal», IA) | `/usuarios`, `/roles`, `/personas`, `/auditoria`, `/configuracion` |
+
+Los permisos se manejan por rol (fase 1) y la base los hace cumplir con RLS. Un módulo cuyo SQL todavía
+no se corre no se rompe: la app revisa cada fase con un marcador (`lib/fases.ts`, `useFase(NN)`) y
+esconde lo que falta.
 
 ---
 
-## Licencia
+## Instalación
 
-Uso interno — InnVolt SpA © 2025. Todos los derechos reservados.
+Requiere **Node 22** y un proyecto de Supabase.
+
+```bash
+git clone https://github.com/Inn-Volt/erp.git
+cd erp
+npm install
+cp .env.local.example .env.local   # y completa los valores (ver el archivo: cada variable explica para qué es)
+npm run dev                        # http://localhost:3000
+```
+
+Variables mínimas: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` y, solo en el
+servidor, `SUPABASE_SERVICE_ROLE_KEY` (para el link público de la cotización). Las de IA, correo y
+avisos push son opcionales y están descritas en `.env.local.example`. En producción van en Netlify →
+Site configuration → Environment variables. **Nunca subas `.env.local` ni una service role key.**
+
+---
+
+## Base de datos: orden de los SQL
+
+Se corren a mano en Supabase → **SQL Editor**, en este orden. Todos son **idempotentes** (se pueden
+volver a correr) y **aditivos** (no borran datos).
+
+1. `supabase_schema.sql`: el esquema base (clientes, cotizaciones, ajustes).
+2. `supabase_solicitudes.sql`
+3. `supabase_agenda.sql`
+4. `supabase_mejoras_comerciales.sql`
+5. Las fases, de menor a mayor:
+
+| Fase | Archivo | Qué agrega |
+|---|---|---|
+| 1 | `supabase_fase1_usuarios_permisos.sql` | Usuarios, roles, permisos y RLS |
+| 2 | `supabase_fase2_operacion.sql` | Operación (OT, bodega) |
+| 3 | `supabase_fase3_cotizador.sql` | Cotizador por partidas |
+| 4 | `supabase_fase4_cotizador_tecapp.sql` | Cotizador de TecApp |
+| 5 | `supabase_fase5_tecapp_operacion.sql` | Operación de TecApp |
+| 6 | `supabase_fase6_ot_terreno.sql` | OT en terreno |
+| 7 | `supabase_fase7_flujo.sql` | Flujo del trabajo |
+| 8 | `supabase_fase8_informes.sql` | Informes |
+| 9 | `supabase_fase9_planillas.sql` | Planillas |
+| 10 | `supabase_fase10_visita_tecnico.sql` | Visita técnica |
+| 11 | `supabase_fase11_levantamientos.sql` | Levantamientos |
+| 12 | `supabase_fase12_avisos_agenda.sql` | Avisos de agenda |
+| 13 | `supabase_fase13_utilidad.sql` | Utilidad y gastos fijos |
+| 14 | `supabase_fase14_push.sql` | Avisos push |
+| 15 | `supabase_fase15_revision.sql` | Revisión, compras, horas y resultado del trabajo |
+| 16 | `supabase_fase16_aperturas.sql` | Aperturas |
+| 17 | `supabase_fase17_descuentos.sql` | Descuentos máximos |
+| 18 | `supabase_fase18_imprevistos.sql` | Imprevistos (InnVolt no los usa al cotizar) |
+| 19 | `supabase_fase19_fondos.sql` | Fondos por rendir |
+| 20 | `supabase_fase20_control_proyecto.sql` | Control de proyecto y mano de obra |
+| 21 | `supabase_fase21_anteproyecto.sql` | Anteproyecto |
+| 22 | `supabase_fase22_analisis_proyecto.sql` | Análisis de proyecto |
+| 23 | `supabase_fase23_calculo_hh.sql` | Calculadora HH y UF del día |
+| 24 | `supabase_fase24_forma_pago.sql` | Forma de pago en %, $, UF, US$ |
+| 25 | `supabase_fase25_cobranza.sql` | Cobranza con abonos libres, IVA y PPM |
+| 26 | `supabase_fase26_costos_empresa.sql` | Costos de la empresa y tarifa de equilibrio |
+| 27 | `supabase_fase27_margenes_proyecto.sql` | Utilidad y tipo de trabajo por cotización |
+| 28 | (sin SQL) | Empresa formal: F29 estimado y avisos |
+| 29 | `supabase_fase29_cierre_trabajo.sql` | Cierre del trabajo |
+
+La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL.
+
+---
+
+## Pruebas
+
+```bash
+npm run lint          # eslint
+npx tsc --noEmit      # tipos
+npm test              # pruebas unitarias (tests/unit, node --test)
+npm run test:db       # pruebas de la base: levanta un Postgres de Supabase en Docker, corre todos
+                      # los SQL en orden (dos veces cada fase, para probar que son idempotentes)
+                      # y luego tests/sql/pruebas_*.sql
+npm run build         # build de producción
+```
+
+El CI de GitHub (`.github/workflows/ci.yml`) corre lo mismo en cada pull request. Las pruebas usan
+números inventados: el repositorio es público, no pongas sueldos, RUT ni claves reales en el código ni
+en los fixtures.
+
+En un PC con poca memoria: `NODE_OPTIONS=--max-old-space-size=4096 npm run build`.
+
+---
+
+## Estructura
+
+```
+app/                 páginas (App Router); app/(dashboard)/… con sesión, app/c/[token] el link público
+components/          componentes por módulo (cotizador, trabajos, dashboard, cobranza…)
+lib/                 lógica pura y probada (cotizador/calculo, costosEmpresa, horaPropia, metaMensual…)
+services/            acceso a Supabase por módulo
+hooks/               hooks de React
+tests/unit/          pruebas unitarias
+tests/sql/           pruebas de la base (correr.sh + pruebas_faseNN.sql)
+supabase_*.sql       migraciones (ver el orden arriba)
+docs/                auditoría y propuestas
+```
+
+---
+
+## Deploy
+
+Netlify publica `main` automáticamente (`netlify.toml`). Antes de mezclar a `main` un cambio que
+necesita SQL, corre su `supabase_faseNN.sql` en producción: la app esconde lo que falta, pero lo nuevo
+no se ve hasta correrlo.

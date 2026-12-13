@@ -25,3 +25,4 @@
 .lista li { display: list-item; }
 .lista li span { display: inline-block; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .lista li b { float: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cargando { height: 160px; }

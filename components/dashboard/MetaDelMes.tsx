@@ -54,7 +54,7 @@ export default function MetaDelMes({ ventaMesKpi, tasaCierre }: {
   }, [d, mes, tasaCierre]);
 
   if (fallo) return <section className={`panel-y ${s.panel}`}><p className={s.nota}>No se pudo cargar la meta del mes.</p></section>;
-  if (!d || !calc) return <section className={`panel-y ${s.panel}`}><div className="skeleton" style={{ height: 160 }} /></section>;
+  if (!d || !calc) return <section className={`panel-y ${s.panel}`}><div className={`skeleton ${s.cargando}`} /></section>;
   const { actual: a, proximos, rank } = calc;
   const sinModelo = !d.modelo || d.modelo.metaMes <= 0;
   const difVenta = ventaMesKpi - a.venta;

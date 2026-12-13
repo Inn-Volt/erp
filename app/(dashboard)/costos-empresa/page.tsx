@@ -73,7 +73,7 @@ export default function CostosEmpresaPage() {
   const m = useMemo(() => modeloCostos({ personas: internos, gastos: par?.gastos || [], horasPorOmision: par?.horasFacturables }), [internos, par]);
 
   if (!fase26) return <div className="anim-in"><PageHeader eyebrow="Finanzas" title="Costos de la empresa" /><FaltaSQL archivo="supabase_fase26_costos_empresa.sql" /></div>;
-  if (!equipo || !par) return <div className="skeleton" style={{ height: 300 }} />;
+  if (!equipo || !par) return <div className={`skeleton ${s.cargando}`} />;
 
   const guardarPersona = async (t: Trabajador, patch: Partial<Trabajador>) => {
     setGuardando(t.id);
