@@ -395,11 +395,16 @@ export const CATEGORIA_COLORS: Record<CategoriaItem, string> = {
 
 export const UNIDADES = ['un', 'ml', 'gl', 'm', 'm²', 'kg', 'hr', 'día', 'mes', 'global', 'pt'];
 
+/**
+ * Datos de la app para la empresa (respaldo cuando la base aún no los tiene). Los que valen son los de
+ * Configuración → Datos de la empresa (tabla `empresas`). INNVOLT SpA se constituyó el 13-12-2026 en el
+ * Registro de Empresas y Sociedades, con domicilio en Puente Alto.
+ */
 export const INNVOLT_INFO = {
-  nombre: 'InnVolt SpA',
-  rut: '78.299.986-9',
+  nombre: 'INNVOLT SpA',
+  rut: '78.577.032-3',
   giro: 'Servicios Eléctricos y Tecnológicos',
-  direccion: 'Santiago, Chile',
+  direccion: 'Puente Alto, Región Metropolitana',
   telefono: '+56 9 6657 5447',
   email: 'innvolt.cl@gmail.com',
   web: 'www.innvolt.cl',

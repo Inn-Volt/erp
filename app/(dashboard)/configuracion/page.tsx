@@ -1,10 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Settings, Save, Loader2, Building2, Percent, Hash } from 'lucide-react';
+import { Settings, Save, Loader2, Building2, Percent, Hash, Landmark } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
-import { INNVOLT_INFO } from '@/types';
+import { avisoRut } from '@/lib/rut';
+import type { EmpresaInfo } from '@/types';
+import { empresaService, datosDe, emisoraPrincipal, type DatosEmisora } from '@/services/empresa';
 import IAEstadoCard from '@/components/IAEstadoCard';
 import AvisosCelularAdmin from '@/components/AvisosCelularAdmin';
 import AdminSistema from '@/components/AdminSistema';
@@ -12,14 +14,8 @@ import Link from 'next/link';
 import PageHeader from '@/components/PageHeader';
 import EmpresaFormal from '@/components/configuracion/EmpresaFormal';
 
+/** Lo que queda en configuracion_empresa. Los datos de la empresa viven en `empresas` (la emisora). */
 interface Config {
-  nombre: string;
-  rut: string;
-  giro: string;
-  direccion: string;
-  telefono: string;
-  email: string;
-  web: string;
   iva_porcentaje: number;
   moneda: string;
   proximo_folio: number;
@@ -28,13 +24,6 @@ interface Config {
 }
 
 const DEFAULTS: Config = {
-  nombre: INNVOLT_INFO.nombre,
-  rut: INNVOLT_INFO.rut,
-  giro: INNVOLT_INFO.giro,
-  direccion: INNVOLT_INFO.direccion,
-  telefono: INNVOLT_INFO.telefono,
-  email: INNVOLT_INFO.email,
-  web: INNVOLT_INFO.web || '',
   iva_porcentaje: 19,
   moneda: 'CLP',
   proximo_folio: 1,
@@ -42,9 +31,30 @@ const DEFAULTS: Config = {
   garantia_default: '• Garantía: 6 meses sobre la mano de obra instalada.\n• La garantía no cubre fallas por mal uso o intervención de terceros.',
 };
 
+const CAMPOS_EMPRESA: { label: string; key: keyof DatosEmisora; placeholder: string }[] = [
+  { label: 'Razón social', key: 'nombre', placeholder: 'Como dice el estatuto' },
+  { label: 'RUT', key: 'rut', placeholder: '12.345.678-5' },
+  { label: 'Giro', key: 'giro', placeholder: 'Como lo registraste en el SII' },
+  { label: 'Dirección', key: 'direccion', placeholder: 'Calle 123, comuna' },
+  { label: 'Teléfono', key: 'telefono', placeholder: '+56 9 XXXX XXXX' },
+  { label: 'Email', key: 'email', placeholder: 'contacto@empresa.cl' },
+  { label: 'Sitio web', key: 'website', placeholder: 'www.empresa.cl' },
+];
+
+const CAMPOS_BANCO: { label: string; key: keyof DatosEmisora; placeholder: string }[] = [
+  { label: 'Banco', key: 'banco', placeholder: 'Banco de la cuenta de la empresa' },
+  { label: 'Tipo de cuenta', key: 'tipo_cuenta', placeholder: 'Cuenta corriente' },
+  { label: 'N° de cuenta', key: 'cuenta_bancaria', placeholder: '0000000000' },
+];
+
 export default function ConfiguracionPage() {
   const { success, error: toastError } = useToast();
   const [config, setConfig] = useState<Config>(DEFAULTS);
+  const [emisoras, setEmisoras] = useState<EmpresaInfo[]>([]);
+  const [empId, setEmpId] = useState<string | null>(null);
+  const [emp, setEmp] = useState<DatosEmisora>(datosDe(null));
+  // Sube al guardar, para que «Pasar a empresa formal» vuelva a leer los datos.
+  const [vuelta, setVuelta] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -54,16 +64,12 @@ export default function ConfiguracionPage() {
 
   async function loadConfig() {
     setLoading(true);
-    const { data } = await supabase.from('configuracion_empresa').select('*').limit(1).single();
+    const [{ data }, lista] = await Promise.all([
+      supabase.from('configuracion_empresa').select('*').limit(1).maybeSingle(),
+      empresaService.emisoras().catch(() => [] as EmpresaInfo[]),
+    ]);
     if (data) {
       setConfig({
-        nombre: data.nombre || DEFAULTS.nombre,
-        rut: data.rut || DEFAULTS.rut,
-        giro: data.giro || DEFAULTS.giro,
-        direccion: data.direccion || DEFAULTS.direccion,
-        telefono: data.telefono || DEFAULTS.telefono,
-        email: data.email || DEFAULTS.email,
-        web: data.web || DEFAULTS.web,
         iva_porcentaje: data.iva_porcentaje ?? 19,
         moneda: data.moneda || 'CLP',
         proximo_folio: data.proximo_folio ?? 1,
@@ -71,6 +77,10 @@ export default function ConfiguracionPage() {
         garantia_default: data.garantia_default || DEFAULTS.garantia_default,
       });
     }
+    const principal = emisoraPrincipal(lista);
+    setEmisoras(lista);
+    setEmpId(principal?.id || null);
+    setEmp(datosDe(principal));
     setLoading(false);
   }
 
@@ -78,16 +88,31 @@ export default function ConfiguracionPage() {
     const val = e.target.type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value;
     setConfig(p => ({ ...p, [k]: val }));
   };
+  const setE = (k: keyof DatosEmisora) => (e: React.ChangeEvent<HTMLInputElement>) => setEmp(p => ({ ...p, [k]: e.target.value }));
+  const elegirEmisora = (id: string) => {
+    setEmpId(id);
+    setEmp(datosDe(emisoras.find(x => x.id === id) || null));
+  };
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      const { data: existing } = await supabase.from('configuracion_empresa').select('id').limit(1).single();
-      if (existing) {
-        await supabase.from('configuracion_empresa').update({ ...config, updated_at: new Date().toISOString() }).eq('id', existing.id);
-      } else {
-        await supabase.from('configuracion_empresa').insert([config]);
-      }
+      const guardada = await empresaService.guardar(empId, emp);
+      setEmisoras(l => (l.some(x => x.id === guardada.id) ? l.map(x => (x.id === guardada.id ? guardada : x)) : [...l, guardada]));
+      setEmpId(guardada.id || null);
+      setEmp(datosDe(guardada));
+      // configuracion_empresa guarda una copia de los datos de la empresa (la de antes de la fase 20).
+      const fila = {
+        ...config,
+        nombre: guardada.nombre, rut: guardada.rut, giro: guardada.giro || '', direccion: guardada.direccion || '',
+        telefono: guardada.telefono || '', email: guardada.email || '', web: guardada.website || '',
+      };
+      const { data: existing } = await supabase.from('configuracion_empresa').select('id').limit(1).maybeSingle();
+      const { error } = existing
+        ? await supabase.from('configuracion_empresa').update({ ...fila, updated_at: new Date().toISOString() }).eq('id', existing.id)
+        : await supabase.from('configuracion_empresa').insert([fila]);
+      if (error) throw new Error(error.message);
+      setVuelta(v => v + 1);
       success('Configuración guardada correctamente');
     } catch (e: unknown) {
       toastError('Error al guardar: ' + (e instanceof Error ? e.message : 'Error'));
@@ -128,26 +153,43 @@ export default function ConfiguracionPage() {
         {/* Datos empresa */}
         <div id="empresa" style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', borderTop: '2px solid var(--y-brand)', padding: '1.5rem' }}>
           <p style={sectionLabel}><Building2 size={13} /> Datos de la empresa</p>
+          <p style={{ fontSize: '0.76rem', color: 'var(--muted)', margin: '-0.5rem 0 1rem' }}>
+            Salen en las cotizaciones, las facturas, la cobranza y los informes.
+          </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
-            {[
-              { label: 'Razón social', key: 'nombre', placeholder: 'InnVolt SpA' },
-              { label: 'RUT', key: 'rut', placeholder: '78.299.986-9' },
-              { label: 'Giro', key: 'giro', placeholder: 'Servicios Eléctricos' },
-              { label: 'Dirección', key: 'direccion', placeholder: 'Santiago, Chile' },
-              { label: 'Teléfono', key: 'telefono', placeholder: '+56 9 XXXX XXXX' },
-              { label: 'Email', key: 'email', placeholder: 'contacto@empresa.cl' },
-              { label: 'Sitio web', key: 'web', placeholder: 'www.empresa.cl' },
-            ].map(({ label, key, placeholder }) => (
+            {emisoras.length > 1 && (
+              <div>
+                <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.7rem' }}>Empresa emisora</label>
+                <select className="input input-sm" value={empId || ''} onChange={e => elegirEmisora(e.target.value)}>
+                  {emisoras.map(x => <option key={x.id} value={x.id}>{x.nombre}{x.rut ? ` · ${x.rut}` : ''}</option>)}
+                </select>
+              </div>
+            )}
+            {CAMPOS_EMPRESA.map(({ label, key, placeholder }) => (
               <div key={key}>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.7rem' }}>{label}</label>
-                <input
-                  className="input input-sm"
-                  value={(config as unknown as Record<string, string>)[key] || ''}
-                  onChange={set(key as keyof Config)}
-                  placeholder={placeholder}
-                />
+                <input className="input input-sm" value={emp[key] || ''} onChange={setE(key)} placeholder={placeholder} />
+                {key === 'rut' && avisoRut(emp.rut) && (
+                  <p style={{ fontSize: '0.72rem', color: 'var(--danger, #e5484d)', marginTop: '0.3rem' }}>{avisoRut(emp.rut)}</p>
+                )}
               </div>
             ))}
+          </div>
+          <p style={{ ...sectionLabel, marginTop: '1.5rem' }}><Landmark size={13} /> Datos para transferencias</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+            {CAMPOS_BANCO.map(({ label, key, placeholder }) => (
+              <div key={key}>
+                <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.7rem' }}>{label}</label>
+                <input className="input input-sm" value={emp[key] || ''} onChange={setE(key)} placeholder={placeholder}
+                  list={key === 'tipo_cuenta' ? 'tipos-cuenta' : undefined} />
+              </div>
+            ))}
+            <datalist id="tipos-cuenta">
+              <option value="Cuenta corriente" /><option value="Cuenta vista" /><option value="Cuenta RUT" /><option value="Cuenta de ahorro" />
+            </datalist>
+            <p style={{ fontSize: '0.72rem', color: 'var(--muted)', margin: 0 }}>
+              En la cotización salen con la razón social y el RUT de arriba como titular: usa la cuenta a nombre de la empresa.
+            </p>
           </div>
         </div>
 
@@ -212,7 +254,7 @@ export default function ConfiguracionPage() {
         <AvisosCelularAdmin />
 
         {/* Fase 28: lo que falta para facturar con IVA (no cambia nada solo) */}
-        <EmpresaFormal />
+        <EmpresaFormal key={vuelta} />
 
         {/* Respaldo en Excel y errores recientes de la app */}
         <AdminSistema />
