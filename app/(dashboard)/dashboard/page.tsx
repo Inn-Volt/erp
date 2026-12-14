@@ -10,7 +10,8 @@ import { solicitudesService } from '@/services/solicitudes';
 import { agendaService } from '@/services/agenda';
 import type { KpiData, Cotizacion, Moneda, Vendedor } from '@/types';
 import { vendedoresService } from '@/services/vendedores';
-import { ESTADO_COLORS, INNVOLT_INFO } from '@/types';
+import { empresaService, emisoraPrincipal, datosDe } from '@/services/empresa';
+import { ESTADO_COLORS } from '@/types';
 import { formatCLP, formatMoneda, formatFolio, formatDate, fechaLocal } from '@/utils';
 import PageHeader from '@/components/PageHeader';
 import PanelDinero from '@/components/PanelDinero';
@@ -59,6 +60,11 @@ export default function DashboardPage() {
   const [enviar, setEnviar] = useState<Cotizacion | null>(null);
   const [vendedores, setVendedores] = useState<Record<string, Vendedor>>({});
   useEffect(() => { vendedoresService.mapa().then(setVendedores); }, []);
+  // La empresa emisora (Configuración → Datos de la empresa); mientras carga, los datos de la app.
+  const [empresa, setEmpresa] = useState(() => datosDe(null));
+  useEffect(() => {
+    empresaService.emisoras().then(l => { const e = emisoraPrincipal(l); if (e) setEmpresa(datosDe(e)); }).catch(() => {});
+  }, []);
   const [loading, setLoading] = useState(true);
 
   // Lista "Por seguir" y motivos de pérdida (se recargan tras un seguimiento).
@@ -101,7 +107,7 @@ export default function DashboardPage() {
   return (
     <div className="anim-in">
       {enviar && (
-        <EnviarCotizacionModal cot={enviar} empresaNombre={INNVOLT_INFO.nombre} vendedor={enviar.vendedor_id ? vendedores[enviar.vendedor_id] : null} onClose={() => setEnviar(null)} onCambio={cargarSeguimiento} />
+        <EnviarCotizacionModal cot={enviar} empresaNombre={empresa.nombre} vendedor={enviar.vendedor_id ? vendedores[enviar.vendedor_id] : null} onClose={() => setEnviar(null)} onCambio={cargarSeguimiento} />
       )}
       {/* Header */}
       <PageHeader
@@ -277,12 +283,12 @@ export default function DashboardPage() {
             <p className="section-label" style={{ marginBottom: '1rem' }}><Zap size={12} /> Empresa</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {[
-                ['Razón social', INNVOLT_INFO.nombre],
-                ['RUT', INNVOLT_INFO.rut],
-                ['Giro', INNVOLT_INFO.giro],
-                ['Contacto', INNVOLT_INFO.telefono],
-                ['Email', INNVOLT_INFO.email],
-              ].map(([k, v]) => (
+                ['Razón social', empresa.nombre],
+                ['RUT', empresa.rut],
+                ['Giro', empresa.giro],
+                ['Contacto', empresa.telefono],
+                ['Email', empresa.email],
+              ].filter(([, v]) => v).map(([k, v]) => (
                 <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border2)' }}>
                   <span style={{ fontSize: '0.8rem', color: 'var(--muted)', fontFamily: 'var(--font-display)' }}>{k}</span>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text)' }}>{v}</span>

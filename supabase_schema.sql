@@ -89,10 +89,10 @@ CREATE INDEX IF NOT EXISTS idx_cotizaciones_created   ON public.cotizaciones(cre
 -- ─── 4. CONFIGURACION EMPRESA ─────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.configuracion_empresa (
   id                   SERIAL PRIMARY KEY,
-  nombre               TEXT DEFAULT 'InnVolt SpA',
-  rut                  TEXT DEFAULT '78.299.986-9',
+  nombre               TEXT DEFAULT 'INNVOLT SpA',
+  rut                  TEXT DEFAULT '78.577.032-3',
   giro                 TEXT DEFAULT 'Servicios Eléctricos y Tecnológicos',
-  direccion            TEXT DEFAULT 'Santiago, Chile',
+  direccion            TEXT DEFAULT 'Puente Alto, Región Metropolitana',
   telefono             TEXT DEFAULT '+56 9 8920 3902',
   email                TEXT DEFAULT 'inn-volt@outlook.cl',
   web                  TEXT DEFAULT 'www.innvolt.cl',
@@ -208,9 +208,9 @@ CREATE TRIGGER trg_empresas_updated
 
 -- Seed: empresa InnVolt por defecto (solo si la tabla está vacía)
 INSERT INTO public.empresas (nombre, slogan, rut, giro, email, telefono, direccion, website)
-SELECT 'InnVolt SpA', 'Servicios Eléctricos y Tecnológicos', '78.299.986-9',
+SELECT 'INNVOLT SpA', 'Servicios Eléctricos y Tecnológicos', '78.577.032-3',
        'Ingeniería Eléctrica', 'inn-volt@outlook.cl', '+56 9 8920 3902',
-       'Santiago, Chile', 'www.innvolt.cl'
+       'Puente Alto, Región Metropolitana', 'www.innvolt.cl'
 WHERE NOT EXISTS (SELECT 1 FROM public.empresas);
 
 -- ─── 9. LEVANTAMIENTOS TÉCNICOS ──────────────────────────────────────────────
