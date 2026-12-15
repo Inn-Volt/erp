@@ -30,6 +30,7 @@ import { costosEmpresaService, type ModeloBD } from '@/services/costosEmpresa';
 import EditorFormato from '@/components/EditorFormato';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAncho } from '@/hooks/useAncho';
+import { useAltoLibre } from '@/hooks/useAltoLibre';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { pdf } from '@react-pdf/renderer';
@@ -150,6 +151,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   // El resumen va al lado cuando el editor (no la pantalla) tiene espacio: cuenta el menú abierto o cerrado.
   const [medirEditor, anchoEditor] = useAncho();
   const resumenAlLado = anchoEditor >= 1000;
+  // Al lado, el resumen se desplaza aparte del editor: cabe entero en lo que se ve, bajo la barra superior.
+  const medirResumen = useAltoLibre(resumenAlLado);
   // Fase 27: tipo de trabajo y utilidad del proyecto (propuesta: la del último trabajo con el cliente).
   const fase27 = useFase(27);
   const [origenUtilidad, setOrigenUtilidad] = useState<string | null>(null);
@@ -1022,9 +1025,12 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   if (cot && d.estado === 'Aprobada' && puedeEditar && puedeAprobar) menuMas.push({ texto: 'Anular la aprobada', hacer: () => setModal('anular'), peligro: true });
 
   const bloqueResumen = (
-    <aside id="cot-resumen" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignSelf: 'start',
-      // Al lado: queda a la vista y, si es más alto que la pantalla, se desplaza solo. Abajo: normal.
-      ...(resumenAlLado ? { position: 'sticky', top: 12, maxHeight: 'calc(100svh - 24px)', overflowY: 'auto', overscrollBehavior: 'contain' } : {}) }}>
+    <aside id="cot-resumen" ref={medirResumen} className="columna-aparte" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignSelf: 'start',
+      // Al lado: queda a la vista y se desplaza aparte del editor (sin mover la página). Abajo: normal.
+      ...(resumenAlLado ? {
+        position: 'sticky', top: 12, maxHeight: 'var(--alto-libre, calc(100svh - 96px))',
+        overflowY: 'auto', overscrollBehavior: 'contain', scrollbarGutter: 'stable', paddingRight: 2,
+      } : {}) }}>
       <div className="panel-y" style={{ padding: '1rem' }}>
         <p className="section-label" style={{ marginTop: 0 }}>Lo que paga el cliente</p>
         {[['Subtotal', calc.totales.subtotal], ...(calc.totales.descuento ? [['Descuento', -calc.totales.descuento]] : []),
