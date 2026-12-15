@@ -89,10 +89,6 @@ export default function ConfiguracionPage() {
     setConfig(p => ({ ...p, [k]: val }));
   };
   const setE = (k: keyof DatosEmisora) => (e: React.ChangeEvent<HTMLInputElement>) => setEmp(p => ({ ...p, [k]: e.target.value }));
-  const elegirEmisora = (id: string) => {
-    setEmpId(id);
-    setEmp(datosDe(emisoras.find(x => x.id === id) || null));
-  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -158,12 +154,10 @@ export default function ConfiguracionPage() {
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
             {emisoras.length > 1 && (
-              <div>
-                <label className="label-muted" style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.7rem' }}>Empresa emisora</label>
-                <select className="input input-sm" value={empId || ''} onChange={e => elegirEmisora(e.target.value)}>
-                  {emisoras.map(x => <option key={x.id} value={x.id}>{x.nombre}{x.rut ? ` · ${x.rut}` : ''}</option>)}
-                </select>
-              </div>
+              <p style={{ fontSize: '0.76rem', color: 'var(--warning)', margin: 0 }}>
+                Hay {emisoras.length} empresas emisoras en la base. Corre el SQL de la fase 33 (supabase_fase33_empresa_unica.sql)
+                para dejar una sola, con los datos de INNVOLT SpA.
+              </p>
             )}
             {CAMPOS_EMPRESA.map(({ label, key, placeholder }) => (
               <div key={key}>

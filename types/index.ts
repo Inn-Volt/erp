@@ -398,14 +398,14 @@ export const UNIDADES = ['un', 'ml', 'gl', 'm', 'm²', 'kg', 'hr', 'día', 'mes'
 /**
  * Datos de la app para la empresa (respaldo cuando la base aún no los tiene). Los que valen son los de
  * Configuración → Datos de la empresa (tabla `empresas`). INNVOLT SpA se constituyó el 13-12-2026 en el
- * Registro de Empresas y Sociedades, con domicilio en Puente Alto.
+ * Registro de Empresas y Sociedades, con domicilio en Puente Alto. Teléfono y correo: los de innvolt.cl.
  */
 export const INNVOLT_INFO = {
   nombre: 'INNVOLT SpA',
   rut: '78.577.032-3',
-  giro: 'Servicios Eléctricos y Tecnológicos',
+  giro: 'Servicios eléctricos, energías renovables y soluciones tecnológicas',
   direccion: 'Puente Alto, Región Metropolitana',
-  telefono: '+56 9 6657 5447',
+  telefono: '+56 9 2013 2193',
   email: 'innvolt.cl@gmail.com',
   web: 'www.innvolt.cl',
 };

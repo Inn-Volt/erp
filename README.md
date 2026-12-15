@@ -92,6 +92,7 @@ volver a correr) y **aditivos** (no borran datos).
 | 28 | (sin SQL) | Empresa formal: F29 estimado y avisos |
 | 29 | `supabase_fase29_cierre_trabajo.sql` | Cierre del trabajo |
 | 32 | `supabase_fase32_remuneraciones.sql` | Calculadora de remuneraciones chilena y gastos fijos en UF |
+| 33 | `supabase_fase33_empresa_unica.sql` | Una sola empresa emisora, con los datos de INNVOLT SpA (no volver a correrla después de editar los datos) |
 
 La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL. Si se vuelve a correr la 20 o la 26, hay que correr la 32 después.
 
