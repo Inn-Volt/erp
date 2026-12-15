@@ -186,16 +186,17 @@ function FichaUsuario({ u, roles, asignaciones, empresas, esYo, puedeGestionar, 
               placeholder={k === 'cargo' ? 'Técnico eléctrico' : k === 'telefono' ? '+56 9 …' : ''} />
           </div>
         ))}
-        <div>
+        {/* Con una sola empresa emisora (fase 33) no hay nada que elegir. */}
+        {empresas.length > 1 && <div>
           <label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Cotiza como (empresa emisora)</label>
           <select className="input" value={datos.empresa_id} disabled={!editable} onChange={e => setDatos(d => ({ ...d, empresa_id: e.target.value }))}>
             <option value="">La primera de la lista</option>
             {empresas.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>
-        </div>
+        </div>}
       </div>
       <p style={{ fontSize: '0.78rem', color: 'var(--muted)', marginTop: -6 }}>
-        En el cotizador, «quién cotiza» se toma de esta cuenta: su empresa emisora y su nombre, cargo, teléfono y correo van en el PDF y en el mensaje al cliente.
+        En el cotizador, «quién cotiza» se toma de esta cuenta: su nombre, cargo, teléfono y correo van en el PDF y en el mensaje al cliente.
       </p>
       {puedeGestionar && fase17 && <DescuentoMaximo usuarioId={u.id} />}
       {editable && cambiado && (

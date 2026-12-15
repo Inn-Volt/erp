@@ -1,8 +1,8 @@
 /**
  * La empresa emisora (tabla `empresas`): la que firma las cotizaciones, las facturas, la cobranza y
- * los informes. Se edita en Configuración → Datos de la empresa (services/empresa.ts la guarda). Si
- * hay más de una emisora, la principal es la de InnVolt (por RUT o por nombre); si no aparece, la
- * primera por nombre.
+ * los informes. Se edita en Configuración → Datos de la empresa (services/empresa.ts la guarda). Desde
+ * la fase 33 hay una sola; mientras no se corra su SQL, la principal es la de InnVolt (por RUT o por
+ * nombre) y, si no aparece, la primera por nombre.
  */
 
 import { formatearRut, limpiarRut, rutValido } from '@/lib/rut';
