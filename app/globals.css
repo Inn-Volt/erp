@@ -366,6 +366,11 @@ select option {
   overflow: hidden;
 }
 
+/* Columna que se desplaza aparte (el resumen del cotizador). Sus tarjetas no se achican: si no caben,
+   la columna muestra su barra. Con el overflow: hidden de .panel-y, una columna flex las encogía y
+   cortaba su contenido. */
+.columna-aparte > * { flex-shrink: 0; }
+
 /* ── Acabado de paneles heredados ───────────────────────
    Muchas pantallas definen sus tarjetas con estilos inline
    (background: var(--bg2) / var(--bg3)). Esta regla les da el
