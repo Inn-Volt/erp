@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS public.configuracion_empresa (
   giro                 TEXT DEFAULT 'Servicios eléctricos, energías renovables y soluciones tecnológicas',
   direccion            TEXT DEFAULT 'Puente Alto, Región Metropolitana',
   telefono             TEXT DEFAULT '+56 9 2013 2193',
-  email                TEXT DEFAULT 'innvolt.cl@gmail.com',
+  email                TEXT DEFAULT 'innvolt@innvolt.cl',
   web                  TEXT DEFAULT 'www.innvolt.cl',
   iva_porcentaje       NUMERIC(4,2) DEFAULT 19,
   moneda               TEXT DEFAULT 'CLP',
@@ -209,7 +209,7 @@ CREATE TRIGGER trg_empresas_updated
 -- Seed: empresa InnVolt por defecto (solo si la tabla está vacía)
 INSERT INTO public.empresas (nombre, slogan, rut, giro, email, telefono, direccion, website)
 SELECT 'INNVOLT SpA', 'Servicios Eléctricos y Tecnológicos', '78.577.032-3',
-       'Servicios eléctricos, energías renovables y soluciones tecnológicas', 'innvolt.cl@gmail.com', '+56 9 2013 2193',
+       'Servicios eléctricos, energías renovables y soluciones tecnológicas', 'innvolt@innvolt.cl', '+56 9 2013 2193',
        'Puente Alto, Región Metropolitana', 'www.innvolt.cl'
 WHERE NOT EXISTS (SELECT 1 FROM public.empresas);
 
