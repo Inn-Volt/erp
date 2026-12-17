@@ -406,7 +406,7 @@ export const INNVOLT_INFO = {
   giro: 'Servicios eléctricos, energías renovables y soluciones tecnológicas',
   direccion: 'Puente Alto, Región Metropolitana',
   telefono: '+56 9 2013 2193',
-  email: 'innvolt.cl@gmail.com',
+  email: 'innvolt@innvolt.cl',
   web: 'www.innvolt.cl',
 };
 

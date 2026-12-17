@@ -37,7 +37,7 @@ const ASUNTO = () => {
   const v = (process.env.VAPID_SUBJECT || '').trim();
   if (/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(v) || /^https:\/\/\S+$/i.test(v)) return v;
   if (/^[^\s@:]+@[^\s@]+\.[^\s@]+$/.test(v)) return `mailto:${v}`;
-  return 'mailto:innvolt.cl@gmail.com';
+  return 'mailto:innvolt@innvolt.cl';
 };
 
 let cache: { valor: ConfigPush; hasta: number } | null = null;

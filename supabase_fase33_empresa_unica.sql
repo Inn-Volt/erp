@@ -46,13 +46,13 @@ BEGIN
     nombre = 'INNVOLT SpA', rut = '78.577.032-3',
     giro = 'Servicios eléctricos, energías renovables y soluciones tecnológicas',
     direccion = 'Puente Alto, Región Metropolitana',
-    telefono = '+56 9 2013 2193', email = 'innvolt.cl@gmail.com', website = 'www.innvolt.cl'
+    telefono = '+56 9 2013 2193', email = 'innvolt@innvolt.cl', website = 'www.innvolt.cl'
    WHERE id = v_id;
   UPDATE public.configuracion_empresa SET
     nombre = 'INNVOLT SpA', rut = '78.577.032-3',
     giro = 'Servicios eléctricos, energías renovables y soluciones tecnológicas',
     direccion = 'Puente Alto, Región Metropolitana',
-    telefono = '+56 9 2013 2193', email = 'innvolt.cl@gmail.com', web = 'www.innvolt.cl';
+    telefono = '+56 9 2013 2193', email = 'innvolt@innvolt.cl', web = 'www.innvolt.cl';
 END $$;
 
 -- Una sola emisora: un segundo INSERT choca con este índice (todas las filas tienen la misma clave).

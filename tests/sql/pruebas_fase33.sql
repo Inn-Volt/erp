@@ -31,11 +31,11 @@ INSERT INTO r (ok, txt) SELECT empresa_id = 'e3300000-0000-0000-0000-00000000000
 
 -- ═══ 2. Los datos ═══
 INSERT INTO r (ok, txt) SELECT nombre = 'INNVOLT SpA' AND rut = '78.577.032-3' AND direccion = 'Puente Alto, Región Metropolitana'
-    AND telefono = '+56 9 2013 2193' AND email = 'innvolt.cl@gmail.com' AND website = 'www.innvolt.cl' AND giro LIKE 'Servicios eléctricos%',
+    AND telefono = '+56 9 2013 2193' AND email = 'innvolt@innvolt.cl' AND website = 'www.innvolt.cl' AND giro LIKE 'Servicios eléctricos%',
   'Datos de INNVOLT SpA: RUT 78.577.032-3, Puente Alto y el contacto de innvolt.cl' FROM public.empresas;
 INSERT INTO r (ok, txt) SELECT banco = 'Banco de Prueba' AND tipo_cuenta = 'Cuenta corriente' AND cuenta_bancaria = '000111222',
   'La cuenta bancaria que le faltaba viene completa de la otra' FROM public.empresas;
-INSERT INTO r (ok, txt) SELECT bool_and(rut = '78.577.032-3' AND telefono = '+56 9 2013 2193' AND web = 'www.innvolt.cl'),
+INSERT INTO r (ok, txt) SELECT bool_and(rut = '78.577.032-3' AND telefono = '+56 9 2013 2193' AND email = 'innvolt@innvolt.cl' AND web = 'www.innvolt.cl'),
   'La copia de configuracion_empresa también queda al día' FROM public.configuracion_empresa;
 
 -- ═══ 3. No se crea otra, y se puede volver a correr ═══
