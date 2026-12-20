@@ -20,12 +20,14 @@ UPDATE public.roles SET permisos = ARRAY(SELECT DISTINCT unnest(permisos || ARRA
 -- ─── 2. Tabla ────────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.informes_servicio (
   id               UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  folio            SERIAL UNIQUE,                          -- IT-0001
+  folio            SERIAL UNIQUE,                          -- IT-0020 (sigue a los hechos en Word)
   estado           TEXT NOT NULL DEFAULT 'borrador' CHECK (estado IN ('borrador','terminado')),
   tipo             TEXT NOT NULL DEFAULT 'levantamiento'
                    CHECK (tipo IN ('levantamiento','correctivo','instalacion','mantencion','inspeccion','otro')),
   servicios        TEXT[] NOT NULL DEFAULT '{}',           -- electricidad, cctv, redes…
   titulo           TEXT NOT NULL DEFAULT '',
+  subtitulo        TEXT,                                   -- portada: el servicio realizado
+  instalacion      TEXT,                                   -- la instalación revisada o intervenida
   -- El cliente queda copiado: el informe no cambia si después se edita su ficha.
   cliente_id       UUID REFERENCES public.clientes(id) ON DELETE SET NULL,
   cliente_nombre   TEXT NOT NULL DEFAULT '',
@@ -34,7 +36,10 @@ CREATE TABLE IF NOT EXISTS public.informes_servicio (
   contacto         TEXT,
   agendamiento_id  UUID REFERENCES public.agendamientos(id) ON DELETE SET NULL,
   cotizacion_id    UUID REFERENCES public.cotizaciones(id) ON DELETE SET NULL,
-  tecnico_id       UUID DEFAULT auth.uid() REFERENCES public.profiles(id) ON DELETE SET NULL,
+  -- El responsable técnico que firma. Su nombre y cargo se copian de su cuenta y quedan fijos al terminar.
+  tecnico_id         UUID DEFAULT auth.uid() REFERENCES public.profiles(id) ON DELETE SET NULL,
+  responsable_nombre TEXT,
+  responsable_cargo  TEXT,
   fecha            DATE NOT NULL DEFAULT CURRENT_DATE,
   hora_inicio      TIME,
   hora_termino     TIME,
@@ -46,6 +51,8 @@ CREATE TABLE IF NOT EXISTS public.informes_servicio (
   resumen          TEXT,
   conclusion       TEXT,
   proximos_pasos   TEXT,                                   -- uno por línea
+  ensayos          TEXT[] NOT NULL DEFAULT '{}',           -- mediciones hechas (corriente, aislacion…)
+  limitaciones     TEXT,                                   -- corregidas a mano; vacío = el texto de siempre
   recibido_por     TEXT,
   recibido_rut     TEXT,
   firma_path       TEXT,
@@ -56,6 +63,9 @@ CREATE TABLE IF NOT EXISTS public.informes_servicio (
   created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- Los informes anteriores llegaron al IT-0019: el primero de la app es el IT-0020.
+SELECT setval('public.informes_servicio_folio_seq', GREATEST(19, (SELECT last_value FROM public.informes_servicio_folio_seq)));
+
 CREATE INDEX IF NOT EXISTS idx_informes_servicio_fecha      ON public.informes_servicio(fecha DESC, folio DESC);
 CREATE INDEX IF NOT EXISTS idx_informes_servicio_cliente    ON public.informes_servicio(cliente_id);
 CREATE INDEX IF NOT EXISTS idx_informes_servicio_visita     ON public.informes_servicio(agendamiento_id);
@@ -101,6 +111,9 @@ BEGIN
     END IF;
     NEW.updated_at := NOW();
     IF auth.uid() IS NOT NULL THEN NEW.modificado_por := auth.uid(); END IF;
+  END IF;
+  IF TG_OP = 'INSERT' OR OLD.estado = 'borrador' OR NEW.estado = 'borrador' THEN
+    SELECT nombre, cargo INTO NEW.responsable_nombre, NEW.responsable_cargo FROM public.profiles WHERE id = NEW.tecnico_id;
   END IF;
   NEW.terminado_at := CASE WHEN NEW.estado = 'terminado' THEN COALESCE(NEW.terminado_at, NOW()) END;
   RETURN NEW;

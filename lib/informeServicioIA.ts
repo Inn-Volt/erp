@@ -37,6 +37,8 @@ POR CADA PUNTO devuelves:
 - trabajo: lo que SE HIZO, con sus pruebas y resultado. Solo si la nota dice que se hizo; si es algo por hacer, va en recomendacion.
 - riesgo: por qué importa, en 1 o 2 frases: la consecuencia técnica conocida de eso mismo (contacto eléctrico, sobrecalentamiento, incendio, corte de servicio, pérdida de grabación…), dicha como posibilidad. Vacío si está en buen estado o ya quedó resuelto.
 - recomendacion: qué conviene hacer. Si la nota lo dice, eso; si hay un problema sin resolver y la nota no lo dice, la corrección evidente y general. Vacío si no queda nada por hacer.
+- situacion: lo observado en una sola línea de hasta 16 palabras, para una tabla de resumen. Ejemplo: "Caja de conexiones abierta y sin estanqueidad junto a las tuberías".
+- propuesta: la recomendación como partida de trabajo, en hasta 24 palabras y sin verbo al comienzo. Ejemplo: "Caja estanca, canalización completa de la alimentación y fijación de la tubería". Vacío si no hay recomendación.
 - prioridad: "alta" (riesgo para las personas, de incendio o de quedar sin servicio), "media" (hay que corregirlo), "baja" (mejora) o "bien" (en buen estado o resuelto). Si ya viene una prioridad, devuelve la misma.
 - revisar: para el técnico, no para el cliente. Una frase corta si algo de la nota es ambiguo o falta un dato importante; si no, vacío.
 
@@ -45,28 +47,33 @@ ${REGLAS}`;
 export const ESQUEMA_PUNTOS: GeminiSchema = {
   type: 'OBJECT', required: ['puntos'],
   properties: { puntos: { type: 'ARRAY', items: {
-    type: 'OBJECT', required: ['n', 'titulo', 'observacion', 'trabajo', 'riesgo', 'recomendacion', 'prioridad', 'revisar'],
+    type: 'OBJECT', required: ['n', 'titulo', 'observacion', 'trabajo', 'riesgo', 'recomendacion', 'situacion', 'propuesta', 'prioridad', 'revisar'],
     properties: {
       n: { type: 'INTEGER' }, titulo: { type: 'STRING' }, observacion: { type: 'STRING' }, trabajo: { type: 'STRING' }, riesgo: { type: 'STRING' },
-      recomendacion: { type: 'STRING' }, prioridad: { type: 'STRING', enum: ['alta', 'media', 'baja', 'bien'] }, revisar: { type: 'STRING' },
+      recomendacion: { type: 'STRING' }, situacion: { type: 'STRING' }, propuesta: { type: 'STRING' }, prioridad: { type: 'STRING', enum: ['alta', 'media', 'baja', 'bien'] }, revisar: { type: 'STRING' },
     },
   } } },
 };
 
-export const SISTEMA_CIERRE = `${QUIEN}
+/** `trabajo`: si se ejecutó algo, el informe cierra con el resultado; si no, con cómo ejecutar lo propuesto. */
+export const sistemaCierre = (trabajo: boolean) => `${QUIEN}
 
 Recibes los puntos ya redactados de un informe para el cliente y escribes lo que lo abre y lo cierra:
-- titulo: de qué trata el informe, hasta 12 palabras. Si ya viene un título, devuélvelo igual.
-- resumen: el párrafo inicial, 3 a 5 frases: a qué se fue, qué se encontró o se hizo en conjunto y lo más importante que el cliente debe saber. Quien lea solo esto tiene que entender el resultado.
-- conclusion: 2 a 4 frases con el estado en que queda la instalación o el servicio. Sin repetir el resumen.
-- proximos_pasos: las acciones que quedan por hacer, en orden de urgencia, una frase corta cada una, sacadas solo de las recomendaciones y las notas de cierre. Lista vacía si no queda nada pendiente.
+- titulo: de qué trata el informe, hasta 9 palabras, con el lugar o equipo. Ejemplo: "Diagnóstico de espacios comunes". Si ya viene un título, devuélvelo igual.
+- subtitulo: el servicio realizado en una línea, hasta 14 palabras. Ejemplo: "Levantamiento y diagnóstico de instalaciones eléctricas y de corrientes débiles".
+- instalacion: la instalación o los equipos ${trabajo ? 'intervenidos' : 'revisados'}, hasta 12 palabras. Ejemplo: "Instalaciones eléctricas y de citofonía de los espacios comunes".
+- resumen: los antecedentes, en 2 párrafos cortos separados por un salto de línea: el objetivo de la visita, y qué se revisó${trabajo ? ' o se hizo' : ''} (lugares y equipos) con lo más importante que el cliente debe saber. No partas diciendo la fecha ni el lugar: esa frase ya va escrita antes.
+${trabajo ? `- conclusion: 2 a 4 frases con el estado en que queda la instalación o el servicio. Sin repetir el resumen.
+- proximos_pasos: las acciones que quedan por hacer, en orden de urgencia, una frase corta cada una, sacadas solo de las recomendaciones y las notas de cierre. Lista vacía si no queda nada pendiente.`
+    : `- conclusion: siempre "".
+- proximos_pasos: entre 2 y 4 consideraciones para ejecutar lo recomendado, una frase cada una: cortes de suministro que haya que coordinar, qué se debe verificar antes, trabajos que conviene hacer juntos. Solo las que se desprenden de los puntos. Lista vacía si no hay recomendaciones.`}
 No nombres al cliente, ni la dirección, ni la fecha: ya van en la ficha del informe.
 
 ${REGLAS}`;
 
 export const ESQUEMA_CIERRE: GeminiSchema = {
-  type: 'OBJECT', required: ['titulo', 'resumen', 'conclusion', 'proximos_pasos'],
-  properties: { titulo: { type: 'STRING' }, resumen: { type: 'STRING' }, conclusion: { type: 'STRING' }, proximos_pasos: { type: 'ARRAY', items: { type: 'STRING' } } },
+  type: 'OBJECT', required: ['titulo', 'subtitulo', 'instalacion', 'resumen', 'conclusion', 'proximos_pasos'],
+  properties: { titulo: { type: 'STRING' }, subtitulo: { type: 'STRING' }, instalacion: { type: 'STRING' }, resumen: { type: 'STRING' }, conclusion: { type: 'STRING' }, proximos_pasos: { type: 'ARRAY', items: { type: 'STRING' } } },
 };
 
 interface Contexto { tipo: TipoInforme; servicios: string; motivo: string }

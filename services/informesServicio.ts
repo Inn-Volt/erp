@@ -10,14 +10,14 @@ import { limpiarDictado, pathsInforme, type CierreRedactado, type InformeServici
 
 /** Lo que se escribe en el informe (lo demás —folio, estado, fechas— lo pone la base o una acción). */
 export type ContenidoInforme = Pick<InformeServicio,
-  'tipo' | 'servicios' | 'titulo' | 'cliente_id' | 'cliente_nombre' | 'cliente_rut' | 'direccion' | 'contacto' | 'fecha' | 'hora_inicio' | 'hora_termino'
-  | 'motivo' | 'puntos' | 'materiales' | 'notas_cierre' | 'resultado' | 'resumen' | 'conclusion' | 'proximos_pasos' | 'recibido_por' | 'recibido_rut'>;
-const CAMPOS: (keyof ContenidoInforme)[] = ['tipo', 'servicios', 'titulo', 'cliente_id', 'cliente_nombre', 'cliente_rut', 'direccion', 'contacto', 'fecha',
-  'hora_inicio', 'hora_termino', 'motivo', 'puntos', 'materiales', 'notas_cierre', 'resultado', 'resumen', 'conclusion', 'proximos_pasos', 'recibido_por', 'recibido_rut'];
+  'tipo' | 'servicios' | 'titulo' | 'subtitulo' | 'instalacion' | 'tecnico_id' | 'cliente_id' | 'cliente_nombre' | 'cliente_rut' | 'direccion' | 'contacto' | 'fecha' | 'hora_inicio' | 'hora_termino'
+  | 'motivo' | 'puntos' | 'materiales' | 'notas_cierre' | 'resultado' | 'resumen' | 'conclusion' | 'proximos_pasos' | 'ensayos' | 'limitaciones' | 'recibido_por' | 'recibido_rut'>;
+const CAMPOS: (keyof ContenidoInforme)[] = ['tipo', 'servicios', 'titulo', 'subtitulo', 'instalacion', 'tecnico_id', 'cliente_id', 'cliente_nombre', 'cliente_rut', 'direccion', 'contacto', 'fecha',
+  'hora_inicio', 'hora_termino', 'motivo', 'puntos', 'materiales', 'notas_cierre', 'resultado', 'resumen', 'conclusion', 'proximos_pasos', 'ensayos', 'limitaciones', 'recibido_por', 'recibido_rut'];
 export const contenidoDe = (i: InformeServicio): ContenidoInforme =>
   Object.fromEntries(CAMPOS.map(c => [c, c === 'hora_inicio' || c === 'hora_termino' ? i[c] || null : i[c]])) as unknown as ContenidoInforme;
 
-export type InformeNuevo = Partial<ContenidoInforme> & { agendamiento_id?: string | null; cotizacion_id?: string | null; tecnico_id?: string | null };
+export type InformeNuevo = Partial<ContenidoInforme> & { agendamiento_id?: string | null; cotizacion_id?: string | null };
 /** Fila de la lista: sin el cuerpo del informe, que puede ser largo. */
 export type InformeResumen = Pick<InformeServicio, 'id' | 'folio' | 'estado' | 'tipo' | 'titulo' | 'cliente_nombre' | 'direccion' | 'fecha' | 'tecnico_id' | 'firmado_at' | 'updated_at'>;
 const SEL_LISTA = 'id, folio, estado, tipo, titulo, cliente_nombre, direccion, fecha, tecnico_id, firmado_at, updated_at';

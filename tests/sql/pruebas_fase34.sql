@@ -33,8 +33,9 @@ SELECT pg_temp.como(:'JOAQUIN');
 SET ROLE authenticated;
 INSERT INTO public.informes_servicio (id, titulo, cliente_nombre, puntos)
 VALUES (:'INF', 'Revisión de tablero', 'Cliente de prueba', '[{"id":"a","nota":"tablero sin tapa"}]');
-INSERT INTO r (ok, txt) SELECT created_by = :'JOAQUIN' AND tecnico_id = :'JOAQUIN' AND folio > 0 AND estado = 'borrador',
-  'El informe nuevo queda a nombre de quien lo crea, en borrador y con folio' FROM public.informes_servicio WHERE id = :'INF';
+INSERT INTO r (ok, txt) SELECT created_by = :'JOAQUIN' AND tecnico_id = :'JOAQUIN' AND folio >= 20 AND estado = 'borrador',
+  'El informe nuevo queda a nombre de quien lo crea, en borrador y con folio desde el 20 (' || folio || ')' FROM public.informes_servicio WHERE id = :'INF';
+INSERT INTO r (ok, txt) SELECT responsable_nombre IS NOT NULL, 'Copia el nombre del responsable desde su cuenta' FROM public.informes_servicio WHERE id = :'INF';
 INSERT INTO r (ok, txt) SELECT count(*) = 1, 'Sin informes.ver, ve solo los suyos (' || count(*) || ')' FROM public.informes_servicio;
 UPDATE public.informes_servicio SET titulo = 'cambiado' WHERE id = :'AJENO';
 DO $$ BEGIN
@@ -95,6 +96,12 @@ VALUES ('f3400000-0000-0000-0000-000000000003', 'f3400000-0000-0000-0000-0000000
 DELETE FROM public.clientes WHERE id = 'f3400000-0000-0000-0000-0000000000cc';
 INSERT INTO r (ok, txt) SELECT cliente_id IS NULL AND cliente_nombre = 'Cliente a borrar', 'Al borrar el cliente, el informe terminado conserva su nombre'
   FROM public.informes_servicio WHERE id = 'f3400000-0000-0000-0000-000000000003';
+-- Tampoco cambia si después el responsable edita su cuenta.
+CREATE TEMP TABLE antes AS SELECT nombre FROM public.profiles WHERE id = :'JOAQUIN';
+UPDATE public.profiles SET nombre = 'Otro nombre' WHERE id = :'JOAQUIN';
+UPDATE public.informes_servicio SET cotizacion_id = NULL WHERE id = :'INF';
+INSERT INTO r (ok, txt) SELECT i.responsable_nombre = a.nombre, 'Terminado conserva el nombre del responsable' FROM public.informes_servicio i, antes a WHERE i.id = :'INF';
+UPDATE public.profiles SET nombre = (SELECT nombre FROM antes) WHERE id = :'JOAQUIN';
 
 -- ═══ 5. Volver a abrir ═══
 SELECT pg_temp.como(:'JOAQUIN');

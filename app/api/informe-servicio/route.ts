@@ -1,7 +1,7 @@
 // GET  /api/informe-servicio → { redactar, dictar }: qué ayudas de IA hay configuradas.
 // POST /api/informe-servicio → redacta un informe de servicio (fase 34) desde las notas de terreno:
 //   { accion: 'puntos', tipo, servicios, motivo, puntos }  → { puntos }: un lote (hasta 3), en el mismo orden
-//   { accion: 'cierre', tipo, servicios, motivo, … }       → { titulo, resumen, conclusion, proximos_pasos }
+//   { accion: 'cierre', tipo, servicios, motivo, … }       → { titulo, subtitulo, instalacion, resumen, conclusion, proximos_pasos }
 // Nunca guarda nada: quien hace el informe lo revisa. Va por lotes porque cada consulta tiene ~10 s.
 // Pide «Crear informes» (no «Usar la IA»): en terreno lo usan los técnicos.
 
@@ -9,7 +9,7 @@ import { NextResponse } from 'next/server';
 import { sesionConPermisos, tienePermiso, noAutorizado, sinPermiso } from '@/lib/authServidor';
 import { cadenaProveedores, generarJSON, hayDictado } from '@/lib/ia';
 import { MAX_NOTA, nombreResultado, normalizarCierre, normalizarPuntos, PUNTOS_POR_LOTE, tipoInforme, type PuntoParaIA } from '@/lib/informeServicio';
-import { ESQUEMA_CIERRE, ESQUEMA_PUNTOS, mensajeCierre, mensajePuntos, SISTEMA_CIERRE, SISTEMA_PUNTOS } from '@/lib/informeServicioIA';
+import { ESQUEMA_CIERRE, ESQUEMA_PUNTOS, mensajeCierre, mensajePuntos, sistemaCierre, SISTEMA_PUNTOS } from '@/lib/informeServicioIA';
 import { TIPO_SERVICIO_LABEL, type TipoServicio } from '@/types/solicitud';
 
 export const runtime = 'nodejs';
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
       const puntos = listaDe(b.puntos, 40).map(p => corto(p, 600)).filter(Boolean);
       if (!puntos.length) return NextResponse.json({ error: 'El informe no tiene puntos.' }, { status: 400 });
       const crudo = await generarJSON<unknown>({
-        system: SISTEMA_CIERRE, schema: ESQUEMA_CIERRE, rescatar: true, maxTokens: 1600,
+        system: sistemaCierre(tipoInforme(contexto.tipo).trabajo), schema: ESQUEMA_CIERRE, rescatar: true, maxTokens: 1600,
         user: mensajeCierre(contexto, { titulo: corto(b.titulo, 120), resultado: nombreResultado(corto(b.resultado, 20)), notas: corto(b.notas, 2000), materiales: corto(b.materiales, 800), puntos }),
       });
       return NextResponse.json(normalizarCierre(crudo));

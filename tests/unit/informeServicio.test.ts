@@ -1,12 +1,13 @@
-// Informe de servicio: qué se redacta, qué se acepta de la IA, el control de cifras, el dictado y las
-// fotos del documento. Datos inventados. Correr: npm test
+// Informe de servicio: qué se redacta, qué se acepta de la IA, el control de cifras, el dictado y los
+// textos del documento. Datos inventados. Correr: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  avisosPunto, compararCifras, conRedaccion, enLotes, faltaParaTerminar, filasDeFotos, imprimible, limpiarDictado, lineas,
+  avisosPunto, compararCifras, conRedaccion, enLotes, faltaParaTerminar, imprimible, limpiarDictado, lineas,
   normalizarCierre, normalizarPuntos, nuevoPunto, porRedactar, sumarDictado, textosPunto, tipoInforme, tituloPunto,
   type InformeServicio, type PuntoInforme,
 } from '../../lib/informeServicio.ts';
+import { enumerar, fechaLarga, limitacionesBase, partidas, primeraFrase, situacionDe } from '../../lib/informeServicioDoc.ts';
 
 const punto = (x: Partial<PuntoInforme>): PuntoInforme => ({ ...nuevoPunto('a'), ...x });
 
@@ -43,8 +44,8 @@ test('la respuesta de la IA se calza por número y se limpia', () => {
   assert.deepEqual([r[1]?.titulo, r[1]?.observacion, r[1]?.trabajo, r[1]?.riesgo, r[1]?.recomendacion, r[1]?.prioridad], ['B', 'dos', '', '', '', '']);
   assert.equal(r[2], null);
   assert.deepEqual(normalizarPuntos(null, 2), [null, null]);
-  assert.deepEqual(normalizarCierre({ titulo: 'T.', resumen: 'R', conclusion: null, proximos_pasos: ['Uno', '', 'Dos'] }),
-    { titulo: 'T', resumen: 'R', conclusion: '', proximos_pasos: 'Uno\nDos' });
+  assert.deepEqual(normalizarCierre({ titulo: 'T.', subtitulo: 'S.', instalacion: 'N/A', resumen: 'R', conclusion: null, proximos_pasos: ['Uno', '', 'Dos'] }),
+    { titulo: 'T', subtitulo: 'S', instalacion: '', resumen: 'R', conclusion: '', proximos_pasos: 'Uno\nDos' });
 });
 
 test('sin IA el informe sale igual: va la nota tal cual', () => {
@@ -79,26 +80,54 @@ test('el texto del documento queda solo con lo que se puede imprimir', () => {
   assert.deepEqual(lineas('- Cambiar tapa\n\n2) Rotular\n• 2 cámaras'), ['Cambiar tapa', 'Rotular', '2 cámaras']);
 });
 
-test('las fotos llenan el ancho sin recortarse ni pasarse', () => {
-  const vertical = { ancho: 900, alto: 1200 }, horizontal = { ancho: 1200, alto: 900 };
-  const filas = filasDeFotos([vertical, horizontal, vertical, vertical, horizontal, vertical, vertical], 531, 170);
-  assert.equal(filas.flatMap(f => f.fotos).length, 7);
-  for (const f of filas) {
-    const total = f.fotos.reduce((s, x) => s + x.w, 0) + 8 * (f.fotos.length - 1);
-    assert.ok(total <= 531.01, `se pasa: ${total}`);
-    assert.ok(f.alto <= 170.01);
-    for (const x of f.fotos) assert.ok(Math.abs(x.w / f.alto - x.ancho / x.alto) < 0.001);   // sin deformar
-  }
-  // Una sola foto vertical: a la altura ideal, no estirada a todo el ancho.
-  const [una] = filasDeFotos([vertical], 531, 220);
-  assert.equal(una.alto, 220);
-  assert.equal(Math.round(una.fotos[0].w), 165);
-  assert.deepEqual(filasDeFotos([], 531, 170), []);
-});
-
 test('lotes y lo que falta para terminar', () => {
   assert.deepEqual(enLotes([1, 2, 3, 4, 5, 6, 7], 3), [[1, 2, 3], [4, 5, 6], [7]]);
   const inf = { cliente_nombre: ' ', puntos: [nuevoPunto('a')] } as unknown as InformeServicio;
   assert.deepEqual(faltaParaTerminar(inf), ['el cliente', 'al menos un punto']);
   assert.deepEqual(faltaParaTerminar({ ...inf, cliente_nombre: 'Edificio', puntos: [punto({ nota: 'x' })] }), []);
+});
+
+const informe = (x: Partial<InformeServicio>): InformeServicio => ({ tipo: 'levantamiento', servicios: ['electricidad'], fecha: '2026-03-05', puntos: [], ensayos: [], ...x }) as InformeServicio;
+
+test('la propuesta: una partida por punto con algo por hacer, de la más urgente a la menos', () => {
+  const p = partidas(informe({ puntos: [
+    punto({ id: '1', titulo: 'Luces', prioridad: 'baja', observacion: 'x', recomendacion: 'Cambiar por LED. Después, medir.' }),
+    punto({ id: '2', titulo: 'Sin prioridad', observacion: 'x', recomendacion: 'Revisar.' }),
+    punto({ id: '3', titulo: 'Portón', prioridad: 'bien', observacion: 'Funciona.', recomendacion: 'Seguir igual.' }),
+    punto({ id: '4', titulo: 'Tablero', prioridad: 'alta', observacion: 'x', recomendacion: 'Largo.', propuesta: 'Tapa y rotulación.' }),
+    punto({ id: '5', titulo: 'Cámara', prioridad: 'media', observacion: 'x' }),
+  ] }));
+  assert.deepEqual(p, [
+    { titulo: 'Tablero', descripcion: 'Tapa y rotulación.', prioridad: 'alta' },
+    { titulo: 'Sin prioridad', descripcion: 'Revisar.', prioridad: '' },
+    { titulo: 'Luces', descripcion: 'Cambiar por LED.', prioridad: 'baja' },
+  ]);
+});
+
+test('la línea de la tabla sale de la primera frase, sin cortar cifras ni palabras', () => {
+  assert.equal(primeraFrase('Conductor de 2.5 mm sin canalizar. El resto, bien.', 100), 'Conductor de 2.5 mm sin canalizar.');
+  assert.equal(primeraFrase('Conductores amarrados a la cañería', 22), 'Conductores amarrados…');
+  assert.equal(situacionDe(punto({ nota: 'tablero sin tapa' })), 'tablero sin tapa');
+  assert.equal(situacionDe(punto({ observacion: 'Larga. Más.', situacion: 'Corta.' })), 'Corta.');
+});
+
+test('las limitaciones dicen solo lo que de verdad no se midió', () => {
+  const sin = limitacionesBase(informe({}));
+  assert.match(sin, /^Base del informe\. .*durante la visita del 5 de marzo de 2026\./);
+  assert.match(sin, /No se realizaron mediciones de corriente, resistencia de aislación, continuidad del conductor de protección ni resistencia de puesta a tierra\./);
+  const con = limitacionesBase(informe({ ensayos: ['corriente', 'temperatura', 'tierra'] }));
+  assert.match(con, /en las mediciones de corriente, temperatura y resistencia de puesta a tierra/);
+  assert.match(con, /No se realizaron mediciones de resistencia de aislación ni continuidad del conductor de protección\./);
+  assert.doesNotMatch(limitacionesBase(informe({ ensayos: ['corriente', 'aislacion', 'continuidad', 'tierra'] })), /Ensayos no ejecutados/);
+  // Sin trabajo eléctrico no se habla de ensayos ni de la SEC; en un trabajo hecho, tampoco de dimensionar.
+  assert.doesNotMatch(limitacionesBase(informe({ servicios: ['cctv'] })), /aislación|SEC/);
+  assert.doesNotMatch(limitacionesBase(informe({ tipo: 'correctivo' })), /Dimensionamiento|Ensayos/);
+});
+
+test('fechas y enumeraciones en español', () => {
+  assert.equal(fechaLarga('2026-12-15', true), 'martes 15 de diciembre de 2026');
+  assert.equal(fechaLarga('2026-12-01'), '1 de diciembre de 2026');
+  assert.equal(enumerar(['a']), 'a');
+  assert.equal(enumerar(['a', 'b', 'c']), 'a, b y c');
+  assert.equal(enumerar(['a', 'b'], 'ni'), 'a ni b');
 });

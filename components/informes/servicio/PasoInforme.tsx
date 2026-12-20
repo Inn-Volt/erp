@@ -7,17 +7,19 @@
  */
 
 import { useState } from 'react';
-import { AlertTriangle, Loader2, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertTriangle, Loader2, Plus, RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
 import {
-  avisosPunto, CAMPOS_REDACCION, nombreResultado, puntoVacio, textosPunto, tieneRedaccion, tipoInforme, tituloPunto, type PuntoInforme,
+  avisosPunto, CAMPOS_REDACCION, CAMPOS_TABLA, nombreResultado, textosPunto, tieneRedaccion, tipoInforme, tituloPunto, type PuntoInforme,
 } from '@/lib/informeServicio';
+import { ENSAYOS, esElectrico, limitacionesDe, propuestaDe, puntosDe, situacionDe } from '@/lib/informeServicioDoc';
 import type { InformeAbierto } from '@/hooks/useInformeServicio';
 import { useRedactarInforme } from '@/hooks/useRedactarInforme';
 import { colaFotos } from '@/services/colaFotos';
 import { confirmar } from '@/components/Dialogos';
 import { CAMPO, TextoDictado, useAyudasIA } from './Dictado';
 import FotosPunto from './FotosPunto';
-import { Campo } from './PasoDatos';
+import { Campo, chip } from './PasoDatos';
+import PDFInforme from './PDFInforme';
 import { PuntoPrioridad, usarPunto } from './PasoPuntos';
 
 export default function PasoInforme({ inf }: { inf: InformeAbierto }) {
@@ -26,13 +28,15 @@ export default function PasoInforme({ inf }: { inf: InformeAbierto }) {
   const { redactar: hayIA } = useAyudasIA();
   const { avance, error, redactar, pendientes } = useRedactarInforme(inf);
   const [aMano, setAMano] = useState(false);
-  const puntos = d.puntos.filter(p => !puntoVacio(p));
+  const puntos = puntosDe(d);
   const fotos = puntos.reduce((s, p) => s + p.fotos.length, 0);
   const armado = !!(d.resumen?.trim() || d.conclusion?.trim() || puntos.some(tieneRedaccion));
 
+  const nombrePasos = def.trabajo ? 'Próximos pasos' : 'Consideraciones para ejecutar los trabajos';
+
   const generar = async () => {
     const primera = !d.resumen?.trim() && !d.conclusion?.trim();
-    const cierre = primera || await confirmar({ mensaje: '¿Escribir de nuevo también el resumen, la conclusión y los próximos pasos?', aceptar: 'Sí, de nuevo', cancelar: 'No, dejarlos' });
+    const cierre = primera || await confirmar({ mensaje: '¿Escribir de nuevo también los antecedentes y el cierre?', aceptar: 'Sí, de nuevo', cancelar: 'No, dejarlos' });
     if (pendientes.length || cierre) await redactar(pendientes, cierre);
   };
 
@@ -82,19 +86,53 @@ export default function PasoInforme({ inf }: { inf: InformeAbierto }) {
         </div>
       ) : (
         <button type="button" onClick={generar} className="btn btn-ghost h-11 self-start rounded-full">
-          {armado ? <><RefreshCw size={15} /> Reescribir el resumen</> : <><Sparkles size={15} /> Generar con IA</>}</button>
+          {armado ? <><RefreshCw size={15} /> Reescribir antecedentes y cierre</> : <><Sparkles size={15} /> Generar con IA</>}</button>
       ))}
 
       <Campo titulo="Título"><input className={`${CAMPO} font-semibold`} aria-label="Título del informe" value={d.titulo} placeholder="De qué trata el informe" onChange={e => inf.cambiar(() => ({ titulo: e.target.value }))} /></Campo>
-      <Campo titulo="Resumen"><TextoDictado etiqueta="Resumen" dictar={false} filas={4} valor={d.resumen || ''} placeholder="A qué se fue, qué se encontró y lo más importante" onCambiar={f => inf.cambiar(x => ({ resumen: f(x.resumen || '') }))} /></Campo>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Campo titulo="Servicio realizado"><TextoDictado etiqueta="Servicio realizado" dictar={false} filas={2} valor={d.subtitulo || ''} placeholder={def.nombre} onCambiar={f => inf.cambiar(x => ({ subtitulo: f(x.subtitulo || '') }))} /></Campo>
+        <Campo titulo={def.trabajo ? 'Instalación intervenida' : 'Instalación inspeccionada'}><TextoDictado etiqueta="Instalación" dictar={false} filas={2} valor={d.instalacion || ''} placeholder="Ej.: tableros y alumbrado de los espacios comunes" onCambiar={f => inf.cambiar(x => ({ instalacion: f(x.instalacion || '') }))} /></Campo>
+      </div>
+      <Campo titulo="Antecedentes y objetivo"><TextoDictado etiqueta="Antecedentes y objetivo" dictar={false} filas={4} valor={d.resumen || ''} placeholder="A qué se fue, qué se revisó y lo más importante" onCambiar={f => inf.cambiar(x => ({ resumen: f(x.resumen || '') }))} /></Campo>
 
       <h2 className="m-0 mt-2 text-[1.1rem] font-bold text-content">{def.puntos}</h2>
       {puntos.map((p, i) => <PuntoRevisado key={p.id} p={p} n={i + 1} inf={inf} conIA={hayIA && !avance} onRedactar={() => redactar([p.id], false)} />)}
 
       {def.trabajo && d.resultado && <p className="m-0 text-[0.95rem] text-content">Resultado: <b>{nombreResultado(d.resultado)}</b></p>}
-      <Campo titulo="Conclusión"><TextoDictado etiqueta="Conclusión" dictar={false} filas={3} valor={d.conclusion || ''} placeholder="Cómo queda la instalación o el servicio" onCambiar={f => inf.cambiar(x => ({ conclusion: f(x.conclusion || '') }))} /></Campo>
-      <Campo titulo="Próximos pasos" ayuda="(uno por línea)"><TextoDictado etiqueta="Próximos pasos" dictar={false} filas={3} valor={d.proximos_pasos || ''} placeholder={'Cambiar el diferencial del tablero\nRotular los circuitos'} onCambiar={f => inf.cambiar(x => ({ proximos_pasos: f(x.proximos_pasos || '') }))} /></Campo>
+      {def.trabajo && <Campo titulo="Conclusión"><TextoDictado etiqueta="Conclusión" dictar={false} filas={3} valor={d.conclusion || ''} placeholder="Cómo queda la instalación o el servicio" onCambiar={f => inf.cambiar(x => ({ conclusion: f(x.conclusion || '') }))} /></Campo>}
+      <Campo titulo={nombrePasos} ayuda="(una línea por cada una)"><TextoDictado etiqueta={nombrePasos} dictar={false} filas={3} valor={d.proximos_pasos || ''}
+        placeholder={def.trabajo ? 'Cambiar el diferencial del tablero\nRotular los circuitos' : 'Coordinar los cortes de luz con la administración'} onCambiar={f => inf.cambiar(x => ({ proximos_pasos: f(x.proximos_pasos || '') }))} /></Campo>
+      <Limitaciones inf={inf} />
+      <PDFInforme d={d} />
     </div>
+  );
+}
+
+/** Lo que cierra el documento. Sale de los datos; se puede corregir a mano. */
+function Limitaciones({ inf }: { inf: InformeAbierto }) {
+  const d = inf.d!;
+  const aMano = !!d.limitaciones?.trim();
+  return (
+    <>
+      {esElectrico(d) && !aMano && (
+        <Campo titulo="¿Qué mediciones hiciste?" ayuda="(el informe declara las que no)">
+          <div className="flex flex-wrap gap-2">
+            {ENSAYOS.map(e => {
+              const on = d.ensayos.includes(e.clave);
+              return <button key={e.clave} type="button" aria-pressed={on} className={chip(on)} onClick={() => inf.cambiar(x => ({ ensayos: on ? x.ensayos.filter(k => k !== e.clave) : [...x.ensayos, e.clave] }))}>{e.nombre}</button>;
+            })}
+          </div>
+        </Campo>
+      )}
+      <details className="rounded-2xl border border-line bg-surface px-4 py-3">
+        <summary className="cursor-pointer text-[0.9rem] font-semibold text-content">Observaciones y limitaciones{aMano ? ' (corregidas a mano)' : ''}</summary>
+        <div className="mt-3 flex flex-col items-start gap-2 [&>div]:w-full">
+          <TextoDictado etiqueta="Observaciones y limitaciones" dictar={false} filas={8} valor={limitacionesDe(d)} onCambiar={f => inf.cambiar(x => ({ limitaciones: f(limitacionesDe(x)) }))} />
+          {aMano && <button type="button" className="btn btn-ghost btn-sm rounded-full" onClick={() => inf.cambiar(() => ({ limitaciones: null }))}><RotateCcw size={13} /> Volver al texto de siempre</button>}
+        </div>
+      </details>
+    </>
   );
 }
 
@@ -106,6 +144,8 @@ function PuntoRevisado({ p, n, inf, conIA, onRedactar }: { p: PuntoInforme; n: n
   const t = textosPunto(p);
   const visibles = CAMPOS_REDACCION.filter(c => t[c.clave].trim() || extra.includes(c.clave) || (c.clave === 'observacion' && !tieneRedaccion(p)));
   const avisos = avisosPunto(p);
+  // Solo lo que de verdad se imprime: la tabla de resumen lleva dos puntos o más, y la propuesta lo que hay que hacer.
+  const enTablas = CAMPOS_TABLA.filter(c => (c.clave === 'situacion' ? puntosDe(inf.d!).length > 1 : p.prioridad !== 'bien' && (p.recomendacion.trim() || p.propuesta.trim())));
   return (
     <section className="flex flex-col gap-3.5 rounded-2xl border border-line bg-surface p-4">
       <div className="flex items-start gap-3">
@@ -124,6 +164,12 @@ function PuntoRevisado({ p, n, inf, conIA, onRedactar }: { p: PuntoInforme; n: n
         <Campo key={c.clave} titulo={c.etiqueta}>
           <TextoDictado etiqueta={`${c.etiqueta}, punto ${n}`} dictar={false} filas={2} valor={t[c.clave]}
             onCambiar={f => editar(p.id, q => ({ ...textosDe(q), [c.clave]: f(textosPunto(q)[c.clave]) }))} />
+        </Campo>
+      ))}
+      {enTablas.map(c => (
+        <Campo key={c.clave} titulo={c.etiqueta}>
+          <TextoDictado etiqueta={`${c.etiqueta}, punto ${n}`} dictar={false} filas={1} valor={p[c.clave]} placeholder={c.clave === 'situacion' ? situacionDe(p) : propuestaDe(p)}
+            onCambiar={f => editar(p.id, q => ({ [c.clave]: f(q[c.clave]) }))} />
         </Campo>
       ))}
       <FotosPunto fotos={p.fotos} verFoto={inf.verFoto} editable

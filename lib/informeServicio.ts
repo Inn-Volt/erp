@@ -20,28 +20,36 @@ export interface DefTipo {
   punto: string; puntos: string; ejemplo: string;
   /** ¿Se ejecutó un trabajo? (pide el resultado y los materiales). */
   trabajo: boolean;
+  /** En el documento: título de la sección de los puntos, y cómo se dice («se realizó …»). */
+  seccion: string; visita: string;
 }
 export const TIPOS_INFORME: DefTipo[] = [
   { clave: 'levantamiento', nombre: 'Levantamiento y diagnóstico', ayuda: 'Fui a revisar y digo qué encontré', punto: 'Hallazgo', puntos: 'Hallazgos', trabajo: false,
+    seccion: 'Estado actual de las instalaciones', visita: 'una visita de levantamiento y diagnóstico',
     ejemplo: 'Ej.: tablero de servicios comunes sin tapa, cables a la vista, diferencial no dispara al probar. Hay que cambiarlo.' },
   { clave: 'correctivo', nombre: 'Reparación de falla', ayuda: 'Llamaron por un problema y lo atendí', punto: 'Falla', puntos: 'Fallas atendidas', trabajo: true,
+    seccion: 'Fallas atendidas', visita: 'la atención de una falla',
     ejemplo: 'Ej.: portón no abría, fuente de 12 V quemada. Cambié la fuente y probé 10 aperturas, quedó funcionando.' },
   { clave: 'instalacion', nombre: 'Instalación', ayuda: 'Instalé o dejé funcionando algo nuevo', punto: 'Trabajo', puntos: 'Trabajos realizados', trabajo: true,
+    seccion: 'Trabajos ejecutados', visita: 'un trabajo de instalación',
     ejemplo: 'Ej.: instalé 4 cámaras en acceso y estacionamiento, canalizadas en conduit, grabando en el NVR.' },
   { clave: 'mantencion', nombre: 'Mantención', ayuda: 'Revisión y limpieza programada', punto: 'Equipo', puntos: 'Equipos y trabajos', trabajo: true,
+    seccion: 'Mantención realizada', visita: 'un servicio de mantención',
     ejemplo: 'Ej.: tablero general: reapriete de conexiones y limpieza. Un automático muy caliente, conviene cambiarlo.' },
   { clave: 'inspeccion', nombre: 'Inspección', ayuda: 'Reviso el estado o el trabajo de otro', punto: 'Punto revisado', puntos: 'Puntos revisados', trabajo: false,
+    seccion: 'Estado de los puntos revisados', visita: 'una visita de inspección',
     ejemplo: 'Ej.: canalización del piso 3 sin tapas en 2 cajas de paso. El resto quedó bien.' },
   { clave: 'otro', nombre: 'Otro servicio', ayuda: 'Cualquier otro trabajo', punto: 'Punto', puntos: 'Detalle del servicio', trabajo: true,
+    seccion: 'Detalle del servicio', visita: 'un servicio técnico',
     ejemplo: 'Escribe o dicta como te salga: la IA lo ordena después.' },
 ];
 export const tipoInforme = (clave?: string | null): DefTipo => TIPOS_INFORME.find(t => t.clave === clave) || TIPOS_INFORME[TIPOS_INFORME.length - 1];
 
-export const PRIORIDADES: { clave: Prioridad; nombre: string; color: string }[] = [
-  { clave: 'alta', nombre: 'Urgente', color: '#b91c1c' },
-  { clave: 'media', nombre: 'Importante', color: '#b45309' },
-  { clave: 'baja', nombre: 'Mejora', color: '#1d4ed8' },
-  { clave: 'bien', nombre: 'En buen estado', color: '#15803d' },
+export const PRIORIDADES: { clave: Prioridad; nombre: string; color: string; significa: string }[] = [
+  { clave: 'alta', nombre: 'Alta', color: '#c0392b', significa: 'riesgo para las personas o la instalación; abordar a la brevedad' },
+  { clave: 'media', nombre: 'Media', color: '#b26a00', significa: 'funcionamiento y seguridad' },
+  { clave: 'baja', nombre: 'Baja', color: '#3b7d3b', significa: 'eficiencia y mejoras' },
+  { clave: 'bien', nombre: 'Conforme', color: '#1f5fbf', significa: 'en buen estado' },
 ];
 export const prioridad = (clave?: string | null) => PRIORIDADES.find(p => p.clave === clave) || null;
 
@@ -54,12 +62,20 @@ export const RESULTADOS: { clave: Resultado; nombre: string }[] = [
 export const nombreResultado = (clave?: string | null) => RESULTADOS.find(r => r.clave === clave)?.nombre || '';
 
 /** Los textos de un punto que lee el cliente. */
-export interface Redaccion { observacion: string; trabajo: string; riesgo: string; recomendacion: string }
+export interface Redaccion {
+  observacion: string; trabajo: string; riesgo: string; recomendacion: string;
+  /** Una línea para la tabla de resumen y otra para la de la propuesta. Vacías: salen de la primera frase. */
+  situacion: string; propuesta: string;
+}
 export const CAMPOS_REDACCION: { clave: keyof Redaccion; etiqueta: string }[] = [
   { clave: 'observacion', etiqueta: 'Qué se observó' },
   { clave: 'trabajo', etiqueta: 'Trabajo realizado' },
   { clave: 'riesgo', etiqueta: 'Por qué es importante' },
   { clave: 'recomendacion', etiqueta: 'Recomendación' },
+];
+export const CAMPOS_TABLA: { clave: keyof Redaccion; etiqueta: string }[] = [
+  { clave: 'situacion', etiqueta: 'En la tabla de resumen' },
+  { clave: 'propuesta', etiqueta: 'En la tabla de la propuesta' },
 ];
 
 export interface PuntoInforme extends Redaccion {
@@ -79,13 +95,19 @@ export interface MaterialInforme { descripcion: string; cantidad: string }
 export interface InformeServicio {
   id: string; folio: number; estado: 'borrador' | 'terminado';
   tipo: TipoInforme; servicios: TipoServicio[]; titulo: string;
+  /** Portada: qué servicio fue y qué instalación se revisó o intervino. */
+  subtitulo: string | null; instalacion: string | null;
   cliente_id: string | null; cliente_nombre: string; cliente_rut: string | null;
   direccion: string | null; contacto: string | null;
   agendamiento_id: string | null; cotizacion_id: string | null; tecnico_id: string | null;
+  /** Nombre y cargo del responsable: los copia la base desde su cuenta y quedan fijos al terminar. */
+  responsable_nombre: string | null; responsable_cargo: string | null;
   fecha: string; hora_inicio: string | null; hora_termino: string | null;
   motivo: string | null; puntos: PuntoInforme[]; materiales: MaterialInforme[];
   notas_cierre: string | null; resultado: Resultado | null;
   resumen: string | null; conclusion: string | null; proximos_pasos: string | null;
+  /** Mediciones hechas. `limitaciones`: el texto corregido a mano (null = el de siempre, lib/informeServicioDoc.ts). */
+  ensayos: string[]; limitaciones: string | null;
   recibido_por: string | null; recibido_rut: string | null; firma_path: string | null; firmado_at: string | null;
   terminado_at: string | null; created_by: string | null; created_at: string; updated_at: string;
 }
@@ -94,7 +116,7 @@ export const folioServicio = (n: number) => `IT-${String(n || 0).padStart(4, '0'
 export const carpetaInforme = (id: string) => `informes/${id}`;
 
 export const nuevoPunto = (id: string, fotos: FotoInforme[] = []): PuntoInforme => ({
-  id, titulo: '', nota: '', prioridad: '', fotos, observacion: '', trabajo: '', riesgo: '', recomendacion: '', base: '', revisar: '',
+  id, titulo: '', nota: '', prioridad: '', fotos, observacion: '', trabajo: '', riesgo: '', recomendacion: '', situacion: '', propuesta: '', base: '', revisar: '',
 });
 
 /** Lo que se lee del punto al redactar: la nota; sin nota, lo que dicen sus fotos. */
@@ -107,7 +129,7 @@ export const porRedactar = (p: PuntoInforme) => !!fuentePunto(p) && fuentePunto(
 
 /** Lo que va al documento: la redacción; si no hay, la nota tal cual. */
 export const textosPunto = (p: PuntoInforme): Redaccion =>
-  tieneRedaccion(p) ? p : { observacion: p.nota.trim(), trabajo: '', riesgo: '', recomendacion: '' };
+  tieneRedaccion(p) ? p : { observacion: p.nota.trim(), trabajo: '', riesgo: '', recomendacion: '', situacion: p.situacion, propuesta: p.propuesta };
 
 /** El título del punto, o el comienzo de la nota si todavía no tiene. */
 export const tituloPunto = (p: PuntoInforme, n: number, def: DefTipo) => {
@@ -145,7 +167,7 @@ export const puntoParaIA = (p: PuntoInforme): PuntoParaIA => ({
 });
 
 export interface PuntoRedactado extends Redaccion { titulo: string; prioridad: Prioridad | ''; revisar: string }
-export interface CierreRedactado { titulo: string; resumen: string; conclusion: string; proximos_pasos: string }
+export interface CierreRedactado { titulo: string; subtitulo: string; instalacion: string; resumen: string; conclusion: string; proximos_pasos: string }
 
 const texto = (v: unknown, max = 1600) => (typeof v === 'string' ? imprimible(v).replace(/[ \t]+/g, ' ').trim().slice(0, max) : '');
 /** «No aplica», «sin información»… no es un texto para el cliente: queda vacío. */
@@ -164,6 +186,7 @@ export function normalizarPuntos(crudo: unknown, cuantos: number): (PuntoRedacta
     if (!Number.isInteger(n) || n < 1 || n > cuantos || out[n - 1]) continue;
     const r: PuntoRedactado = {
       titulo: texto(f.titulo, 90).replace(/\.$/, ''), observacion: util(f.observacion), trabajo: util(f.trabajo), riesgo: util(f.riesgo), recomendacion: util(f.recomendacion),
+      situacion: util(f.situacion, 160), propuesta: util(f.propuesta, 220),
       prioridad: prioridad(String(f.prioridad ?? ''))?.clave || '', revisar: util(f.revisar, 300),
     };
     if (tieneRedaccion(r)) out[n - 1] = r;
@@ -171,16 +194,18 @@ export function normalizarPuntos(crudo: unknown, cuantos: number): (PuntoRedacta
   return out;
 }
 
+const linea = (v: unknown, max: number) => util(v, max).replace(/\.$/, '');
+
 export function normalizarCierre(crudo: unknown): CierreRedactado {
   const c = (crudo || {}) as Record<string, unknown>;
   const pasos = Array.isArray(c.proximos_pasos) ? c.proximos_pasos.map(x => util(x, 300)).filter(Boolean) : [];
-  return { titulo: texto(c.titulo, 110).replace(/\.$/, ''), resumen: util(c.resumen), conclusion: util(c.conclusion), proximos_pasos: pasos.slice(0, 8).join('\n') };
+  return { titulo: linea(c.titulo, 110), subtitulo: linea(c.subtitulo, 130), instalacion: linea(c.instalacion, 130), resumen: util(c.resumen), conclusion: util(c.conclusion), proximos_pasos: pasos.slice(0, 8).join('\n') };
 }
 
 /** El punto con su redacción nueva. Lo que la persona ya puso (título, prioridad) manda. `base`: la nota que se mandó. */
 export const conRedaccion = (p: PuntoInforme, r: PuntoRedactado, base = fuentePunto(p)): PuntoInforme => ({
   ...p, titulo: p.titulo.trim() || r.titulo, prioridad: p.prioridad || r.prioridad,
-  observacion: r.observacion, trabajo: r.trabajo, riesgo: r.riesgo, recomendacion: r.recomendacion,
+  observacion: r.observacion, trabajo: r.trabajo, riesgo: r.riesgo, recomendacion: r.recomendacion, situacion: r.situacion, propuesta: r.propuesta,
   revisar: r.revisar, base,
 });
 
@@ -222,7 +247,7 @@ export function compararCifras(fuente: string, redaccion: string): { nuevas: str
 export function avisosPunto(p: PuntoInforme): string[] {
   if (!p.base || !tieneRedaccion(p)) return [];
   const fuente = [p.titulo, p.nota, ...p.fotos.map(f => f.caption)].join('\n');
-  const { nuevas, faltan } = compararCifras(fuente, CAMPOS_REDACCION.map(c => p[c.clave]).join('\n'));
+  const { nuevas, faltan } = compararCifras(fuente, [...CAMPOS_REDACCION, ...CAMPOS_TABLA].map(c => p[c.clave]).join('\n'));
   const a: string[] = [];
   if (nuevas.length) a.push(`La redacción dice ${nuevas.map(x => `«${x}»`).join(', ')} y no está en tu nota.`);
   if (faltan.length) a.push(`Anotaste ${faltan.map(x => `«${x}»`).join(', ')} y no quedó en la redacción.`);
@@ -251,30 +276,4 @@ const REEMPLAZOS: [RegExp, string][] = [
 export function imprimible(t: string): string {
   return REEMPLAZOS.reduce((s, [re, por]) => s.replace(re, por), t.normalize('NFC'))
     .replace(/[^\n\u0020-\u007e\u00a1-\u00ff–—‘’“”•…€]/gu, '').replace(/ {2,}/g, ' ');
-}
-
-export interface FotoMedida { ancho: number; alto: number }
-/**
- * Fotos en filas que llenan el ancho de la hoja, todas completas (sin recortar) y con la misma
- * altura en su fila: una foto técnica cortada puede perder justo lo que muestra.
- */
-export function filasDeFotos<T extends FotoMedida>(fotos: T[], ancho: number, altoIdeal: number, espacio = 8): { alto: number; fotos: (T & { w: number })[] }[] {
-  const filas: { alto: number; fotos: (T & { w: number })[] }[] = [];
-  const razon = (f: FotoMedida) => Math.min(Math.max(f.ancho / f.alto || 1, 0.4), 2.6);
-  let fila: T[] = [];
-  const cerrar = (llena: boolean) => {
-    if (!fila.length) return;
-    const suma = fila.reduce((s, f) => s + razon(f), 0);
-    const justo = (ancho - espacio * (fila.length - 1)) / suma;
-    const alto = llena ? justo : Math.min(justo, altoIdeal);
-    filas.push({ alto, fotos: fila.map(f => ({ ...f, w: razon(f) * alto })) });
-    fila = [];
-  };
-  for (const f of fotos) {
-    fila.push(f);
-    const suma = fila.reduce((s, x) => s + razon(x), 0);
-    if ((ancho - espacio * (fila.length - 1)) / suma <= altoIdeal) cerrar(true);
-  }
-  cerrar(false);
-  return filas;
 }

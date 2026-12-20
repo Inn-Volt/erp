@@ -2,10 +2,13 @@
 
 /** Paso 1: el servicio y a quién va el informe. Todo se puede completar después; en terreno lo urgente son los puntos. */
 
+import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { TIPOS_INFORME, type InformeServicio } from '@/lib/informeServicio';
 import type { Cambiar } from '@/hooks/useInformeServicio';
 import { TIPO_SERVICIO_OPCIONES } from '@/types/solicitud';
+import { vendedoresService } from '@/services/vendedores';
+import type { Vendedor } from '@/types';
 import { CAMPO, TextoDictado } from './Dictado';
 import ElegirCliente from './ElegirCliente';
 
@@ -24,6 +27,9 @@ export const chip = (activo: boolean) =>
   `min-h-10 rounded-full border px-3.5 py-1.5 text-[0.88rem] ${activo ? 'border-[var(--y-brand)] bg-[var(--y-soft)] font-semibold text-content' : 'border-line bg-surface text-content-muted'}`;
 
 export default function PasoDatos({ d, cambiar }: { d: InformeServicio; cambiar: Cambiar }) {
+  const [personas, setPersonas] = useState<Vendedor[]>([]);
+  useEffect(() => { vendedoresService.mapa().then(m => setPersonas(Object.values(m).sort((a, b) => a.nombre.localeCompare(b.nombre)))); }, []);
+  const responsable = personas.find(p => p.id === d.tecnico_id);
   const hora = (k: 'hora_inicio' | 'hora_termino', etiqueta: string) => (
     <Campo titulo={etiqueta}>
       <div className="flex gap-2">
@@ -65,6 +71,15 @@ export default function PasoDatos({ d, cambiar }: { d: InformeServicio; cambiar:
         {hora('hora_termino', 'Salida')}
       </div>
       <Campo titulo="Quién recibió en el lugar" ayuda="(opcional)"><input className={CAMPO} aria-label="Quién recibió en el lugar" value={d.contacto || ''} placeholder="Nombre y cargo" onChange={e => cambiar(() => ({ contacto: e.target.value }))} /></Campo>
+      {personas.length > 0 && (
+        <Campo titulo="Responsable técnico" ayuda="(firma el informe)">
+          <select aria-label="Responsable técnico" className={CAMPO} value={d.tecnico_id || ''} onChange={e => { const tecnico_id = e.target.value || null; cambiar(() => ({ tecnico_id })); }}>
+            {!responsable && <option value="">Elegir…</option>}
+            {personas.filter(p => p.activo || p.id === d.tecnico_id).map(p => <option key={p.id} value={p.id}>{[p.nombre, p.cargo].filter(Boolean).join(' — ')}</option>)}
+          </select>
+          {responsable && !responsable.cargo?.trim() && <p className="m-0 text-[0.84rem] text-content-muted">Su cargo no está en su cuenta: el informe saldrá solo con el nombre. Se completa en «Mi cuenta».</p>}
+        </Campo>
+      )}
       <Campo titulo="Título del informe" ayuda="(si lo dejas vacío, lo propone la IA)"><input className={CAMPO} aria-label="Título del informe" value={d.titulo} placeholder="Ej.: Diagnóstico eléctrico de áreas comunes" onChange={e => cambiar(() => ({ titulo: e.target.value }))} /></Campo>
     </div>
   );

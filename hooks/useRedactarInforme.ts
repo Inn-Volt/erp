@@ -63,12 +63,12 @@ export function useRedactarInforme(inf: Pick<InformeAbierto, 'ultimo' | 'cambiar
       if (cierre) {
         const x = ultimo()!;
         const def = tipoInforme(x.tipo);
-        const r = await pedir('Escribiendo el resumen y la conclusión…', () => iaInforme.cierre({
+        const r = await pedir('Escribiendo los antecedentes y el cierre…', () => iaInforme.cierre({
           tipo: x.tipo, servicios: x.servicios, motivo: x.motivo || '', titulo: x.titulo, resultado: x.resultado || '', notas: x.notas_cierre || '',
           materiales: x.materiales.filter(m => m.descripcion.trim()).map(m => [m.descripcion, m.cantidad].filter(Boolean).join(' × ')).join('; '),
           puntos: x.puntos.filter(p => !puntoVacio(p)).map((p, i) => puntoEnLinea(p, i + 1, def)),
         }));
-        cambiar(y => ({ titulo: y.titulo.trim() || r.titulo, resumen: r.resumen, conclusion: r.conclusion, proximos_pasos: r.proximos_pasos }));
+        cambiar(y => ({ titulo: y.titulo.trim() || r.titulo, subtitulo: y.subtitulo?.trim() || r.subtitulo, instalacion: y.instalacion?.trim() || r.instalacion, resumen: r.resumen, conclusion: r.conclusion, proximos_pasos: r.proximos_pasos }));
       }
       if (sinRespuesta) setError(`${sinRespuesta === 1 ? 'Un punto quedó' : `${sinRespuesta} puntos quedaron`} con tu nota tal cual. Toca «Actualizar» para reintentar.`);
     } catch (e) {
