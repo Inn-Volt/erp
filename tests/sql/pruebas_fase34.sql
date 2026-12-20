@@ -79,9 +79,12 @@ DELETE FROM storage.objects WHERE name LIKE 'informes/%';
 INSERT INTO r (ok, txt) SELECT count(*) = 1, 'Terminado no se borra' FROM public.informes_servicio WHERE id = :'INF';
 INSERT INTO r (ok, txt) SELECT count(*) = 1, 'Ni sus fotos' FROM storage.objects WHERE name LIKE 'informes/%';
 RESET ROLE;
-INSERT INTO r (ok, txt) SELECT count(*) = 1 AND bool_and(usuario_id = :'CESAR' AND titulo LIKE 'Informe listo: IT-%Revisión de tablero'
-  AND cuerpo = 'Cliente de prueba · firmado por el cliente' AND url = '/informes/' || :'INF'),
-  'Avisa una vez a quien ve los informes, no a quien lo terminó (' || count(*) || ')' FROM public.notificaciones WHERE tipo = 'informe_servicio';
+-- (En la base de pruebas hay más personas con el permiso: las de las fases anteriores.)
+INSERT INTO r (ok, txt) SELECT count(*) = count(DISTINCT usuario_id) AND bool_or(usuario_id = :'CESAR') AND bool_and(usuario_id <> :'JOAQUIN'
+  AND EXISTS (SELECT 1 FROM public.usuario_roles ur JOIN public.roles ro ON ro.id = ur.rol_id
+              WHERE ur.usuario_id = n.usuario_id AND ur.activo AND ro.activo AND ro.permisos && ARRAY['*', 'informes.ver'])
+  AND titulo LIKE 'Informe listo: IT-%Revisión de tablero' AND cuerpo = 'Cliente de prueba · firmado por el cliente' AND url = '/informes/' || :'INF'),
+  'Avisa una vez a cada persona que ve los informes, no a quien lo terminó (' || count(*) || ')' FROM public.notificaciones n WHERE tipo = 'informe_servicio';
 INSERT INTO r (ok, txt) SELECT count(*) = 2, 'La auditoría anota crear y terminar, no el guardado automático (' || count(*) || ')'
   FROM public.auditoria WHERE tabla = 'informes_servicio' AND registro_id = :'INF';
 
