@@ -35,6 +35,9 @@ export type ProveedorIA = 'groq' | 'gemini' | 'anthropic';
 
 /** Presupuesto total: por debajo del límite de la función serverless (Netlify ≈ 10 s). */
 const BUDGET_MS = 9300;
+/** Largo máximo de la respuesta si quien llama no pide menos. El cupo gratis de Groq es por minuto: pedir menos deja hacer varias consultas seguidas. */
+const MAX_TOKENS = 6000;
+interface OpcionesTexto { rescatar?: boolean; maxTokens?: number }
 
 /** Error de un proveedor. Siempre se intenta el siguiente de la cadena. */
 class IAError extends Error {
@@ -94,7 +97,7 @@ async function fetchConPresupuesto(url: string, init: RequestInit, deadline: num
 }
 
 // ── Groq (API compatible con OpenAI) ──────────────────────────────────────────
-async function generarGroq<T>(system: string, user: string, schema: GeminiSchema, deadline: number, rescatar = false): Promise<T> {
+async function generarGroq<T>(system: string, user: string, schema: GeminiSchema, deadline: number, { rescatar = false, maxTokens = MAX_TOKENS }: OpcionesTexto = {}): Promise<T> {
   const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
   const res = await fetchConPresupuesto('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -109,7 +112,7 @@ async function generarGroq<T>(system: string, user: string, schema: GeminiSchema
       // Razonamiento mínimo y oculto: ahorra tokens del cupo gratis y tiempo.
       reasoning_effort: 'low',
       include_reasoning: false,
-      max_completion_tokens: 6000,
+      max_completion_tokens: maxTokens,
     }),
   }, deadline, 9000);
 
@@ -240,11 +243,11 @@ async function pedirAnthropic<T>(system: string, content: string | Anthropic.Con
   }
 }
 
-function generarAnthropic<T>(system: string, user: string, schema: GeminiSchema, deadline: number): Promise<T> {
-  return pedirAnthropic<T>(system, user, schema, deadline, { maxTokens: 6000, pensar: true });
+function generarAnthropic<T>(system: string, user: string, schema: GeminiSchema, deadline: number, { maxTokens = MAX_TOKENS }: OpcionesTexto = {}): Promise<T> {
+  return pedirAnthropic<T>(system, user, schema, deadline, { maxTokens, pensar: true });
 }
 
-const GENERADORES: Record<ProveedorIA, <T>(s: string, u: string, sc: GeminiSchema, d: number, rescatar?: boolean) => Promise<T>> = {
+const GENERADORES: Record<ProveedorIA, <T>(s: string, u: string, sc: GeminiSchema, d: number, o?: OpcionesTexto) => Promise<T>> = {
   groq: generarGroq,
   gemini: generarGemini,
   anthropic: generarAnthropic,
@@ -255,7 +258,7 @@ const GENERADORES: Record<ProveedorIA, <T>(s: string, u: string, sc: GeminiSchem
  * `rescatar`: acepta una respuesta que no calzó exacto con el esquema (Groq la
  * adjunta al error). Úsalo SOLO si el resultado se normaliza después.
  */
-export async function generarJSON<T>(opts: { system: string; user: string; schema: GeminiSchema; rescatar?: boolean }): Promise<T> {
+export async function generarJSON<T>(opts: { system: string; user: string; schema: GeminiSchema } & OpcionesTexto): Promise<T> {
   const proveedores = cadenaProveedores();
   if (!proveedores.length) {
     throw new Error('No hay IA configurada. Agrega GROQ_API_KEY (gratis, recomendada — console.groq.com), GEMINI_API_KEY (gratis) o ANTHROPIC_API_KEY en el entorno del servidor.');
@@ -265,7 +268,7 @@ export async function generarJSON<T>(opts: { system: string; user: string; schem
   for (const p of proveedores) {
     if (deadline - Date.now() < 1500) { errores.push(`${p}: sin tiempo`); break; }
     try {
-      return await GENERADORES[p]<T>(opts.system, opts.user, opts.schema, deadline, opts.rescatar);
+      return await GENERADORES[p]<T>(opts.system, opts.user, opts.schema, deadline, opts);
     } catch (e) {
       errores.push(`${p}: ${e instanceof Error ? e.message : 'error'}`);
     }
@@ -344,13 +347,13 @@ function errorGroq(status: number, detalle: string, model: string): IAError {
   if (status === 429) return new IAError('cupo de Groq agotado');
   if (status === 413) return new IAError('el archivo pesa demasiado para Groq');
   if (/decommission|deprecat|model_not_found|does not exist|not found/i.test(detalle) || status === 404) {
-    return new IAError(`el modelo ${model} de Groq fue retirado o no existe: cambia GROQ_MODEL_VISION`);
+    return new IAError(`el modelo ${model} de Groq fue retirado o no existe: revisa los GROQ_MODEL del servidor`);
   }
   return new IAError(`HTTP ${status} ${detalle.slice(0, 120)}`);
 }
 
 /** Una foto con el modelo de visión de Groq en modo JSON (el esquema va escrito en el mensaje). */
-async function leerImagenGroq<T>(system: string, user: string, schema: GeminiSchema, archivo: ArchivoIA, deadline: number): Promise<T> {
+async function leerImagenGroq<T>(system: string, user: string, schema: GeminiSchema, archivo: ArchivoIA, deadline: number, maxTokens: number): Promise<T> {
   const model = modeloVisionGroq();
   const res = await fetchConPresupuesto('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -372,7 +375,7 @@ async function leerImagenGroq<T>(system: string, user: string, schema: GeminiSch
       reasoning_effort: 'none',
       reasoning_format: 'hidden',
       temperature: 0.1,
-      max_completion_tokens: 6000,
+      max_completion_tokens: maxTokens,
     }),
   }, deadline, 9000);
   if (!res.ok) throw errorGroq(res.status, await res.text().catch(() => ''), model);
@@ -400,13 +403,13 @@ async function leerPdfGroq<T>(system: string, user: string, schema: GeminiSchema
   let texto: string;
   try { texto = await textoDePdf(archivo.base64); } catch { throw new IAError('no se pudo abrir el PDF'); }
   if (texto.replace(/\s/g, '').length < MIN_TEXTO_PDF) throw new PdfEscaneadoError();
-  return generarGroq<T>(system, `${user}\n\nTexto del documento (sacado del PDF):\n${texto.slice(0, 20000)}`, schema, deadline, true);
+  return generarGroq<T>(system, `${user}\n\nTexto del documento (sacado del PDF):\n${texto.slice(0, 20000)}`, schema, deadline, { rescatar: true });
 }
 
-function leerGroq<T>(system: string, user: string, schema: GeminiSchema, archivo: ArchivoIA, deadline: number): Promise<T> {
+function leerGroq<T>(system: string, user: string, schema: GeminiSchema, archivo: ArchivoIA, deadline: number, maxTokens: number): Promise<T> {
   return archivo.mime === 'application/pdf'
     ? leerPdfGroq<T>(system, user, schema, archivo, deadline)
-    : leerImagenGroq<T>(system, user, schema, archivo, deadline);
+    : leerImagenGroq<T>(system, user, schema, archivo, deadline, maxTokens);
 }
 
 function leerGemini<T>(system: string, user: string, schema: GeminiSchema, archivo: ArchivoIA, deadline: number): Promise<T> {
@@ -421,7 +424,7 @@ function leerAnthropic<T>(system: string, user: string, schema: GeminiSchema, ar
   return pedirAnthropic<T>(system, [adjunto, { type: 'text', text: user }], schema, deadline, { maxTokens: 6000, pensar: false });
 }
 
-const LECTORES: Record<ProveedorImagen, <T>(s: string, u: string, sc: GeminiSchema, a: ArchivoIA, d: number) => Promise<T>> = {
+const LECTORES: Record<ProveedorImagen, <T>(s: string, u: string, sc: GeminiSchema, a: ArchivoIA, d: number, maxTokens: number) => Promise<T>> = {
   groq: leerGroq,
   gemini: leerGemini,
   anthropic: leerAnthropic,
@@ -429,7 +432,7 @@ const LECTORES: Record<ProveedorImagen, <T>(s: string, u: string, sc: GeminiSche
 
 /** Lee una imagen o un PDF y devuelve el JSON del esquema, probando los proveedores en cadena.
  *  Lanza PdfEscaneadoError si el PDF es una imagen y Groq era el único que podía leerlo. */
-export async function leerArchivoJSON<T>(opts: { system: string; user: string; schema: GeminiSchema; archivo: ArchivoIA }): Promise<T> {
+export async function leerArchivoJSON<T>(opts: { system: string; user: string; schema: GeminiSchema; archivo: ArchivoIA; maxTokens?: number }): Promise<T> {
   const proveedores = proveedoresConImagen();
   if (!proveedores.length) {
     throw new Error('No hay IA que lea documentos: agrega GROQ_API_KEY (gratis), GEMINI_API_KEY (gratis) o ANTHROPIC_API_KEY en el entorno del servidor.');
@@ -440,7 +443,7 @@ export async function leerArchivoJSON<T>(opts: { system: string; user: string; s
   for (const p of proveedores) {
     if (deadline - Date.now() < 1500) { errores.push(`${p}: sin tiempo`); break; }
     try {
-      return await LECTORES[p]<T>(opts.system, opts.user, opts.schema, opts.archivo, deadline);
+      return await LECTORES[p]<T>(opts.system, opts.user, opts.schema, opts.archivo, deadline, opts.maxTokens ?? MAX_TOKENS);
     } catch (e) {
       if (e instanceof PdfEscaneadoError) escaneado = true;
       errores.push(`${p}: ${e instanceof Error ? e.message : 'error'}`);
@@ -448,4 +451,28 @@ export async function leerArchivoJSON<T>(opts: { system: string; user: string; s
   }
   if (escaneado && proveedores.length === 1) throw new PdfEscaneadoError();
   throw new Error(`La IA no pudo leer el documento; intenta de nuevo en unos minutos. (${errores.join(' · ')})`);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Dictado (fase 34): de voz a texto con Whisper en Groq (gratis, misma key; hasta 25 MB por audio).
+// Es el único proveedor de la cadena que se usa para esto: sin GROQ_API_KEY no hay botón de dictar.
+// ══════════════════════════════════════════════════════════════════════════════
+
+export const hayDictado = () => !!process.env.GROQ_API_KEY;
+
+/** `contexto`: palabras del rubro, para que las escriba bien (Whisper lee hasta 224 tokens). */
+export async function transcribir(audio: Blob, nombre: string, contexto: string): Promise<string> {
+  const fd = new FormData();
+  fd.append('file', audio, nombre);
+  fd.append('model', process.env.GROQ_MODEL_AUDIO || 'whisper-large-v3-turbo');
+  fd.append('language', 'es');
+  fd.append('prompt', contexto);
+  fd.append('response_format', 'json');
+  fd.append('temperature', '0');
+  const res = await fetchConPresupuesto('https://api.groq.com/openai/v1/audio/transcriptions', {
+    method: 'POST', headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: fd,
+  }, Date.now() + BUDGET_MS, 9000);
+  if (!res.ok) throw errorGroq(res.status, await res.text().catch(() => ''), 'de voz');
+  const { text } = await res.json() as { text?: string };
+  return text || '';
 }

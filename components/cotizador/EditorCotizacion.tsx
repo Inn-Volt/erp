@@ -1182,7 +1182,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {cot && d.estado === 'Aprobada' && 'trabajo_estado' in cot && (
         <TrabajoPanel cot={{ id: cot.id, folio: cot.folio, titulo: d.titulo, total: Number(cot.total_clp ?? cot.total ?? 0), trabajo_estado: cot.trabajo_estado,
           trabajo_inicio: cot.trabajo_inicio, trabajo_termino: cot.trabajo_termino, inicio_sin_anticipo: cot.inicio_sin_anticipo }} plan={planDe(cot)} onCambio={() => cargarDoc(cot.id)}
-          cliente={(() => { const c = clientes.find(x => x.id === cot.cliente_id) || cot.clientes; return c ? { nombre: c.nombre_cliente, rut: c.rut, direccion: sitios.find(s => s.id === cot.sucursal_id)?.direccion || c.direccion } : undefined; })()}
+          cliente={(() => { const c = clientes.find(x => x.id === cot.cliente_id) || cot.clientes; return c ? { id: cot.cliente_id || undefined, nombre: c.nombre_cliente, rut: c.rut, direccion: sitios.find(s => s.id === cot.sucursal_id)?.direccion || c.direccion } : undefined; })()}
           responsable={vendedor?.nombre || null} />
       )}
       {cot && fase15 && <BannerAprobacion cot={cot} autoriza={autoriza} onCambio={() => cargarDoc(cot.id)} />}

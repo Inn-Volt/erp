@@ -94,8 +94,9 @@ function Dialogo({ pedido, onCerrar }: { pedido: Pedido; onCerrar: (v: boolean |
     return () => window.removeEventListener('keydown', tecla, true);
   }, [esTexto, onCerrar]);
 
+  // Sobre todo lo demás: se pregunta desde ventanas (9999), pantallas completas (10000) y fotos (10010).
   return (
-    <div className="modal-overlay" style={{ zIndex: 400 }} onMouseDown={e => { if (e.target === e.currentTarget) onCerrar(esTexto ? null : false); }}>
+    <div className="modal-overlay" style={{ zIndex: 10020 }} onMouseDown={e => { if (e.target === e.currentTarget) onCerrar(esTexto ? null : false); }}>
       <div ref={caja} className={`modal-box ${s.caja}`} role="alertdialog" aria-modal="true"
         aria-labelledby={o.titulo ? idTitulo : idMensaje} aria-describedby={o.titulo ? idMensaje : undefined}>
         {o.titulo && <p id={idTitulo} className={s.titulo}>{o.titulo}</p>}

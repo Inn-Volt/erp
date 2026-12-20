@@ -65,6 +65,7 @@ const MENU: { grupo: string; icono: React.ElementType; items: Item[] }[] = [
   { grupo: 'Seguimiento', icono: ClipboardCheck, items: [
     { href: '/trabajos', label: 'Trabajos', ayuda: 'Cada cotización aprobada: avance, gastos reales, cobro y cierre.', permisos: ['cotizaciones.ver'] },
     { href: '/proyectos', label: 'Proyectos', ayuda: 'Obras grandes que juntan varias cotizaciones y órdenes de trabajo.', permisos: ['proyectos.ver', 'proyectos.gestionar'] },
+    { href: '/informes', label: 'Informes de servicio', ayuda: 'El informe para el cliente, hecho en terreno con fotos, dictado e IA, de cualquier tipo de servicio.', permisos: ['informes.ver', 'informes.crear'] },
     { href: '/tareas', label: 'Tareas', ayuda: 'Pendientes internos del equipo, con responsable y fecha.' },
     // Apagados (lib/modulos.ts): siguen aquí para encenderlos sin tocar el menú.
     { href: '/mis-ot', label: 'Mis OT', ayuda: 'Las órdenes de trabajo asignadas a ti.', permisos: ['ot.ejecutar'], modulo: 'ot' },
