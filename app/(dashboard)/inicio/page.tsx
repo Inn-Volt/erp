@@ -11,7 +11,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarDays, MapPinned, ClipboardCheck, FileText, HandCoins, Inbox, ListTodo, Wallet } from 'lucide-react';
+import { CalendarDays, Camera, MapPinned, ClipboardCheck, FileText, HandCoins, Inbox, ListTodo, Wallet } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import LinksMapa from '@/components/LinksMapa';
 import { ChipTrabajo } from '@/components/trabajos/TrabajoPanel';
@@ -19,7 +19,7 @@ import AvisosCelular from '@/components/AvisosCelular';
 import { supabase } from '@/lib/supabase';
 import { anticiposService, type Anticipo } from '@/services/fase5';
 import { fondosService } from '@/services/fondos';
-import { faseAplicada } from '@/lib/fases';
+import { faseAplicada, useFase } from '@/lib/fases';
 import type { Cuentas } from '@/lib/fondos';
 import type { Tarea } from '@/services/operacion';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -52,6 +52,7 @@ const diasDesde = (iso: string | null) => (iso ? Math.max(0, Math.floor((Date.no
 
 export default function MiDiaPage() {
   const { perfil, puede } = usePermisos();
+  const fase34 = useFase(34);
   const [citas, setCitas] = useState<Cita[]>([]);
   const [misVisitas, setMisVisitas] = useState<Cita[]>([]);
   const [sols, setSols] = useState<Sol[]>([]);
@@ -157,7 +158,8 @@ export default function MiDiaPage() {
 
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Inicio" title={`Hola${perfil?.nombre ? `, ${perfil.nombre.split(' ')[0]}` : ''}`} subtitle={`Lo que toca hoy, ${formatDate(hoy)}.`} />
+      <PageHeader eyebrow="Inicio" title={`Hola${perfil?.nombre ? `, ${perfil.nombre.split(' ')[0]}` : ''}`} subtitle={`Lo que toca hoy, ${formatDate(hoy)}.`}
+        actions={fase34 && puede('informes.crear') ? <Link href="/informes?nuevo=1" className="btn btn-primary h-11"><Camera size={16} /> Nuevo informe</Link> : null} />
       <div style={{ marginBottom: 12 }}><AvisosCelular compacto /></div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 12 }}>
         {misVisitas.length > 0 && (

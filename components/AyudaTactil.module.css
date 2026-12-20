@@ -1,6 +1,6 @@
 /* Burbuja con la explicación de un elemento (AyudaTactil.tsx). */
 .burbuja {
-  position: fixed; z-index: 500; max-width: min(300px, calc(100vw - 16px));
+  position: fixed; z-index: 10030; max-width: min(300px, calc(100vw - 16px));
   padding: 0.5rem 0.7rem; border-radius: 8px;
   background: rgb(var(--surface)); color: var(--text); border: 1px solid var(--border2); box-shadow: var(--shadow-pop);
   font-size: 0.84rem; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere;

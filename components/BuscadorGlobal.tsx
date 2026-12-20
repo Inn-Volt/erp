@@ -21,6 +21,7 @@ const CREAR: { titulo: string; href: string; permisos: string[]; claves: string 
   { titulo: 'Nueva cotización', href: '/cotizador', permisos: ['cotizaciones.crear'], claves: 'cotizar presupuesto' },
   { titulo: 'Nueva solicitud', href: '/solicitudes?nueva=1', permisos: ['solicitudes.crear'], claves: 'requerimiento pedido lead' },
   { titulo: 'Agendar visita', href: '/agenda?nueva=1', permisos: ['agenda.gestionar'], claves: 'cita agenda terreno' },
+  { titulo: 'Nuevo informe de servicio', href: '/informes?nuevo=1', permisos: ['informes.crear'], claves: 'terreno visita cliente fotos reporte' },
   { titulo: 'Nuevo cliente', href: '/clientes?nuevo=1', permisos: ['clientes.crear'], claves: 'empresa contacto' },
   { titulo: 'Rendir gasto', href: '/gastos?nuevo=1', permisos: ['gastos.crear'], claves: 'boleta rendicion' },
   { titulo: 'Ingresar compra a proveedor', href: '/compras?nueva=1', permisos: ['compras.gestionar'], claves: 'factura proveedor' },

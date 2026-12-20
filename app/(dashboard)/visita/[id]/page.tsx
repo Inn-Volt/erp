@@ -14,9 +14,11 @@ import { ArrowLeft, Calendar, CheckCircle2, Clock, Loader2, Mail, MapPin, Pencil
 import PageHeader from '@/components/PageHeader';
 import LinksMapa from '@/components/LinksMapa';
 import InformesDeVisita from '@/components/informes/InformesDeVisita';
+import InformesServicioDe from '@/components/informes/servicio/InformesServicioDe';
 import { supabase } from '@/lib/supabase';
 import { useFase } from '@/lib/fases';
 import { informesVisitaService } from '@/services/informes';
+import type { InformeResumen } from '@/services/informesServicio';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import type { Cliente } from '@/types';
@@ -44,6 +46,9 @@ export default function VisitaPage() {
   const fase15 = useFase(15);
   const [pideMotivo, setPideMotivo] = useState(false);
   const [motivo, setMotivo] = useState('');
+  // Fase 34: un informe de servicio terminado también deja la visita con su informe.
+  const [conInformeServicio, setConInformeServicio] = useState(false);
+  const alCargarInformes = useCallback((l: InformeResumen[]) => setConInformeServicio(l.some(i => i.estado === 'terminado')), []);
 
   const cargar = useCallback(async () => {
     const conTecnico = await supabase.from('agendamientos')
@@ -83,7 +88,7 @@ export default function VisitaPage() {
     setCerrando(true);
     try {
       const informes = fase15 ? await informesVisitaService.deVisita(v.id).catch(() => null) : null;
-      const sinInforme = !!informes && !informes.some(i => i.estado === 'completado');
+      const sinInforme = !!informes && !conInformeServicio && !informes.some(i => i.estado === 'completado');
       if (sinInforme && !motivo.trim()) {
         setPideMotivo(true);
         toastError('Falta un informe completado: complétalo o escribe por qué se cierra sin él.');
@@ -165,7 +170,12 @@ export default function VisitaPage() {
 
       <div className="panel-y" style={{ padding: '1rem', marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <p className="section-label" style={{ margin: 0 }}>Informes de la visita</p>
-        <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>Elige la planilla (levantamiento, checklist…), llénala por pasos y agrega las fotos dentro del informe.</p>
+        <InformesServicioDe de={{ agendamiento_id: v.id }} onCargados={alCargarInformes} base={{
+          cliente_id: v.cliente_id, cliente_nombre: cli?.nombre_cliente || '', cliente_rut: cli?.rut || null, direccion: direccion || null,
+          contacto: v.contacto_sitio || cli?.contacto_nombre || null, servicios: v.tipos_servicio || [], motivo: v.solicitudes?.descripcion?.trim() || v.notas?.trim() || null,
+          fecha: v.fecha, hora_inicio: v.hora_inicio, ...(v.tecnico_id ? { tecnico_id: v.tecnico_id } : {}),
+        }} />
+        <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>O llena una planilla (levantamiento, checklist…) por pasos, para cotizar con esos datos.</p>
         <InformesDeVisita agendaId={v.id} editable={puedeTrabajar} tiposServicio={v.tipos_servicio}
           datos={() => ({ fecha: v.fecha, titulo: v.titulo, responsable: v.tecnico?.nombre || v.tecnico?.email || RESPONSABLE_LABEL[v.responsable],
             hora: v.hora_inicio?.slice(0, 5) || null, contacto: v.contacto_sitio || cli?.contacto_nombre || null, telefono: v.telefono_sitio || cli?.telefono,

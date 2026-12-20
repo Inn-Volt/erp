@@ -18,10 +18,10 @@ const MAX_LADO = 1600;
 const CALIDAD = 0.8;
 
 /** Redimensiona y convierte a JPEG. Si el navegador no puede, sube el original. */
-export async function comprimirImagen(file: File): Promise<Blob> {
+export async function comprimirImagen(file: Blob, maxLado = MAX_LADO): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(file);
-    const escala = Math.min(1, MAX_LADO / Math.max(bitmap.width, bitmap.height));
+    const escala = Math.min(1, maxLado / Math.max(bitmap.width, bitmap.height));
     const w = Math.round(bitmap.width * escala);
     const h = Math.round(bitmap.height * escala);
     const canvas = document.createElement('canvas');
@@ -39,19 +39,23 @@ export async function comprimirImagen(file: File): Promise<Blob> {
   }
 }
 
+/** Un nombre nuevo para una foto en esa carpeta. */
+export const pathNuevo = (carpeta: string, ext = 'jpg') => `${carpeta}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
 export const fotosService = {
   /** Sube una foto (comprimida) a la carpeta del levantamiento. Devuelve su path. */
   async subir(levantamientoId: string, file: File): Promise<string> {
-    const blob = await comprimirImagen(file);
-    const path = `${levantamientoId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(path, blob, {
-      contentType: 'image/jpeg', upsert: false,
-    });
-    if (error) {
-      if (/bucket not found/i.test(error.message)) throw new Error('Falta ejecutar supabase_mejoras_comerciales.sql (bucket de fotos).');
-      throw error;
-    }
+    const path = pathNuevo(levantamientoId);
+    await this.subirEn(path, await comprimirImagen(file), 'image/jpeg');
     return path;
+  },
+
+  /** Sube un archivo ya listo a ese path. */
+  async subirEn(path: string, blob: Blob, contentType: string): Promise<void> {
+    const { error } = await supabase.storage.from(BUCKET_FOTOS).upload(path, blob, { contentType, upsert: false });
+    if (!error) return;
+    if (/bucket not found/i.test(error.message)) throw new Error('Falta ejecutar supabase_mejoras_comerciales.sql (bucket de fotos).');
+    throw error;
   },
 
   /** Links firmados temporales (1 h) para ver las fotos o ponerlas en un PDF. */
@@ -64,8 +68,8 @@ export const fotosService = {
     return out;
   },
 
-  async eliminar(path: string): Promise<void> {
-    await supabase.storage.from(BUCKET_FOTOS).remove([path]);
+  async eliminar(...paths: string[]): Promise<void> {
+    if (paths.length) await supabase.storage.from(BUCKET_FOTOS).remove(paths);
   },
 
   /** Fotos listas para un PDF (url firmada + leyenda), en el orden guardado. */

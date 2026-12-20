@@ -11,6 +11,7 @@
 
 import { entregasService, folioActa, informeDesde, plantillasInformeServicio, type EntregaTrabajo } from '@/services/informes';
 import ActaEntrega from '@/components/trabajos/ActaEntrega';
+import InformesServicioDe from '@/components/informes/servicio/InformesServicioDe';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -53,7 +54,7 @@ export default function TrabajoPanel({ cot, plan, onCambio, cliente, responsable
   plan: HitoCobro[];
   onCambio: () => void;
   /** Para el acta de entrega y su PDF. */
-  cliente?: { nombre: string; rut?: string | null; direccion?: string | null };
+  cliente?: { id?: string; nombre: string; rut?: string | null; direccion?: string | null };
   responsable?: string | null;
 }) {
   const { perfil, puede } = usePermisos();
@@ -211,6 +212,11 @@ export default function TrabajoPanel({ cot, plan, onCambio, cliente, responsable
             </button>
           ))}
       </div>
+
+      {/* Informes de servicio para el cliente (fase 34) */}
+      {estado !== 'por_iniciar' && <InformesServicioDe de={{ cotizacion_id: cot.id }} base={{
+        titulo: cot.titulo, cliente_id: cliente?.id || null, cliente_nombre: cliente?.nombre || '', cliente_rut: cliente?.rut || null, direccion: cliente?.direccion || null,
+      }} />}
 
       {/* Análisis de proyecto: el único lugar de los costos del trabajo */}
       {verCostos && (

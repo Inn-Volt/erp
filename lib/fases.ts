@@ -33,6 +33,8 @@ const MARCAS: Record<number, () => Promise<boolean>> = {
   29: async () => !(await supabase.from('cierres_trabajo').select('cotizacion_id', { head: true, count: 'exact' }).limit(1)).error,
   // Fase 32 (supabase_fase32_remuneraciones.sql): calculadora de remuneraciones en la ficha y gastos fijos en UF.
   32: async () => !(await supabase.from('trabajadores').select('costo_empresa_mes', { head: true }).limit(1)).error,
+  // Fase 34 (supabase_fase34_informes_servicio.sql): informes de servicio para el cliente.
+  34: async () => !(await supabase.from('informes_servicio').select('id', { head: true, count: 'exact' }).limit(1)).error,
 };
 
 const cache = new Map<number, Promise<boolean>>();
