@@ -106,11 +106,11 @@ export default function AvisosCelular({ compacto = false }: { compacto?: boolean
   return (
     <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <p className="section-label" style={{ margin: 0 }}><Smartphone size={15} /> Avisos en este equipo</p>
-      <p style={{ margin: 0, fontSize: '0.86rem', color: estado === 'activo' ? 'var(--success)' : 'var(--muted)' }}>
+      <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: estado === 'activo' ? 'var(--success)' : 'var(--muted)' }}>
         {AYUDA[estado]}
-        {estado === 'sin-servidor' && puede('configuracion.gestionar') && <> <Link href="/configuracion#avisos-celular" style={{ color: 'var(--y)' }}>Configurarlos ahora</Link></>}
+        {estado === 'sin-servidor' && puede('configuracion.gestionar') && <> <Link href="/configuracion/sistema#avisos-celular" style={{ color: 'var(--y)' }}>Configurarlos ahora</Link></>}
       </p>
-      {fallo && <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--danger)' }}>{fallo}</p>}
+      {fallo && <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--danger)' }}>{fallo}</p>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
         {puedeActivar && <button className="btn btn-primary" onClick={activar} disabled={ocupado}>
           {ocupado ? <Loader2 size={14} className="iv-spin" /> : <BellRing size={14} />} {textoActivar}</button>}
@@ -120,12 +120,12 @@ export default function AvisosCelular({ compacto = false }: { compacto?: boolean
       </div>
       {equipos.length > 0 && (
         <div style={{ borderTop: '1px solid var(--border2)', paddingTop: 8 }}>
-          <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Tus equipos con avisos ({equipos.length})</span>
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Tus equipos con avisos ({equipos.length})</span>
           {equipos.map(eq => (
-            <div key={eq.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.35rem 0', fontSize: '0.84rem', borderBottom: '1px solid var(--border2)' }}>
+            <div key={eq.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.35rem 0', fontSize: 'var(--fs-md)', borderBottom: '1px solid var(--border2)' }}>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', color: 'var(--text)' }}>{eq.dispositivo || 'Equipo'}{eq.endpoint === este ? ' · este' : ''}</span>
-                <span style={{ display: 'block', fontSize: '0.72rem', color: (eq.fallos || 0) > 2 ? 'var(--warning)' : 'var(--muted)' }}>
+                <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: (eq.fallos || 0) > 2 ? 'var(--warning)' : 'var(--muted)' }}>
                   {eq.ultimo_ok_at ? `Último aviso recibido: ${fecha(eq.ultimo_ok_at)}` : `Activado el ${fecha(eq.created_at)}`}
                   {(eq.fallos || 0) > 2 ? ` · ${eq.fallos} envíos fallidos` : ''}
                 </span>
@@ -136,11 +136,11 @@ export default function AvisosCelular({ compacto = false }: { compacto?: boolean
         </div>
       )}
       <details onToggle={e => { if ((e.target as HTMLDetailsElement).open && !revision) revisar(); }}>
-        <summary style={{ cursor: 'pointer', fontSize: '0.8rem', color: 'var(--muted)' }}>Revisar este equipo (si no llegan o no se pueden activar)</summary>
-        {!revision ? <p style={{ fontSize: '0.8rem', color: 'var(--muted)', margin: '6px 0' }}><Loader2 size={12} className="iv-spin" /> Revisando…</p> : (
+        <summary style={{ cursor: 'pointer', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Revisar este equipo (si no llegan o no se pueden activar)</summary>
+        {!revision ? <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', margin: '6px 0' }}><Loader2 size={12} className="iv-spin" /> Revisando…</p> : (
           <div style={{ marginTop: 6 }}>
             {revision.map(r => (
-              <div key={r.punto} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.8rem', padding: '0.15rem 0' }}>
+              <div key={r.punto} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 'var(--fs-sm)', padding: '0.15rem 0' }}>
                 {r.ok === true ? <CheckCircle2 size={14} color="var(--success)" style={{ flexShrink: 0, marginTop: 2 }} />
                   : r.ok === false ? <CircleAlert size={14} color="var(--danger)" style={{ flexShrink: 0, marginTop: 2 }} />
                   : <CircleHelp size={14} color="var(--muted)" style={{ flexShrink: 0, marginTop: 2 }} />}

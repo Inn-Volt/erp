@@ -57,12 +57,12 @@ export default function FormularioInforme({ informe, onCambiar, editable = true,
   const ctx: Ctx = { editable, grande, tam, urls, carpeta: carpetaFotos, onUrl: (p, u) => setUrls(x => ({ ...x, [p]: u })) };
 
   if (!secciones.length && !informe.checklist.length) {
-    return <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>Esta plantilla no tiene preguntas ni checklist.</p>;
+    return <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>Esta plantilla no tiene preguntas ni checklist.</p>;
   }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
-      {seccion === undefined && informe.intro?.trim() && <TextoFormato texto={informe.intro} style={{ fontSize: '0.86rem', color: 'var(--muted)' }} />}
+      {seccion === undefined && informe.intro?.trim() && <TextoFormato texto={informe.intro} style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }} />}
 
       {visibles.map(s => {
         // Los datos fijos de la visita (cliente, dirección, contacto…) no se escriben acá: se muestran.
@@ -76,12 +76,12 @@ export default function FormularioInforme({ informe, onCambiar, editable = true,
             <div style={{ border: '1px solid var(--border2)', borderRadius: 10, padding: '0.6rem 0.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '6px 14px' }}>
               {fijos.map(c => (
                 <div key={c.clave} style={{ minWidth: 0 }}>
-                  <span className="label-muted" style={{ display: 'block', fontSize: '0.7rem' }}>{c.etiqueta}</span>
-                  <span style={{ fontSize: '0.9rem', color: vacio(informe.respuestas[c.clave]) ? 'var(--muted)' : 'var(--text)', overflowWrap: 'anywhere' }}>
+                  <span className="label-muted" style={{ display: 'block', fontSize: 'var(--fs-xs)' }}>{c.etiqueta}</span>
+                  <span style={{ fontSize: 'var(--fs-md)', color: vacio(informe.respuestas[c.clave]) ? 'var(--muted)' : 'var(--text)', overflowWrap: 'anywhere' }}>
                     {vacio(informe.respuestas[c.clave]) ? 'Sin registrar en la visita' : String(informe.respuestas[c.clave])}</span>
                 </div>
               ))}
-              {editable && <span style={{ gridColumn: '1 / -1', fontSize: '0.72rem', color: 'var(--muted)' }}>Datos de la visita: se corrigen en la Agenda.</span>}
+              {editable && <span style={{ gridColumn: '1 / -1', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Datos de la visita: se corrigen en la Agenda.</span>}
             </div>
           )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 14 }}>
@@ -96,17 +96,17 @@ export default function FormularioInforme({ informe, onCambiar, editable = true,
                 <div key={`${c.clave || 'campo'}-${ci}`} style={{ display: 'flex', flexDirection: 'column', gap: 5, gridColumn: ancho ? '1 / -1' : undefined, minWidth: 0 }}>
                   <span className="label-muted" style={{ color: falta ? 'var(--danger)' : undefined, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'baseline' }}>
                     <span>{c.etiqueta}{c.requerido && editable ? <span style={{ color: 'var(--danger)' }}> *</span> : null}</span>
-                    {editable && nat && <span style={{ fontSize: '0.7rem', fontWeight: 500, textTransform: 'none', letterSpacing: 0, color: 'var(--muted)', border: '1px solid var(--border2)', borderRadius: 99, padding: '0 0.4rem' }}>{nat}</span>}
-                    {editable && c.interno && <span style={{ fontSize: '0.7rem', fontWeight: 500, textTransform: 'none', letterSpacing: 0, color: 'var(--muted)' }}>· no sale en el PDF</span>}
+                    {editable && nat && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, textTransform: 'none', letterSpacing: 0, color: 'var(--muted)', border: '1px solid var(--border2)', borderRadius: 99, padding: '0 0.4rem' }}>{nat}</span>}
+                    {editable && c.interno && <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 500, textTransform: 'none', letterSpacing: 0, color: 'var(--muted)' }}>· no sale en el PDF</span>}
                   </span>
-                  {c.ayuda && editable && <span style={{ fontSize: '0.76rem', color: 'var(--muted)', marginTop: -3 }}>{c.ayuda}</span>}
+                  {c.ayuda && editable && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: -3 }}>{c.ayuda}</span>}
                   <Campo c={c} v={v} ctx={ctx} onValor={x => responder(c.clave, x)} />
                   {editable && esAlerta(c, v) && (
-                    <span style={{ display: 'flex', gap: 5, alignItems: 'center', fontSize: '0.76rem', color: 'var(--danger)' }}>
+                    <span style={{ display: 'flex', gap: 5, alignItems: 'center', fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>
                       <AlertTriangle size={13} /> Se destacará como riesgo en el informe.</span>
                   )}
                   {editable && fueraDeRango(c, v) && (
-                    <span style={{ fontSize: '0.76rem', color: 'var(--danger)' }}>Fuera del rango esperado ({c.min ?? '—'} a {c.max ?? '—'}{c.unidad ? ` ${c.unidad}` : ''}). Revisa el valor.</span>
+                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>Fuera del rango esperado ({c.min ?? '—'} a {c.max ?? '—'}{c.unidad ? ` ${c.unidad}` : ''}). Revisa el valor.</span>
                   )}
                 </div>
               );
@@ -143,7 +143,7 @@ function Campo({ c, v, ctx, onValor }: { c: CampoInforme; v: Valor; ctx: Ctx; on
   if (t === 'archivo') return <CampoArchivos archivos={(v as FotoInforme[]) || []} ctx={ctx} onValor={onValor} />;
   if (t === 'firma') return <CampoFirma path={typeof v === 'string' ? v : ''} ctx={ctx} onValor={onValor} />;
   if (t === 'lista') return <CampoLista c={c} filas={(v as FilaLista[]) || []} ctx={ctx} onValor={onValor} />;
-  if (!ctx.editable) return <span style={{ fontSize: '0.9rem', color: 'var(--text)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{valorLegible(c, v)}</span>;
+  if (!ctx.editable) return <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{valorLegible(c, v)}</span>;
   // Respuestas alternativas: «No medido», «No identificado»… (en vez de inventar un valor)
   const alt = c.alternativas || [];
   const enAlt = typeof v === 'string' && alt.includes(v);
@@ -216,9 +216,9 @@ function CampoSimple({ c, v, ctx, onValor }: { c: CampoInforme; v: Valor; ctx: C
 function CampoLista({ c, filas, ctx, onValor }: { c: CampoInforme; filas: FilaLista[]; ctx: Ctx; onValor: (v: ValorCampo) => void }) {
   const sub = c.subcampos || [];
   if (!ctx.editable) {
-    if (!filas.length) return <span style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>—</span>;
+    if (!filas.length) return <span style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>—</span>;
     return (
-      <ol style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.88rem', color: 'var(--text)' }}>
+      <ol style={{ margin: 0, paddingLeft: '1.2rem', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
         {filas.map((f, i) => {
           const fotos = sub.filter(s => tipoDe(s) === 'foto').flatMap(s => (f[s.clave] as FotoInforme[]) || []);
           return (
@@ -237,7 +237,7 @@ function CampoLista({ c, filas, ctx, onValor }: { c: CampoInforme; filas: FilaLi
       {filas.map((f, i) => (
         <div key={i} style={{ border: '1px solid var(--border2)', borderRadius: 10, padding: '0.6rem 0.7rem', background: 'var(--bg3)', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}>
-            <b style={{ flex: 1, fontSize: '0.8rem', color: 'var(--y)' }}>{c.etiqueta} {i + 1}</b>
+            <b style={{ flex: 1, fontSize: 'var(--fs-sm)', color: 'var(--y)' }}>{c.etiqueta} {i + 1}</b>
             <button type="button" className="btn btn-ghost btn-xs" aria-label={`Quitar ${c.etiqueta} ${i + 1}`}
               onClick={async () => { if (!filaLegible(sub, f) || (await confirmar(`¿Quitar ${c.etiqueta.toLowerCase()} ${i + 1}?`))) onValor(filas.filter((_, j) => j !== i)); }}><Trash2 size={12} /></button>
           </div>
@@ -247,7 +247,7 @@ function CampoLista({ c, filas, ctx, onValor }: { c: CampoInforme; filas: FilaLi
               const ancha = ts === 'foto' || ts === 'si_no_na' || (ts === 'seleccion' && (s.opciones || []).length > 3);
               return (
                 <div key={`${s.clave}-${si}`} style={{ display: 'flex', flexDirection: 'column', gap: 4, gridColumn: ancha ? '1 / -1' : undefined, minWidth: 0 }}>
-                  <span className="label-muted" style={{ fontSize: '0.72rem' }}>{s.etiqueta}</span>
+                  <span className="label-muted" style={{ fontSize: 'var(--fs-xs)' }}>{s.etiqueta}</span>
                   {ts === 'foto'
                     ? <CampoFotos fotos={(f[s.clave] as FotoInforme[]) || []} ctx={ctx} onValor={val => setFila(i, s.clave, val)} chico />
                     : <CampoSimple c={s} v={f[s.clave] as Valor} ctx={ctx} onValor={val => setFila(i, s.clave, val)} />}
@@ -291,24 +291,24 @@ function CampoFotos({ fotos, ctx, onValor, chico }: { fotos: FotoInforme[]; ctx:
                 : <div className="skeleton" style={{ aspectRatio: '4/3' }} />}
               {editable ? (
                 <>
-                  <input className="input" style={{ marginTop: 4, fontSize: '0.78rem', padding: '0.3rem 0.5rem', width: '100%' }} placeholder="Descripción y ubicación" value={f.caption}
+                  <input className="input" style={{ marginTop: 4, fontSize: 'var(--fs-sm)', padding: '0.3rem 0.5rem', width: '100%' }} placeholder="Descripción y ubicación" value={f.caption}
                     onChange={e => onValor(fotos.map((x, j) => (j === i ? { ...x, caption: e.target.value } : x)))} />
                   <button type="button" aria-label="Quitar foto" onClick={() => onValor(fotos.filter((_, j) => j !== i))}
                     style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.6)', color: '#fff', border: 'none', borderRadius: 99, width: 26, height: 26, cursor: 'pointer', display: 'grid', placeItems: 'center' }}><X size={13} /></button>
                 </>
-              ) : f.caption ? <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{f.caption}</span> : null}
+              ) : f.caption ? <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{f.caption}</span> : null}
             </div>
           ))}
         </div>
       )}
-      {!editable && !fotos.length && <span style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>—</span>}
+      {!editable && !fotos.length && <span style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>—</span>}
       {editable && (carpeta ? (
         <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer', alignSelf: 'flex-start' }}>
           {subiendo ? <Loader2 size={13} className="iv-spin" /> : <Camera size={13} />} {fotos.length ? 'Más fotos' : 'Agregar fotos'}
           <input type="file" accept="image/*" multiple hidden onChange={e => { subir(e.target.files); e.target.value = ''; }} />
         </label>
-      ) : <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Aquí se sacan o suben las fotos.</span>)}
-      {error && <span style={{ fontSize: '0.78rem', color: 'var(--danger)' }}>{error}</span>}
+      ) : <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Aquí se sacan o suben las fotos.</span>)}
+      {error && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>{error}</span>}
     </div>
   );
 }
@@ -338,21 +338,21 @@ function CampoArchivos({ archivos, ctx, onValor }: { archivos: FotoInforme[]; ct
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
       {archivos.map((a, i) => (
-        <div key={a.path} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.86rem', minWidth: 0 }}>
+        <div key={a.path} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-md)', minWidth: 0 }}>
           <FileText size={15} color="var(--y)" style={{ flexShrink: 0 }} />
           {urls[a.path] ? <a href={urls[a.path]} target="_blank" rel="noreferrer" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.nombre || a.path.split('/').pop()}</a>
             : <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)' }}>{a.nombre || a.path.split('/').pop()}</span>}
           {editable && <button type="button" className="btn btn-ghost btn-xs" aria-label="Quitar archivo" onClick={() => onValor(archivos.filter((_, j) => j !== i))}><X size={12} /></button>}
         </div>
       ))}
-      {!editable && !archivos.length && <span style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>—</span>}
+      {!editable && !archivos.length && <span style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>—</span>}
       {editable && (carpeta ? (
         <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer', alignSelf: 'flex-start' }}>
           {subiendo ? <Loader2 size={13} className="iv-spin" /> : <Paperclip size={13} />} Adjuntar archivos
           <input type="file" multiple hidden accept=".pdf,.dwg,.dxf,.doc,.docx,.xls,.xlsx,.csv,image/*" onChange={e => { subir(e.target.files); e.target.value = ''; }} />
         </label>
-      ) : <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Aquí se adjuntan planos, boletas o fichas.</span>)}
-      {error && <span style={{ fontSize: '0.78rem', color: 'var(--danger)' }}>{error}</span>}
+      ) : <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Aquí se adjuntan planos, boletas o fichas.</span>)}
+      {error && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>{error}</span>}
     </div>
   );
 }
@@ -366,13 +366,13 @@ function CampoFirma({ path, ctx, onValor }: { path: string; ctx: Ctx; onValor: (
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         {urls[path] ? <img src={urls[path]} alt="Firma" style={{ height: 70, maxWidth: '100%', background: '#fff', borderRadius: 6, border: '1px solid var(--border2)', padding: 4 }} />
-          : <span style={{ fontSize: '0.86rem', color: 'var(--text)' }}>Firmado</span>}
+          : <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>Firmado</span>}
         {editable && <button type="button" className="btn btn-ghost btn-sm" onClick={() => onValor(null)}>Rehacer firma</button>}
       </div>
     );
   }
-  if (!editable) return <span style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>Sin firma</span>;
-  if (!carpeta) return <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Aquí se firma con el dedo.</span>;
+  if (!editable) return <span style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>Sin firma</span>;
+  if (!carpeta) return <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Aquí se firma con el dedo.</span>;
   const guardar = async () => {
     if (!trazo) return;
     setGuardando(true); setError('');
@@ -389,7 +389,7 @@ function CampoFirma({ path, ctx, onValor }: { path: string; ctx: Ctx; onValor: (
       <FirmaPad onChange={setTrazo} alto={150} />
       <button type="button" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }} disabled={!trazo || guardando} onClick={guardar}>
         {guardando ? <Loader2 size={13} className="iv-spin" /> : null} Guardar firma</button>
-      {error && <span style={{ fontSize: '0.78rem', color: 'var(--danger)' }}>{error}</span>}
+      {error && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>{error}</span>}
     </div>
   );
 }

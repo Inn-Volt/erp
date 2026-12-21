@@ -196,7 +196,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
               <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}><FileImage size={13} /> {archivo ? archivo.name : 'Elegir la foto o el PDF de la boleta o factura'}
                 <input type="file" accept="image/*,application/pdf" hidden onChange={e => setArchivo(e.target.files?.[0] || null)} /></label>
               {hayIA && <button className="btn btn-primary btn-sm" onClick={leer} disabled={!archivo || leyendo}>{leyendo ? <Loader2 size={13} className="iv-spin" /> : <Sparkles size={13} />} Leer con IA</button>}
-              {!hayIA && <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Sin IA configurada: agrega las líneas a mano.</span>}
+              {!hayIA && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Sin IA configurada: agrega las líneas a mano.</span>}
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -208,7 +208,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
           )}
 
           {(leido || filas.length > 0) && <>
-            {avisos.length > 0 && <div style={{ fontSize: '0.78rem', color: 'var(--danger)', background: 'var(--danger-soft)', borderRadius: 8, padding: '0.45rem 0.7rem' }}>
+            {avisos.length > 0 && <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--danger)', background: 'var(--danger-soft)', borderRadius: 8, padding: '0.45rem 0.7rem' }}>
               {avisos.map(x => <span key={x} style={{ display: 'block' }}>{x}</span>)}</div>}
 
             {/* 2. El documento */}
@@ -216,7 +216,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
               <label style={lbl}><span className="label-muted">Documento</span>
                 <select className="input" value={doc.tipo_doc} onChange={e => cambiarTipo(e.target.value as TipoDoc)}>
                   {TIPOS_DOC.map(t => <option key={t.clave} value={t.clave}>{t.nombre}</option>)}</select>
-                {facturando && doc.tipo_doc === 'boleta' && <span style={{ fontSize: '0.72rem', color: 'var(--y)' }}>Pide factura a nombre de InnVolt: con boleta pierdes el 19 % de IVA crédito.</span>}</label>
+                {facturando && doc.tipo_doc === 'boleta' && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--y)' }}>Pide factura a nombre de InnVolt: con boleta pierdes el 19 % de IVA crédito.</span>}</label>
               <label style={{ ...lbl, gridColumn: 'span 2' }}><span className="label-muted">Proveedor</span>
                 <input className="input" value={doc.proveedor_nombre} onChange={e => setD({ proveedor_nombre: e.target.value })} placeholder="Ferretería…" /></label>
               <label style={lbl}><span className="label-muted">RUT</span>
@@ -231,7 +231,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
                 <NumeroInput className="input" prefijo="$" value={doc.total} ariaLabel="Total"
                   onChange={v => setD(conIva ? desdeTotal(v, doc.exento) : { total: v, neto: 0, iva: 0, exento: doc.tipo_doc === 'factura_exenta' ? v : 0 })} /></label>
             </div>
-            {doc.proveedor_rut && avisoRut(doc.proveedor_rut) && <span style={{ fontSize: '0.74rem', color: 'var(--danger)' }}>{avisoRut(doc.proveedor_rut)}</span>}
+            {doc.proveedor_rut && avisoRut(doc.proveedor_rut) && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>{avisoRut(doc.proveedor_rut)}</span>}
 
             {/* 3. Lo comprado, cruzado con los materiales */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '0.6rem', borderRadius: 8, background: 'var(--bg3)' }}>
@@ -255,7 +255,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
                       <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                         <NumeroInput className="input" ariaLabel={`Cantidad en ${m.unidad || 'la unidad del material'}`} value={f.cantidad_material} decimales={3}
                           onChange={v => cambiar(f.clave, { cantidad_material: v })} onVacio={() => cambiar(f.clave, { cantidad_material: null })} />
-                        <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{m.unidad || ''}</span>
+                        <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{m.unidad || ''}</span>
                       </span>
                     ) : (
                       <select className="input" aria-label="Partida" value={f.partida_id || ''} onChange={e => cambiar(f.clave, { partida_id: e.target.value || null })} style={inputTabla}>
@@ -267,13 +267,13 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
                   </div>
                 );
               })}
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: '0.8rem' }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 'var(--fs-sm)' }}>
                 <button type="button" className="btn btn-ghost btn-xs" onClick={agregar}><Plus size={12} /> Línea</button>
                 <span style={{ flex: 1 }} />
                 {filas.length > 0 && <span style={{ color: cuadre.cuadra ? 'var(--success)' : 'var(--y)' }}>
                   Las líneas suman {formatCLP(cuadre.suma)}{cuadre.cuadra ? ' ✓' : ` · el documento: ${formatCLP(costoDoc)}${doc.total !== costoDoc ? ` (con IVA ${formatCLP(doc.total)})` : ''}`}</span>}
               </div>
-              {filas.length > 0 && !cuadre.cuadra && <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Igual se puede guardar: el costo del documento se reparte entre las líneas en proporción a sus montos.</span>}
+              {filas.length > 0 && !cuadre.cuadra && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Igual se puede guardar: el costo del documento se reparte entre las líneas en proporción a sus montos.</span>}
             </div>
 
             {/* 4. Así quedan los materiales */}
@@ -281,7 +281,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
               <div>
                 <p className="label-muted" style={{ margin: '0 0 4px' }}>Así quedan los materiales</p>
                 <TablaAdaptable corte="medio">
-                  <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%' }}>
+                  <table className="iv-table" style={{ fontSize: 'var(--fs-sm)', width: '100%' }}>
                     <thead><tr><th>Material</th><th style={num}>Presupuestado</th><th style={num}>Comprado antes</th><th style={num}>Esta compra</th><th style={num}>Queda</th></tr></thead>
                     <tbody>
                       {previa.map(p => (
@@ -306,7 +306,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
           )}
         </div>
         <div style={{ padding: '0.9rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {puedeComprar && leido && <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.82rem', color: 'var(--text)', cursor: 'pointer' }}>
+          {puedeComprar && leido && <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--text)', cursor: 'pointer' }}>
             <input type="checkbox" checked={pagada} onChange={e => setPagada(e.target.checked)} style={{ accentColor: 'var(--y-brand)' }} /> Ya está pagada</label>}
           <span style={{ flex: 1 }} />
           <button className="btn btn-ghost" onClick={onCerrar}>Cancelar</button>
@@ -314,7 +314,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
             <Receipt size={14} /> Rendir como gasto</button>}
           {puedeComprar && <button className="btn btn-primary" onClick={guardarCompra} disabled={!leido || guardando}>
             {guardando ? <Loader2 size={14} className="iv-spin" /> : <ShoppingCart size={14} />} Guardar compra</button>}
-          {!puedeComprar && !puedeRendir && <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}><Check size={12} /> Sin permiso para guardar compras ni rendir gastos.</span>}
+          {!puedeComprar && !puedeRendir && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}><Check size={12} /> Sin permiso para guardar compras ni rendir gastos.</span>}
         </div>
       </div>
     </div>

@@ -96,7 +96,7 @@ export default function InformesDeVisita({ agendaId, editable, datos, tiposServi
     finally { setOcupado(null); }
   };
 
-  if (falta) return <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>{falta}</p>;
+  if (falta) return <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{falta}</p>;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -104,9 +104,9 @@ export default function InformesDeVisita({ agendaId, editable, datos, tiposServi
         <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 8, border: '1px solid var(--border2)', borderRadius: 10, padding: '0.45rem 0.6rem' }}>
           <ClipboardList size={15} color="var(--y)" style={{ flexShrink: 0 }} />
           <button type="button" onClick={() => setAbierto(i)} style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
-            <span style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.plantilla_nombre || 'Informe'}</span>
-            <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{folioInforme(i.folio)} · </span>
-            <span style={{ fontSize: '0.72rem', fontWeight: 600, color: i.estado === 'completado' ? 'var(--success)' : 'var(--y)' }}>{i.estado === 'completado' ? 'Completado' : 'Borrador'}</span>
+            <span style={{ display: 'block', fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.plantilla_nombre || 'Informe'}</span>
+            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{folioInforme(i.folio)} · </span>
+            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: i.estado === 'completado' ? 'var(--success)' : 'var(--y)' }}>{i.estado === 'completado' ? 'Completado' : 'Borrador'}</span>
           </button>
           <button type="button" className="btn btn-ghost btn-xs" onClick={() => pdf(i)} title="PDF" aria-label="PDF del informe">
             {ocupado === i.id ? <Loader2 size={12} className="iv-spin" /> : <Download size={12} />}</button>
@@ -117,7 +117,7 @@ export default function InformesDeVisita({ agendaId, editable, datos, tiposServi
       {editable && (eligiendo ? (
         <div style={{ border: '1px dashed var(--border2)', borderRadius: 10, padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span className="label-muted">¿Qué informe?</span>
-          {ordenadas.length === 0 && <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>No hay planillas de visita: créalas en Mi empresa → Plantillas de informe.</span>}
+          {ordenadas.length === 0 && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>No hay planillas de visita: créalas en Configuración → Plantillas de informe.</span>}
           {ordenadas.map(p => {
             const sugerida = !!p.tipo_servicio && !!tiposServicio?.includes(p.tipo_servicio);
             return (
@@ -126,8 +126,8 @@ export default function InformesDeVisita({ agendaId, editable, datos, tiposServi
                   border: `1px solid ${sugerida ? 'var(--y-brand)' : 'var(--border2)'}`, background: sugerida ? 'var(--y-soft)' : 'transparent', color: 'var(--text)' }}>
                 <ClipboardList size={14} color="var(--y)" style={{ flexShrink: 0, marginTop: 2 }} />
                 <span style={{ minWidth: 0 }}>
-                  <b style={{ fontSize: '0.86rem' }}>{p.nombre}</b>{sugerida && <span style={{ fontSize: '0.7rem', color: 'var(--y)', marginLeft: 6 }}>sugerida</span>}
-                  {p.descripcion && <span style={{ display: 'block', fontSize: '0.74rem', color: 'var(--muted)' }}>{p.descripcion}</span>}
+                  <b style={{ fontSize: 'var(--fs-md)' }}>{p.nombre}</b>{sugerida && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--y)', marginLeft: 6 }}>sugerida</span>}
+                  {p.descripcion && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{p.descripcion}</span>}
                 </span>
               </button>
             );

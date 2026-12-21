@@ -89,7 +89,7 @@ export default function DescargarRendicion({ uid, nombre, onCerrar }: { uid: str
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="label-muted">Hasta</span>
           <input className="input" type="date" value={hasta} onChange={e => setHasta(e.target.value)} /></label>
       </div>
-      <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted)' }}>
+      <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
         Trae el fondo al empezar y al terminar, lo entregado y devuelto, cada gasto con lo que salió del fondo y lo que puso, y una hoja por boleta.
       </p>
     </Modal>

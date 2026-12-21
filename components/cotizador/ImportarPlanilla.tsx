@@ -68,7 +68,7 @@ export default function ImportarPlanilla({ moneda, previsualizar, onInsertar, on
         </div>
 
         <div style={{ padding: '1rem 1.25rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>
+          <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>
             Sube un Excel con una fila por ítem: <b>Partida · Tipo · Ítem · Unidad · Cantidad · Costo unitario neto</b> (y si quieres Utilidad %, Código).
             Opcional: una hoja <b>Textos</b> (Campo · Texto) y una hoja <b>Plan</b> (Etapa · Inicio · Días) para la carta Gantt.
           </p>
@@ -79,11 +79,11 @@ export default function ImportarPlanilla({ moneda, previsualizar, onInsertar, on
             <button className="btn btn-ghost" onClick={ejemplo}><Download size={14} /> Descargar planilla de ejemplo</button>
           </div>
           {nombre && !leyendo && <span className="label-muted">{nombre}</span>}
-          {error && <p style={{ margin: 0, color: 'var(--danger)', fontSize: '0.84rem' }}>{error}</p>}
+          {error && <p style={{ margin: 0, color: 'var(--danger)', fontSize: 'var(--fs-md)' }}>{error}</p>}
 
           {p && <>
             {p.avisos.length > 0 && (
-              <div style={{ border: '1px solid rgba(217,119,6,.4)', borderRadius: 10, padding: '0.6rem 0.75rem', fontSize: '0.8rem', color: 'var(--warning)' }}>
+              <div style={{ border: '1px solid rgba(217,119,6,.4)', borderRadius: 10, padding: '0.6rem 0.75rem', fontSize: 'var(--fs-sm)', color: 'var(--warning)' }}>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 600 }}><AlertTriangle size={14} /> Revisa</div>
                 <ul style={{ margin: '4px 0 0', paddingLeft: '1.1rem' }}>{p.avisos.slice(0, 10).map((a, i) => <li key={i}>{a}</li>)}</ul>
                 {p.avisos.length > 10 && <span>y {p.avisos.length - 10} más.</span>}
@@ -94,23 +94,23 @@ export default function ImportarPlanilla({ moneda, previsualizar, onInsertar, on
                 <span className="label-muted">{p.partidas.length} partida{p.partidas.length === 1 ? '' : 's'} · {lineas} línea{lineas === 1 ? '' : 's'}</span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
                   {p.partidas.map((x, i) => (
-                    <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'baseline', border: '1px solid var(--border2)', borderRadius: 10, padding: '0.45rem 0.65rem', fontSize: '0.84rem', color: 'var(--text)' }}>
+                    <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'baseline', border: '1px solid var(--border2)', borderRadius: 10, padding: '0.45rem 0.65rem', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                       <b style={{ flex: 1, minWidth: 0 }}>{x.nombre}</b>
-                      <span style={{ color: 'var(--muted)', fontSize: '0.76rem' }}>{x.componentes.length} línea{x.componentes.length === 1 ? '' : 's'}</span>
+                      <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>{x.componentes.length} línea{x.componentes.length === 1 ? '' : 's'}</span>
                       {vista && <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatMonto(vista.porPartida[i], moneda)}</span>}
                     </div>
                   ))}
                 </div>
                 {vista && (
-                  <p style={{ margin: '8px 0 0', fontSize: '0.86rem', color: 'var(--text)', textAlign: 'right' }}>
+                  <p style={{ margin: '8px 0 0', fontSize: 'var(--fs-md)', color: 'var(--text)', textAlign: 'right' }}>
                     Neto <b>{formatMonto(vista.neto, moneda)}</b> · IVA {formatMonto(vista.iva, moneda)} · Total <b>{formatMonto(vista.total, moneda)}</b>
-                    <br /><span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Con la utilidad escrita en la planilla o, si falta, la de Ajustes.</span>
+                    <br /><span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Con la utilidad escrita en la planilla o, si falta, la de Ajustes.</span>
                   </p>
                 )}
               </div>
             )}
             {hayTextos && (
-              <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.86rem', color: 'var(--text)' }}>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                 <input type="checkbox" checked={pasarTextos} onChange={e => setPasarTextos(e.target.checked)} style={{ accentColor: 'var(--y-brand)', marginTop: 3 }} />
                 <span>Usar los textos de la planilla
                   {p.titulo && <> · título «{p.titulo}»</>}

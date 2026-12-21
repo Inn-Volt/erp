@@ -17,14 +17,14 @@ export const horaAhora = () => { const h = new Date(); return `${String(h.getHou
 export function Campo({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="m-0 text-[0.9rem] font-semibold text-content">{titulo}{ayuda && <span className="font-normal text-content-muted"> {ayuda}</span>}</p>
+      <p className="m-0 text-sm font-semibold text-content">{titulo}{ayuda && <span className="font-normal text-content-muted"> {ayuda}</span>}</p>
       {children}
     </div>
   );
 }
 
 export const chip = (activo: boolean) =>
-  `min-h-10 rounded-full border px-3.5 py-1.5 text-[0.88rem] ${activo ? 'border-[var(--y-brand)] bg-[var(--y-soft)] font-semibold text-content' : 'border-line bg-surface text-content-muted'}`;
+  `min-h-10 rounded-full border px-3.5 py-1.5 text-sm ${activo ? 'border-[var(--y-brand)] bg-[var(--y-soft)] font-semibold text-content' : 'border-line bg-surface text-content-muted'}`;
 
 export default function PasoDatos({ d, cambiar }: { d: InformeServicio; cambiar: Cambiar }) {
   const [personas, setPersonas] = useState<Vendedor[]>([]);
@@ -77,7 +77,7 @@ export default function PasoDatos({ d, cambiar }: { d: InformeServicio; cambiar:
             {!responsable && <option value="">Elegir…</option>}
             {personas.filter(p => p.activo || p.id === d.tecnico_id).map(p => <option key={p.id} value={p.id}>{[p.nombre, p.cargo].filter(Boolean).join(' — ')}</option>)}
           </select>
-          {responsable && !responsable.cargo?.trim() && <p className="m-0 text-[0.84rem] text-content-muted">Su cargo no está en su cuenta: el informe saldrá solo con el nombre. Se completa en «Mi cuenta».</p>}
+          {responsable && !responsable.cargo?.trim() && <p className="m-0 text-sm text-content-muted">Su cargo no está en su cuenta: el informe saldrá solo con el nombre. Se completa en «Mi cuenta».</p>}
         </Campo>
       )}
       <Campo titulo="Título del informe" ayuda="(si lo dejas vacío, lo propone la IA)"><input className={CAMPO} aria-label="Título del informe" value={d.titulo} placeholder="Ej.: Diagnóstico eléctrico de áreas comunes" onChange={e => cambiar(() => ({ titulo: e.target.value }))} /></Campo>

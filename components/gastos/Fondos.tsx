@@ -24,8 +24,8 @@ import TablaAdaptable from '@/components/TablaAdaptable';
 import { confirmar, pedirTexto } from '@/components/Dialogos';
 
 const tarjeta: React.CSSProperties = { border: '1px solid var(--border2)', borderRadius: 10, padding: '0.6rem 0.8rem', background: 'var(--bg2)' };
-const etiqueta: React.CSSProperties = { display: 'block', fontSize: '0.72rem', color: 'var(--muted)' };
-const valor: React.CSSProperties = { display: 'block', fontSize: '1.15rem', fontWeight: 800, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' };
+const etiqueta: React.CSSProperties = { display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' };
+const valor: React.CSSProperties = { display: 'block', fontSize: 'var(--fs-lg)', fontWeight: 800, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' };
 
 /** Abre un archivo guardado (boleta o comprobante) en otra pestaña. */
 export async function verArchivo(path: string, onError: (m: string) => void) {
@@ -58,9 +58,9 @@ export function MiFondo({ uid, cuentas, porConfirmar, onCambio, onLibro, onPdf }
         {cuentas.por_confirmar > 0 && <div style={tarjeta}><span style={etiqueta}>Devoluciones por confirmar</span><span style={valor}>{formatCLP(cuentas.por_confirmar)}</span></div>}
         {cuentas.en_revision > 0 && <div style={tarjeta}><span style={etiqueta}>En gastos observados</span><span style={{ ...valor, color: 'var(--danger)' }}>{formatCLP(cuentas.en_revision)}</span></div>}
       </div>
-      {cuentas.en_revision > 0 && <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--danger)' }}>Tienes gastos observados: corrígelos abajo para que se te paguen.</p>}
+      {cuentas.en_revision > 0 && <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>Tienes gastos observados: corrígelos abajo para que se te paguen.</p>}
       {porConfirmar.map(m => (
-        <div key={m.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.82rem', color: 'var(--text)', background: 'var(--bg3)', borderRadius: 8, padding: '0.4rem 0.7rem' }}>
+        <div key={m.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--text)', background: 'var(--bg3)', borderRadius: 8, padding: '0.4rem 0.7rem' }}>
           <span style={{ flex: 1 }}>Declaraste una devolución de <b>{formatCLP(m.monto)}</b> el {formatDate(m.fecha)}: espera que la confirmen.</span>
           <button className="btn btn-ghost btn-xs" onClick={() => retirar(m)}>Retirar</button>
         </div>
@@ -100,9 +100,9 @@ export function FondosEquipo({ filas, equipo, porConfirmar, paga, yo, onCambio, 
       </div>
       {porConfirmar.length > 0 && (
         <div style={{ padding: '0.6rem 1rem', borderBottom: '1px solid var(--border2)', background: 'var(--y-soft)' }}>
-          <p style={{ margin: '0 0 4px', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text)' }}>Devoluciones por confirmar</p>
+          <p style={{ margin: '0 0 4px', fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--text)' }}>Devoluciones por confirmar</p>
           {porConfirmar.map(m => (
-            <div key={m.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: '0.84rem', padding: '0.25rem 0', color: 'var(--text)' }}>
+            <div key={m.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 'var(--fs-md)', padding: '0.25rem 0', color: 'var(--text)' }}>
               <span style={{ flex: 1, minWidth: 200 }}>{nombre(m.usuario_id)} devolvió <b>{formatCLP(m.monto)}</b> el {formatDate(m.fecha)}{m.nota ? ` · ${m.nota}` : ''}</span>
               {m.comprobante_path && <button className="btn btn-ghost btn-xs" onClick={() => verArchivo(m.comprobante_path!, toastError)}><Camera size={12} /> Comprobante</button>}
               {paga && <>
@@ -113,16 +113,16 @@ export function FondosEquipo({ filas, equipo, porConfirmar, paga, yo, onCambio, 
           ))}
         </div>
       )}
-      {filasOrden.length === 0 ? <p style={{ padding: '0.8rem 1rem', margin: 0, color: 'var(--muted)', fontSize: '0.84rem' }}>Nadie tiene fondo ni gastos por pagar. Entrega dinero para abrir el fondo de una persona.</p>
+      {filasOrden.length === 0 ? <p style={{ padding: '0.8rem 1rem', margin: 0, color: 'var(--muted)', fontSize: 'var(--fs-md)' }}>Nadie tiene fondo ni gastos por pagar. Entrega dinero para abrir el fondo de una persona.</p>
         : filasOrden.map(f => (
           <div key={f.usuario_id} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '0.6rem 1rem', borderTop: '1px solid var(--border2)' }}>
             <span style={{ flex: 1, minWidth: 160 }}>
-              <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: '0.9rem' }}>{nombre(f.usuario_id)}{f.usuario_id === yo ? ' (tú)' : ''}</span>
-              <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>
+              <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: 'var(--fs-md)' }}>{nombre(f.usuario_id)}{f.usuario_id === yo ? ' (tú)' : ''}</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                 {formatCLP(f.disponible)} en su fondo{f.por_confirmar > 0 ? ` · ${formatCLP(f.por_confirmar)} por confirmar` : ''}{f.en_revision > 0 ? ` · ${formatCLP(f.en_revision)} observado` : ''}
               </span>
             </span>
-            {f.debemos > 0 && <span style={{ fontSize: '0.84rem', color: 'var(--info)', fontWeight: 700, whiteSpace: 'nowrap' }}>Le debes {formatCLP(f.debemos)}</span>}
+            {f.debemos > 0 && <span style={{ fontSize: 'var(--fs-md)', color: 'var(--info)', fontWeight: 700, whiteSpace: 'nowrap' }}>Le debes {formatCLP(f.debemos)}</span>}
             <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {paga && f.debemos > 0 && <button className="btn btn-primary btn-xs" onClick={() => setForm({ tipo: 'pagar', uid: f.usuario_id })}>Pagar</button>}
               {paga && <button className="btn btn-ghost btn-xs" onClick={() => setForm({ tipo: 'entregar', uid: f.usuario_id })}>Entregar</button>}
@@ -195,9 +195,9 @@ function FormularioPlata({ tipo, uid: uidInicial, nombre, maximo, disponible, eq
       )}
       {tipo === 'pagar' && (
         <div role="group" aria-label="Cómo se paga" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.88rem', color: 'var(--text)' }}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             <input type="radio" checked={como === 'pago'} onChange={() => setComo('pago')} style={{ accentColor: 'var(--y-brand)' }} /> Por transferencia</label>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.88rem', color: (disponible ?? 0) > 0 ? 'var(--text)' : 'var(--muted)' }}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: (disponible ?? 0) > 0 ? 'var(--text)' : 'var(--muted)' }}>
             <input type="radio" checked={como === 'compensacion'} disabled={!((disponible ?? 0) > 0)} onChange={() => { setComo('compensacion'); setMonto(Math.min(monto, disponible ?? 0)); }} style={{ accentColor: 'var(--y-brand)' }} />
             Descontarlo de su fondo {(disponible ?? 0) > 0 ? `(tiene ${formatCLP(disponible ?? 0)})` : '(no tiene fondo)'}</label>
         </div>
@@ -214,7 +214,7 @@ function FormularioPlata({ tipo, uid: uidInicial, nombre, maximo, disponible, eq
         <Camera size={14} /> {archivo ? archivo.name : tipo === 'declarar' ? 'Foto del comprobante *' : 'Comprobante (opcional)'}
         <input type="file" accept="image/*" hidden onChange={e => setArchivo(e.target.files?.[0] || null)} />
       </label>
-      <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>
+      <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
         {tipo === 'entregar' ? 'Se suma a su fondo (o lo abre). No hace falta elegir trabajo: el gasto dice a qué trabajo va.'
           : tipo === 'declarar' ? 'Queda reservada en tu fondo hasta que quien paga la confirme.'
           : tipo === 'recibir' ? 'Sale de su fondo y queda confirmada.'
@@ -248,12 +248,12 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
   const monto = (v: number) => (v ? `${v > 0 ? '+' : '−'} ${formatCLP(Math.abs(v))}` : '');
   return (
     <Modal titulo={<><BookOpen size={15} /> Libro del fondo · {nombre}</>} onCerrar={onCerrar} ancho={760}>
-      {cuentas && <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text)' }}>
+      {cuentas && <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
         Hoy: <b>{formatCLP(cuentas.disponible)}</b> disponible en el fondo{cuentas.debemos > 0 ? <> · se le deben <b>{formatCLP(cuentas.debemos)}</b></> : ''}
         {cuentas.por_confirmar > 0 ? ` · ${formatCLP(cuentas.por_confirmar)} por confirmar` : ''}</p>}
       {!filas ? <div className="skeleton" style={{ height: 160 }} /> : filas.length === 0 ? <p style={{ color: 'var(--muted)', margin: 0 }}>Sin movimientos todavía.</p> : (
         <TablaAdaptable corte="medio">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', minWidth: 620 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--fs-sm)', minWidth: 620 }}>
             <thead><tr style={{ color: 'var(--muted)', textAlign: 'left' }}>
               <th style={{ padding: '0.3rem' }}>Fecha</th><th style={{ padding: '0.3rem' }}>Qué</th>
               <th style={{ padding: '0.3rem', textAlign: 'right' }}>Fondo</th><th style={{ padding: '0.3rem', textAlign: 'right' }}>Saldo fondo</th>
@@ -265,7 +265,7 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
                   <td style={{ padding: '0.35rem 0.3rem', whiteSpace: 'nowrap' }}>{formatDate(f.fecha)}</td>
                   <td style={{ padding: '0.35rem 0.3rem' }}>
                     <b style={{ fontWeight: 600 }}>{f.texto}</b>{f.enCamino ? <span style={{ color: 'var(--warning)' }}> · en camino</span> : null}
-                    <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--muted)' }}>{f.detalle}</span>
+                    <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{f.detalle}</span>
                   </td>
                   <td style={{ padding: '0.35rem 0.3rem', textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{monto(f.fondo)}</td>
                   <td style={{ padding: '0.35rem 0.3rem', textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>{formatCLP(f.saldoFondo)}</td>
@@ -282,7 +282,7 @@ export function LibroFondo({ uid, nombre, paga, onCerrar, onCambio }: {
           </table>
         </TablaAdaptable>
       )}
-      <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--muted)' }}>Los movimientos no se editan: si algo se registró mal, se revierte con su motivo y queda a la vista.</p>
+      <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Los movimientos no se editan: si algo se registró mal, se revierte con su motivo y queda a la vista.</p>
     </Modal>
   );
 }

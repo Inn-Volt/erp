@@ -91,13 +91,13 @@ export default function MisOTPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtradas, proxima]);
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Mi trabajo" title="Mis OT" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Mis OT" /><FaltaSQL /></div>;
 
   const pendientes = ots.filter(o => !['cerrada', 'ejecutada'].includes(o.estado)).length;
 
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Mi trabajo" title="Mis OT"
+      <PageHeader title="Mis OT"
         subtitle={cargando ? 'Cargando…' : pendientes ? `${pendientes} por atender` : 'Nada pendiente por ahora'} />
 
       <div className="mb-4 flex flex-col gap-3">
@@ -155,7 +155,7 @@ function TarjetaOT({ o, fecha, hora, hoy }: { o: OrdenTrabajo; fecha: string | n
             {atrasada && <span className="badge" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>Atrasada</span>}
             {esHoy && <span className="badge" style={{ background: 'var(--y-soft)', color: 'rgb(var(--content))' }}>Hoy</span>}
           </div>
-          <p className="mt-1 font-display text-[15px] font-bold leading-snug text-content">{o.titulo}</p>
+          <p className="mt-1 font-display text-base font-bold leading-snug text-content">{o.titulo}</p>
           <p className="mt-0.5 text-sm text-content-muted">{o.clientes?.nombre_cliente || 'Sin cliente'}</p>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-content">
             {fecha && <span className="flex items-center gap-1.5"><CalendarClock size={14} className="text-content-muted" />{fecha === hoy ? 'Hoy' : formatDate(fecha)}{hora ? ` · ${hora}` : ''}</span>}

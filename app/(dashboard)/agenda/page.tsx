@@ -55,7 +55,7 @@ function eventoDe(a: { titulo: string; direccion?: string | null; fecha: string;
 }
 
 const btnCal: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem',
+  display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: 'var(--fs-xs)',
   padding: '0.4rem 0.7rem', borderRadius: 8, border: '1px solid var(--border2)',
   background: 'var(--bg3)', color: 'var(--text)', cursor: 'pointer', textDecoration: 'none',
 };
@@ -277,8 +277,8 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
                   {clientesFiltrados.map(c => (
                     <button key={c.id} type="button" onMouseDown={() => elegirCliente(c)}
                       style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.7rem', background: c.id === clienteId ? 'var(--y-soft)' : 'transparent', border: 'none', cursor: 'pointer' }}>
-                      <span style={{ fontSize: '0.84rem', color: 'var(--text)', fontWeight: 500 }}>{c.nombre_cliente}</span>
-                      {(c.empresa || c.direccion) && <span style={{ fontSize: '0.72rem', color: 'var(--muted)', marginLeft: 6 }}>{[c.empresa, c.direccion].filter(Boolean).join(' · ')}</span>}
+                      <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', fontWeight: 500 }}>{c.nombre_cliente}</span>
+                      {(c.empresa || c.direccion) && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginLeft: 6 }}>{[c.empresa, c.direccion].filter(Boolean).join(' · ')}</span>}
                     </button>
                   ))}
                 </div>
@@ -326,7 +326,7 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
               </div>
             </div>
             {(diaFecha.tipo === 'feriado' || diaFecha.tipo === 'domingo') && (
-              <p style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8rem', color: 'var(--text)', background: 'var(--y-soft)', border: '1px solid var(--border2)', borderRadius: 8, padding: '0.5rem 0.7rem', marginTop: '-0.25rem' }}>
+              <p style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: 'var(--fs-sm)', color: 'var(--text)', background: 'var(--y-soft)', border: '1px solid var(--border2)', borderRadius: 8, padding: '0.5rem 0.7rem', marginTop: '-0.25rem' }}>
                 <AlertTriangle size={14} color="var(--y)" style={{ flexShrink: 0 }} />
                 {diaFecha.tipo === 'feriado' ? `Es feriado: ${diaFecha.nombre}.` : 'Es domingo.'} Confirma que el cliente pueda recibirlos.
               </p>
@@ -347,7 +347,7 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
                 </select>
               </div>
             </div>
-            <p style={{ margin: '-0.5rem 0 0', fontSize: '0.74rem', color: 'var(--muted)' }}>
+            <p style={{ margin: '-0.5rem 0 0', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
               Al técnico le llega el aviso al celular y la ve en su Inicio, con la dirección y para hacer los informes.
               {!tecnicoId && responsable !== 'Ambos' && <> Antes estaba a cargo de {RESPONSABLE_LABEL[responsable]}.</>}
             </p>
@@ -359,7 +359,7 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
                   const on = tipos.includes(t.key);
                   return (
                     <button key={t.key} type="button" onClick={() => toggleTipo(t.key)}
-                      style={{ cursor: 'pointer', fontSize: '0.72rem', padding: '0.3rem 0.6rem', borderRadius: 999, border: `1px solid ${on ? 'var(--y-brand)' : 'var(--border2)'}`, background: on ? 'var(--y-soft)' : 'transparent', color: on ? 'var(--y)' : 'var(--muted)', fontWeight: on ? 600 : 400 }}>
+                      style={{ cursor: 'pointer', fontSize: 'var(--fs-xs)', padding: '0.3rem 0.6rem', borderRadius: 999, border: `1px solid ${on ? 'var(--y-brand)' : 'var(--border2)'}`, background: on ? 'var(--y-soft)' : 'transparent', color: on ? 'var(--y)' : 'var(--muted)', fontWeight: on ? 600 : 400 }}>
                       {t.label}
                     </button>
                   );
@@ -388,7 +388,7 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
                       <div key={f.path} style={{ position: 'relative' }}>
                         {urlsFotos[f.path] ? <img src={urlsFotos[f.path]} alt={f.caption || 'Foto de la visita'} style={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover', borderRadius: 6 }} />
                           : <div className="skeleton" style={{ aspectRatio: '4/3' }} />}
-                        <input className="input" style={{ marginTop: 4, fontSize: '0.78rem', padding: '0.3rem 0.5rem' }} placeholder="Descripción" value={f.caption}
+                        <input className="input" style={{ marginTop: 4, fontSize: 'var(--fs-sm)', padding: '0.3rem 0.5rem' }} placeholder="Descripción" value={f.caption}
                           onChange={e => setFotos(x => x.map((y, j) => (j === i ? { ...y, caption: e.target.value } : y)))} />
                         <button type="button" aria-label="Quitar foto" onClick={() => setFotos(x => x.filter((_, j) => j !== i))}
                           style={{ position: 'absolute', top: 4, right: 4, background: 'rgba(0,0,0,.6)', color: '#fff', border: 'none', borderRadius: 99, width: 24, height: 24, cursor: 'pointer' }}>×</button>
@@ -549,7 +549,6 @@ function AgendaContent() {
       )}
 
       <PageHeader
-        eyebrow="Visitas y citas"
         title="Agenda"
         subtitle="Visitas técnicas y citas del equipo"
         actions={<>
@@ -563,7 +562,7 @@ function AgendaContent() {
           <div style={{ display: 'flex', gap: 2, background: 'var(--bg3)', borderRadius: 8, padding: 2 }}>
             {([['proximas', 'Próximas'], ['hoy', 'Hoy'], ['semana', 'Semana'], ['todas', 'Todas']] as const).map(([k, label]) => (
               <button key={k} onClick={() => setRango(k)}
-                style={{ fontSize: '0.75rem', padding: '0.35rem 0.7rem', borderRadius: 6, border: 'none', cursor: 'pointer', background: rango === k ? 'var(--y-brand)' : 'transparent', color: rango === k ? 'var(--on-accent)' : 'var(--muted)', fontWeight: rango === k ? 700 : 400 }}>
+                style={{ fontSize: 'var(--fs-xs)', padding: '0.35rem 0.7rem', borderRadius: 6, border: 'none', cursor: 'pointer', background: rango === k ? 'var(--y-brand)' : 'transparent', color: rango === k ? 'var(--on-accent)' : 'var(--muted)', fontWeight: rango === k ? 700 : 400 }}>
                 {label}
               </button>
             ))}
@@ -587,7 +586,7 @@ function AgendaContent() {
         ) : grupos.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--muted)' }}>
             <Calendar size={36} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
-            <p style={{ fontSize: '0.875rem' }}>No hay citas {rango === 'todas' ? '' : 'en este rango'}</p>
+            <p style={{ fontSize: 'var(--fs-md)' }}>No hay citas {rango === 'todas' ? '' : 'en este rango'}</p>
             {puedeAgendar && <button onClick={() => setModal({ open: true, cita: null })} className="btn btn-ghost" style={{ marginTop: '1rem' }}><Plus size={13} /> Agendar {rango === 'todas' ? 'la primera' : 'una cita'}</button>}
           </div>
         ) : (
@@ -595,7 +594,7 @@ function AgendaContent() {
             {grupos.map(g => (
               <div key={g.fecha}>
                 <div style={{ padding: '0.65rem 1rem 0.45rem', position: 'sticky', top: 0, background: 'var(--bg2)', zIndex: 1, display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.88rem', color: g.fecha === hoy ? 'var(--y)' : 'var(--text)' }}>
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-md)', color: g.fecha === hoy ? 'var(--y)' : 'var(--text)' }}>
                     {etiquetaDia(g.fecha)}
                   </span>
                   {(() => {
@@ -614,21 +613,21 @@ function AgendaContent() {
                       aria-label={`${c.titulo}, ${etiquetaDia(c.fecha)}${c.hora_inicio ? ` a las ${hhmm(c.hora_inicio)}` : ''}`}
                       style={{ display: 'flex', gap: '0.85rem', padding: '0.8rem 1rem', borderTop: '1px solid var(--border2)', cursor: 'pointer', alignItems: 'flex-start' }}>
                       <div style={{ minWidth: 52, textAlign: 'center', flexShrink: 0 }}>
-                        <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: '0.95rem', color: 'var(--text)' }}>{hhmm(c.hora_inicio) || '—'}</div>
-                        {c.hora_fin && <div style={{ fontSize: '0.7rem', color: 'var(--faint)' }}>{hhmm(c.hora_fin)}</div>}
+                        <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'var(--fs-lg)', color: 'var(--text)' }}>{hhmm(c.hora_inicio) || '—'}</div>
+                        {c.hora_fin && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--faint)' }}>{hhmm(c.hora_fin)}</div>}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.titulo}</p>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.75rem', marginTop: '0.25rem', fontSize: '0.75rem', color: 'var(--muted)' }}>
+                        <p style={{ fontWeight: 600, fontSize: 'var(--fs-md)', color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.titulo}</p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.75rem', marginTop: '0.25rem', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                           {c.clientes?.nombre_cliente && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><User size={11} /> {c.clientes.nombre_cliente}</span>}
                           {c.direccion && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 240 }}><MapPin size={11} /> {c.direccion}</span>}
                         </div>
                         <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                           {tecnico
-                            ? <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: 999, background: 'var(--info-soft)', color: 'var(--info)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><User size={10} /> {tecnico}</span>
-                            : <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: 999, background: rm.bg, color: rm.color }}>{c.responsable === 'Ambos' ? 'Sin técnico' : RESPONSABLE_LABEL[c.responsable]}</span>}
-                          <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: 999, background: em.bg, color: em.color }}>{c.estado}</span>
-                          {c.solicitudes?.folio && <span style={{ fontSize: '0.7rem', color: 'var(--faint)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><Inbox size={10} /> SOL #{String(c.solicitudes.folio).padStart(4, '0')}</span>}
+                            ? <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: 999, background: 'var(--info-soft)', color: 'var(--info)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><User size={10} /> {tecnico}</span>
+                            : <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: 999, background: rm.bg, color: rm.color }}>{c.responsable === 'Ambos' ? 'Sin técnico' : RESPONSABLE_LABEL[c.responsable]}</span>}
+                          <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: 999, background: em.bg, color: em.color }}>{c.estado}</span>
+                          {c.solicitudes?.folio && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--faint)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><Inbox size={10} /> SOL #{String(c.solicitudes.folio).padStart(4, '0')}</span>}
                           {c.direccion && c.estado !== 'Realizada' && c.estado !== 'Cancelada' && <LinksMapa direccion={c.direccion} compacto />}
                         </div>
                       </div>
@@ -643,7 +642,7 @@ function AgendaContent() {
             ))}
           </div>
         )}
-        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.75rem' }}>
+        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
           {filtradas.length} cita{filtradas.length !== 1 ? 's' : ''}
         </div>
       </div>

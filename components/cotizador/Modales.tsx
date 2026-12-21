@@ -47,24 +47,24 @@ export function RevisarYEnviar({ avisos, para, telefono, mensajeWhatsapp, asunto
     </>}>
       {rojos.length > 0 && (
         <div style={{ border: '1px solid var(--danger)', borderRadius: 8, padding: '0.6rem 0.8rem', background: 'rgba(220,38,38,.07)' }}>
-          <p style={{ margin: '0 0 6px', fontWeight: 700, color: 'var(--danger)', fontSize: '0.88rem' }}><XCircle size={14} style={{ verticalAlign: -2 }} /> No se puede enviar todavía</p>
+          <p style={{ margin: '0 0 6px', fontWeight: 700, color: 'var(--danger)', fontSize: 'var(--fs-md)' }}><XCircle size={14} style={{ verticalAlign: -2 }} /> No se puede enviar todavía</p>
           {rojos.map((a, i) => <AvisoFila key={i} a={a} onIrA={id => { onCerrar(); onIrA(id); }} />)}
         </div>
       )}
       {perdidas.length > 0 && (
-        <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.84rem', color: 'var(--text)', cursor: 'pointer' }}>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer' }}>
           <input type="checkbox" checked={conPerdida} onChange={e => setConPerdida(e.target.checked)} style={{ marginTop: 3, accentColor: 'var(--danger)' }} />
           <span>Sé que {perdidas.length === 1 ? 'esa línea queda' : `esas ${perdidas.length} líneas quedan`} bajo el costo y la envío igual (vendo con pérdida).
-            {conPerdida && <span style={{ display: 'block', fontSize: '0.74rem', color: 'var(--muted)' }}>{perdidas.map(a => a.texto.replace(/ \(solo lo ves tú\)\.$/, '')).join(' · ')}</span>}</span>
+            {conPerdida && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{perdidas.map(a => a.texto.replace(/ \(solo lo ves tú\)\.$/, '')).join(' · ')}</span>}</span>
         </label>
       )}
       {ambar.length > 0 && (
-        <div style={{ border: '1px solid #d97706', borderRadius: 8, padding: '0.6rem 0.8rem', background: 'rgba(217,119,6,.07)' }}>
-          <p style={{ margin: '0 0 6px', fontWeight: 700, color: 'var(--warning)', fontSize: '0.88rem' }}><AlertTriangle size={14} style={{ verticalAlign: -2 }} /> Revisa antes de enviar (se puede enviar igual)</p>
+        <div style={{ border: '1px solid var(--warning)', borderRadius: 8, padding: '0.6rem 0.8rem', background: 'rgba(217,119,6,.07)' }}>
+          <p style={{ margin: '0 0 6px', fontWeight: 700, color: 'var(--warning)', fontSize: 'var(--fs-md)' }}><AlertTriangle size={14} style={{ verticalAlign: -2 }} /> Revisa antes de enviar (se puede enviar igual)</p>
           {ambar.map((a, i) => <AvisoFila key={i} a={a} onIrA={id => { onCerrar(); onIrA(id); }} />)}
         </div>
       )}
-      {!avisos.length && <p style={{ margin: 0, color: 'var(--success)', fontSize: '0.88rem' }}><CheckCircle2 size={14} style={{ verticalAlign: -2 }} /> Todo en orden.</p>}
+      {!avisos.length && <p style={{ margin: 0, color: 'var(--success)', fontSize: 'var(--fs-md)' }}><CheckCircle2 size={14} style={{ verticalAlign: -2 }} /> Todo en orden.</p>}
       {!rojos.length && (
         <>
           <p className="label-muted" style={{ margin: 0 }}>¿Cómo la mandas?</p>
@@ -72,8 +72,8 @@ export function RevisarYEnviar({ avisos, para, telefono, mensajeWhatsapp, asunto
             {CANALES.map(x => (
               <button key={x.c} type="button" onClick={() => setCanal(x.c)} title={x.ayuda}
                 style={{ textAlign: 'left', border: `1px solid ${canal === x.c ? 'var(--y-brand)' : 'var(--border2)'}`, background: canal === x.c ? 'var(--y-soft)' : 'var(--bg2)', borderRadius: 10, padding: '0.55rem 0.7rem', cursor: 'pointer', color: 'var(--text)' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: '0.86rem' }}>{x.icono} {x.t}</span>
-                <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--muted)', marginTop: 2 }}>{x.ayuda}</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 'var(--fs-md)' }}>{x.icono} {x.t}</span>
+                <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 2 }}>{x.ayuda}</span>
               </button>
             ))}
           </div>
@@ -81,7 +81,7 @@ export function RevisarYEnviar({ avisos, para, telefono, mensajeWhatsapp, asunto
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: 4 }}>WhatsApp de</label>
               <input className="input" value={d.telefono} onChange={e => setD({ ...d, telefono: e.target.value })} placeholder="+56 9 …" />
-              <textarea className="input" rows={3} value={d.mensajeWhatsapp} onChange={e => setD({ ...d, mensajeWhatsapp: e.target.value })} style={{ marginTop: 6, fontSize: '0.84rem' }} />
+              <textarea className="input" rows={3} value={d.mensajeWhatsapp} onChange={e => setD({ ...d, mensajeWhatsapp: e.target.value })} style={{ marginTop: 6, fontSize: 'var(--fs-md)' }} />
             </div>
           )}
           {(canal === 'correo' || canal === 'ambos') && (
@@ -89,10 +89,10 @@ export function RevisarYEnviar({ avisos, para, telefono, mensajeWhatsapp, asunto
               <label className="label-muted" style={{ display: 'block', marginBottom: 4 }}>Para</label>
               <input className="input" value={d.para} onChange={e => setD({ ...d, para: e.target.value })} placeholder="correo@cliente.cl" />
               <input className="input" value={d.asunto} onChange={e => setD({ ...d, asunto: e.target.value })} style={{ marginTop: 6 }} />
-              <textarea className="input" rows={5} value={d.mensajeCorreo} onChange={e => setD({ ...d, mensajeCorreo: e.target.value })} style={{ marginTop: 6, fontSize: '0.84rem' }} />
+              <textarea className="input" rows={5} value={d.mensajeCorreo} onChange={e => setD({ ...d, mensajeCorreo: e.target.value })} style={{ marginTop: 6, fontSize: 'var(--fs-md)' }} />
             </div>
           )}
-          <p style={{ fontSize: '0.76rem', color: 'var(--muted)', margin: 0 }}>
+          <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: 0 }}>
             {reenvio ? 'Se anota el reenvío y se descarga el mismo PDF.'
               : 'Al enviar: la fecha pasa a hoy y la validez se cuenta desde hoy (salvo una «válida hasta» escrita a mano), queda Enviada y se guarda el PDF tal cual lo recibe el cliente.'}
           </p>
@@ -104,8 +104,8 @@ export function RevisarYEnviar({ avisos, para, telefono, mensajeWhatsapp, asunto
 
 function AvisoFila({ a, onIrA }: { a: Aviso; onIrA: (id: string) => void }) {
   return (
-    <p style={{ margin: '0 0 4px', fontSize: '0.84rem', color: 'var(--text)' }}>
-      • {a.texto} {a.ir && <button type="button" onClick={() => onIrA(a.ir!)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', textDecoration: 'underline', fontSize: '0.8rem' }}>ir</button>}
+    <p style={{ margin: '0 0 4px', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
+      • {a.texto} {a.ir && <button type="button" onClick={() => onIrA(a.ir!)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', textDecoration: 'underline', fontSize: 'var(--fs-sm)' }}>ir</button>}
     </p>
   );
 }
@@ -143,11 +143,11 @@ function PrimerPago({ cot, plan, monto, valores, onMonto }: {
           ))}
         </div>
       </div>
-      <span style={{ fontSize: '0.82rem', color: 'var(--text)' }}>
+      <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
         <b>{formatCLP(d.monto)}</b>{enMoneda ? ` (${detalleHito(enMoneda)} al valor de hoy)` : ''} ({pct(d.pct)} de {formatCLP(total)}){resto.length ? ' · después: ' + resto.map(h => `${h.nombre} ${formatCLP(h.monto)} ${CUANDO_COBRO[h.cuando]}`).join(', ') : ''}
       </span>
       {d.monto > 0 && (
-        <div style={{ fontSize: '0.8rem', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span className="label-muted" style={{ marginBottom: 2 }}>De este pago</span>
           {linea('IVA (se paga al SII)', d.iva)}
           {linea('Materiales', d.costos.material)}
@@ -203,7 +203,7 @@ export function AprobarModal({ cot, vencida, plan, onCerrar, onListo }: {
       <button className="btn btn-primary" disabled={!como.trim() || (vencida && !motivo.trim()) || ocupado} onClick={aprobar}>
         {ocupado ? <Loader2 size={14} className="iv-spin" /> : <CheckCircle2 size={14} />} Aprobar</button>
     </>}>
-      <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>Anota que el cliente aprobó la revisión {cot.revision}. Nace su orden de trabajo y queda para facturar al cerrarla.</p>
+      <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>Anota que el cliente aprobó la revisión {cot.revision}. Nace su orden de trabajo y queda para facturar al cerrarla.</p>
       <div><label className="label-muted" style={{ display: 'block', marginBottom: 4 }}>Quién aprobó del lado del cliente y cómo *</label>
         <input className="input" autoFocus value={como} onChange={e => setComo(e.target.value)} placeholder="Juan Pérez, correo del 06-10" /></div>
       <label className="btn btn-ghost" style={{ alignSelf: 'flex-start', cursor: 'pointer' }}>
@@ -213,7 +213,7 @@ export function AprobarModal({ cot, vencida, plan, onCerrar, onListo }: {
       {vencida && <div><label className="label-muted" style={{ display: 'block', marginBottom: 4 }}>Está vencida: motivo para aprobarla igual *</label>
         <input className="input" value={motivo} onChange={e => setMotivo(e.target.value)} /></div>}
       {fase20 && total > 0 && <PrimerPago cot={cot} plan={plan} monto={anticipo} valores={valores} onMonto={setAnticipo} />}
-      {error && <p style={{ margin: 0, color: 'var(--danger)', fontSize: '0.84rem' }}>{error}</p>}
+      {error && <p style={{ margin: 0, color: 'var(--danger)', fontSize: 'var(--fs-md)' }}>{error}</p>}
     </Modal>
   );
 }
@@ -235,7 +235,7 @@ export function RechazarModal({ cot, onCerrar, onListo }: { cot: CotizacionDoc; 
       <button className="btn btn-danger" disabled={!motivo || (motivo === 'Otro' && !nota.trim()) || ocupado} onClick={rechazar}>
         {ocupado && <Loader2 size={14} className="iv-spin" />} Marcar rechazada</button>
     </>}>
-      <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>Es final: para cotizar de nuevo se clona. El motivo alimenta el análisis de ventas perdidas.</p>
+      <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>Es final: para cotizar de nuevo se clona. El motivo alimenta el análisis de ventas perdidas.</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {MOTIVOS_RECHAZO.map(m => (
           <button key={m} type="button" onClick={() => setMotivo(m)} className="badge"
@@ -244,8 +244,8 @@ export function RechazarModal({ cot, onCerrar, onListo }: { cot: CotizacionDoc; 
       </div>
       <div><label className="label-muted" style={{ display: 'block', marginBottom: 4 }}>Nota{motivo === 'Otro' ? ' *' : ' (opcional)'}</label>
         <textarea className="input" rows={2} value={nota} onChange={e => setNota(e.target.value)} /></div>
-      {cot.estado !== 'Enviada' && <p style={{ margin: 0, color: 'var(--danger)', fontSize: '0.84rem' }}>Solo se rechaza una enviada.</p>}
-      {error && <p style={{ margin: 0, color: 'var(--danger)', fontSize: '0.84rem' }}>{error}</p>}
+      {cot.estado !== 'Enviada' && <p style={{ margin: 0, color: 'var(--danger)', fontSize: 'var(--fs-md)' }}>Solo se rechaza una enviada.</p>}
+      {error && <p style={{ margin: 0, color: 'var(--danger)', fontSize: 'var(--fs-md)' }}>{error}</p>}
     </Modal>
   );
 }
@@ -265,11 +265,11 @@ export function HistorialModal({ cot, onCerrar }: { cot: CotizacionDoc; onCerrar
           {eventos.map(e => (
             <li key={e.id} style={{ borderLeft: '2px solid var(--y-brand)', padding: '0.2rem 0 0.7rem 0.8rem', position: 'relative' }}>
               <span style={{ position: 'absolute', left: -5, top: 6, width: 8, height: 8, borderRadius: 4, background: 'var(--y-brand)' }} />
-              <p style={{ margin: 0, fontSize: '0.88rem', fontWeight: 700, color: 'var(--text)' }}>{TIPO_EVENTO[e.tipo] || e.tipo}{e.revision ? ` · revisión ${e.revision}` : ''}</p>
-              <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>
+              <p style={{ margin: 0, fontSize: 'var(--fs-md)', fontWeight: 700, color: 'var(--text)' }}>{TIPO_EVENTO[e.tipo] || e.tipo}{e.revision ? ` · revisión ${e.revision}` : ''}</p>
+              <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                 {new Date(e.created_at).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}{e.usuario_nombre ? ` · ${e.usuario_nombre}` : ''}
               </p>
-              {e.motivo && <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--text)' }}>{e.motivo}</p>}
+              {e.motivo && <p style={{ margin: '2px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>{e.motivo}</p>}
             </li>
           ))}
         </ol>

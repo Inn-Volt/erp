@@ -153,12 +153,12 @@ export default function OrdenesPage() {
 
   const cuenta = (e: EstadoOT) => ots.filter(o => o.estado === e).length;
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Operación" title="Órdenes de trabajo" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Órdenes de trabajo" /><FaltaSQL /></div>;
 
   return (
     <div className="anim-in">
       {nueva && <NuevaOT clientes={clientes} equipo={Object.values(equipo)} inicial={inicial} onClose={() => { setNueva(false); setInicial(null); }} onCreada={id => router.push(`/ordenes/${id}`)} />}
-      <PageHeader eyebrow="Operación" title="Órdenes de trabajo"
+      <PageHeader title="Órdenes de trabajo"
         subtitle="Lo que hay que ejecutar. Cada cotización aceptada crea su OT sola."
         actions={puede('ot.crear') ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="btn btn-ghost" onClick={() => setPlantillas(true)}>Plantillas de informe</button>
@@ -185,7 +185,7 @@ export default function OrdenesPage() {
             <option value="abiertas">Abiertas</option><option value="todas">Todas</option>
             {ESTADOS_OT.map(e => <option key={e.clave} value={e.clave}>{e.nombre}</option>)}
           </select>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.86rem', color: 'var(--text)', cursor: 'pointer' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer' }}>
             <input type="checkbox" checked={mias} onChange={e => setMias(e.target.checked)} style={{ accentColor: 'var(--y-brand)' }} /> Solo las mías
           </label>
         </div>
@@ -193,10 +193,10 @@ export default function OrdenesPage() {
           : lista.length === 0 ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>No hay órdenes en esta vista.</p>
           : lista.map(o => (
             <Link key={o.id} href={`/ordenes/${o.id}`} style={{ display: 'flex', gap: 12, padding: '0.85rem 1rem', borderTop: '1px solid var(--border2)', textDecoration: 'none', alignItems: 'flex-start' }}>
-              <span style={{ fontWeight: 700, color: 'var(--y)', fontSize: '0.86rem', minWidth: 64, fontVariantNumeric: 'tabular-nums' }}>{folioOT(o.folio)}</span>
+              <span style={{ fontWeight: 700, color: 'var(--y)', fontSize: 'var(--fs-md)', minWidth: 64, fontVariantNumeric: 'tabular-nums' }}>{folioOT(o.folio)}</span>
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.titulo}</span>
-                <span style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.8rem', fontSize: '0.78rem', color: 'var(--muted)', marginTop: 3 }}>
+                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: 'var(--fs-md)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.titulo}</span>
+                <span style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.8rem', fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginTop: 3 }}>
                   {o.clientes?.nombre_cliente && <span><User size={11} style={{ verticalAlign: -1 }} /> {o.clientes.nombre_cliente}</span>}
                   {o.direccion && <span style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><MapPin size={11} style={{ verticalAlign: -1 }} /> {o.direccion}</span>}
                   {o.fecha_programada && <span><CalendarDays size={11} style={{ verticalAlign: -1 }} /> {formatDate(o.fecha_programada)}</span>}
@@ -205,11 +205,11 @@ export default function OrdenesPage() {
               </span>
               <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                 <ChipEstadoOT estado={o.estado} />
-                {o.prioridad !== 'Media' && <span style={{ fontSize: '0.72rem', color: o.prioridad === 'Urgente' || o.prioridad === 'Alta' ? 'var(--danger)' : 'var(--muted)' }}>{o.prioridad}</span>}
+                {o.prioridad !== 'Media' && <span style={{ fontSize: 'var(--fs-xs)', color: o.prioridad === 'Urgente' || o.prioridad === 'Alta' ? 'var(--danger)' : 'var(--muted)' }}>{o.prioridad}</span>}
               </span>
             </Link>
           ))}
-        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.78rem' }}>{lista.length} órdenes</div>
+        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{lista.length} órdenes</div>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Mi empresa → Auditoría (portada de TecApp).
+ * Configuración → Auditoría (portada de TecApp).
  * Quién creó, cambió o eliminó qué, y cuándo. La escribe la base de datos sola
  * (trigger `auditar`), así que nadie la puede saltar ni editar.
  */
@@ -165,7 +165,7 @@ export default function AuditoriaPage() {
 
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Mi empresa" title="Auditoría" subtitle="Quién creó, cambió o eliminó qué, y cuándo. La anota la base de datos sola y nadie la puede editar." />
+      <PageHeader title="Auditoría" subtitle="Quién creó, cambió o eliminó qué, y cuándo. La anota la base de datos sola y nadie la puede editar." />
       <div className="panel-y">
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
           <select className="input" value={tabla} onChange={e => setTabla(e.target.value)} aria-label="Sección">
@@ -186,11 +186,11 @@ export default function AuditoriaPage() {
         ) : eventos.length === 0 ? (
           <div style={{ padding: '3rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>
             <History size={34} style={{ margin: '0 auto 0.75rem', opacity: 0.35 }} />
-            <p style={{ fontSize: '0.9rem' }}>Sin movimientos con estos filtros.</p>
+            <p style={{ fontSize: 'var(--fs-md)' }}>Sin movimientos con estos filtros.</p>
           </div>
         ) : grupos.map(g => (
           <div key={g.dia}>
-            <div style={{ padding: '0.6rem 1rem 0.4rem', background: 'var(--bg2)', position: 'sticky', top: 0, zIndex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.86rem', color: 'var(--text)', textTransform: 'capitalize' }}>{g.dia}</div>
+            <div style={{ padding: '0.6rem 1rem 0.4rem', background: 'var(--bg2)', position: 'sticky', top: 0, zIndex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-md)', color: 'var(--text)', textTransform: 'capitalize' }}>{g.dia}</div>
             {g.items.map(e => {
               const n = e.accion === 'editar' ? Object.keys(e.cambios || {}).length : 0;
               const open = abierto === e.id;
@@ -198,11 +198,11 @@ export default function AuditoriaPage() {
               return (
                 <div key={e.id} style={{ borderTop: '1px solid var(--border2)' }}>
                   <button onClick={() => setAbierto(open ? null : e.id)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '0.7rem 1rem', background: open ? 'var(--bg3)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--muted)', width: 42, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', width: 42, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
                       {new Date(e.created_at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
                     </span>
                     <span style={{ width: 8, height: 8, borderRadius: '50%', background: COLOR[e.accion], flexShrink: 0 }} />
-                    <span style={{ flex: 1, minWidth: 0, fontSize: '0.88rem', color: 'var(--text)' }}>
+                    <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                       <b style={{ fontWeight: 600 }}>{e.usuario_nombre || 'Alguien'}</b> {VERBO[e.accion]} {queEs(e)}
                       {n > 0 && <span style={{ color: 'var(--muted)' }}> · {n} {n === 1 ? 'campo' : 'campos'}</span>}
                     </span>
@@ -211,7 +211,7 @@ export default function AuditoriaPage() {
                   </button>
                   {open && (
                     <div style={{ padding: '0.25rem 1rem 0.9rem 4.4rem', background: 'var(--bg3)', overflowX: 'auto' }}>
-                      <table className="iv-table" style={{ fontSize: '0.82rem' }}>
+                      <table className="iv-table" style={{ fontSize: 'var(--fs-sm)' }}>
                         <thead><tr><th>Campo</th>{e.accion === 'editar' ? <><th>Antes</th><th>Después</th></> : <th>{e.accion === 'crear' ? 'Valor' : 'Valor al eliminar'}</th>}</tr></thead>
                         <tbody>
                           {Object.entries(e.cambios || {}).map(([k, v]) => {

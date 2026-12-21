@@ -1,15 +1,15 @@
 /* Configuración → Pasar a empresa formal (fase 28). */
 .panel { padding: 1rem; display: flex; flex-direction: column; gap: 8px; }
 .cabeza { display: flex; align-items: center; gap: 8px; }
-.cabeza h2 { margin: 0; flex: 1; font-size: 0.95rem; color: var(--text); }
-.listo, .falta { font-size: 0.74rem; padding: 0.15rem 0.5rem; border-radius: 999px; }
+.cabeza h2 { margin: 0; flex: 1; font-size: var(--fs-lg); color: var(--text); }
+.listo, .falta { font-size: var(--fs-xs); padding: 0.15rem 0.5rem; border-radius: 999px; }
 .listo { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
 .falta { background: var(--y-soft); color: var(--text); }
-.ayuda { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.ayuda { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
-.lista li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0.5rem 0; border-top: 1px solid var(--border2); font-size: 0.86rem; color: var(--text); }
+.lista li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0.5rem 0; border-top: 1px solid var(--border2); font-size: var(--fs-md); color: var(--text); }
 .texto { flex: 1 1 200px; min-width: 0; }
-.texto small { display: block; font-size: 0.74rem; color: var(--muted); }
+.texto small { display: block; font-size: var(--fs-xs); color: var(--muted); }
 .ok { color: var(--success); flex-shrink: 0; }
 .pendiente { color: var(--y); flex-shrink: 0; }
 .cargando { height: 120px; }

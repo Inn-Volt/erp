@@ -42,13 +42,12 @@ export function ConfigDTE() {
     } catch (err) { toastError(err instanceof Error ? err.message : 'No se pudo guardar'); }
     finally { setGuardando(false); }
   };
-  const titulo: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--y)', margin: 0 };
   if (!e) return null;
   return (
-    <div id="factura-electronica" style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <p style={titulo}><Receipt size={13} /> Factura electrónica (SII)</p>
-      {e.motivo && !e.tieneClave ? <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>{e.motivo}</p> : <>
-        <p style={{ margin: 0, fontSize: '0.82rem', color: e.configurado ? 'var(--success)' : 'var(--muted)', display: 'flex', gap: 6, alignItems: 'center' }}>
+    <section id="factura-electronica" className="panel-y" style={{ padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h2 className="section-label" style={{ margin: 0 }}>Factura electrónica (SII)</h2>
+      {e.motivo && !e.tieneClave ? <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>{e.motivo}</p> : <>
+        <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: e.configurado ? 'var(--success)' : 'var(--muted)', display: 'flex', gap: 6, alignItems: 'center' }}>
           {e.configurado ? <><CheckCircle2 size={14} /> Lista: en cada cobro aparece «Emitir factura electrónica»{e.ambiente === 'prueba' ? ' (ambiente de prueba, no vale ante el SII)' : ''}.</>
             : 'Con OpenFactura (Haulmer) las facturas se emiten desde aquí, con folio del SII y su PDF. Pide la API key en tu cuenta de OpenFactura.'}</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
@@ -64,10 +63,10 @@ export function ConfigDTE() {
           <label><span className="label-muted">Código sucursal SII (opcional)</span>
             <input className="input input-sm" inputMode="numeric" value={d.sucursal} onChange={x => setD({ ...d, sucursal: x.target.value })} /></label>
         </div>
-        <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--muted)' }}>RUT, razón social, giro y dirección salen de «Mi empresa». Al cliente se le pide RUT, giro, dirección y comuna (en su ficha).</p>
+        <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>RUT, razón social, giro y dirección salen de Datos de la empresa. Al cliente se le pide RUT, giro, dirección y comuna (en su ficha).</p>
         <div><button className="btn btn-primary btn-sm" onClick={guardar} disabled={guardando}>{guardando ? <Loader2 size={13} className="iv-spin" /> : <Save size={13} />} Guardar</button></div>
       </>}
-    </div>
+    </section>
   );
 }
 
@@ -100,7 +99,7 @@ export function EmitirDTE({ p, puedeEmitir, onEmitida }: { p: PorFacturar; puede
     return (
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0.6rem 0.7rem', background: 'var(--success-soft)', borderRadius: 8 }}>
         <FileCheck2 size={15} color="var(--success)" />
-        <span style={{ flex: 1, fontSize: '0.85rem', color: 'var(--text)' }}>
+        <span style={{ flex: 1, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
           {p.dte_tipo === 34 ? 'Factura exenta' : 'Factura'} electrónica N° <b>{p.dte_folio}</b>{p.dte_emitido_at ? ` · ${new Date(p.dte_emitido_at).toLocaleDateString('es-CL')}` : ''}</span>
         {p.dte_pdf && <button type="button" className="btn btn-ghost btn-sm" onClick={verPDF}><FileText size={13} /> PDF</button>}
       </div>
@@ -110,7 +109,7 @@ export function EmitirDTE({ p, puedeEmitir, onEmitida }: { p: PorFacturar; puede
   return (
     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0.6rem 0.7rem', background: 'var(--bg3)', borderRadius: 8 }}>
       <Receipt size={15} color="var(--y)" />
-      <span style={{ flex: 1, fontSize: '0.84rem', color: 'var(--text)', minWidth: 160 }}>Emitir la factura ante el SII{e.ambiente === 'prueba' ? ' (prueba)' : ''}: queda con su folio, fecha y PDF.</span>
+      <span style={{ flex: 1, fontSize: 'var(--fs-md)', color: 'var(--text)', minWidth: 160 }}>Emitir la factura ante el SII{e.ambiente === 'prueba' ? ' (prueba)' : ''}: queda con su folio, fecha y PDF.</span>
       <select className="input input-sm" value={tipo} onChange={x => setTipo(Number(x.target.value) as 33 | 34)} style={{ width: 'auto' }} aria-label="Tipo de factura">
         <option value={33}>Factura (33)</option><option value={34}>Factura exenta (34)</option></select>
       <button type="button" className="btn btn-primary btn-sm" onClick={emitir} disabled={emitiendo}>{emitiendo ? <Loader2 size={13} className="iv-spin" /> : <Receipt size={13} />} Emitir</button>

@@ -35,13 +35,13 @@ interface FilaPF {
   cotizaciones?: { folio: number; subtotal: number | null; iva: number | null; total: number | null } | null;
 }
 
-const th: React.CSSProperties = { textAlign: 'right', padding: '0.45rem 0.6rem', fontSize: '0.72rem', color: 'var(--muted)', fontWeight: 600, whiteSpace: 'nowrap' };
-const td: React.CSSProperties = { textAlign: 'right', padding: '0.45rem 0.6rem', fontSize: '0.82rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', borderTop: '1px solid var(--border2)' };
+const th: React.CSSProperties = { textAlign: 'right', padding: '0.45rem 0.6rem', fontSize: 'var(--fs-xs)', color: 'var(--muted)', fontWeight: 600, whiteSpace: 'nowrap' };
+const td: React.CSSProperties = { textAlign: 'right', padding: '0.45rem 0.6rem', fontSize: 'var(--fs-sm)', color: 'var(--text)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', borderTop: '1px solid var(--border2)' };
 const tdL: React.CSSProperties = { ...td, textAlign: 'left', whiteSpace: 'normal' };
 
 function Kpi({ t, v, c, sub }: { t: string; v: number; c?: string; sub?: string }) {
   return (
-    <div className="kpi-card"><p className="label-muted">{t}</p><p className="kpi-value" style={{ color: c }}>{formatCLP(v)}</p>{sub && <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{sub}</span>}</div>
+    <div className="kpi-card"><p className="label-muted">{t}</p><p className="kpi-value" style={{ color: c }}>{formatCLP(v)}</p>{sub && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{sub}</span>}</div>
   );
 }
 
@@ -124,11 +124,11 @@ export default function ContabilidadPage() {
     ] }] : []),
   ], `Contabilidad_${mes}.xlsx`);
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Finanzas" title="Contabilidad e IVA" /><FaltaSQL archivo="supabase_fase15_revision.sql" /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Contabilidad e IVA" /><FaltaSQL archivo="supabase_fase15_revision.sql" /></div>;
 
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Finanzas" title="Contabilidad e IVA"
+      <PageHeader title="Contabilidad e IVA"
         subtitle="Libro de ventas, libro de compras e IVA del mes, listos para el contador."
         actions={<button className="btn btn-primary" onClick={exportar} disabled={cargando}><Download size={14} /> Excel para el contador</button>} />
 
@@ -145,19 +145,19 @@ export default function ContabilidadPage() {
         <Kpi t="IVA crédito" v={tot.iva.credito} c="var(--success)" sub={sinCompras ? 'sin acceso a compras' : `${compras.length} documento${compras.length === 1 ? '' : 's'}`} />
         {tot.iva.remanente > 0
           ? <Kpi t="Remanente de crédito" v={tot.iva.remanente} c="var(--success)" sub="pasa al mes siguiente" />
-          : <Kpi t="IVA a pagar (estimado)" v={tot.iva.aPagar} c="#d97706" sub="sin PPM ni retenciones" />}
+          : <Kpi t="IVA a pagar (estimado)" v={tot.iva.aPagar} c="var(--warning)" sub="sin PPM ni retenciones" />}
       </div>
 
       {aj?.facturacionActiva && (
-        <div className="panel-y" style={{ padding: '0.9rem 1rem', marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.84rem', color: 'var(--text)' }}>
+        <div className="panel-y" style={{ padding: '0.9rem 1rem', marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
           <p className="section-label" style={{ margin: 0 }}>F29 estimado del mes (referencial: lo confirma el contador)</p>
           <span>IVA a pagar <b>{formatCLP(tot.f29.ivaAPagar)}</b>{tot.f29.remanente > 0 ? ` (remanente ${formatCLP(tot.f29.remanente)})` : ''}
             {' '}+ PPM <b>{formatCLP(tot.f29.ppm)}</b>{aj.ppmPct ? ` (${String(aj.ppmPct).replace('.', ',')} % de las ventas netas)` : ' (sin % de PPM: ponlo en Ajustes de cotización)'}
             {' '}+ retenciones de honorarios <b>{retenciones === null ? 'sin acceso' : formatCLP(tot.f29.retenciones)}</b></span>
-          <span style={{ fontSize: '1rem' }}>Total estimado: <b>{formatCLP(tot.f29.total)}</b></span>
+          <span style={{ fontSize: 'var(--fs-lg)' }}>Total estimado: <b>{formatCLP(tot.f29.total)}</b></span>
         </div>
       )}
-      <p style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: '0.78rem', color: 'var(--muted)', margin: '0 0 12px' }}>
+      <p style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 'var(--fs-sm)', color: 'var(--muted)', margin: '0 0 12px' }}>
         <Info size={13} style={{ flexShrink: 0, marginTop: 2 }} />
         Ventas = cobros marcados «Facturado» con fecha de factura en el mes (el neto y el IVA salen en la proporción de su cotización).
         Compras = lo ingresado en <Link href="/compras">Compras a proveedores</Link>. Es una referencia para el contador, no reemplaza la declaración en el SII.
@@ -175,7 +175,7 @@ export default function ContabilidadPage() {
                 : ventas.map(x => (
                   <tr key={x.id}>
                     <td style={{ ...tdL, whiteSpace: 'nowrap' }}>{formatDate(x.fecha)}</td><td style={tdL}>{x.factura}</td>
-                    <td style={tdL}>{x.cliente}{x.rut ? <span style={{ color: 'var(--muted)' }}> · {x.rut}</span> : null}{x.detalle ? <span style={{ display: 'block', fontSize: '0.74rem', color: 'var(--muted)' }}>{x.detalle}</span> : null}</td>
+                    <td style={tdL}>{x.cliente}{x.rut ? <span style={{ color: 'var(--muted)' }}> · {x.rut}</span> : null}{x.detalle ? <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{x.detalle}</span> : null}</td>
                     <td style={td}>{formatCLP(x.neto)}</td><td style={td}>{x.exento ? formatCLP(x.exento) : '—'}</td><td style={td}>{formatCLP(x.iva)}</td><td style={{ ...td, fontWeight: 700 }}>{formatCLP(x.total)}</td>
                   </tr>
                 ))}
@@ -190,7 +190,7 @@ export default function ContabilidadPage() {
 
       <div className="panel-y">
         <p className="section-label" style={{ margin: 0, padding: '0.9rem 1rem' }}>Libro de compras</p>
-        {sinCompras ? <p style={{ padding: '0 1rem 1rem', margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>No tienes permiso para ver las compras (pídelo en Usuarios: «Ver compras, libros e IVA del mes»).</p> : (
+        {sinCompras ? <p style={{ padding: '0 1rem 1rem', margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>No tienes permiso para ver las compras (pídelo en Usuarios: «Ver compras, libros e IVA del mes»).</p> : (
           <TablaAdaptable corte="medio">
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
               <thead><tr><th style={{ ...th, textAlign: 'left' }}>Fecha</th><th style={{ ...th, textAlign: 'left' }}>Documento</th><th style={{ ...th, textAlign: 'left' }}>Proveedor</th>
@@ -215,7 +215,7 @@ export default function ContabilidadPage() {
             </table>
           </TablaAdaptable>
         )}
-        {gastos > 0 && <p style={{ margin: 0, padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', fontSize: '0.8rem', color: 'var(--muted)' }}>
+        {gastos > 0 && <p style={{ margin: 0, padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           Además, el equipo rindió {formatCLP(gastos)} en gastos este mes (<Link href="/gastos">ver rendiciones</Link>). Si alguno tiene factura, ingrésala también en Compras para recuperar el IVA.</p>}
       </div>
     </div>

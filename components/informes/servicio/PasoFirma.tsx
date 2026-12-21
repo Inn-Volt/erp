@@ -45,7 +45,7 @@ export default function PasoFirma({ inf }: { inf: InformeAbierto }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="m-0 text-[0.92rem] text-content-muted">Pásale el teléfono a quien recibe. Si no hay nadie, puedes terminarlo sin firma.</p>
+      <p className="m-0 text-sm text-content-muted">Pásale el teléfono a quien recibe. Si no hay nadie, puedes terminarlo sin firma.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo titulo="Nombre de quien recibe"><input className={CAMPO} aria-label="Nombre de quien recibe" autoComplete="off" value={d.recibido_por || ''} placeholder={d.contacto || 'Nombre y apellido'} onChange={e => inf.cambiar(() => ({ recibido_por: e.target.value }))} /></Campo>
         <Campo titulo="RUT" ayuda="(opcional)">
@@ -54,8 +54,8 @@ export default function PasoFirma({ inf }: { inf: InformeAbierto }) {
         </Campo>
       </div>
       <FirmaPad onChange={setFirma} alto={200} colorBorde="var(--border2)" colorTexto="var(--muted)" />
-      {sinRedactar > 0 && <p className="m-0 rounded-xl bg-[var(--y-soft)] px-3.5 py-3 text-[0.88rem] text-content">{sinRedactar === 1 ? 'Un punto todavía no está redactado' : `${sinRedactar} puntos todavía no están redactados`}: vuelve a «Informe» para actualizarlo, o saldrá con el texto anterior.</p>}
-      {falta.length > 0 && <p className="m-0 text-[0.9rem] text-[var(--danger)]">Falta {falta.join(' y ')}.</p>}
+      {sinRedactar > 0 && <p className="m-0 rounded-xl bg-[var(--y-soft)] px-3.5 py-3 text-sm text-content">{sinRedactar === 1 ? 'Un punto todavía no está redactado' : `${sinRedactar} puntos todavía no están redactados`}: vuelve a «Informe» para actualizarlo, o saldrá con el texto anterior.</p>}
+      {falta.length > 0 && <p className="m-0 text-sm text-[var(--danger)]">Falta {falta.join(' y ')}.</p>}
       <button type="button" className="btn btn-primary h-14 w-full rounded-xl text-base" disabled={ocupado || falta.length > 0} onClick={terminar}>
         {ocupado ? <Loader2 size={18} className="iv-spin" /> : <CheckCircle2 size={18} />} {firma ? 'Firmar y terminar' : 'Terminar informe'}</button>
     </div>

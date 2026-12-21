@@ -111,7 +111,7 @@ function Registrar({ bodegas, catalogo, ots, tipoInicial, puedeAjustar, onClose,
               {sugeridos.length > 0 && (
                 <div style={{ position: 'absolute', zIndex: 5, left: 0, right: 44, top: '100%', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 8, maxHeight: 240, overflowY: 'auto' }}>
                   {sugeridos.map(c => <button key={c.id} type="button" onClick={() => elegir(c)}
-                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.7rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', color: 'var(--text)', cursor: 'pointer', fontSize: '0.85rem' }}>
+                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.7rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', color: 'var(--text)', cursor: 'pointer', fontSize: 'var(--fs-md)' }}>
                     {c.codigo ? <span style={{ color: 'var(--muted)' }}>{c.codigo} · </span> : null}{c.descripcion}</button>)}
                 </div>
               )}
@@ -204,16 +204,16 @@ export default function BodegaPage() {
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo crear'); }
   };
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Operación" title="Bodega" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Bodega" /><FaltaSQL /></div>;
 
-  const th = { padding: '0.6rem 1rem', textAlign: 'left', fontSize: '0.72rem', color: 'var(--muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 } as const;
-  const td = { padding: '0.6rem 1rem', borderTop: '1px solid var(--border2)', fontSize: '0.86rem', color: 'var(--text)' } as const;
+  const th = { padding: '0.6rem 1rem', textAlign: 'left', fontSize: 'var(--fs-xs)', color: 'var(--muted)', fontWeight: 600 } as const;
+  const td = { padding: '0.6rem 1rem', borderTop: '1px solid var(--border2)', fontSize: 'var(--fs-md)', color: 'var(--text)' } as const;
 
   return (
     <div className="anim-in">
       {registrar && <Registrar bodegas={bodegas.filter(b => b.activo)} catalogo={catalogo.filter(c => c.activo !== false)} ots={ots} tipoInicial={registrar}
         puedeAjustar={puede('bodega.ajustar')} onClose={() => setRegistrar(null)} onListo={() => { setRegistrar(null); cargar(); }} />}
-      <PageHeader eyebrow="Operación" title="Bodega" subtitle="Stock por bodega a partir de los movimientos. Los artículos son los del catálogo."
+      <PageHeader title="Bodega" subtitle="Stock por bodega a partir de los movimientos. Los artículos son los del catálogo."
         actions={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {puede('bodega.ajustar') && <button className="btn btn-ghost" onClick={nuevaBodega}><Warehouse size={14} /> Nueva bodega</button>}
           {puede('bodega.mover') && <button className="btn btn-ghost" onClick={() => setRegistrar('salida')}><Minus size={14} /> Salida</button>}
@@ -299,7 +299,7 @@ export default function BodegaPage() {
                 <tbody>{catastro.filter(c => !q || `${c.nombre_cliente || ''} ${c.sucursal_nombre || ''} ${c.descripcion} ${c.serie} ${c.marca || ''} ${c.modelo || ''}`.toLowerCase().includes(q)).map(c => (
                   <tr key={`${c.articulo_id}-${c.serie}`}>
                     <td style={td}>{c.nombre_cliente || '—'}{c.sucursal_nombre ? <span style={{ color: 'var(--muted)' }}> · {c.sucursal_nombre}</span> : c.direccion ? <span style={{ color: 'var(--muted)' }}> · {c.direccion}</span> : null}</td>
-                    <td style={td}>{c.descripcion}{c.marca || c.modelo ? <span style={{ color: 'var(--muted)' }}> · {[c.marca, c.modelo].filter(Boolean).join(' ')}</span> : null}{c.garantia ? <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--muted)' }}>Garantía: {c.garantia}</span> : null}</td>
+                    <td style={td}>{c.descripcion}{c.marca || c.modelo ? <span style={{ color: 'var(--muted)' }}> · {[c.marca, c.modelo].filter(Boolean).join(' ')}</span> : null}{c.garantia ? <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Garantía: {c.garantia}</span> : null}</td>
                     <td style={{ ...td, fontWeight: 600 }}>{c.serie}</td>
                     <td style={{ ...td, color: 'var(--muted)' }}>{formatDate(c.instalado_at)}</td>
                     <td style={td}><Link href={`/ordenes/${c.ot_id}`}>OT-{String(c.ot_folio).padStart(4, '0')}</Link></td>
@@ -308,7 +308,7 @@ export default function BodegaPage() {
 
             {tab === 'bodegas' && (
               <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>Una bodega con responsable es «su bodega» (por ejemplo, la camioneta de un técnico): ahí llegan sus pedidos y desde ahí descuenta lo que instala.</p>
+                <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Una bodega con responsable es «su bodega» (por ejemplo, la camioneta de un técnico): ahí llegan sus pedidos y desde ahí descuenta lo que instala.</p>
                 {bodegas.map(b => (
                   <div key={b.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', borderBottom: '1px solid var(--border2)', paddingBottom: 6, opacity: b.activo ? 1 : 0.5 }}>
                     <b style={{ flex: 1, minWidth: 160, color: 'var(--text)' }}>{b.nombre}</b>

@@ -247,7 +247,7 @@ export default function InformeVisita({ ot, informe, empresa, tecnicoNombre, pue
                 <div className="rounded-2xl border border-line bg-surface p-3">
                   <Rotulo>Verificaciones</Rotulo>
                   {d.checklist.map((c, i) => (
-                    <label key={i} className="flex cursor-pointer items-center gap-3 py-2 text-[15px] text-content">
+                    <label key={i} className="flex cursor-pointer items-center gap-3 py-2 text-base text-content">
                       <input type="checkbox" checked={c.ok} className="h-5 w-5 shrink-0" style={{ accentColor: 'var(--y-brand)' }}
                         onChange={e => set({ checklist: d.checklist.map((x, j) => (j === i ? { ...x, ok: e.target.checked } : x)) })} />
                       <span>{c.texto}</span>

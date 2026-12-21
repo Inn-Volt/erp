@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Comercial → Proyectos (TecApp): agrupan las cotizaciones y las OT de un mismo trabajo
+ * Trabajos → Proyectos (TecApp): agrupan las cotizaciones y las OT de un mismo trabajo
  * grande, con lo vendido, lo gastado y el avance (OT terminadas sobre el total).
  */
 
@@ -42,12 +42,12 @@ export default function ProyectosPage() {
       .filter(p => !q || `${folioProyecto(p.folio)} ${p.nombre} ${p.clientes?.nombre_cliente || ''}`.toLowerCase().includes(q));
   }, [lista, filtro, busca]);
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Comercial" title="Proyectos" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Proyectos" /><FaltaSQL /></div>;
 
   return (
     <div className="anim-in">
       {nuevo && <NuevoProyecto onCerrar={() => setNuevo(false)} onListo={id => router.push(`/proyectos/${id}`)} />}
-      <PageHeader eyebrow="Comercial" title="Proyectos" subtitle="Trabajos grandes con varias cotizaciones y órdenes de trabajo."
+      <PageHeader title="Proyectos" subtitle="Trabajos grandes con varias cotizaciones y órdenes de trabajo."
         actions={puede('proyectos.gestionar') ? <button className="btn btn-primary" onClick={() => setNuevo(true)}><Plus size={14} /> Nuevo proyecto</button> : null} />
       <div className="panel-y">
         <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -71,15 +71,15 @@ export default function ProyectosPage() {
                 <span style={{ fontWeight: 700, color: 'var(--y)', minWidth: 70 }}>{folioProyecto(p.folio)}</span>
                 <span style={{ flex: 1, minWidth: 200 }}>
                   <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)' }}>{p.nombre}</span>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{p.clientes?.nombre_cliente || 'Sin cliente'}{p.fecha_fin ? ` · término ${formatDate(p.fecha_fin)}` : ''}</span>
+                  <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{p.clientes?.nombre_cliente || 'Sin cliente'}{p.fecha_fin ? ` · término ${formatDate(p.fecha_fin)}` : ''}</span>
                 </span>
                 <span style={{ minWidth: 140 }}>
                   <span style={{ display: 'block', height: 6, borderRadius: 3, background: 'var(--bg3)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${avance}%`, background: 'var(--success)' }} /></span>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{r?.ots_terminadas || 0}/{r?.ots || 0} OT · {avance} %</span>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{r?.ots_terminadas || 0}/{r?.ots || 0} OT · {avance} %</span>
                 </span>
                 <span style={{ textAlign: 'right', minWidth: 110 }}>
                   <b style={{ color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(Number(r?.venta || 0))}</b>
-                  <span className="badge" style={{ display: 'block', marginTop: 2, background: e.color, color: '#fff', fontSize: '0.7rem' }}>{e.nombre}</span>
+                  <span className="badge" style={{ display: 'block', marginTop: 2, background: e.color, color: '#fff', fontSize: 'var(--fs-xs)' }}>{e.nombre}</span>
                 </span>
               </Link>
             );

@@ -36,13 +36,13 @@ import type { Vendedor } from '@/types';
 import { confirmar, pedirTexto } from '@/components/Dialogos';
 
 const ESTADOS: Record<Gasto['estado'], { nombre: string; color: string }> = {
-  rendido: { nombre: 'Rendido', color: '#2563eb' },
-  reembolsado: { nombre: 'Reembolsado', color: '#16a34a' },
+  rendido: { nombre: 'Rendido', color: 'var(--info)' },
+  reembolsado: { nombre: 'Reembolsado', color: 'var(--success)' },
   // De antes de la fase 6:
-  pendiente: { nombre: 'Rendido', color: '#2563eb' },
-  aprobado: { nombre: 'Rendido', color: '#2563eb' },
-  rechazado: { nombre: 'Rechazado', color: '#dc2626' },
-  observado: { nombre: 'Observado', color: '#dc2626' },
+  pendiente: { nombre: 'Rendido', color: 'var(--info)' },
+  aprobado: { nombre: 'Rendido', color: 'var(--info)' },
+  rechazado: { nombre: 'Rechazado', color: 'var(--danger)' },
+  observado: { nombre: 'Observado', color: 'var(--danger)' },
 };
 const categoria = (c: string) => CATEGORIAS_GASTO.find(x => x.clave === c)?.nombre || c;
 const destinoDe = (g: Gasto) => (g.cotizacion_id ? `cot:${g.cotizacion_id}` : g.proyecto_id ? `proy:${g.proyecto_id}` : g.ot_id ? `ot:${g.ot_id}` : '');
@@ -145,7 +145,7 @@ export default function GastosPage() {
     if (u[path]) setUrlBoleta(u[path]); else toastError('No se pudo abrir la boleta');
   };
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Finanzas" title="Rendiciones" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Rendiciones" /><FaltaSQL /></div>;
 
   return (
     <div className="anim-in">
@@ -161,10 +161,10 @@ export default function GastosPage() {
           <img src={urlBoleta} alt="Boleta" style={{ maxWidth: '92vw', maxHeight: '88vh', borderRadius: 8 }} />
         </div>
       )}
-      <PageHeader eyebrow="Finanzas" title={fondos ? 'Fondos y rendiciones' : 'Gastos y anticipos'} subtitle="Rinde cada gasto con su boleta en el trabajo o el proyecto: suma al costo real y se compara con lo cotizado."
+      <PageHeader title={fondos ? 'Fondos y rendiciones' : 'Gastos y anticipos'} subtitle="Rinde cada gasto con su boleta en el trabajo o el proyecto: suma al costo real y se compara con lo cotizado."
         actions={puede('gastos.crear') ? <button className="btn btn-primary" onClick={() => { setDestinoInicial(''); setNuevo(true); }}><Plus size={14} /> Rendir gasto</button> : null} />
       {fase15 && (puede('compras.gestionar') || puede('compras.ver')) && (
-        <p style={{ margin: '-4px 0 12px', fontSize: '0.8rem', color: 'var(--muted)' }}>
+        <p style={{ margin: '-4px 0 12px', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           ¿Es una <b>factura</b> de un proveedor (no una boleta)? Ingrésala en <Link href="/compras">Compras a proveedores</Link>: así se recupera el IVA y queda en el libro de compras.</p>
       )}
 
@@ -225,8 +225,8 @@ export default function GastosPage() {
           : lista.map(g => (
             <div key={g.id} style={{ display: 'flex', gap: 10, padding: '0.8rem 1rem', borderTop: '1px solid var(--border2)', alignItems: 'center', flexWrap: 'wrap' }}>
               <span style={{ flex: 1, minWidth: 200 }}>
-                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: '0.9rem' }}>{categoria(g.categoria)}{g.descripcion ? ` · ${g.descripcion}` : ''}</span>
-                <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: 'var(--fs-md)' }}>{categoria(g.categoria)}{g.descripcion ? ` · ${g.descripcion}` : ''}</span>
+                <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                   {formatDate(g.fecha)}{g.usuario_id !== perfil?.id ? ` · ${equipo[g.usuario_id]?.nombre || ''}` : ''}
                   {g.cotizacion_id ? <> · <Link href={`/cotizador?edit=${g.cotizacion_id}`}>IV-{String(g.cotizaciones?.folio ?? '').padStart(4, '0')}</Link></>
                     : g.proyecto_id ? <> · <Link href={`/proyectos/${g.proyecto_id}`}>{folioProyecto(g.proyectos?.folio ?? 0)}</Link></>
@@ -237,11 +237,11 @@ export default function GastosPage() {
                     : g.anticipo_id ? ' · contra anticipo' : ''}
                   {g.sin_boleta ? ' · sin boleta' : ''}
                 </span>
-                {g.estado === 'observado' && g.motivo_rechazo && <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--danger)' }}>Observado: {g.motivo_rechazo}</span>}
+                {g.estado === 'observado' && g.motivo_rechazo && <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>Observado: {g.motivo_rechazo}</span>}
               </span>
               {g.boleta_path && <button className="btn btn-ghost btn-sm" onClick={() => verBoleta(g.boleta_path!)}><Camera size={13} /> Boleta</button>}
               <strong style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text)' }}>{formatCLP(Number(g.monto))}</strong>
-              <span className="badge" style={{ background: ESTADOS[g.estado].color, color: '#fff', fontSize: '0.7rem' }}>{ESTADOS[g.estado].nombre}</span>
+              <span className="badge" style={{ background: ESTADOS[g.estado].color, color: '#fff', fontSize: 'var(--fs-xs)' }}>{ESTADOS[g.estado].nombre}</span>
               {fondos && g.usuario_id === perfil?.id && ['rendido', 'observado'].includes(g.estado) && (
                 <button className={g.estado === 'observado' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'} onClick={() => setCorrigiendo(g)}
                   aria-label="Corregir"><Pencil size={13} />{g.estado === 'observado' ? ' Corregir' : ''}</button>
@@ -252,7 +252,7 @@ export default function GastosPage() {
               {g.usuario_id === perfil?.id && ['rendido', 'observado'].includes(g.estado) && <button className="btn btn-ghost btn-sm" onClick={() => eliminar(g)} aria-label="Eliminar"><Trash2 size={13} /></button>}
             </div>
           ))}
-        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.78rem' }}>{lista.length} gastos · {formatCLP(suma(lista))}</div>
+        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{lista.length} gastos · {formatCLP(suma(lista))}</div>
       </div>
     </div>
   );

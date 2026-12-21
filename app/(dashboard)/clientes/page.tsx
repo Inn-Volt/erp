@@ -76,7 +76,7 @@ function ClienteModal({ cliente, onClose, onSave }: {
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>RUT</label>
               <input className="input" value={form.rut} onChange={set('rut')} onBlur={() => form.rut && setForm(p => ({ ...p, rut: formatearRut(p.rut) }))} placeholder="12.345.678-9" />
-              {avisoRut(form.rut) && <span style={{ fontSize: '0.72rem', color: 'var(--danger)' }}>{avisoRut(form.rut)}</span>}
+              {avisoRut(form.rut) && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>{avisoRut(form.rut)}</span>}
             </div>
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Teléfono</label>
@@ -122,7 +122,7 @@ function ClienteModal({ cliente, onClose, onSave }: {
                   {ORIGENES.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
               </div>
-              <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.84rem', color: 'var(--text)', cursor: 'pointer', alignSelf: 'end', paddingBottom: '0.5rem' }}>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer', alignSelf: 'end', paddingBottom: '0.5rem' }}>
                 <input type="checkbox" checked={!!form.sin_anticipo} onChange={e => setForm(p => ({ ...p, sin_anticipo: e.target.checked }))} style={{ accentColor: 'var(--y-brand)', width: 16, height: 16 }} />
                 Cliente de confianza: puede partir sin anticipo
               </label>
@@ -243,7 +243,6 @@ export default function ClientesPage() {
       )}
 
       <PageHeader
-        eyebrow="Base de datos"
         title="Clientes"
         actions={<>
           {puede('clientes.crear') && <button onClick={() => setModal({ open: true, cliente: null })} className="btn btn-primary">
@@ -264,8 +263,8 @@ export default function ClientesPage() {
             </div>
             <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.2rem', letterSpacing: '-0.01em', color: 'var(--text)', lineHeight: 1.2 }}>{selected.nombre_cliente}</p>
-                {selected.empresa && <p style={{ color: 'var(--muted)', fontSize: '0.82rem', marginTop: '0.25rem' }}>{selected.empresa}</p>}
+                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-lg)', letterSpacing: '-0.01em', color: 'var(--text)', lineHeight: 1.2 }}>{selected.nombre_cliente}</p>
+                {selected.empresa && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)', marginTop: '0.25rem' }}>{selected.empresa}</p>}
               </div>
               <div className="iv-divider" />
               {[
@@ -281,24 +280,24 @@ export default function ClientesPage() {
                   <div style={{ minWidth: 0 }}>
                     <p className="label-muted" style={{ marginBottom: '0.15rem' }}>{label}</p>
                     {href
-                      ? <a href={href} style={{ fontSize: '0.88rem', color: 'var(--text)', wordBreak: 'break-word', textDecoration: 'underline', textDecorationColor: 'var(--border2)', textUnderlineOffset: 3 }}>{val}</a>
-                      : <p style={{ fontSize: '0.88rem', color: 'var(--text)', wordBreak: 'break-word' }}>{val}</p>}
+                      ? <a href={href} style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', wordBreak: 'break-word', textDecoration: 'underline', textDecorationColor: 'var(--border2)', textUnderlineOffset: 3 }}>{val}</a>
+                      : <p style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', wordBreak: 'break-word' }}>{val}</p>}
                     {label === 'Dirección' && selected.direccion && <div style={{ marginTop: '0.45rem' }}><LinksMapa direccion={selected.direccion} compacto /></div>}
                   </div>
                 </div>
               ))}
-              {selected.rut && avisoRut(selected.rut) && <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--danger)' }}>{avisoRut(selected.rut)} Corrígelo antes de facturar.</p>}
-              {selected.sin_anticipo && <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--success)' }}>Cliente de confianza: sus trabajos pueden partir sin anticipo.</p>}
+              {selected.rut && avisoRut(selected.rut) && <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>{avisoRut(selected.rut)} Corrígelo antes de facturar.</p>}
+              {selected.sin_anticipo && <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--success)' }}>Cliente de confianza: sus trabajos pueden partir sin anticipo.</p>}
               {selected.notas && (
                 <div style={{ background: 'var(--bg3)', padding: '0.75rem', borderRadius: 10 }}>
                   <p className="label-muted" style={{ marginBottom: '0.35rem' }}>Notas</p>
-                  <p style={{ fontSize: '0.82rem', color: 'var(--muted)', lineHeight: 1.5 }}>{selected.notas}</p>
+                  <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', lineHeight: 1.5 }}>{selected.notas}</p>
                 </div>
               )}
               <div className="iv-divider" />
               <SucursalesCliente clienteId={selected.id} editable={puede('clientes.crear')} />
               {selected.created_at && (
-                <p style={{ fontSize: '0.72rem', color: 'var(--dim)' }}>Creado: {formatDate(selected.created_at)}</p>
+                <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--dim)' }}>Creado: {formatDate(selected.created_at)}</p>
               )}
             </div>
             <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
@@ -342,7 +341,7 @@ export default function ClientesPage() {
           ) : filtered.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--muted)' }}>
               <Users size={36} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
-              <p style={{ fontSize: '0.875rem' }}>{search ? 'Sin resultados' : 'No hay clientes registrados'}</p>
+              <p style={{ fontSize: 'var(--fs-md)' }}>{search ? 'Sin resultados' : 'No hay clientes registrados'}</p>
               {!search && (
                 <button onClick={() => setModal({ open: true, cliente: null })} className="btn btn-ghost" style={{ marginTop: '1rem' }}>
                   <Plus size={13} /> Agregar primero
@@ -354,7 +353,7 @@ export default function ClientesPage() {
               {/* Table header — hidden on mobile via CSS */}
               <div className="clientes-list-header">
                 {['Cliente', 'RUT', 'Teléfono', 'Estado', ''].map(h => (
-                  <span key={h} className="label-muted" style={{ fontSize: '0.7rem' }}>{h}</span>
+                  <span key={h} className="label-muted" style={{ fontSize: 'var(--fs-xs)' }}>{h}</span>
                 ))}
               </div>
               {filtered.map(c => (
@@ -369,29 +368,29 @@ export default function ClientesPage() {
                 >
                   {/* Name + company always shown */}
                   <div>
-                    <p style={{ fontWeight: 500, fontSize: '0.875rem' }}>{c.nombre_cliente}</p>
-                    {c.empresa && <p style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{c.empresa}</p>}
-                    {c.estado_pago && c.estado_pago !== 'al_dia' && <p style={{ fontSize: '0.7rem', fontWeight: 700, color: c.estado_pago === 'bloqueado' ? 'var(--danger)' : 'var(--warning)' }}>{c.estado_pago === 'bloqueado' ? 'Bloqueado por pagos' : 'Pagos atrasados'}</p>}
+                    <p style={{ fontWeight: 500, fontSize: 'var(--fs-md)' }}>{c.nombre_cliente}</p>
+                    {c.empresa && <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{c.empresa}</p>}
+                    {c.estado_pago && c.estado_pago !== 'al_dia' && <p style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: c.estado_pago === 'bloqueado' ? 'var(--danger)' : 'var(--warning)' }}>{c.estado_pago === 'bloqueado' ? 'Bloqueado por pagos' : 'Pagos atrasados'}</p>}
                     {/* Mobile-only: show RUT + phone inline */}
-                    <p className="mobile-meta" style={{ fontSize: '0.72rem', color: 'var(--dim)', marginTop: '0.2rem' }}>
+                    <p className="mobile-meta" style={{ fontSize: 'var(--fs-xs)', color: 'var(--dim)', marginTop: '0.2rem' }}>
                       {c.rut && <span style={{ fontFamily: 'monospace' }}>{c.rut}</span>}
                       {c.rut && c.telefono && <span> · </span>}
                       {c.telefono && <span>{c.telefono}</span>}
                     </p>
                   </div>
                   {/* Desktop-only columns */}
-                  <span style={{ fontSize: '0.82rem', color: 'var(--muted)', fontFamily: 'monospace' }}>{c.rut || '—'}</span>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>{c.telefono || '—'}</span>
+                  <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', fontFamily: 'monospace' }}>{c.rut || '—'}</span>
+                  <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{c.telefono || '—'}</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                     <span style={{ width: 6, height: 6, borderRadius: '50%', background: c.estado === 'activo' ? 'var(--success)' : 'var(--danger)', flexShrink: 0 }} />
-                    <span style={{ fontSize: '0.72rem', color: c.estado === 'activo' ? 'var(--success)' : 'var(--danger)', fontFamily: 'var(--font-display)' }}>{c.estado}</span>
+                    <span style={{ fontSize: 'var(--fs-xs)', color: c.estado === 'activo' ? 'var(--success)' : 'var(--danger)', fontFamily: 'var(--font-display)' }}>{c.estado}</span>
                   </span>
                   <ChevronRight size={13} color="var(--muted)" style={{ marginLeft: 'auto' }} />
                 </div>
               ))}
             </div>
           )}
-          <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.75rem' }}>
+          <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
             {filtered.length} cliente{filtered.length !== 1 ? 's' : ''}
           </div>
         </div>
@@ -408,8 +407,8 @@ export default function ClientesPage() {
             </div>
             <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem', flex: 1 }}>
               <div>
-                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.2rem', letterSpacing: '-0.01em', color: 'var(--text)', lineHeight: 1.2 }}>{selected.nombre_cliente}</p>
-                {selected.empresa && <p style={{ color: 'var(--muted)', fontSize: '0.82rem', marginTop: '0.25rem' }}>{selected.empresa}</p>}
+                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-lg)', letterSpacing: '-0.01em', color: 'var(--text)', lineHeight: 1.2 }}>{selected.nombre_cliente}</p>
+                {selected.empresa && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)', marginTop: '0.25rem' }}>{selected.empresa}</p>}
               </div>
               <div className="iv-divider" />
               {[
@@ -425,24 +424,24 @@ export default function ClientesPage() {
                   <div style={{ minWidth: 0 }}>
                     <p className="label-muted" style={{ marginBottom: '0.15rem' }}>{label}</p>
                     {href
-                      ? <a href={href} style={{ fontSize: '0.88rem', color: 'var(--text)', wordBreak: 'break-word', textDecoration: 'underline', textDecorationColor: 'var(--border2)', textUnderlineOffset: 3 }}>{val}</a>
-                      : <p style={{ fontSize: '0.88rem', color: 'var(--text)', wordBreak: 'break-word' }}>{val}</p>}
+                      ? <a href={href} style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', wordBreak: 'break-word', textDecoration: 'underline', textDecorationColor: 'var(--border2)', textUnderlineOffset: 3 }}>{val}</a>
+                      : <p style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', wordBreak: 'break-word' }}>{val}</p>}
                     {label === 'Dirección' && selected.direccion && <div style={{ marginTop: '0.45rem' }}><LinksMapa direccion={selected.direccion} compacto /></div>}
                   </div>
                 </div>
               ))}
-              {selected.rut && avisoRut(selected.rut) && <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--danger)' }}>{avisoRut(selected.rut)} Corrígelo antes de facturar.</p>}
-              {selected.sin_anticipo && <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--success)' }}>Cliente de confianza: sus trabajos pueden partir sin anticipo.</p>}
+              {selected.rut && avisoRut(selected.rut) && <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>{avisoRut(selected.rut)} Corrígelo antes de facturar.</p>}
+              {selected.sin_anticipo && <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--success)' }}>Cliente de confianza: sus trabajos pueden partir sin anticipo.</p>}
               {selected.notas && (
                 <div style={{ background: 'var(--bg3)', padding: '0.75rem', borderRadius: 10 }}>
                   <p className="label-muted" style={{ marginBottom: '0.35rem' }}>Notas</p>
-                  <p style={{ fontSize: '0.82rem', color: 'var(--muted)', lineHeight: 1.5 }}>{selected.notas}</p>
+                  <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', lineHeight: 1.5 }}>{selected.notas}</p>
                 </div>
               )}
               <div className="iv-divider" />
               <SucursalesCliente clienteId={selected.id} editable={puede('clientes.crear')} />
               {selected.created_at && (
-                <p style={{ fontSize: '0.72rem', color: 'var(--dim)' }}>Creado: {formatDate(selected.created_at)}</p>
+                <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--dim)' }}>Creado: {formatDate(selected.created_at)}</p>
               )}
             </div>
             <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>

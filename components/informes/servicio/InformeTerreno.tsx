@@ -76,8 +76,8 @@ export function PantallaInforme({ inf, onCerrar }: { inf: InformeAbierto; onCerr
         <div className="flex items-center gap-3 px-3 py-2.5">
           <button type="button" onClick={cerrar} aria-label="Cerrar" className="btn btn-ghost h-11 w-11 shrink-0 p-0"><X size={18} /></button>
           <div className="min-w-0 flex-1">
-            <p className="m-0 truncate text-[1rem] font-bold text-content">{d ? d.cliente_nombre.trim() || 'Informe nuevo' : 'Informe'}</p>
-            <p className={`m-0 truncate text-[0.8rem] ${alerta ? 'font-semibold text-[var(--danger)]' : 'text-content-muted'}`} role="status">
+            <p className="m-0 truncate text-base font-bold text-content">{d ? d.cliente_nombre.trim() || 'Informe nuevo' : 'Informe'}</p>
+            <p className={`m-0 truncate text-[13px] ${alerta ? 'font-semibold text-[var(--danger)]' : 'text-content-muted'}`} role="status">
               {alerta && <CloudOff size={13} className="mr-1 inline align-[-2px]" />}{d ? `${folioServicio(d.folio)} · ${estado}` : ''}</p>
           </div>
         </div>
@@ -86,7 +86,7 @@ export function PantallaInforme({ inf, onCerrar }: { inf: InformeAbierto; onCerr
             {pasos.map((p, n) => (
               <button key={p.clave} type="button" onClick={() => setElegido(p.clave)} aria-current={n === i ? 'step' : undefined} className="min-w-0 flex-1 px-0.5 pt-1.5 text-left">
                 <span className={`block h-1 rounded-full ${n <= i ? 'bg-[var(--y-brand)]' : 'bg-line'}`} />
-                <span className={`mt-1 block truncate text-[0.76rem] ${n === i ? 'font-bold text-content' : 'text-content-muted'}`}>{p.nombre}</span>
+                <span className={`mt-1 block truncate text-xs ${n === i ? 'font-bold text-content' : 'text-content-muted'}`}>{p.nombre}</span>
               </button>
             ))}
           </nav>
@@ -117,7 +117,7 @@ export function PantallaInforme({ inf, onCerrar }: { inf: InformeAbierto; onCerr
         <footer className="flex shrink-0 gap-2.5 border-t border-line bg-surface px-3 pt-2.5" style={{ paddingBottom: 'calc(0.65rem + env(safe-area-inset-bottom, 0px))' }}>
           {i > 0 && <button type="button" className="btn btn-ghost h-12 rounded-xl px-4" onClick={() => setElegido(pasos[i - 1].clave)}><ArrowLeft size={17} /> Atrás</button>}
           {i < pasos.length - 1
-            ? <button type="button" className="btn btn-primary h-12 flex-1 rounded-xl text-[0.98rem]" onClick={() => setElegido(pasos[i + 1].clave)}>{pasos[i + 1].nombre} <ArrowRight size={17} /></button>
+            ? <button type="button" className="btn btn-primary h-12 flex-1 rounded-xl text-base" onClick={() => setElegido(pasos[i + 1].clave)}>{pasos[i + 1].nombre} <ArrowRight size={17} /></button>
             : <button type="button" className="btn btn-ghost h-12 flex-1 rounded-xl" onClick={cerrar}>Guardar y salir</button>}
         </footer>
       )}

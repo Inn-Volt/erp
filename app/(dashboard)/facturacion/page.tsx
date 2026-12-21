@@ -28,7 +28,7 @@ export default function FacturacionPage() {
   if (!fase25) {
     return (
       <div className="anim-in">
-        <PageHeader eyebrow="Finanzas" title="Por facturar y cobranza"
+        <PageHeader title="Por facturar y cobranza"
           subtitle="Cada cobro de un trabajo (anticipo, saldo) y cada OT cerrada llega aquí solo. Anota el pago apenas llegue (queda pagado aunque falte la factura) y avanza la factura por sus etapas." />
         <Facturas />
       </div>
@@ -37,7 +37,7 @@ export default function FacturacionPage() {
   const conFacturas = !!aj?.facturacionActiva;
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Finanzas" title="Cobranza"
+      <PageHeader title="Cobranza"
         subtitle="Lo que te deben de cada trabajo. Anota cada abono apenas llegue, del monto que sea: el saldo y lo atrasado según el plan de cobro se calculan solos." />
       {conFacturas && (
         <div role="tablist" aria-label="Cobranza y facturas" style={{ display: 'flex', gap: 4, marginBottom: 12 }}>

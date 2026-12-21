@@ -11,8 +11,8 @@ export function EstadoPill({ estado, vencida }: { estado: string; vencida?: bool
   const e = estadoCot(estado);
   return (
     <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-      <span className="badge" style={{ background: e.fondo, color: e.color, fontWeight: 700, fontSize: '0.72rem' }} title={e.ayuda}>{e.clave}</span>
-      {vencida && <span className="badge" style={{ background: 'rgba(217,119,6,.15)', color: 'var(--warning)', fontWeight: 700, fontSize: '0.72rem' }}>Vencida</span>}
+      <span className="badge" style={{ background: e.fondo, color: e.color, fontWeight: 700, fontSize: 'var(--fs-xs)' }} title={e.ayuda}>{e.clave}</span>
+      {vencida && <span className="badge" style={{ background: 'rgba(217,119,6,.15)', color: 'var(--warning)', fontWeight: 700, fontSize: 'var(--fs-xs)' }}>Vencida</span>}
     </span>
   );
 }
@@ -26,7 +26,7 @@ export function BloquePlegable({ id, titulo, resumen, abierto, onAlternar, child
         style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, padding: '0.75rem 1rem', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
         {abierto ? <ChevronDown size={15} color="var(--muted)" /> : <ChevronRight size={15} color="var(--muted)" />}
         <span className="section-label" style={{ margin: 0 }}>{titulo}</span>
-        {!abierto && resumen && <span style={{ flex: 1, minWidth: 0, fontSize: '0.82rem', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{resumen}</span>}
+        {!abierto && resumen && <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{resumen}</span>}
       </button>
       {abierto && <div style={{ padding: '0 1rem 1rem' }}>{children}</div>}
     </section>
@@ -99,7 +99,7 @@ export function MenuAcciones({ etiqueta, children, ancho = 230 }: { etiqueta: st
 
 export const opcionMenu: React.CSSProperties = {
   display: 'block', width: '100%', textAlign: 'left', padding: '0.55rem 0.85rem', background: 'none', border: 'none',
-  color: 'var(--text)', fontSize: '0.84rem', cursor: 'pointer',
+  color: 'var(--text)', fontSize: 'var(--fs-md)', cursor: 'pointer',
 };
 
 export function Modal({ titulo, onCerrar, children, pie, ancho = 520 }: {
@@ -136,12 +136,12 @@ export function PedirMotivo({ titulo, ayuda, accion, peligro, onCerrar, onConfir
       <button className={peligro ? 'btn btn-danger' : 'btn btn-primary'} disabled={!motivo.trim() || ocupado} onClick={confirmar}>
         {ocupado && <Loader2 size={14} className="iv-spin" />} {accion}</button>
     </>}>
-      {ayuda && <p style={{ fontSize: '0.85rem', color: 'var(--muted)', margin: 0 }}>{ayuda}</p>}
+      {ayuda && <p style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)', margin: 0 }}>{ayuda}</p>}
       <label className="label-muted">Motivo *</label>
       <textarea className="input" rows={3} autoFocus value={motivo} onChange={e => setMotivo(e.target.value)} />
     </Modal>
   );
 }
 
-export const etiqueta: React.CSSProperties = { display: 'block', marginBottom: 6, fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 600 };
-export const campoChico: React.CSSProperties = { padding: '0.35rem 0.5rem', fontSize: '0.84rem' };
+export const etiqueta: React.CSSProperties = { display: 'block', marginBottom: 6, fontSize: 'var(--fs-sm)', color: 'var(--muted)', fontWeight: 600 };
+export const campoChico: React.CSSProperties = { padding: '0.35rem 0.5rem', fontSize: 'var(--fs-md)' };

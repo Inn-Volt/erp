@@ -58,7 +58,7 @@ export default function InformesPage() {
 
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Seguimiento" title="Informes de servicio" subtitle="Saca fotos y dicta en terreno: la IA lo deja redactado para el cliente."
+      <PageHeader title="Informes de servicio" subtitle="Saca fotos y dicta en terreno: la IA lo deja redactado para el cliente."
         actions={crea ? <button className="btn btn-primary h-11" onClick={() => setNuevo(true)}><Plus size={16} /> Nuevo informe</button> : null} />
       {falta ? <FaltaSQL archivo="supabase_fase34_informes_servicio.sql" /> : <>
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -69,7 +69,7 @@ export default function InformesPage() {
           <div className="flex gap-1.5">
             {FILTROS.map(([k, t]) => (
               <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}
-                className={`h-11 rounded-full border px-3.5 text-[0.86rem] ${filtro === k ? 'border-[var(--y-brand)] bg-[var(--y-soft)] font-semibold text-content' : 'border-line bg-surface text-content-muted'}`}>{t}</button>
+                className={`h-11 rounded-full border px-3.5 text-sm ${filtro === k ? 'border-[var(--y-brand)] bg-[var(--y-soft)] font-semibold text-content' : 'border-line bg-surface text-content-muted'}`}>{t}</button>
             ))}
           </div>
         </div>

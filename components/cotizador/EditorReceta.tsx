@@ -37,8 +37,8 @@ function BuscarArticulo({ catalogo, onElegir, placeholder }: { catalogo: Articul
         <div style={{ position: 'absolute', zIndex: 30, left: 0, right: 0, marginTop: 4, background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 8, overflow: 'hidden' }}>
           {res.map(a => (
             <button key={a.id} type="button" onClick={() => { onElegir(a); setT(''); }}
-              style={{ display: 'flex', width: '100%', gap: 8, justifyContent: 'space-between', padding: '0.45rem 0.7rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', cursor: 'pointer', color: 'var(--text)', fontSize: '0.84rem', textAlign: 'left' }}>
-              <span>{a.descripcion} <span style={{ color: 'var(--muted)', fontSize: '0.72rem' }}>{CATEGORIA_LABELS[a.categoria]}{a.codigo ? ` · ${a.codigo}` : ''}</span></span>
+              style={{ display: 'flex', width: '100%', gap: 8, justifyContent: 'space-between', padding: '0.45rem 0.7rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', cursor: 'pointer', color: 'var(--text)', fontSize: 'var(--fs-md)', textAlign: 'left' }}>
+              <span>{a.descripcion} <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>{CATEGORIA_LABELS[a.categoria]}{a.codigo ? ` · ${a.codigo}` : ''}</span></span>
               <span style={{ color: 'var(--muted)', whiteSpace: 'nowrap' }}>{a.precio_venta !== null ? formatMonto(a.precio_venta, 'CLP') : 'sin precio'}</span>
             </button>
           ))}
@@ -121,7 +121,7 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
 
   return (
     <Modal titulo={<><Layers size={15} /> {receta?.id ? 'Editar receta' : 'Nueva receta'}</>} onCerrar={onCerrar} ancho={980} pie={<>
-      <span style={{ marginRight: 'auto', fontSize: '0.8rem', color: 'var(--muted)' }}>
+      <span style={{ marginRight: 'auto', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
         Con las respuestas por omisión: {ejemplo.lineas.length} línea{ejemplo.lineas.length === 1 ? '' : 's'}{ejemplo.noVan.length ? ` · ${ejemplo.noVan.length} no van` : ''}
       </span>
       <button className="btn btn-ghost" onClick={onCerrar}>Cancelar</button>
@@ -148,7 +148,7 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
           <span className="section-label" style={{ margin: 0 }}>Preguntas ({r.preguntas.length})</span>
-          <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Sin preguntas, la receta es fija y al usarla pregunta «¿Cuántas?».</span>
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Sin preguntas, la receta es fija y al usarla pregunta «¿Cuántas?».</span>
         </div>
         {r.preguntas.map((p, i) => (
           <div key={p.clave} style={{ border: '1px solid var(--border2)', borderRadius: 8, padding: '0.6rem', marginBottom: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -161,7 +161,7 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
               <button type="button" className="btn btn-ghost btn-xs" onClick={() => setR(x => ({ ...x, preguntas: x.preguntas.filter((_, j) => j !== i) }))} aria-label="Quitar pregunta"><Trash2 size={13} /></button>
             </div>
             {p.tipo === 'numero' && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8rem', color: 'var(--muted)' }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                 Mín. <NumeroInput className="input" envoltura={{ width: 80 }} mostrarCero value={p.minimo} onChange={v => setP(i, { minimo: v })} onVacio={() => setP(i, { minimo: null })} />
                 Máx. <NumeroInput className="input" envoltura={{ width: 80 }} mostrarCero value={p.maximo} onChange={v => setP(i, { maximo: v })} onVacio={() => setP(i, { maximo: null })} />
                 Por omisión <NumeroInput className="input" envoltura={{ width: 80 }} mostrarCero value={typeof p.defecto === 'number' ? p.defecto : null} onChange={v => setP(i, { defecto: v })} onVacio={() => setP(i, { defecto: null })} />
@@ -170,7 +170,7 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
               </div>
             )}
             {p.tipo === 'sino' && (
-              <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.8rem', color: 'var(--muted)' }}>
+              <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                 Por omisión:
                 <select className="input" style={{ width: 90 }} value={p.defecto === false ? 'no' : 'si'} onChange={e => setP(i, { defecto: e.target.value === 'si' })}>
                   <option value="si">Sí</option><option value="no">No</option></select>
@@ -179,7 +179,7 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
             {p.tipo === 'producto' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {(p.opciones || []).map((o: OpcionPregunta, k) => (
-                  <div key={o.item_id} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.82rem' }}>
+                  <div key={o.item_id} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)' }}>
                     <input type="radio" checked={!!o.defecto} onChange={() => setP(i, { opciones: (p.opciones || []).map((x, m) => ({ ...x, defecto: m === k })) })} title="Por omisión" style={{ accentColor: 'var(--y-brand)' }} />
                     <span style={{ flex: 1, color: 'var(--text)' }}>{catMap.get(o.item_id)?.descripcion || 'Ya no está en el catálogo'}</span>
                     <input className="input" style={{ width: 160 }} value={o.etiqueta || ''} placeholder="Etiqueta (opcional)" onChange={e => setP(i, { opciones: (p.opciones || []).map((x, m) => (m === k ? { ...x, etiqueta: e.target.value } : x)) })} />
@@ -216,12 +216,12 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
                       {Object.entries(CATEGORIA_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                     </select>
                     <input className="input" style={{ width: 70 }} value={c.unidad} aria-label="Unidad" placeholder="un" onChange={e => setC(i, { unidad: e.target.value })} />
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.76rem', color: 'var(--muted)' }}>Costo
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Costo
                       <NumeroInput className="input" envoltura={{ width: 110 }} prefijo="$" min={0} value={c.costo} onChange={v => setC(i, { costo: v })} /></label>
-                    <span style={{ fontSize: '0.7rem', color: 'var(--warning)' }}>fuera de la biblioteca</span>
+                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--warning)' }}>fuera de la biblioteca</span>
                   </span>
                 ) : (
-                  <span style={{ flex: 1, minWidth: 200, fontSize: '0.88rem', fontWeight: 600, color: 'var(--text)' }}>
+                  <span style={{ flex: 1, minWidth: 200, fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text)' }}>
                     {g.elegido_en ? `El producto elegido en «${r.preguntas.find(p => p.clave === g.elegido_en)?.texto || '…'}»` : (a?.descripcion || c.descripcion)}
                   </span>
                 )}
@@ -235,7 +235,7 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
                 <button type="button" className="btn btn-ghost btn-xs" disabled={i === r.componentes.length - 1} onClick={() => setR(x => { const cs = [...x.componentes]; [cs[i + 1], cs[i]] = [cs[i], cs[i + 1]]; return { ...x, componentes: cs }; })}>↓</button>
                 <button type="button" className="btn btn-ghost btn-xs" onClick={() => setR(x => ({ ...x, componentes: x.componentes.filter((_, j) => j !== i) }))} aria-label="Quitar"><Trash2 size={13} /></button>
               </div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8rem', color: 'var(--muted)' }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                 Fija <NumeroInput className="input" envoltura={{ width: 80 }} min={0} decimales={3} mostrarCero value={c.cantidad} onChange={v => setC(i, { cantidad: v })} />
                 {numericas.length > 0 && <>
                   + <NumeroInput className="input" envoltura={{ width: 70 }} min={0} decimales={3} mostrarCero value={g.por_pregunta ? (g.por_cada ?? 1) : null} disabled={!g.por_pregunta}
@@ -251,7 +251,7 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
                 </>}
               </div>
               {(condicionales.length > 0 || numericas.length > 0) && (
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8rem', color: 'var(--muted)' }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                   {condicionales.length > 0 && <>
                     Solo si
                     <select className="input" style={{ width: 200 }} value={g.si_pregunta || ''} onChange={e => setRegla(i, { si_pregunta: e.target.value || null, si_es: true, si_opcion: null })}>
@@ -281,7 +281,7 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
                   </>}
                 </div>
               )}
-              <span style={{ fontSize: '0.74rem', color: 'var(--y)' }}>{fraseDeRegla(c, r.preguntas)}</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--y)' }}>{fraseDeRegla(c, r.preguntas)}</span>
             </div>
           );
         })}
@@ -296,12 +296,12 @@ export default function EditorReceta({ receta, catalogo, onCerrar, onGuardada, o
       </div>
 
       {avisos.length > 0 && (
-        <div style={{ border: '1px solid #d97706', borderRadius: 8, padding: '0.5rem 0.75rem', background: 'rgba(217,119,6,.07)' }}>
-          {avisos.map((a, i) => <p key={i} style={{ margin: 0, fontSize: '0.8rem', color: 'var(--warning)' }}>• {a}</p>)}
+        <div style={{ border: '1px solid var(--warning)', borderRadius: 8, padding: '0.5rem 0.75rem', background: 'rgba(217,119,6,.07)' }}>
+          {avisos.map((a, i) => <p key={i} style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--warning)' }}>• {a}</p>)}
         </div>
       )}
       {ejemplo.lineas.length > 0 && (
-        <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
+        <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           <b style={{ color: 'var(--text)' }}>Ejemplo con las respuestas por omisión:</b>{' '}
           {ejemplo.lineas.map(l => `${l.cantidad.toLocaleString('es-CL')} ${l.articulo?.unidad || l.componente.unidad} ${l.articulo?.descripcion || l.componente.descripcion}`).join(' · ')}
         </div>

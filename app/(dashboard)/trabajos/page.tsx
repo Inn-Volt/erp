@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Seguimiento → Trabajos (fase 7): cada cotización aprobada es un trabajo. Aquí se ven todos,
+ * Trabajos (fase 7): cada cotización aprobada es un trabajo. Aquí se ven todos,
  * por estado (por iniciar, en ejecución, terminados), con lo cobrado y, para quien ve costos, el
  * tablero de presupuesto vs real: lo presupuestado (el anteproyecto; sin él, lo cotizado) contra lo
  * gastado (gastos, compras y mano de obra) de
@@ -98,12 +98,12 @@ export default function TrabajosPage() {
   const ventaTot = conCostos.reduce((s, t) => s + Number(t.resultado?.venta_neta || 0), 0);
   const gastosTot = conCostos.reduce((s, t) => s + costoReal(t.resultado), 0);
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Seguimiento" title="Trabajos" /><FaltaSQL archivo="supabase_fase7_flujo.sql" /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Trabajos" /><FaltaSQL archivo="supabase_fase7_flujo.sql" /></div>;
 
   return (
     <div className="anim-in">
       {modalAnticipo}
-      <PageHeader eyebrow="Seguimiento" title="Trabajos"
+      <PageHeader title="Trabajos"
         subtitle="Cada cotización aprobada es un trabajo: síguelo hasta terminarlo y cobrarlo, con sus gastos reales." />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 8, marginBottom: 12 }}>
@@ -121,14 +121,14 @@ export default function TrabajosPage() {
           <div className="kpi-card"><p className="label-muted">Presupuesto de los activos</p><p className="kpi-value">{formatCLP(presupuestoAct)}</p></div>
           <div className="kpi-card"><p className="label-muted">Gastado real</p>
             <p className="kpi-value" style={{ color: realAct > presupuestoAct && presupuestoAct > 0 ? 'var(--danger)' : undefined }}>{formatCLP(realAct)}</p>
-            <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{presupuestoAct > 0 ? `${pct((realAct / presupuestoAct) * 100)} de lo presupuestado` : ''}</span></div>
+            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{presupuestoAct > 0 ? `${pct((realAct / presupuestoAct) * 100)} de lo presupuestado` : ''}</span></div>
           <div className="kpi-card" title="Venta neta − el mayor entre lo presupuestado y lo real de cada trabajo"><p className="label-muted">Margen proyectado</p>
             <p className="kpi-value" style={{ color: ventaAct - proyectadoAct < 0 ? 'var(--danger)' : 'var(--success)' }}>{pct(margenPct(ventaAct, proyectadoAct))}</p>
-            <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{formatCLP(ventaAct - proyectadoAct)}</span></div>
+            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{formatCLP(ventaAct - proyectadoAct)}</span></div>
           <button type="button" className="kpi-card" onClick={() => setFiltro('alertas')} disabled={!alertas}
             style={{ textAlign: 'left', cursor: alertas ? 'pointer' : 'default', borderColor: filtro === 'alertas' ? 'var(--danger)' : undefined }}>
             <p className="label-muted">Con alertas</p><p className="kpi-value" style={{ color: alertas ? 'var(--danger)' : 'var(--success)' }}>{alertas}</p>
-            <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>desde el 90 % de lo presupuestado</span></button>
+            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>desde el 90 % de lo presupuestado</span></button>
         </div>
       )}
 
@@ -160,21 +160,21 @@ export default function TrabajosPage() {
                   <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                     <b style={{ color: 'var(--text)' }}>{formatFolio(t.folio)}</b><ChipTrabajo estado={estado} />
                   </span>
-                  <span style={{ display: 'block', color: 'var(--text)', fontSize: '0.9rem', marginTop: 2 }}>{t.titulo || 'Cotización'}</span>
-                  <span style={{ display: 'block', color: 'var(--muted)', fontSize: '0.78rem' }}>
+                  <span style={{ display: 'block', color: 'var(--text)', fontSize: 'var(--fs-md)', marginTop: 2 }}>{t.titulo || 'Cotización'}</span>
+                  <span style={{ display: 'block', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>
                     {t.clientes?.nombre_cliente || 'Sin cliente'}{t.aceptada_at ? ` · aprobada ${formatDate(t.aceptada_at)}` : ''}
                     {t.trabajo_inicio ? ` · inició ${formatDate(t.trabajo_inicio)}` : ''}{t.trabajo_termino ? ` · terminó ${formatDate(t.trabajo_termino)}` : ''}
                   </span>
                 </Link>
-                <span style={{ minWidth: 150, fontSize: '0.8rem', color: 'var(--muted)' }}>
-                  <span style={{ display: 'block', color: 'var(--text)', fontWeight: 700, fontSize: '0.92rem', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(total)}</span>
+                <span style={{ minWidth: 150, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
+                  <span style={{ display: 'block', color: 'var(--text)', fontWeight: 700, fontSize: 'var(--fs-md)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(total)}</span>
                   cobrado {formatCLP(cobrado)}
                   <span style={{ display: 'block', height: 4, background: 'var(--bg3)', borderRadius: 4, marginTop: 4 }}>
                     <span style={{ display: 'block', height: 4, width: `${total > 0 ? Math.min(100, (cobrado / total) * 100) : 0}%`, background: 'var(--success)', borderRadius: 4 }} />
                   </span>
                 </span>
                 {verCostos && (
-                  <span style={{ minWidth: 190, fontSize: '0.8rem', color: 'var(--muted)' }}
+                  <span style={{ minWidth: 190, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}
                     title={`Margen sobre la venta neta. Costo real = gastos ${formatCLP(Number(r?.gastos || 0))} + compras ${formatCLP(Number(r?.compras || 0))} + mano de obra ${formatCLP(Number(r?.mano_obra || 0) + Number(r?.costo_horas || 0))}`}>
                     <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                       gastado {formatCLP(real)}{plan > 0 ? ` de ${formatCLP(plan)}` : ''}{estadoDe(t) !== 'ok' && <ChipEstado estado={estadoDe(t)} />}

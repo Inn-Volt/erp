@@ -1,0 +1,84 @@
+/* Piezas comunes de las pantallas (components/Piezas.tsx). */
+.chip {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.55rem; border-radius: 999px;
+  font-size: var(--fs-xs); font-weight: 600; line-height: 1.4; white-space: nowrap;
+  color: var(--tono); background: color-mix(in srgb, var(--tono) 11%, transparent);
+}
+.chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.cifra {
+  display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; padding: 0.9rem 1rem; text-align: left;
+  background: rgb(var(--surface)); border: 1px solid var(--borde-marca); border-radius: var(--r-lg); box-shadow: var(--shadow-card);
+  color: rgb(var(--content)); text-decoration: none; font-family: var(--font-body);
+}
+a.cifra, button.cifra { cursor: pointer; transition: border-color 0.13s ease; }
+a.cifra:hover, button.cifra:hover { border-color: rgb(var(--content-faint)); }
+.cifra[data-activa='true'] { border-color: var(--dorado); box-shadow: inset 0 0 0 1px var(--dorado); }
+.cifraTitulo { font-size: var(--fs-sm); color: rgb(var(--content-muted)); }
+.cifraValor {
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-xl); line-height: 1.2; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.cifraDetalle { font-size: var(--fs-xs); color: rgb(var(--content-muted)); }
+/* En el celular van de a dos: con una por fila, la lista quedaba bajo tres pantallas de números. */
+@media (max-width: 640px) {
+  .cifras { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .cifras > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .cifra { padding: 0.7rem 0.8rem; }
+  .cifraValor { font-size: var(--fs-lg); }
+}
+
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem; border-bottom: 1px solid rgb(var(--line)); }
+.busca { position: relative; flex: 1 1 220px; min-width: 0; }
+.busca > svg { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); color: rgb(var(--content-muted)); pointer-events: none; }
+.busca > input { padding-left: 2.1rem; }
+
+.segmentos { display: flex; gap: 2px; padding: 3px; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: rgb(var(--surface-3)); border-radius: var(--r-md); }
+.segmentos::-webkit-scrollbar { display: none; }
+.segmento {
+  display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; height: 30px; padding: 0 0.7rem; border: none; border-radius: var(--r);
+  background: transparent; color: rgb(var(--content-muted)); font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.segmento:hover { color: rgb(var(--content)); }
+.segmento[aria-pressed='true'] { background: rgb(var(--surface)); color: rgb(var(--content)); font-weight: 600; box-shadow: var(--shadow-btn); }
+.cuenta { font-size: var(--fs-xs); font-weight: 500; color: rgb(var(--content-muted)); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .segmento { height: 38px; } }
+
+.pestanas { display: flex; gap: 1.25rem; margin-bottom: 1rem; border-bottom: 1px solid rgb(var(--line)); overflow-x: auto; scrollbar-width: none; }
+.pestanas::-webkit-scrollbar { display: none; }
+.pestana {
+  position: relative; display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; height: 42px; padding: 0; border: none; background: none;
+  color: rgb(var(--content-muted)); font-family: var(--font-body); font-size: var(--fs-md); font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.pestana:hover { color: rgb(var(--content)); }
+.pestana[aria-selected='true'] { color: rgb(var(--content)); font-weight: 600; }
+.pestana[aria-selected='true']::after { content: ''; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--y-brand); }
+
+.bloque { display: flex; flex-direction: column; min-width: 0; }
+.bloqueCabeza { display: flex; align-items: center; gap: 0.6rem; min-height: 46px; padding: 0.5rem 1rem; border-bottom: 1px solid rgb(var(--line)); }
+.bloqueCabeza > h2 { flex: 1; min-width: 0; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; color: rgb(var(--content)); }
+.bloqueCabeza > a { font-size: var(--fs-sm); }
+
+.fila {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; min-width: 0; padding: 0.7rem 1rem; text-align: left; text-decoration: none;
+  color: rgb(var(--content)); font-family: var(--font-body); font-size: var(--fs-md); background: none; border: none; border-top: 1px solid rgb(var(--line-soft));
+}
+.fila:first-child { border-top: none; }
+a.fila, button.fila { cursor: pointer; }
+a.fila:hover, button.fila:hover { background: var(--hover-bg); }
+.filaTexto { flex: 1 1 auto; min-width: 0; }
+.filaTitulo { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filaDetalle { display: block; margin-top: 1px; font-size: var(--fs-sm); color: rgb(var(--content-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filaLado { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.folio { flex-shrink: 0; min-width: 62px; font-size: var(--fs-sm); font-weight: 600; color: rgb(var(--content-muted)); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .filaTitulo { white-space: normal; } }
+
+.vacio { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 2.5rem 1.25rem; text-align: center; }
+.vacio > svg { margin-bottom: 0.35rem; color: rgb(var(--content-faint)); }
+.vacio > strong { font-size: var(--fs-md); font-weight: 600; color: rgb(var(--content)); }
+.vacio > p { max-width: 44ch; font-size: var(--fs-sm); color: rgb(var(--content-muted)); }
+.vacio > div { margin-top: 0.6rem; }
+
+.avance { display: block; height: 5px; border-radius: 999px; background: rgb(var(--surface-3)); overflow: hidden; }
+.avance > span { display: block; height: 100%; border-radius: inherit; }

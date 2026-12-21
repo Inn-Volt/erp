@@ -50,8 +50,8 @@ export function PedirAprobacion({ cotId, folio, motivo, onCerrar, onListo }: {
           <button onClick={onCerrar} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={16} /></button>
         </div>
         <div style={{ padding: '1.1rem 1.4rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text)' }}>{motivo}.</p>
-          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>Antes de enviarla, la tiene que aprobar quien autoriza descuentos. Puedes ajustar el precio o pedir la aprobación.</p>
+          <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{motivo}.</p>
+          <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Antes de enviarla, la tiene que aprobar quien autoriza descuentos. Puedes ajustar el precio o pedir la aprobación.</p>
           <textarea className="input" rows={3} autoFocus value={nota} onChange={e => setNota(e.target.value)} style={{ resize: 'vertical' }}
             placeholder="Por qué conviene (opcional): cliente nuevo grande, competencia, volumen…" />
         </div>
@@ -86,7 +86,7 @@ export function BannerAprobacion({ cot, autoriza, onCambio }: { cot: CotizacionD
   if (estado === 'pendiente') {
     return (
       <div style={caja('var(--y-brand)', 'var(--y-soft)')}>
-        <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text)', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+        <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--text)', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
           <ShieldAlert size={16} color="var(--y)" style={{ flexShrink: 0, marginTop: 1 }} />
           <span>{autoriza ? 'Piden tu aprobación para enviarla: ' : 'Esperando la aprobación de gerencia: '}<b>{cot.aprobacion_motivo || 'descuento o utilidad fuera de rango'}</b></span>
         </p>
@@ -103,7 +103,7 @@ export function BannerAprobacion({ cot, autoriza, onCambio }: { cot: CotizacionD
   if (estado === 'rechazada') {
     return (
       <div style={caja('var(--danger)', 'rgba(220,38,38,0.06)')}>
-        <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text)', display: 'flex', gap: 8 }}>
+        <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--text)', display: 'flex', gap: 8 }}>
           <XCircle size={16} color="var(--danger)" style={{ flexShrink: 0, marginTop: 1 }} />
           <span>Gerencia no la aprobó{cot.aprobacion_nota ? <>: <b>{cot.aprobacion_nota}</b></> : '.'} Ajusta el precio y vuelve a pedirla al enviar.</span>
         </p>
@@ -111,7 +111,7 @@ export function BannerAprobacion({ cot, autoriza, onCambio }: { cot: CotizacionD
     );
   }
   return (
-    <p style={{ margin: '0 0 12px', fontSize: '0.84rem', color: 'var(--success)', display: 'flex', gap: 6, alignItems: 'center' }}>
+    <p style={{ margin: '0 0 12px', fontSize: 'var(--fs-md)', color: 'var(--success)', display: 'flex', gap: 6, alignItems: 'center' }}>
       <ShieldCheck size={15} /> Aprobada por gerencia{cot.aprobacion_nota ? `: ${cot.aprobacion_nota}` : ''}. Ya se puede enviar.
     </p>
   );

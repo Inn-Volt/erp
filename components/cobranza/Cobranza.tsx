@@ -72,8 +72,8 @@ export default function Cobranza() {
   const mes = mesDe(hoy);
   const suma = (f: (c: Cuenta) => number) => filas.reduce((s, x) => s + f(x.c), 0);
   const kpis: { t: string; v: number; c: string; f?: Filtro; sub?: string }[] = [
-    { t: 'Por cobrar', v: suma(c => c.saldo), c: '#2563eb', f: 'con_saldo', sub: `${filas.filter(x => x.c.saldo > 0).length} trabajos con saldo` },
-    { t: 'Atrasado', v: suma(c => c.atrasado), c: '#dc2626', f: 'atrasados', sub: 'lo que el plan ya esperaba' },
+    { t: 'Por cobrar', v: suma(c => c.saldo), c: 'var(--info)', f: 'con_saldo', sub: `${filas.filter(x => x.c.saldo > 0).length} trabajos con saldo` },
+    { t: 'Atrasado', v: suma(c => c.atrasado), c: 'var(--danger)', f: 'atrasados', sub: 'lo que el plan ya esperaba' },
     { t: 'Cobrado este mes', v: abonos.filter(a => mesDe(a.fecha) === mes).reduce((s, a) => s + a.monto, 0), c: 'var(--success)' },
   ];
   const q = busca.trim().toLowerCase();
@@ -89,7 +89,7 @@ export default function Cobranza() {
       {abierto && (
         <Modal titulo={`${folioIV(abierto.folio)} · ${abierto.titulo || 'Trabajo'}`} onCerrar={() => setAbierto(null)} ancho={600}
           pie={<Link className="btn btn-ghost" href={`/cotizador?edit=${abierto.id}`}>Ver el trabajo</Link>}>
-          {abierto.clientes?.nombre_cliente && <span style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>{abierto.clientes.nombre_cliente}</span>}
+          {abierto.clientes?.nombre_cliente && <span style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>{abierto.clientes.nombre_cliente}</span>}
           <CuentaTrabajo cotId={abierto.id} trabajo={abierto} ajustes={aj} puedeAnotar={puedeAnotar} empresa={empresa} onCambio={cargar} />
         </Modal>
       )}
@@ -99,7 +99,7 @@ export default function Cobranza() {
         {kpis.map(k => (
           <button key={k.t} className="kpi-card" style={{ cursor: k.f ? 'pointer' : 'default', textAlign: 'left' }} onClick={() => k.f && setFiltro(k.f)}>
             <p className="label-muted">{k.t}</p><p className="kpi-value" style={{ color: k.c }}>{formatCLP(k.v)}</p>
-            {k.sub && <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{k.sub}</span>}
+            {k.sub && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{k.sub}</span>}
           </button>
         ))}
       </div>
@@ -125,9 +125,9 @@ export default function Cobranza() {
           <button key={t.id} onClick={() => setAbierto(t)}
             style={{ display: 'flex', width: '100%', gap: 12, padding: '0.8rem 1rem', background: 'none', border: 'none', borderTop: '1px solid var(--border2)', cursor: 'pointer', textAlign: 'left', alignItems: 'center' }}>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontWeight: 600, color: 'var(--text)', fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontWeight: 600, color: 'var(--text)', fontSize: 'var(--fs-md)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {folioIV(t.folio)} · {t.titulo || 'Trabajo'}</span>
-              <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+              <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                 {t.clientes?.nombre_cliente || 'Sin cliente'} · abonado {formatCLP(c.abonado)} de {formatCLP(c.total)}
                 {c.ultimoAbono ? ` · último abono hace ${Math.max(diasEntre(c.ultimoAbono, hoy), 0)} d` : ''}
                 {t.trabajo_estado === 'terminado' ? ' · terminado' : ''}
@@ -136,12 +136,12 @@ export default function Cobranza() {
             </span>
             <span style={{ textAlign: 'right', flexShrink: 0 }}>
               <span style={{ display: 'block', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{c.saldo > 0 ? formatCLP(c.saldo) : formatCLP(c.abonado)}</span>
-              <span className="badge" style={{ background: c.atrasado > 0 ? 'var(--danger)' : 'var(--bg3)', color: c.atrasado > 0 ? '#fff' : COLOR_ESTADO[c.estado], fontSize: '0.7rem' }}>
+              <span className="badge" style={{ background: c.atrasado > 0 ? 'var(--danger)' : 'var(--bg3)', color: c.atrasado > 0 ? '#fff' : COLOR_ESTADO[c.estado], fontSize: 'var(--fs-xs)' }}>
                 {c.atrasado > 0 ? `Atrasado ${formatCLP(c.atrasado)}` : c.saldo > 0 ? 'Saldo' : NOMBRE_ESTADO_CUENTA[c.estado]}</span>
             </span>
           </button>
         ))}
-        <div style={{ padding: '0.7rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.78rem' }}>{lista.length} trabajos</div>
+        <div style={{ padding: '0.7rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{lista.length} trabajos</div>
       </div>
     </div>
   );

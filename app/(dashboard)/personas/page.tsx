@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Mi empresa → Personas (TecApp): competencias y certificaciones de cada uno (con vencimiento),
+ * Configuración → Personas (TecApp): competencias y certificaciones de cada uno (con vencimiento),
  * el catálogo de competencias y el organigrama (jefe y área). Las certificaciones vencidas o
  * por vencer (30 días) se marcan; sirve para elegir quién va a cada OT.
  */
@@ -21,8 +21,8 @@ type Perfil = { id: string; nombre: string | null; email: string | null; cargo: 
 function Vence({ fecha }: { fecha: string | null }) {
   if (!fecha) return null;
   const hoy = fechaLocal();
-  const color = fecha < hoy ? 'var(--danger)' : fecha <= sumarDias(hoy, 30) ? '#d97706' : 'var(--muted)';
-  return <span style={{ fontSize: '0.7rem', color }}>{fecha < hoy ? 'venció' : 'vence'} {formatDate(fecha)}</span>;
+  const color = fecha < hoy ? 'var(--danger)' : fecha <= sumarDias(hoy, 30) ? 'var(--warning)' : 'var(--muted)';
+  return <span style={{ fontSize: 'var(--fs-xs)', color }}>{fecha < hoy ? 'venció' : 'vence'} {formatDate(fecha)}</span>;
 }
 
 function Arbol({ perfiles, jefe, nivel }: { perfiles: Perfil[]; jefe: string | null; nivel: number }) {
@@ -32,7 +32,7 @@ function Arbol({ perfiles, jefe, nivel }: { perfiles: Perfil[]; jefe: string | n
     <ul style={{ listStyle: 'none', margin: 0, paddingLeft: nivel ? 18 : 0, borderLeft: nivel ? '1px dashed var(--border2)' : 'none' }}>
       {hijos.map(p => (
         <li key={p.id} style={{ margin: '6px 0' }}>
-          <span style={{ display: 'inline-block', background: 'var(--bg3)', borderRadius: 8, padding: '0.35rem 0.7rem', fontSize: '0.86rem', color: 'var(--text)' }}>
+          <span style={{ display: 'inline-block', background: 'var(--bg3)', borderRadius: 8, padding: '0.35rem 0.7rem', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             <b>{p.nombre || p.email}</b>{p.cargo ? <span style={{ color: 'var(--muted)' }}> · {p.cargo}</span> : null}{p.area ? <span style={{ color: 'var(--y)' }}> · {p.area}</span> : null}
           </span>
           <Arbol perfiles={perfiles} jefe={p.id} nivel={nivel + 1} />
@@ -78,13 +78,13 @@ export default function PersonasPage() {
     } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
   };
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Mi empresa" title="Personas" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Personas" /><FaltaSQL /></div>;
 
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Mi empresa" title="Personas y competencias" subtitle="Quién sabe hacer qué, sus certificaciones al día y a quién reporta." />
+      <PageHeader title="Personas y competencias" subtitle="Quién sabe hacer qué, sus certificaciones al día y a quién reporta." />
       {porVencer.length > 0 && (
-        <div className="panel-y" style={{ padding: '0.7rem 1rem', marginBottom: 12, borderLeft: '3px solid #d97706', fontSize: '0.86rem', color: 'var(--text)' }}>
+        <div className="panel-y" style={{ padding: '0.7rem 1rem', marginBottom: 12, borderLeft: '3px solid var(--warning)', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
           <b>{porVencer.length} certificación{porVencer.length === 1 ? '' : 'es'} vencida{porVencer.length === 1 ? '' : 's'} o por vencer:</b>{' '}
           {porVencer.map(a => `${perfiles.find(p => p.id === a.usuario_id)?.nombre || ''} (${compDe.get(a.competencia_id)?.nombre}, ${formatDate(a.vence)})`).join(' · ')}
         </div>
@@ -98,7 +98,7 @@ export default function PersonasPage() {
       {cargando ? <div className="skeleton" style={{ height: 200 }} /> : tab === 'personas' ? (
         <div className="panel-y">
           <div style={{ padding: '0.8rem 1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>¿Quién puede?</span>
+            <span style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>¿Quién puede?</span>
             <select className="input" style={{ maxWidth: 260 }} value={filtroComp} onChange={e => setFiltroComp(e.target.value)}>
               <option value="">Todos</option>{comps.filter(c => c.activo).map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select>
           </div>
@@ -108,18 +108,18 @@ export default function PersonasPage() {
               <div key={p.id} style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)' }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                   <b style={{ color: 'var(--text)' }}>{p.nombre || p.email}</b>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{[p.cargo, p.area].filter(Boolean).join(' · ')}</span>
+                  <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{[p.cargo, p.area].filter(Boolean).join(' · ')}</span>
                   <span style={{ flex: 1 }} />
                   {edita && <button className="btn btn-ghost btn-xs" onClick={() => setEditando({ usuario: p, uc: {} })}><Plus size={12} /> Competencia</button>}
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-                  {suyas.length === 0 && <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Sin competencias anotadas.</span>}
+                  {suyas.length === 0 && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Sin competencias anotadas.</span>}
                   {suyas.map(a => {
                     const c = compDe.get(a.competencia_id);
                     return (
                       <button key={a.id} type="button" disabled={!edita} onClick={() => setEditando({ usuario: p, uc: a })}
                         style={{ border: '1px solid var(--border2)', background: c?.tipo === 'certificacion' ? 'var(--y-soft)' : 'var(--bg3)', borderRadius: 8, padding: '0.3rem 0.6rem', cursor: edita ? 'pointer' : 'default', textAlign: 'left' }}>
-                        <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text)', fontWeight: 600 }}>{c?.nombre}{a.nivel ? ` · ${'★'.repeat(a.nivel)}` : ''}</span>
+                        <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--text)', fontWeight: 600 }}>{c?.nombre}{a.nivel ? ` · ${'★'.repeat(a.nivel)}` : ''}</span>
                         <Vence fecha={a.vence} />
                       </button>
                     );
@@ -136,7 +136,7 @@ export default function PersonasPage() {
             <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <p className="section-label" style={{ margin: 0 }}>Jefe y área de cada uno</p>
               {perfiles.filter(p => p.activo).map(p => (
-                <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '1fr 150px 120px', gap: 6, alignItems: 'center', fontSize: '0.84rem' }}>
+                <div key={p.id} style={{ display: 'grid', gridTemplateColumns: '1fr 150px 120px', gap: 6, alignItems: 'center', fontSize: 'var(--fs-md)' }}>
                   <span style={{ color: 'var(--text)' }}>{p.nombre || p.email}</span>
                   <select className="input" style={{ padding: '0.3rem' }} value={p.jefe_id || ''} onChange={async e => {
                     try { await personasService.organigrama(p.id, { jefe_id: e.target.value || null }); cargar(); } catch (err) { toastError(err instanceof Error ? err.message : 'No se pudo'); }
@@ -156,8 +156,8 @@ export default function PersonasPage() {
             <div key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '0.55rem 1rem', borderTop: '1px solid var(--border2)', opacity: c.activo ? 1 : 0.5 }}>
               <Award size={14} color={c.tipo === 'certificacion' ? 'var(--y)' : 'var(--muted)'} />
               <span style={{ flex: 1, color: 'var(--text)' }}>{c.nombre}</span>
-              <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{c.tipo === 'certificacion' ? 'Certificación' : 'Habilidad'}{c.requiere_vencimiento ? ' · vence' : ''}</span>
-              <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{asig.filter(a => a.competencia_id === c.id).length} personas</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{c.tipo === 'certificacion' ? 'Certificación' : 'Habilidad'}{c.requiere_vencimiento ? ' · vence' : ''}</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{asig.filter(a => a.competencia_id === c.id).length} personas</span>
               {edita && <button className="btn btn-ghost btn-xs" onClick={async () => { try { await personasService.guardarCompetencia({ id: c.id, activo: !c.activo }); cargar(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); } }}>{c.activo ? 'Desactivar' : 'Activar'}</button>}
             </div>
           ))}

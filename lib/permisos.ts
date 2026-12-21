@@ -172,7 +172,10 @@ export const PERMISO_DE_RUTA: { prefijo: string; permisos: string[] }[] = [
   { prefijo: '/agenda', permisos: ['agenda.ver'] },
   { prefijo: '/clientes', permisos: ['clientes.ver'] },
   { prefijo: '/biblioteca', permisos: ['biblioteca.ver'] },
-  { prefijo: '/configuracion', permisos: ['configuracion.gestionar'] },
+  { prefijo: '/configuracion/empresa', permisos: ['configuracion.gestionar'] },
+  { prefijo: '/configuracion/sistema', permisos: ['configuracion.gestionar'] },
+  // La portada junta fichas de varios permisos: basta con poder abrir una (tests/unit/menu.test.ts lo revisa).
+  { prefijo: '/configuracion', permisos: ['biblioteca.ver', 'hh.ver', 'hh.configurar', 'gastos.aprobar', 'configuracion.gestionar', 'cotizaciones.aprobar', 'usuarios.ver', 'usuarios.gestionar', 'roles.gestionar', 'auditoria.ver'] },
   { prefijo: '/ordenes', permisos: ['ot.ver', 'ot.ejecutar'] },
   { prefijo: '/mis-ot', permisos: ['ot.ejecutar', 'ot.ver', 'ot.crear'] },
   { prefijo: '/facturacion', permisos: ['facturacion.ver', 'facturacion.gestionar'] },

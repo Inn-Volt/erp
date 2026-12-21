@@ -78,7 +78,7 @@ export default function CostosEmpresaPage() {
   const uf = ufDia?.uf ?? PARAMETROS_VIGENTES.uf;
   const m = useMemo(() => modeloCostos({ personas: internos, gastos: par?.gastos || [], horasPorOmision: par?.horasFacturables, uf }), [internos, par, uf]);
 
-  if (!fase26) return <div className="anim-in"><PageHeader eyebrow="Finanzas" title="Costos de la empresa" /><FaltaSQL archivo="supabase_fase26_costos_empresa.sql" /></div>;
+  if (!fase26) return <div className="anim-in"><PageHeader title="Costos de la empresa" /><FaltaSQL archivo="supabase_fase26_costos_empresa.sql" /></div>;
   if (!equipo || !par) return <div className={`skeleton ${s.cargando}`} />;
 
   const guardarPersona = async (t: Trabajador, patch: Partial<Trabajador>) => {
@@ -107,7 +107,7 @@ export default function CostosEmpresaPage() {
 
   return (
     <div className={`anim-in ${s.pagina}`}>
-      <PageHeader eyebrow="Finanzas" title="Costos de la empresa"
+      <PageHeader title="Costos de la empresa"
         subtitle="Lo que cuesta mantener InnVolt cada mes y lo mínimo que tiene que valer una hora propia para no perder." />
 
       <div className={s.explica}>

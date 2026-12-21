@@ -59,12 +59,12 @@ export interface NotaOT { id: string; ot_id: string; texto: string; usuario_id: 
 
 export type EtapaCobro = 'por_revisar' | 'esperando_oc' | 'esperando_hes' | 'listo' | 'facturado' | 'sin_cobro';
 export const ETAPAS_COBRO: { clave: EtapaCobro; nombre: string; color: string }[] = [
-  { clave: 'por_revisar', nombre: 'Por revisar', color: '#d97706' },
-  { clave: 'esperando_oc', nombre: 'Esperando OC', color: '#2563eb' },
-  { clave: 'esperando_hes', nombre: 'Esperando HES', color: '#7c3aed' },
+  { clave: 'por_revisar', nombre: 'Por revisar', color: 'var(--warning)' },
+  { clave: 'esperando_oc', nombre: 'Esperando OC', color: 'var(--info)' },
+  { clave: 'esperando_hes', nombre: 'Esperando HES', color: 'var(--purple)' },
   { clave: 'listo', nombre: 'Listo para facturar', color: '#0d9488' },
-  { clave: 'facturado', nombre: 'Facturado', color: '#16a34a' },
-  { clave: 'sin_cobro', nombre: 'Sin cobro', color: '#64748b' },
+  { clave: 'facturado', nombre: 'Facturado', color: 'var(--success)' },
+  { clave: 'sin_cobro', nombre: 'Sin cobro', color: 'var(--muted)' },
 ];
 export interface PorFacturar {
   id: string; ot_id: string | null; cotizacion_id: string | null; cliente_id: string | null; descripcion: string | null;

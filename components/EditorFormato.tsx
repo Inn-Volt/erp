@@ -145,7 +145,7 @@ function Barra({ editor, ia }: { editor: Editor; ia?: { vacio: boolean; abierta:
         <button type="button" onMouseDown={ev => ev.preventDefault()} onClick={ia.alternar} aria-pressed={ia.abierta}
           title={ia.vacio ? 'La IA escribe una propuesta con lo que tiene la cotización' : 'La IA propone una versión mejor redactada; la revisas antes de usarla'}
           style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5, border: '1px solid var(--y-brand)', borderRadius: 6,
-            background: ia.abierta ? 'var(--y-soft)' : 'transparent', color: 'var(--text)', fontSize: '0.74rem', fontWeight: 600, padding: '0.2rem 0.55rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            background: ia.abierta ? 'var(--y-soft)' : 'transparent', color: 'var(--text)', fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '0.2rem 0.55rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>
           <Sparkles size={13} color="var(--y)" /> {ia.vacio ? 'Escribir con IA' : 'Mejorar con IA'}
         </button>
       )}
@@ -182,7 +182,7 @@ function PanelIA({ texto, ia, onUsar, onCerrar }: { texto: string; ia: IAEditor;
             <input className="input" value={instruccion} onChange={e => setInstruccion(e.target.value)} disabled={cargando}
               placeholder={texto.trim() ? 'Indicación opcional: más corto, más técnico, menciona la garantía…' : 'Qué quieres que diga (opcional)'}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); pedir(); } }}
-              style={{ flex: '1 1 220px', minWidth: 0, fontSize: '0.84rem', padding: '0.35rem 0.6rem' }} />
+              style={{ flex: '1 1 220px', minWidth: 0, fontSize: 'var(--fs-md)', padding: '0.35rem 0.6rem' }} />
             <button type="button" className="btn btn-primary btn-sm" onClick={() => pedir()} disabled={cargando}>
               {cargando ? <Loader2 size={13} className="iv-spin" /> : <Sparkles size={13} />} {texto.trim() ? 'Mejorar' : 'Escribir'}</button>
             <button type="button" className="btn btn-ghost btn-xs" onClick={onCerrar} aria-label="Cerrar"><X size={13} /></button>
@@ -190,16 +190,16 @@ function PanelIA({ texto, ia, onUsar, onCerrar }: { texto: string; ia: IAEditor;
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
             {SUGERENCIAS.map(x => (
               <button key={x} type="button" disabled={cargando} onClick={() => setInstruccion(i => (i.trim() ? `${i.trim()}, ${x.toLowerCase()}` : x))}
-                style={{ cursor: 'pointer', fontSize: '0.72rem', padding: '0.15rem 0.55rem', borderRadius: 999, border: '1px solid var(--border2)', background: 'transparent', color: 'var(--muted)' }}>{x}</button>
+                style={{ cursor: 'pointer', fontSize: 'var(--fs-xs)', padding: '0.15rem 0.55rem', borderRadius: 999, border: '1px solid var(--border2)', background: 'transparent', color: 'var(--muted)' }}>{x}</button>
             ))}
           </div>
         </>
       ) : (
         <>
-          <span style={{ fontSize: '0.74rem', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
             <Sparkles size={12} color="var(--y)" /> Propuesta de la IA{propuesta.cambios ? ` · ${propuesta.cambios}` : ''}</span>
           <div style={{ background: 'var(--bg2)', border: '1px solid var(--y-brand)', borderRadius: 8, padding: '0.6rem 0.75rem', maxHeight: 320, overflowY: 'auto' }}>
-            <TextoFormato texto={propuesta.texto} style={{ fontSize: '0.88rem' }} />
+            <TextoFormato texto={propuesta.texto} style={{ fontSize: 'var(--fs-md)' }} />
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <button type="button" className="btn btn-ghost btn-sm" onClick={onCerrar}><X size={13} /> Descartar</button>
@@ -209,7 +209,7 @@ function PanelIA({ texto, ia, onUsar, onCerrar }: { texto: string; ia: IAEditor;
           </div>
         </>
       )}
-      {error && <span style={{ fontSize: '0.78rem', color: 'var(--danger)' }}>{error}</span>}
+      {error && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>{error}</span>}
     </div>
   );
 }

@@ -92,7 +92,7 @@ export default function TrabajosTipoHH({ cat, onCambio }: PropsPestana) {
                   <button type="button" className={s.expandir} onClick={() => setAbierto(ab ? null : t.id)} aria-expanded={ab}>
                     {ab ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
                     <span className={s.tarjetaTitulo}>
-                      <b style={{ fontSize: '0.9rem' }}>{t.nombre}</b>
+                      <b style={{ fontSize: 'var(--fs-md)' }}>{t.nombre}</b>
                       <small>
                         {formatoHoras(t.hh_referencia)} h por {t.unidad || 'unidad'} · {cargo.get(t.cargo_principal_id)?.nombre ?? '—'}
                         {ap ? ` + ${ap.nombre} (${formatoHoras(t.hh_apoyo)} h)` : ''}

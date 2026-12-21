@@ -84,9 +84,9 @@ export default function CalculadoraCuadrilla({ costoHora, onCerrar, onAgregar }:
       )}
       <label style={campo}><span className="label-muted">Descripción (lo que lee el cliente)</span>
         <input className="input" value={descripcion} maxLength={200} onChange={e => setDescripcion(e.target.value)} placeholder={descripcionCuadrilla(c)} /></label>
-      <div style={{ background: 'var(--bg3)', borderRadius: 8, padding: '0.6rem 0.8rem', fontSize: '0.86rem', color: 'var(--text)' }}>
+      <div style={{ background: 'var(--bg3)', borderRadius: 8, padding: '0.6rem 0.8rem', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
         <p style={{ margin: 0 }}>Costo de la cuadrilla: <b>{formatCLP(r.porDia)}</b> por día · <b>{formatCLP(r.total)}</b> en {String(c.dias).replace('.', ',')} día{c.dias === 1 ? '' : 's'}</p>
-        <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '0.78rem' }}>
+        <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>
           {r.personas} persona{r.personas === 1 ? '' : 's'} · {r.hh.toLocaleString('es-CL')} horas hombre (jornada de 8 h). Entra como «{c.dias} día × costo del día», con la utilidad de la mano de obra; después se ajusta en la línea.
         </p>
       </div>

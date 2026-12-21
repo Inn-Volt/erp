@@ -101,7 +101,7 @@ export default function FlujoCaja({ plan, planPorOmision, guardado, presupuesto,
         </div>
       )}
       {!guardado && !cambiado && (
-        <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted)' }}>
+        <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           Plan por omisión (sin guardar): {borrador.semanas} semanas desde el {formatDate(borrador.inicio)}; partidas solo de materiales en la semana 1, el resto parejo;
           los cobros «al aprobar» en la semana 1 y «al terminar» en la última.</p>
       )}
@@ -125,7 +125,7 @@ export default function FlujoCaja({ plan, planPorOmision, guardado, presupuesto,
       </div>
 
       <TablaAdaptable corte="grande">
-        <table className="iv-table" style={{ fontSize: '0.78rem', width: '100%' }}>
+        <table className="iv-table" style={{ fontSize: 'var(--fs-sm)', width: '100%' }}>
           <thead><tr>
             <th>Semana</th><th>Desde</th><th>Hasta</th><th style={num}>Ingreso plan</th><th style={num}>Egreso plan</th><th style={num}>Neto plan</th>
             <th style={num}>Acum. plan</th><th style={num}>Ingreso real</th><th style={num}>Egreso real</th><th style={num}>Neto real</th>
@@ -153,7 +153,7 @@ export default function FlujoCaja({ plan, planPorOmision, guardado, presupuesto,
       <div>
         <p className="label-muted" style={{ margin: '0 0 6px' }}>Cuánto se gasta de cada partida por semana (%)</p>
         <div style={{ overflowX: 'auto' }}>
-          <table className="iv-table" style={{ fontSize: '0.78rem' }}>
+          <table className="iv-table" style={{ fontSize: 'var(--fs-sm)' }}>
             <thead><tr><th>Partida</th><th style={num}>Costo</th>{semanas.map(s => <th key={s} style={num}>S{s}</th>)}<th style={num}>Suma</th></tr></thead>
             <tbody>
               {conCosto.map(p => {
@@ -178,9 +178,9 @@ export default function FlujoCaja({ plan, planPorOmision, guardado, presupuesto,
             </tbody>
           </table>
         </div>
-        {invalidas.size > 0 && <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: 'var(--danger)' }}>Cada partida debe sumar 100 %.</p>}
+        {invalidas.size > 0 && <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>Cada partida debe sumar 100 %.</p>}
       </div>
-      <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>
+      <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
         Ingresos = lo que paga el cliente (con IVA); egresos = costo (con factura, el neto). La semana 1 incluye lo anterior al inicio.</p>
     </div>
   );

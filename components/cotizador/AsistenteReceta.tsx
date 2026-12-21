@@ -66,13 +66,13 @@ export default function AsistenteReceta({ receta, partida, catalogo, moneda, val
 
   return (
     <Modal titulo={<><Layers size={15} /> {receta.nombre}</>} onCerrar={onCerrar} ancho={860} pie={<>
-      <span style={{ marginRight: 'auto', fontSize: '0.85rem', color: 'var(--muted)' }}>
+      <span style={{ marginRight: 'auto', fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>
         {lineas.length} línea{lineas.length === 1 ? '' : 's'} · {formatMonto(r.totales.neto, moneda)} neto
       </span>
       <button className="btn btn-ghost" onClick={onCerrar}>Cancelar</button>
       <button className="btn btn-primary" disabled={!lineas.length} onClick={() => onAgregar(lineas, resp)}><Plus size={14} /> Agregar a la partida</button>
     </>}>
-      {receta.descripcion && <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--muted)' }}>{receta.descripcion}</p>}
+      {receta.descripcion && <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>{receta.descripcion}</p>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 16 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {fija && (
@@ -95,7 +95,7 @@ export default function AsistenteReceta({ receta, partida, catalogo, moneda, val
                       v = Math.min(Math.max(v, p.minimo ?? 0), p.maximo ?? 10000);
                       set(p.clave, v);
                     }} />
-                  {p.unidad && <span style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>{p.unidad}</span>}
+                  {p.unidad && <span style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>{p.unidad}</span>}
                 </div>
               )}
               {p.tipo === 'sino' && (
@@ -111,27 +111,27 @@ export default function AsistenteReceta({ receta, partida, catalogo, moneda, val
                   {(p.opciones || []).map(o => {
                     const a = catalogo.get(o.item_id);
                     return (
-                      <label key={o.item_id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.86rem', color: 'var(--text)', cursor: 'pointer' }}>
+                      <label key={o.item_id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer' }}>
                         <input type="radio" name={`p-${p.clave}`} checked={resp[p.clave] === o.item_id} onChange={() => set(p.clave, o.item_id)} style={{ accentColor: 'var(--y-brand)' }} />
                         <span style={{ flex: 1 }}>{o.etiqueta || a?.descripcion || 'Producto'}</span>
-                        <span style={{ color: 'var(--muted)', fontSize: '0.78rem' }}>{a?.precio_venta !== null && a?.precio_venta !== undefined ? formatMonto(moneda === 'UF' && valorUf ? a.precio_venta / valorUf : a.precio_venta, moneda, true) : 'sin precio'}</span>
+                        <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{a?.precio_venta !== null && a?.precio_venta !== undefined ? formatMonto(moneda === 'UF' && valorUf ? a.precio_venta / valorUf : a.precio_venta, moneda, true) : 'sin precio'}</span>
                       </label>
                     );
                   })}
                 </div>
               )}
-              {p.ayuda && <p style={{ fontSize: '0.74rem', color: 'var(--muted)', margin: '4px 0 0' }}>{p.ayuda}</p>}
+              {p.ayuda && <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: '4px 0 0' }}>{p.ayuda}</p>}
             </div>
           ))}
-          {!fija && <p style={{ fontSize: '0.76rem', color: 'var(--muted)', margin: 0 }}>Una receta con preguntas se inserta una vez: las cantidades salen de las respuestas.</p>}
+          {!fija && <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: 0 }}>Una receta con preguntas se inserta una vez: las cantidades salen de las respuestas.</p>}
         </div>
         <div>
           <p className="label-muted" style={{ marginBottom: 6 }}>Lo que se agrega</p>
           <div style={{ border: '1px solid var(--border2)', borderRadius: 8 }}>
-            {lineas.length === 0 && <p style={{ padding: '0.7rem', color: 'var(--muted)', fontSize: '0.84rem', margin: 0 }}>Con esas respuestas no sale nada.</p>}
+            {lineas.length === 0 && <p style={{ padding: '0.7rem', color: 'var(--muted)', fontSize: 'var(--fs-md)', margin: 0 }}>Con esas respuestas no sale nada.</p>}
             {lineas.map(l => (
-              <div key={l.id} style={{ display: 'flex', gap: 8, padding: '0.45rem 0.7rem', borderBottom: '1px solid var(--border2)', fontSize: '0.84rem', color: l.ligadoA ? 'var(--muted)' : 'var(--text)' }}>
-                <span style={{ flex: 1, minWidth: 0 }}>{l.ligadoA ? '↳ ' : ''}{l.descripcion}{l.fuera ? <span style={{ color: 'var(--warning)', fontSize: '0.7rem' }}> · fuera del catálogo</span> : null}</span>
+              <div key={l.id} style={{ display: 'flex', gap: 8, padding: '0.45rem 0.7rem', borderBottom: '1px solid var(--border2)', fontSize: 'var(--fs-md)', color: l.ligadoA ? 'var(--muted)' : 'var(--text)' }}>
+                <span style={{ flex: 1, minWidth: 0 }}>{l.ligadoA ? '↳ ' : ''}{l.descripcion}{l.fuera ? <span style={{ color: 'var(--warning)', fontSize: 'var(--fs-xs)' }}> · fuera del catálogo</span> : null}</span>
                 <span style={{ whiteSpace: 'nowrap' }}>{Number(l.cantidad).toLocaleString('es-CL')} {l.unidad}</span>
                 <span style={{ whiteSpace: 'nowrap', minWidth: 80, textAlign: 'right' }}>{formatMonto(r.lineas.get(l.id)?.neto, moneda)}</span>
               </div>
@@ -141,7 +141,7 @@ export default function AsistenteReceta({ receta, partida, catalogo, moneda, val
             <>
               <p className="label-muted" style={{ margin: '10px 0 6px' }}>No se agregará</p>
               {noVan.map((n, i) => (
-                <p key={i} style={{ fontSize: '0.78rem', color: 'var(--muted)', margin: '0 0 4px' }}><b style={{ color: 'var(--text)' }}>{n.nombre}</b>: {n.porque}</p>
+                <p key={i} style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', margin: '0 0 4px' }}><b style={{ color: 'var(--text)' }}>{n.nombre}</b>: {n.porque}</p>
               ))}
             </>
           )}

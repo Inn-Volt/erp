@@ -150,16 +150,16 @@ export default function TarjetaPartida(props: {
   const cols = verCostos
     ? 'minmax(180px,1fr) 136px 120px 76px 100px 68px 108px 40px 28px'
     : 'minmax(180px,1fr) 136px 112px 100px 68px 108px 40px 28px';
-  const th: React.CSSProperties = { fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.4, color: 'var(--muted)', textAlign: 'right' };
+  const th: React.CSSProperties = { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--muted)', textAlign: 'right' };
 
   return (
     <div id={`cot-partida-${p.id}`} style={{ border: '1px solid var(--border2)', borderLeft: '4px solid var(--y-brand)', borderRadius: 12, background: 'var(--bg2)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '0.5rem 0.75rem', background: 'var(--bg3)', borderBottom: '1px solid var(--border2)', borderTopRightRadius: 11 }}>
-        <span style={{ fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 700, background: 'var(--bg2)', borderRadius: 6, padding: '0.1rem 0.4rem', color: 'var(--text)' }}>{indice + 1}</span>
+        <span style={{ fontFamily: 'monospace', fontSize: 'var(--fs-xs)', fontWeight: 700, background: 'var(--bg2)', borderRadius: 6, padding: '0.1rem 0.4rem', color: 'var(--text)' }}>{indice + 1}</span>
         <input value={p.nombre} disabled={!editable} autoFocus={props.recienCreada} maxLength={200}
           onChange={e => acciones.onCambiar({ nombre: e.target.value })} placeholder={esCargo ? 'Nombre: Cargo operacional' : 'Nombre de la partida: Tablero piso 2'}
           aria-label="Nombre de la partida"
-          style={{ flex: 1, minWidth: 160, background: 'transparent', border: '1px solid transparent', borderRadius: 6, padding: '0.3rem 0.4rem', fontWeight: 700, fontSize: '0.98rem', color: 'var(--text)', outline: 'none' }} />
+          style={{ flex: 1, minWidth: 160, background: 'transparent', border: '1px solid transparent', borderRadius: 6, padding: '0.3rem 0.4rem', fontWeight: 700, fontSize: 'var(--fs-lg)', color: 'var(--text)', outline: 'none' }} />
         <div role="group" aria-label="Tipo de partida" style={{ display: 'inline-flex', border: '1px solid var(--border2)', borderRadius: 8, padding: 2, background: 'var(--bg2)' }}>
           {(['instalacion', 'venta', 'cargo'] as const).filter(t => t !== 'cargo' || editable || esCargo).map(t => {
             // De cargo a otra cosa (o al revés) solo con la partida vacía: sus líneas son de otra clase.
@@ -171,7 +171,7 @@ export default function TarjetaPartida(props: {
                   : t === 'instalacion' ? 'Cada producto trae su mano de obra, ligada a él'
                   : t === 'venta' ? 'Venta de producto: solo el producto, sin mano de obra'
                   : 'Cargo operacional: traslado, logística, viático… Se cobra tal cual, sin utilidad ni descuento'}
-                style={{ border: 'none', borderRadius: 6, padding: '0.2rem 0.55rem', fontSize: '0.72rem', fontWeight: 600, cursor: editable && !bloqueado ? 'pointer' : 'default',
+                style={{ border: 'none', borderRadius: 6, padding: '0.2rem 0.55rem', fontSize: 'var(--fs-xs)', fontWeight: 600, cursor: editable && !bloqueado ? 'pointer' : 'default',
                   opacity: bloqueado ? 0.45 : 1,
                   background: tipoActual === t ? 'var(--y-brand)' : 'transparent', color: tipoActual === t ? '#111' : 'var(--muted)' }}>
                 {t === 'instalacion' ? 'Instalación' : t === 'venta' ? 'Venta' : 'Cargo'}
@@ -179,8 +179,8 @@ export default function TarjetaPartida(props: {
             );
           })}
         </div>
-        <span style={{ marginLeft: 'auto', fontSize: '0.86rem', color: 'var(--text)', whiteSpace: 'nowrap' }}>
-          <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>Total </span><b>{formatMonto(neto, moneda)}</b>
+        <span style={{ marginLeft: 'auto', fontSize: 'var(--fs-md)', color: 'var(--text)', whiteSpace: 'nowrap' }}>
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Total </span><b>{formatMonto(neto, moneda)}</b>
         </span>
         {editable && (
           <MenuAcciones etiqueta={`Acciones de la partida ${indice + 1}`} ancho={260}>
@@ -201,16 +201,16 @@ export default function TarjetaPartida(props: {
 
       <div style={{ padding: '0.75rem' }}>
         <details open={conDescripcion} onToggle={e => setConDescripcion((e.currentTarget as HTMLDetailsElement).open)}>
-          <summary style={{ cursor: 'pointer', fontSize: '0.76rem', color: 'var(--muted)' }}>
+          <summary style={{ cursor: 'pointer', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
             {p.descripcion ? 'Descripción para el cliente' : 'Agregar una descripción para el cliente'}
             {(Number(p.cantidad) !== 1 || p.unidad !== 'global') ? ` · ${cantidadLegible(p.cantidad)} ${p.unidad}` : ''}
             {!conDescripcion && p.descripcion ? <span style={{ color: 'var(--text)' }}>: {textoPlano(p.descripcion).slice(0, 90)}</span> : null}
           </summary>
           <div style={{ display: 'grid', gridTemplateColumns: '100px 120px', gap: 8, marginTop: 8 }}>
-            <label><span className="label-muted" style={{ display: 'block', fontSize: '0.7rem' }} title="Para el valor unitario del PDF: «3 puertas»">Cantidad</span>
+            <label><span className="label-muted" style={{ display: 'block', fontSize: 'var(--fs-xs)' }} title="Para el valor unitario del PDF: «3 puertas»">Cantidad</span>
               <NumeroInput className="input" style={campoChico} min={0} decimales={3} disabled={!editable} value={p.cantidad}
                 onChange={v => acciones.onCambiar({ cantidad: v })} /></label>
-            <label><span className="label-muted" style={{ display: 'block', fontSize: '0.7rem' }}>Unidad</span>
+            <label><span className="label-muted" style={{ display: 'block', fontSize: 'var(--fs-xs)' }}>Unidad</span>
               <input className="input" style={campoChico} list="unidades-de-partida" maxLength={20} disabled={!editable} value={p.unidad}
                 onChange={e => acciones.onCambiar({ unidad: e.target.value })} /></label>
           </div>
@@ -223,7 +223,7 @@ export default function TarjetaPartida(props: {
           <datalist id="unidades-de-partida">{UNIDADES_PARTIDA.map(u => <option key={u} value={u} />)}</datalist>
         </details>
         {factor && (
-          <div role="status" style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', background: 'var(--y-soft)', borderRadius: 8, padding: '0.45rem 0.7rem', fontSize: '0.82rem', color: 'var(--text)' }}>
+          <div role="status" style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', background: 'var(--y-soft)', borderRadius: 8, padding: '0.45rem 0.7rem', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
             <span style={{ flex: '1 1 260px' }}>Las líneas están para <b>{cantidadLegible(base)} {p.unidad}</b> y la partida dice <b>{cantidadLegible(cantP)}</b>.</span>
             <button type="button" className="btn btn-primary btn-xs" onClick={escalar}>Multiplicar las líneas × {cantidadLegible(cantP)}/{cantidadLegible(base)}</button>
             <button type="button" className="btn btn-ghost btn-xs" onClick={() => { setBase(cantP); setAntesEscala(null); }}
@@ -231,7 +231,7 @@ export default function TarjetaPartida(props: {
           </div>
         )}
         {!factor && antesEscala && editable && (
-          <div role="status" style={{ marginTop: 8, display: 'flex', gap: 10, alignItems: 'center', background: 'var(--bg3)', borderRadius: 8, padding: '0.45rem 0.7rem', fontSize: '0.82rem', color: 'var(--text)' }}>
+          <div role="status" style={{ marginTop: 8, display: 'flex', gap: 10, alignItems: 'center', background: 'var(--bg3)', borderRadius: 8, padding: '0.45rem 0.7rem', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
             <span style={{ flex: 1 }}>Cantidades de las líneas multiplicadas × {cantidadLegible(Math.round(antesEscala.factor * 1000) / 1000)}.</span>
             <button type="button" onClick={deshacerEscala} style={{ background: 'none', border: 'none', color: 'var(--y)', textDecoration: 'underline', cursor: 'pointer' }}>Deshacer</button>
             <button type="button" aria-label="Cerrar" onClick={() => setAntesEscala(null)} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer' }}>✕</button>
@@ -239,7 +239,7 @@ export default function TarjetaPartida(props: {
         )}
 
         {editable && esCargo && (
-          <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.76rem', color: 'var(--muted)' }}>
+          <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
               <span>Agregar</span>
               {CARGOS_RAPIDOS.map(c => (
@@ -295,7 +295,7 @@ export default function TarjetaPartida(props: {
                           title="Arma una receta aquí: la usas solo en esta cotización o la guardas en la biblioteca"><Plus size={14} /> Nueva</button>}
                       </div>
                       <div style={{ marginTop: 6, border: '1px solid var(--border2)', borderRadius: 8, maxHeight: 240, overflowY: 'auto' }}>
-                        {recetasF.length === 0 && <p style={{ padding: '0.6rem', fontSize: '0.82rem', color: 'var(--muted)', margin: 0 }}>
+                        {recetasF.length === 0 && <p style={{ padding: '0.6rem', fontSize: 'var(--fs-sm)', color: 'var(--muted)', margin: 0 }}>
                           {props.recetas.length ? 'Ninguna receta con ese nombre.' : 'Aún no hay recetas: créalas en Biblioteca → Recetas.'}
                           {buscaReceta.trim() && <button type="button" onClick={() => setModo('producto')} style={{ marginLeft: 6, background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer' }}>Buscar en el catálogo</button>}
                         </p>}
@@ -304,8 +304,8 @@ export default function TarjetaPartida(props: {
                             style={{ display: 'flex', width: '100%', gap: 8, padding: '0.5rem 0.7rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', textAlign: 'left', cursor: 'pointer', color: 'var(--text)' }}>
                             <Layers size={14} style={{ marginTop: 2, color: 'var(--y)' }} />
                             <span style={{ flex: 1 }}>
-                              <span style={{ display: 'block', fontSize: '0.86rem', fontWeight: 600 }}>{r.nombre}</span>
-                              <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--muted)' }}>
+                              <span style={{ display: 'block', fontSize: 'var(--fs-md)', fontWeight: 600 }}>{r.nombre}</span>
+                              <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                                 {r.componentes.length} componentes{r.preguntas.length ? ` · ${r.preguntas.length} pregunta${r.preguntas.length === 1 ? '' : 's'}` : ' · fija'}
                                 {r.descripcion ? ` · ${r.descripcion}` : ''}
                               </span>
@@ -319,7 +319,7 @@ export default function TarjetaPartida(props: {
               </div>
             )}
             {props.recetaAgregada && (
-              <div role="status" style={{ marginTop: 8, display: 'flex', gap: 10, alignItems: 'center', background: 'var(--bg3)', borderRadius: 8, padding: '0.45rem 0.7rem', fontSize: '0.84rem', color: 'var(--text)' }}>
+              <div role="status" style={{ marginTop: 8, display: 'flex', gap: 10, alignItems: 'center', background: 'var(--bg3)', borderRadius: 8, padding: '0.45rem 0.7rem', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                 <span style={{ flex: 1 }}>Se agregó «{props.recetaAgregada.nombre}» ({props.recetaAgregada.cuantas === 1 ? '1 línea' : `${props.recetaAgregada.cuantas} líneas`})</span>
                 <button type="button" onClick={acciones.onDeshacerReceta} style={{ background: 'none', border: 'none', color: 'var(--y)', textDecoration: 'underline', cursor: 'pointer' }}>Deshacer</button>
               </div>
@@ -329,7 +329,7 @@ export default function TarjetaPartida(props: {
 
         <div style={{ marginTop: 10, border: '1px solid var(--border2)', borderRadius: 8, overflowX: 'auto' }}>
           {lineas.length === 0 ? (
-            <p style={{ padding: '0.7rem', fontSize: '0.84rem', color: 'var(--muted)', margin: 0 }}>
+            <p style={{ padding: '0.7rem', fontSize: 'var(--fs-md)', color: 'var(--muted)', margin: 0 }}>
               {!editable ? 'Sin líneas.' : esCargo ? 'Agrega arriba los cargos: se cobran tal cual, sin utilidad ni descuento.'
                 : modo === null ? 'Aquí quedan las líneas: elige arriba si agregas una receta o un producto.'
                 : instalacion ? 'Busca arriba lo que lleva: cada producto trae su instalación.' : 'Busca arriba los productos que se venden.'}
@@ -375,7 +375,7 @@ export default function TarjetaPartida(props: {
           )}
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.4rem 1.2rem', marginTop: 8, fontSize: '0.76rem', color: 'var(--muted)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.4rem 1.2rem', marginTop: 8, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
           {!esCargo && lineas.length > 0 && (editable || (Number(p.descuento) || 0) > 0) ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}
               title="Se descuenta del total de la partida, después del descuento de cada línea. En el PDF la partida sale con lo descontado">
@@ -449,8 +449,8 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
   // Lo que suma la fila: con la instalación plegada, el producto más su mano de obra.
   const netoFila = delGrupo && fila ? fila.neto : c?.neto;
   const brutoFila = delGrupo && fila ? fila.subtotal : c?.subtotal;
-  const der: React.CSSProperties = { textAlign: 'right', fontSize: '0.86rem', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', paddingTop: '0.4rem' };
-  const nota: React.CSSProperties = { display: 'block', fontSize: '0.7rem', fontWeight: 400, color: 'var(--muted)', whiteSpace: 'nowrap' };
+  const der: React.CSSProperties = { textAlign: 'right', fontSize: 'var(--fs-md)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', paddingTop: '0.4rem' };
+  const nota: React.CSSProperties = { display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 400, color: 'var(--muted)', whiteSpace: 'nowrap' };
   const etiqueta: React.CSSProperties = { borderRadius: 4, padding: '0 4px', fontWeight: 600 };
   const unidades = UNIDADES_ITEM.includes(l.unidad) || !l.unidad ? UNIDADES_ITEM : [l.unidad, ...UNIDADES_ITEM];
 
@@ -467,7 +467,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
             placeholder={l.fuera ? 'Qué es: soporte especial para lector' : 'Descripción'}
             color={esLigada ? 'var(--muted)' : 'var(--text)'} />
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: '0.7rem', color: 'var(--muted)', paddingLeft: 4, marginTop: 2 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 'var(--fs-xs)', color: 'var(--muted)', paddingLeft: 4, marginTop: 2 }}>
           {nueva && editable ? (
             // En lo que no viene de la biblioteca, el tipo se elige en la misma etiqueta.
             <select value={l.categoria} aria-label="Tipo" title="Tipo de línea"
@@ -475,7 +475,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
                 const cat = e.target.value as Linea['categoria'];
                 acc.cambiar(l.id, { categoria: cat });
               }}
-              style={{ ...etiqueta, color: CATEGORIA_COLORS[l.categoria], border: `1px solid color-mix(in srgb, ${CATEGORIA_COLORS[l.categoria]} 40%, transparent)`, fontWeight: 700, fontSize: '0.7rem', background: 'transparent', cursor: 'pointer', padding: '0 2px' }}>
+              style={{ ...etiqueta, color: CATEGORIA_COLORS[l.categoria], border: `1px solid color-mix(in srgb, ${CATEGORIA_COLORS[l.categoria]} 40%, transparent)`, fontWeight: 700, fontSize: 'var(--fs-xs)', background: 'transparent', cursor: 'pointer', padding: '0 2px' }}>
               <option value="material">Material</option><option value="mano_obra">Mano de obra</option><option value="servicio">Servicio</option><option value="operacion">Operación</option>
             </select>
           ) : (
@@ -486,7 +486,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
             style={{ ...etiqueta, background: 'rgba(217,119,6,.15)', color: 'var(--warning)', cursor: 'help' }}>Solo en esta cotización</span>}
           {l.ajustada && <span style={{ ...etiqueta, background: 'var(--y-soft)', color: 'var(--text)' }}
             title="El costo o la utilidad se cambiaron en esta cotización; la biblioteca sigue igual">Ajustado aquí
-            {editable && l.itemId && <button type="button" onClick={() => acc.alCatalogo(l.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: '0.7rem', fontWeight: 400 }}>↺ volver al de la biblioteca</button>}
+            {editable && l.itemId && <button type="button" onClick={() => acc.alCatalogo(l.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: 'var(--fs-xs)', fontWeight: 400 }}>↺ volver al de la biblioteca</button>}
           </span>}
           {deAntes && <span style={{ ...etiqueta, background: 'var(--bg3)', fontWeight: 400 }}>Línea de antes</span>}
           {nueva && (l.costo || 0) > 0 && (l.ganancia === null || l.ganancia === undefined) &&
@@ -495,34 +495,34 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
               {editable ? <>
                 <NumeroInput className="input" min={0} max={100} value={pctCargo.pct} ariaLabel="% del cargo" envoltura={{ width: 58 }}
-                  onChange={v => acc.cambiar(l.id, { cargo: { ...pctCargo, pct: v } })} style={{ ...campoChico, padding: '0.15rem 0.3rem', fontSize: '0.72rem' }} /> % de
+                  onChange={v => acc.cambiar(l.id, { cargo: { ...pctCargo, pct: v } })} style={{ ...campoChico, padding: '0.15rem 0.3rem', fontSize: 'var(--fs-xs)' }} /> % de
                 <select value={pctCargo.base} aria-label="Sobre qué se calcula" onChange={e => acc.cambiar(l.id, { cargo: { ...pctCargo, base: e.target.value } })}
-                  style={{ fontSize: '0.7rem', background: 'transparent', border: '1px solid var(--border2)', borderRadius: 4, color: 'var(--text)', maxWidth: 200 }}>
+                  style={{ fontSize: 'var(--fs-xs)', background: 'transparent', border: '1px solid var(--border2)', borderRadius: 4, color: 'var(--text)', maxWidth: 200 }}>
                   <option value="total">toda la cotización</option>
                   <option value="mano_obra">la mano de obra y servicios</option>
                   {bases.map(({ x, i }) => <option key={x.id} value={x.id}>la partida {i + 1}. {x.nombre?.trim() || 'sin nombre'}</option>)}
                   {sinBase && <option value={pctCargo.base}>(una partida que ya no está)</option>}
                 </select>
                 <button type="button" onClick={() => acc.cambiar(l.id, { cargo: null })} title="Deja el monto de hoy fijo: ya no se pone al día solo"
-                  style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: '0.7rem' }}>dejar el monto fijo</button>
+                  style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: 'var(--fs-xs)' }}>dejar el monto fijo</button>
               </> : <span>{porcentaje(pctCargo.pct)} de {pctCargo.base === 'total' ? 'toda la cotización' : pctCargo.base === 'mano_obra' ? 'la mano de obra y servicios'
                 : `la partida ${(bases.find(b => b.x.id === pctCargo.base)?.i ?? -1) + 1 || '?'}`}</span>}
               {sinBase && <span style={{ color: 'var(--warning)' }}>La partida base ya no está: quedó el monto de antes.</span>}
             </span>
           )}
           {esLigada && (l.cantidadAMano ? (
-            <span>Cantidad a mano {editable && <button type="button" onClick={() => acc.religar(l.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: '0.7rem' }}>↺ seguir al producto</button>}</span>
+            <span>Cantidad a mano {editable && <button type="button" onClick={() => acc.religar(l.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: 'var(--fs-xs)' }}>↺ seguir al producto</button>}</span>
           ) : <span>{cantidadLegible(l.porUnidad || 1)} por cada {producto?.unidad || 'unidad'}</span>)}
         </div>
         {conMano && (
           <button type="button" onClick={onDesplegar} aria-expanded={desplegada}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: '0.72rem', padding: '0.15rem 0.3rem', textAlign: 'left' }}>
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: 'var(--fs-xs)', padding: '0.15rem 0.3rem', textAlign: 'left' }}>
             {desplegada ? '▾ Ocultar la instalación' : `▸ Incluye instalación: ${ligadas.map(m => m.descripcion).join(', ')}`}
           </button>
         )}
         {nueva && editable && !verCostos && !esCargo && (
           // Con los costos ocultos, el precio de lo nuevo sale de aquí.
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4, paddingLeft: 4, alignItems: 'center', fontSize: '0.72rem', color: 'var(--muted)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4, paddingLeft: 4, alignItems: 'center', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
             <span>Costo</span>
             <span style={{ width: 120 }}><CeldaNum valor={l.costo} onCambiar={v => acc.cambiar(l.id, { costo: v ?? 0 })} etiqueta="Costo unitario" prefijo={moneda === 'UF' ? 'UF' : '$'} decimales={moneda === 'UF' ? 4 : 0} /></span>
             <QuitarIva l={l} moneda={moneda} onCosto={patch => acc.cambiar(l.id, patch)} />
@@ -562,7 +562,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
             {unidades.map(u => <option key={u} value={u}>{u}</option>)}
           </select>
         ) : (
-          <span title={l.unidad} style={{ width: 66, fontSize: '0.8rem', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingLeft: 4 }}>{l.unidad}</span>
+          <span title={l.unidad} style={{ width: 66, fontSize: 'var(--fs-sm)', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingLeft: 4 }}>{l.unidad}</span>
         )}
       </div>
 
@@ -603,7 +603,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
           <span style={{ ...der, display: 'block', color: 'var(--muted)' }} title="Un cargo operacional no lleva descuento">—</span>
         ) : variosDesc ? (
           <button type="button" onClick={onDesplegar} title="El producto y su instalación llevan distinto descuento: despliégala para cambiar cada uno"
-            style={{ width: '100%', border: '1px dashed var(--border2)', borderRadius: 6, background: 'none', fontSize: '0.72rem', color: 'var(--muted)', cursor: 'pointer', padding: '0.4rem 0.3rem' }}>varios</button>
+            style={{ width: '100%', border: '1px dashed var(--border2)', borderRadius: 6, background: 'none', fontSize: 'var(--fs-xs)', color: 'var(--muted)', cursor: 'pointer', padding: '0.4rem 0.3rem' }}>varios</button>
         ) : (
           <NumeroInput className="input" min={0} max={100} sufijo="%" disabled={!editable} value={l.descuento || 0} ariaLabel="% de descuento"
             onChange={v => {
@@ -627,7 +627,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
             else acc.cambiar(l.id, { iva: e.target.checked ? 19 : 0 });
           }}
           style={{ accentColor: 'var(--y-brand)', width: 16, height: 16 }} />
-        <span style={{ fontSize: '0.7rem', color: exenta ? 'var(--warning)' : 'var(--muted)', whiteSpace: 'nowrap' }}>{exenta ? 'exento' : '19 %'}</span>
+        <span style={{ fontSize: 'var(--fs-xs)', color: exenta ? 'var(--warning)' : 'var(--muted)', whiteSpace: 'nowrap' }}>{exenta ? 'exento' : '19 %'}</span>
       </label>
 
       {/* Más acciones (y Quitar a la vista) */}
@@ -642,7 +642,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
               </>}
               {!esLigada && partidas.length > 0 && (
                 <div style={{ borderTop: '1px solid var(--border2)', padding: '0.35rem 0' }}>
-                  <span style={{ display: 'block', padding: '0.2rem 0.85rem', fontSize: '0.7rem', color: 'var(--muted)' }}>Mover a la partida…</span>
+                  <span style={{ display: 'block', padding: '0.2rem 0.85rem', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Mover a la partida…</span>
                   {partidas.map((x, i) => (
                     <button key={x.id} type="button" style={{ ...opcion, paddingLeft: '1.1rem', display: 'flex', alignItems: 'center' }} onClick={() => { cerrar(); acc.moverA(l.id, x.id); }}>
                       <CornerDownRight size={13} style={iconoMenu} /> <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.nombre?.trim() || `Partida sin nombre ${i + 1}`}</span>
@@ -678,8 +678,8 @@ function QuitarIva({ l, moneda, onCosto }: { l: Linea; moneda: Moneda; onCosto: 
   const [antes, setAntes] = useState<{ con: number; sin: number } | null>(null);
   const costo = l.costo || 0;
   const sinIva = (v: number) => qp(v / (1 + IVA / 100), moneda);
-  const enlace: React.CSSProperties = { background: 'none', border: 'none', padding: '0.1rem 0', cursor: 'pointer', color: 'var(--y)', fontSize: '0.7rem', whiteSpace: 'nowrap' };
-  const nota: React.CSSProperties = { fontSize: '0.7rem', color: 'var(--muted)', textAlign: 'right', lineHeight: 1.35 };
+  const enlace: React.CSSProperties = { background: 'none', border: 'none', padding: '0.1rem 0', cursor: 'pointer', color: 'var(--y)', fontSize: 'var(--fs-xs)', whiteSpace: 'nowrap' };
+  const nota: React.CSSProperties = { fontSize: 'var(--fs-xs)', color: 'var(--muted)', textAlign: 'right', lineHeight: 1.35 };
   // Guardada antes con «costo con IVA» (ya no se marca así): se ofrece dejarla en neto.
   if (l.ivaIncluido && (l.iva ?? IVA) !== 0) {
     return (
@@ -715,7 +715,7 @@ function NotaImprevistos({ l, moneda }: { l: Linea; moneda: Moneda }) {
   const conIva = factorIva(l) !== 1;
   const costo = (l.costo || 0) / factorIva(l);
   return (
-    <span style={{ display: 'block', fontSize: '0.7rem', fontWeight: 400, color: 'var(--warning)', whiteSpace: 'nowrap' }}
+    <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 400, color: 'var(--warning)', whiteSpace: 'nowrap' }}
       title={`Cotización de antes: costo${conIva ? ' neto (sin el IVA que trae)' : ''} ${formatMonto(costo, moneda, true)} + ${porcentaje(imp)} de imprevistos = ${formatMonto(costo * (1 + imp / 100), moneda, true)} por unidad.`}>
       + {porcentaje(imp)} imprevistos
     </span>
@@ -747,7 +747,7 @@ function TextoQueCrece({ valor, onCambiar, disabled, placeholder, etiqueta, colo
       onChange={e => onCambiar(e.target.value.replace(/\n/g, ' '))}
       onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
       style={{ flex: 1, minWidth: 0, resize: 'none', overflow: 'hidden', background: 'transparent', border: '1px solid transparent', borderRadius: 6,
-        padding: '0.15rem 0.3rem', fontSize: '0.86rem', lineHeight: 1.35, color, outline: 'none', fontFamily: 'inherit' }}
+        padding: '0.15rem 0.3rem', fontSize: 'var(--fs-md)', lineHeight: 1.35, color, outline: 'none', fontFamily: 'inherit' }}
       onFocus={e => { e.currentTarget.style.borderColor = 'var(--border2)'; }} onBlur={e => { e.currentTarget.style.borderColor = 'transparent'; }} />
   );
 }

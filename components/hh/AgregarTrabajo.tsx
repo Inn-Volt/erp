@@ -125,7 +125,7 @@ export default function AgregarTrabajo({ ay, trabajos, inicial, ind, p, onGuarda
                     onClick={() => setL(conPersona(l, x.id, ay))}>
                     <span className={s.avatar}>{iniciales(x.nombre)}</span>
                     <span>
-                      <b style={{ fontSize: '0.86rem' }}>{x.id === ay.miPersona?.id ? `${x.nombre} (tú)` : x.nombre}</b>
+                      <b style={{ fontSize: 'var(--fs-md)' }}>{x.id === ay.miPersona?.id ? `${x.nombre} (tú)` : x.nombre}</b>
                       <small>{t ? `${formatCLP(t.clp)}/h · ${t.cargo}` : 'Sin cargos HH'}</small>
                     </span>
                   </button>
@@ -133,7 +133,7 @@ export default function AgregarTrabajo({ ay, trabajos, inicial, ind, p, onGuarda
               })}
               <button type="button" role="radio" aria-checked={!l.persona_id} className={s.persona} onClick={() => setL(conPersona(l, null, ay))}>
                 <span className={s.avatar}><UserRound size={16} /></span>
-                <span><b style={{ fontSize: '0.86rem' }}>Tarifa general</b><small>Sin persona: la del cargo</small></span>
+                <span><b style={{ fontSize: 'var(--fs-md)' }}>Tarifa general</b><small>Sin persona: la del cargo</small></span>
               </button>
             </div>
             {opcionesCargo.length > 1 || !l.cargo_id || (l.cargo_id && !opcionesCargo.some(c => c.id === l.cargo_id)) ? (
@@ -187,12 +187,12 @@ export default function AgregarTrabajo({ ay, trabajos, inicial, ind, p, onGuarda
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <Interruptor activo={!!l.cargo_apoyo_id} etiqueta="Con ayudante" onChange={() => setL(l.cargo_apoyo_id ? conApoyo(l, null, ay)
                 : conApoyo(l, apoyoSugerido, ay, trabajo?.cargo_apoyo_id ? trabajo.hh_apoyo : 0))} />
-              <span style={{ fontSize: '0.88rem', color: 'var(--text)' }}>Con ayudante{l.cargo_apoyo_nombre ? ` (${l.cargo_apoyo_nombre})` : ''}</span>
+              <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>Con ayudante{l.cargo_apoyo_nombre ? ` (${l.cargo_apoyo_nombre})` : ''}</span>
               {l.cargo_apoyo_id && (
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
                   <NumeroInput className="input input-sm" envoltura={{ width: 96 }} value={l.horas_apoyo} min={0} decimales={2} sufijo="h"
                     onChange={v => setL({ ...l, horas_apoyo: v })} ariaLabel="Horas del ayudante" />
-                  <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>por {unidad}</span>
+                  <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>por {unidad}</span>
                 </span>
               )}
             </div>

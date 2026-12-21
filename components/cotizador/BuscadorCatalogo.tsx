@@ -152,9 +152,9 @@ export default function BuscadorCatalogo({ catalogo, moneda, valorUf, onElegir, 
       </div>
       {visibles && (
         <div id={listaId} role="listbox" style={{ position: 'absolute', zIndex: 25, left: 0, right: 0, top: '100%', marginTop: 4, background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 10, boxShadow: '0 12px 30px rgba(0,0,0,.25)', maxHeight: 380, overflowY: 'auto' }}>
-          {!texto.trim() && <p style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, padding: '0.45rem 0.75rem', fontSize: '0.72rem', color: 'var(--muted)', borderBottom: '1px solid var(--border2)' }}>
+          {!texto.trim() && <p style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, padding: '0.45rem 0.75rem', fontSize: 'var(--fs-xs)', color: 'var(--muted)', borderBottom: '1px solid var(--border2)' }}>
             <Clock size={12} /> Usados hace poco · escribe para buscar, o pega una lista</p>}
-          {texto.trim() && cantidad !== 1 && <p style={{ margin: 0, padding: '0.4rem 0.75rem', fontSize: '0.74rem', color: 'var(--text)', background: 'var(--y-soft)', borderBottom: '1px solid var(--border2)' }}>
+          {texto.trim() && cantidad !== 1 && <p style={{ margin: 0, padding: '0.4rem 0.75rem', fontSize: 'var(--fs-xs)', color: 'var(--text)', background: 'var(--y-soft)', borderBottom: '1px solid var(--border2)' }}>
             Se agrega con cantidad <b>{cantidadLegible(cantidad)}</b></p>}
           {resultados.map((a, i) => {
             const sinPrecio = a.precio_venta === null;
@@ -164,32 +164,32 @@ export default function BuscadorCatalogo({ catalogo, moneda, valorUf, onElegir, 
                 style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'center', padding: '0.5rem 0.75rem', background: i === sel ? 'var(--bg3)' : 'none', border: 'none', borderBottom: '1px solid var(--border2)', textAlign: 'left', cursor: sinPrecio ? 'not-allowed' : 'pointer', opacity: sinPrecio ? 0.6 : 1 }}>
                 <span style={{ width: 6, height: 28, borderRadius: 3, background: CATEGORIA_COLORS[a.categoria], flexShrink: 0 }} />
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.descripcion}</span>
-                  <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--muted)' }}>
+                  <span style={{ display: 'block', fontSize: 'var(--fs-md)', color: 'var(--text)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.descripcion}</span>
+                  <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                     {CATEGORIA_LABELS[a.categoria]}{a.codigo ? ` · ${a.codigo}` : ''}{a.marca ? ` · ${a.marca}` : ''}{a.modelo ? ` ${a.modelo}` : ''}
                     {sinPrecio ? ' · sin precio: ponle familia o utilidad en la Biblioteca' : ''}
                   </span>
                 </span>
-                <span style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap' }}>
-                  {sinPrecio ? '—' : formatMonto(enPesos(a.precio_venta), moneda, true)}<span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: '0.7rem' }}> /{a.unidad}</span>
+                <span style={{ fontSize: 'var(--fs-md)', fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap' }}>
+                  {sinPrecio ? '—' : formatMonto(enPesos(a.precio_venta), moneda, true)}<span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: 'var(--fs-xs)' }}> /{a.unidad}</span>
                 </span>
               </button>
             );
           })}
-          {texto.trim() && resultados.length === 0 && <p style={{ padding: '0.7rem 0.8rem', fontSize: '0.82rem', color: 'var(--muted)', margin: 0 }}>Nada en el catálogo con «{busqueda.trim()}».{' '}
+          {texto.trim() && resultados.length === 0 && <p style={{ padding: '0.7rem 0.8rem', fontSize: 'var(--fs-sm)', color: 'var(--muted)', margin: 0 }}>Nada en el catálogo con «{busqueda.trim()}».{' '}
             {/* En otra pestaña: al volver, el cotizador trae la biblioteca al día (ver EditorCotizacion). */}
             <a href={`/biblioteca?nuevo=${encodeURIComponent(busqueda.trim())}`} target="_blank" rel="noopener"
               onMouseDown={e => e.preventDefault()} onClick={() => window.dispatchEvent(new Event(CATALOGO_PENDIENTE))}
               style={{ color: 'var(--y)', textDecoration: 'underline' }}>Crearlo en la biblioteca</a></p>}
           {texto.trim() && resultados.length === 0 && onBuscarReceta && (
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => onBuscarReceta(busqueda.trim())}
-              style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.55rem 0.8rem', background: 'none', border: 'none', borderTop: '1px solid var(--border2)', color: 'var(--y)', fontSize: '0.84rem', cursor: 'pointer' }}>
+              style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.55rem 0.8rem', background: 'none', border: 'none', borderTop: '1px solid var(--border2)', color: 'var(--y)', fontSize: 'var(--fs-md)', cursor: 'pointer' }}>
               Buscar «{busqueda.trim()}» en las recetas
             </button>
           )}
           {texto.trim() && (
             <button type="button" onMouseDown={e => e.preventDefault()} onClick={fuera}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '0.6rem 0.8rem', background: 'var(--bg3)', border: 'none', borderTop: '1px solid var(--border2)', color: 'var(--text)', fontSize: '0.84rem', cursor: 'pointer' }}>
+              style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '0.6rem 0.8rem', background: 'var(--bg3)', border: 'none', borderTop: '1px solid var(--border2)', color: 'var(--text)', fontSize: 'var(--fs-md)', cursor: 'pointer' }}>
               <Plus size={13} /> Agregar «{busqueda.trim()}» fuera del catálogo{cantidad !== 1 ? ` (× ${cantidadLegible(cantidad)})` : ''}
             </button>
           )}
@@ -201,10 +201,10 @@ export default function BuscadorCatalogo({ catalogo, moneda, valorUf, onElegir, 
         <div style={{ marginTop: 8, border: '1.5px solid var(--y-brand)', borderRadius: 10, background: 'var(--bg2)', padding: '0.7rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <ClipboardList size={15} color="var(--y)" />
-            <b style={{ flex: 1, fontSize: '0.88rem', color: 'var(--text)' }}>Lista pegada: {revision.length} línea{revision.length === 1 ? '' : 's'}</b>
+            <b style={{ flex: 1, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>Lista pegada: {revision.length} línea{revision.length === 1 ? '' : 's'}</b>
             <button type="button" aria-label="Cerrar" onClick={() => setRevision(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={15} /></button>
           </div>
-          <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--muted)' }}>Revisa qué encontró en la biblioteca. Lo que no calza entra «fuera del catálogo» (le pones costo después).</p>
+          <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Revisa qué encontró en la biblioteca. Lo que no calza entra «fuera del catálogo» (le pones costo después).</p>
           {revision.map((f, i) => {
             const cambiar = (patch: Partial<FilaRevision>) => setRevision(r => (r || []).map((x, j) => (j === i ? { ...x, ...patch } : x)));
             return (
@@ -212,7 +212,7 @@ export default function BuscadorCatalogo({ catalogo, moneda, valorUf, onElegir, 
                 <input type="checkbox" checked={f.incluir} onChange={e => cambiar({ incluir: e.target.checked })} aria-label={`Incluir ${f.texto}`} style={{ accentColor: 'var(--y-brand)', width: 16, height: 16 }} />
                 <input className="input input-sm" inputMode="decimal" value={String(f.cantidad).replace('.', ',')} aria-label="Cantidad"
                   onChange={e => { const n = Number(e.target.value.replace(',', '.')); if (Number.isFinite(n)) cambiar({ cantidad: n }); }} style={{ width: 64, textAlign: 'right' }} />
-                <span style={{ flex: '1 1 160px', minWidth: 0, fontSize: '0.82rem', color: 'var(--muted)' }}>{f.texto}</span>
+                <span style={{ flex: '1 1 160px', minWidth: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{f.texto}</span>
                 <select className="input input-sm" value={f.elegido} onChange={e => cambiar({ elegido: e.target.value })} aria-label={`Qué es «${f.texto}»`}
                   style={{ flex: '2 1 220px', width: 'auto', color: f.elegido ? 'var(--text)' : 'var(--warning)' }}>
                   {f.opciones.map(o => <option key={o.id} value={o.id}>{o.descripcion} · {formatMonto(enPesos(o.precio_venta), moneda, true)}</option>)}

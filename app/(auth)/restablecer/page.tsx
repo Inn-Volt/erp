@@ -74,7 +74,7 @@ export default function RestablecerPage() {
           {estado === 'sin_sesion' && (
             <div style={{ textAlign: 'center' }}>
               <p style={{ fontWeight: 600, color: 'var(--text)', marginBottom: 6 }}>El enlace venció o ya se usó</p>
-              <p style={{ fontSize: '0.88rem', color: 'var(--muted)', marginBottom: 16 }}>Pídele al administrador un enlace nuevo de acceso, o recupera tu contraseña desde el inicio de sesión.</p>
+              <p style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)', marginBottom: 16 }}>Pídele al administrador un enlace nuevo de acceso, o recupera tu contraseña desde el inicio de sesión.</p>
               <Link href="/login" className="btn btn-primary">Ir a iniciar sesión</Link>
             </div>
           )}
@@ -84,8 +84,8 @@ export default function RestablecerPage() {
           {estado === 'listo' && (
             <form onSubmit={guardar} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
-                <p style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}><KeyRound size={17} /> Crea tu contraseña</p>
-                {email && <p style={{ fontSize: '0.84rem', color: 'var(--muted)', marginTop: 4 }}>Para {email}</p>}
+                <p style={{ fontSize: 'var(--fs-lg)', fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}><KeyRound size={17} /> Crea tu contraseña</p>
+                {email && <p style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)', marginTop: 4 }}>Para {email}</p>}
               </div>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.5rem' }}>Contraseña nueva</label>
@@ -95,13 +95,13 @@ export default function RestablecerPage() {
                     {ver ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
-                <p style={{ fontSize: '0.76rem', color: 'var(--muted)', marginTop: 4 }}>Mínimo 8 caracteres.</p>
+                <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 4 }}>Mínimo 8 caracteres.</p>
               </div>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.5rem' }}>Repítela</label>
                 <input className="input" type={ver ? 'text' : 'password'} value={repetir} onChange={e => setRepetir(e.target.value)} autoComplete="new-password" required />
               </div>
-              {error && <div style={{ background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.25)', padding: '0.65rem 0.875rem', color: 'var(--danger)', fontSize: '0.82rem', borderRadius: 8 }}>{error}</div>}
+              {error && <div style={{ background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.25)', padding: '0.65rem 0.875rem', color: 'var(--danger)', fontSize: 'var(--fs-sm)', borderRadius: 8 }}>{error}</div>}
               <button type="submit" className="btn btn-primary" disabled={guardando} style={{ width: '100%', justifyContent: 'center' }}>
                 {guardando ? <Loader2 size={15} className="iv-spin" /> : null} Guardar y entrar
               </button>

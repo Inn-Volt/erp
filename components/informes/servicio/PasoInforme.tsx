@@ -40,7 +40,7 @@ export default function PasoInforme({ inf }: { inf: InformeAbierto }) {
     if (pendientes.length || cierre) await redactar(pendientes, cierre);
   };
 
-  if (!puntos.length) return <p className="py-10 text-center text-[0.95rem] text-content-muted">Todavía no hay nada que informar: vuelve a «{def.puntos}» y agrega al menos uno.</p>;
+  if (!puntos.length) return <p className="py-10 text-center text-base text-content-muted">Todavía no hay nada que informar: vuelve a «{def.puntos}» y agrega al menos uno.</p>;
 
   const progreso = avance && (
     <div role="status" className="flex flex-col gap-3 rounded-2xl border border-[var(--y-brand)] bg-[var(--y-soft)] p-5">
@@ -48,23 +48,23 @@ export default function PasoInforme({ inf }: { inf: InformeAbierto }) {
       <div className="h-1.5 overflow-hidden rounded-full bg-surface"><div className="h-full rounded-full bg-[var(--y-brand)] transition-[width] duration-500" style={{ width: `${Math.max(6, (avance.hechos / avance.total) * 100)}%` }} /></div>
     </div>
   );
-  const fallo = error && <p role="alert" className="m-0 rounded-xl border border-[var(--danger)] px-3.5 py-3 text-[0.88rem] text-content">{error}</p>;
+  const fallo = error && <p role="alert" className="m-0 rounded-xl border border-[var(--danger)] px-3.5 py-3 text-sm text-content">{error}</p>;
 
   if (!armado && !aMano) {
     return (
       <div className="flex flex-col gap-4">
         {progreso || (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-8 text-center">
-            <p className="m-0 text-[1.1rem] font-bold text-content">{puntos.length} {(puntos.length === 1 ? def.punto : def.puntos).toLowerCase()}{fotos ? ` y ${fotos} ${fotos === 1 ? 'foto' : 'fotos'}` : ''}</p>
+            <p className="m-0 text-base font-bold text-content">{puntos.length} {(puntos.length === 1 ? def.punto : def.puntos).toLowerCase()}{fotos ? ` y ${fotos} ${fotos === 1 ? 'foto' : 'fotos'}` : ''}</p>
             {hayIA ? (
               <>
-                <p className="m-0 max-w-md text-[0.9rem] text-content-muted">La IA ordena tus notas y redacta el informe completo. Después lo revisas y corriges lo que quieras.</p>
+                <p className="m-0 max-w-md text-sm text-content-muted">La IA ordena tus notas y redacta el informe completo. Después lo revisas y corriges lo que quieras.</p>
                 <button type="button" onClick={generar} className="btn btn-primary mt-1 h-14 w-full max-w-md rounded-xl text-base"><Sparkles size={18} /> Generar informe</button>
                 <button type="button" onClick={() => setAMano(true)} className="btn btn-ghost h-11 rounded-xl">Escribirlo a mano</button>
               </>
             ) : (
               <>
-                <p className="m-0 max-w-md text-[0.9rem] text-content-muted">La redacción con IA no está disponible ahora. El informe sale igual con lo que anotaste.</p>
+                <p className="m-0 max-w-md text-sm text-content-muted">La redacción con IA no está disponible ahora. El informe sale igual con lo que anotaste.</p>
                 <button type="button" onClick={() => setAMano(true)} className="btn btn-primary h-12 rounded-xl">Revisar y completar</button>
               </>
             )}
@@ -81,7 +81,7 @@ export default function PasoInforme({ inf }: { inf: InformeAbierto }) {
       {fallo}
       {!avance && hayIA && (pendientes.length > 0 && armado ? (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--y-soft)] px-4 py-3">
-          <p className="m-0 min-w-0 flex-1 text-[0.9rem] text-content">{pendientes.length === 1 ? 'Un punto cambió o es nuevo' : `${pendientes.length} puntos cambiaron o son nuevos`}: falta redactar.</p>
+          <p className="m-0 min-w-0 flex-1 text-sm text-content">{pendientes.length === 1 ? 'Un punto cambió o es nuevo' : `${pendientes.length} puntos cambiaron o son nuevos`}: falta redactar.</p>
           <button type="button" onClick={generar} className="btn btn-primary h-11 rounded-full"><Sparkles size={15} /> Actualizar</button>
         </div>
       ) : (
@@ -96,10 +96,10 @@ export default function PasoInforme({ inf }: { inf: InformeAbierto }) {
       </div>
       <Campo titulo="Antecedentes y objetivo"><TextoDictado etiqueta="Antecedentes y objetivo" dictar={false} filas={4} valor={d.resumen || ''} placeholder="A qué se fue, qué se revisó y lo más importante" onCambiar={f => inf.cambiar(x => ({ resumen: f(x.resumen || '') }))} /></Campo>
 
-      <h2 className="m-0 mt-2 text-[1.1rem] font-bold text-content">{def.puntos}</h2>
+      <h2 className="m-0 mt-2 text-base font-bold text-content">{def.puntos}</h2>
       {puntos.map((p, i) => <PuntoRevisado key={p.id} p={p} n={i + 1} inf={inf} conIA={hayIA && !avance} onRedactar={() => redactar([p.id], false)} />)}
 
-      {def.trabajo && d.resultado && <p className="m-0 text-[0.95rem] text-content">Resultado: <b>{nombreResultado(d.resultado)}</b></p>}
+      {def.trabajo && d.resultado && <p className="m-0 text-base text-content">Resultado: <b>{nombreResultado(d.resultado)}</b></p>}
       {def.trabajo && <Campo titulo="Conclusión"><TextoDictado etiqueta="Conclusión" dictar={false} filas={3} valor={d.conclusion || ''} placeholder="Cómo queda la instalación o el servicio" onCambiar={f => inf.cambiar(x => ({ conclusion: f(x.conclusion || '') }))} /></Campo>}
       <Campo titulo={nombrePasos} ayuda="(una línea por cada una)"><TextoDictado etiqueta={nombrePasos} dictar={false} filas={3} valor={d.proximos_pasos || ''}
         placeholder={def.trabajo ? 'Cambiar el diferencial del tablero\nRotular los circuitos' : 'Coordinar los cortes de luz con la administración'} onCambiar={f => inf.cambiar(x => ({ proximos_pasos: f(x.proximos_pasos || '') }))} /></Campo>
@@ -126,7 +126,7 @@ function Limitaciones({ inf }: { inf: InformeAbierto }) {
         </Campo>
       )}
       <details className="rounded-2xl border border-line bg-surface px-4 py-3">
-        <summary className="cursor-pointer text-[0.9rem] font-semibold text-content">Observaciones y limitaciones{aMano ? ' (corregidas a mano)' : ''}</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-content">Observaciones y limitaciones{aMano ? ' (corregidas a mano)' : ''}</summary>
         <div className="mt-3 flex flex-col items-start gap-2 [&>div]:w-full">
           <TextoDictado etiqueta="Observaciones y limitaciones" dictar={false} filas={8} valor={limitacionesDe(d)} onCambiar={f => inf.cambiar(x => ({ limitaciones: f(limitacionesDe(x)) }))} />
           {aMano && <button type="button" className="btn btn-ghost btn-sm rounded-full" onClick={() => inf.cambiar(() => ({ limitaciones: null }))}><RotateCcw size={13} /> Volver al texto de siempre</button>}
@@ -149,14 +149,14 @@ function PuntoRevisado({ p, n, inf, conIA, onRedactar }: { p: PuntoInforme; n: n
   return (
     <section className="flex flex-col gap-3.5 rounded-2xl border border-line bg-surface p-4">
       <div className="flex items-start gap-3">
-        <span className="mt-2 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--y-soft)] text-[0.85rem] font-bold text-content">{n}</span>
-        <input className="min-w-0 flex-1 border-0 border-b border-line bg-transparent py-2 text-[1.02rem] font-bold text-content outline-none focus:border-[var(--y-brand)]" aria-label={`Título del punto ${n}`}
+        <span className="mt-2 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--y-soft)] text-sm font-bold text-content">{n}</span>
+        <input className="min-w-0 flex-1 border-0 border-b border-line bg-transparent py-2 text-base font-bold text-content outline-none focus:border-[var(--y-brand)]" aria-label={`Título del punto ${n}`}
           value={p.titulo} placeholder={tituloPunto(p, n, def)} onChange={e => { const titulo = e.target.value; editar(p.id, () => ({ titulo })); }} />
         <span className="mt-2"><PuntoPrioridad valor={p.prioridad} /></span>
       </div>
       {avisos.length > 0 && (
-        <div className="flex gap-2.5 rounded-xl border border-[#d97706] px-3 py-2.5 text-[0.86rem] text-content" role="note">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#d97706]" />
+        <div className="flex gap-2.5 rounded-xl border border-[var(--warning)] px-3 py-2.5 text-sm text-content" role="note">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[var(--warning)]" />
           <div className="flex flex-col gap-1">{avisos.map(a => <span key={a}>{a}</span>)}</div>
         </div>
       )}
@@ -182,7 +182,7 @@ function PuntoRevisado({ p, n, inf, conIA, onRedactar }: { p: PuntoInforme; n: n
         {p.nota.trim() && <button type="button" className="btn btn-ghost btn-sm rounded-full" aria-expanded={verNota} onClick={() => setVerNota(v => !v)}>{verNota ? 'Ocultar mi nota' : 'Ver mi nota'}</button>}
         {conIA && p.nota.trim() && <button type="button" className="btn btn-ghost btn-sm rounded-full" onClick={onRedactar}><Sparkles size={13} /> Redactar de nuevo</button>}
       </div>
-      {verNota && <p className="m-0 whitespace-pre-wrap rounded-xl bg-surface-3 px-3 py-2.5 text-[0.88rem] text-content-muted">{p.nota}</p>}
+      {verNota && <p className="m-0 whitespace-pre-wrap rounded-xl bg-surface-3 px-3 py-2.5 text-sm text-content-muted">{p.nota}</p>}
     </section>
   );
 }

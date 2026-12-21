@@ -140,9 +140,9 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
   const equilibrio = d.gastosFijos > 0 && d.margenContribucion && d.margenContribucion > 0 ? d.gastosFijos / d.margenContribucion : null;
   const caja = d.sale30 === null ? null : d.entra30 - d.sale30;
   const caja2: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, padding: '0.8rem 0.9rem', background: 'var(--bg3)', borderRadius: 'var(--r)', border: '1px solid var(--border2)', minWidth: 0 };
-  const titulo: React.CSSProperties = { fontSize: '0.7rem', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: 5 };
-  const valor: React.CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: '1.2rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' };
-  const sub: React.CSSProperties = { fontSize: '0.74rem', color: 'var(--muted)' };
+  const titulo: React.CSSProperties = { fontSize: 'var(--fs-xs)', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 5 };
+  const valor: React.CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'var(--fs-lg)', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' };
+  const sub: React.CSSProperties = { fontSize: 'var(--fs-xs)', color: 'var(--muted)' };
 
   return (
     <div className="panel-y" style={{ padding: '1rem 1.25rem', marginBottom: '2px' }}>
@@ -156,7 +156,7 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
             {d.porCobrar > 0 && (
               <span style={{ display: 'flex', height: 6, borderRadius: 4, overflow: 'hidden', background: 'var(--bg2)', marginTop: 2 }}
                 title={`0-30 días ${formatCLP(d.tramos[0])} · 31-60 ${formatCLP(d.tramos[1])} · +60 ${formatCLP(d.tramos[2])}`}>
-                {d.tramos.map((t, i) => <span key={i} style={{ width: `${(t / d.porCobrar) * 100}%`, background: ['#2563eb', '#d97706', '#dc2626'][i] }} />)}
+                {d.tramos.map((t, i) => <span key={i} style={{ width: `${(t / d.porCobrar) * 100}%`, background: ['var(--info)', 'var(--warning)', 'var(--danger)'][i] }} />)}
               </span>
             )}
           </Link>
@@ -201,7 +201,7 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
           {d.porCliente.map(c => {
             const m = c.venta > 0 ? ((c.venta - c.costo) / c.venta) * 100 : null;
             return (
-              <div key={c.cliente} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: '0.82rem', padding: '0.3rem 0', borderTop: '1px solid var(--border2)', color: 'var(--text)' }}>
+              <div key={c.cliente} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 'var(--fs-sm)', padding: '0.3rem 0', borderTop: '1px solid var(--border2)', color: 'var(--text)' }}>
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.cliente}</span>
                 <span style={{ color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(c.venta)}</span>
                 <b style={{ minWidth: 64, textAlign: 'right', color: m !== null && m < 20 ? 'var(--danger)' : 'var(--success)' }}>{pct(m)}</b>

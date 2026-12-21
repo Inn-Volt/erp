@@ -7,15 +7,15 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Bug, DatabaseBackup, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { DatabaseBackup, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { descargarExcel } from '@/lib/excel';
 import { useFase } from '@/lib/fases';
-import { ConfigDTE } from '@/components/facturacion/FacturaElectronica';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal } from '@/utils';
 import { confirmar } from '@/components/Dialogos';
+import { Bloque } from '@/components/Piezas';
 
 interface ErrorApp { id: string; created_at: string; usuario_id: string | null; url: string | null; mensaje: string; detalle: string | null; navegador: string | null }
 
@@ -87,40 +87,33 @@ export default function AdminSistema() {
   };
 
   if (!admin) return null;
-  const caja: React.CSSProperties = { background: 'var(--bg2)', border: '1px solid var(--border2)', padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: 10 };
-  const titulo: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--y)', margin: 0 };
-
   return <>
-    {fase15 && <ConfigDTE />}
-    <div style={caja}>
-      <p style={titulo}><DatabaseBackup size={13} /> Respaldo</p>
-      <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>
+    <Bloque relleno titulo="Respaldo">
+      <p style={{ margin: '0 0 10px', fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>
         Descarga clientes, cotizaciones, cobros, compras, agenda y más en un Excel (una hoja por cada uno). Guárdalo fuera de la app una vez al mes.</p>
       <div><button className="btn btn-ghost btn-sm" onClick={respaldar} disabled={!!respaldando}>
         {respaldando ? <><Loader2 size={13} className="iv-spin" /> {respaldando}…</> : <><DatabaseBackup size={13} /> Descargar respaldo</>}</button></div>
-    </div>
+    </Bloque>
 
     {fase15 && (
-      <div style={{ ...caja, gridColumn: '1 / -1' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <p style={{ ...titulo, flex: 1 }}><Bug size={13} /> Errores recientes{errores?.length ? ` (${errores.length})` : ''}</p>
+      <Bloque relleno titulo={`Errores recientes${errores?.length ? ` (${errores.length})` : ''}`} accion={<>
           <button className="btn btn-ghost btn-xs" onClick={cargar} aria-label="Actualizar"><RefreshCw size={12} /></button>
           {!!errores?.length && <button className="btn btn-ghost btn-xs" onClick={borrar}><Trash2 size={12} /> Borrar</button>}
-        </div>
+      </>}>
         {errores === null ? <div className="skeleton" style={{ height: 50 }} />
-          : errores.length === 0 ? <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--success)' }}>Sin errores anotados. Si a alguien se le cae una pantalla, aparece aquí (se guardan 60 días).</p>
+          : errores.length === 0 ? <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--success)' }}>Sin errores anotados. Si a alguien se le cae una pantalla, aparece aquí (se guardan 60 días).</p>
           : errores.map(e => (
             <button key={e.id} type="button" onClick={() => setAbierto(abierto === e.id ? null : e.id)}
               style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', borderTop: '1px solid var(--border2)', padding: '0.45rem 0', cursor: 'pointer', color: 'var(--text)' }}>
-              <span style={{ display: 'block', fontSize: '0.84rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: abierto === e.id ? 'normal' : 'nowrap' }}>{e.mensaje}</span>
-              <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{fecha(e.created_at)} · {e.usuario_id ? nombres[e.usuario_id] || 'Usuario' : 'Sin sesión'} · {e.url || '—'}</span>
+              <span style={{ display: 'block', fontSize: 'var(--fs-md)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: abierto === e.id ? 'normal' : 'nowrap' }}>{e.mensaje}</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{fecha(e.created_at)} · {e.usuario_id ? nombres[e.usuario_id] || 'Usuario' : 'Sin sesión'} · {e.url || '—'}</span>
               {abierto === e.id && (e.detalle || e.navegador) && (
-                <pre style={{ margin: '6px 0 0', padding: '0.5rem', background: 'var(--bg3)', borderRadius: 6, fontSize: '0.7rem', color: 'var(--muted)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: 220, overflow: 'auto' }}>
+                <pre style={{ margin: '6px 0 0', padding: '0.5rem', background: 'var(--bg3)', borderRadius: 6, fontSize: 'var(--fs-xs)', color: 'var(--muted)', whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: 220, overflow: 'auto' }}>
                   {[e.detalle, e.navegador].filter(Boolean).join('\n\n')}</pre>
               )}
             </button>
           ))}
-      </div>
+      </Bloque>
     )}
   </>;
 }

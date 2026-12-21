@@ -38,11 +38,11 @@ export function useIniciarTrabajo(onListo: () => void) {
           <button onClick={() => setPide(null)} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={16} /></button>
         </div>
         <div style={{ padding: '1.1rem 1.4rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text)' }}>
+          <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             IV-{String(pide.folio).padStart(4, '0')}: {pide.falta.charAt(0).toUpperCase() + pide.falta.slice(1)}</p>
           <textarea className="input" rows={3} autoFocus value={motivo} onChange={e => setMotivo(e.target.value)} style={{ resize: 'vertical' }}
             placeholder="Ej.: el cliente transfirió hoy y llega mañana; urgencia acordada con gerencia…" />
-          <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>
+          <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
             Queda registrado en el trabajo. Si es un cliente de confianza, márcalo en su ficha y no se volverá a pedir.</p>
         </div>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', padding: '0.9rem 1.4rem', borderTop: '1px solid var(--border2)' }}>

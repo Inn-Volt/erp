@@ -139,7 +139,7 @@ function TarjetaPersona({ p, nivel, cat, valores, usuarios, vinculados, configur
           </span>
         </button>
         {maneja && (
-          <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', fontSize: '0.8rem', color: 'var(--muted)' }}>
+          <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
             {p.activo ? 'Activa' : 'Inactiva'}
             <Interruptor activo={p.activo} etiqueta={`${p.nombre} activa`} onChange={() => accion(() => hhService.guardarPersona({ id: p.id, activo: !p.activo }))} />
           </label>
@@ -207,13 +207,13 @@ function FilaAsignacion({ a, c, p, valores, accion, maneja, equilibrio }: {
   return (
     <div className={s.subtarjeta} style={{ opacity: a.activo && c.activo ? 1 : 0.55 }}>
       <span style={{ flex: '1 1 200px', minWidth: 0 }}>
-        <b style={{ color: 'var(--text)', fontSize: '0.88rem' }}>{c.nombre}</b>
-        <span style={{ display: 'block', fontSize: '0.76rem', color: 'var(--muted)' }}>
+        <b style={{ color: 'var(--text)', fontSize: 'var(--fs-md)' }}>{c.nombre}</b>
+        <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
           {formatCLP(e.clp)}/h · {formatoUF(e.uf)}{a.tarifa_base_propia ? ' · tarifa propia' : ''}{!c.activo ? ' · cargo inactivo' : ''}
         </span>
         <AlertasTarifa e={e} compacto />
         {equilibrio && (
-          <span style={{ display: 'block', fontSize: '0.74rem', color: bajoEquilibrio ? 'var(--danger)' : 'var(--muted)' }}>
+          <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: bajoEquilibrio ? 'var(--danger)' : 'var(--muted)' }}>
             Equilibrio de la empresa: {formatCLP(equilibrio)}/h{bajoEquilibrio ? ' · su tarifa no cubre los costos reales' : ''}
             {maneja && conUtilidad && (
               <button type="button" className="btn btn-ghost btn-xs" style={{ marginLeft: 6 }}

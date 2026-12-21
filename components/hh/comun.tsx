@@ -61,7 +61,7 @@ export function Campo({ etiqueta, children, ayuda, ancho }: { etiqueta: string; 
     <label style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, width: ancho }}>
       <span className="label-muted">{etiqueta}</span>
       {children}
-      {ayuda && <span style={{ fontSize: '0.74rem', color: 'var(--muted)', lineHeight: 1.4 }}>{ayuda}</span>}
+      {ayuda && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', lineHeight: 1.4 }}>{ayuda}</span>}
     </label>
   );
 }

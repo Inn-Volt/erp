@@ -30,11 +30,11 @@ const ICONO: Record<string, { Icon: React.ElementType; color: string }> = {
   visita_asignada: { Icon: UserPlus, color: 'var(--y)' },
   visita_quitada: { Icon: UserMinus, color: 'var(--muted)' },
   agenda_nueva: { Icon: CalendarPlus, color: 'var(--info)' },
-  agenda_cambio: { Icon: CalendarClock, color: '#d97706' },
+  agenda_cambio: { Icon: CalendarClock, color: 'var(--warning)' },
   agenda_confirmada: { Icon: CalendarCheck, color: 'var(--success)' },
   agenda_cancelada: { Icon: CalendarX, color: 'var(--danger)' },
   recordatorio_visita: { Icon: AlarmClock, color: 'var(--y)' },
-  visita_sin_cerrar: { Icon: HelpCircle, color: '#d97706' },
+  visita_sin_cerrar: { Icon: HelpCircle, color: 'var(--warning)' },
   visita_realizada: { Icon: CalendarCheck, color: 'var(--success)' },
   informe_visita: { Icon: ClipboardCheck, color: 'var(--success)' },
   informe_servicio: { Icon: ClipboardCheck, color: 'var(--success)' },
@@ -77,7 +77,7 @@ export default function CampanaAvisos({ datos }: { datos: DatosAvisos }) {
         className="relative flex h-9 w-9 items-center justify-center rounded-lg text-content-muted hover:bg-surface-3 hover:text-content">
         <Bell size={17} />
         {noLeidos > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-innvolt px-1 text-[10px] font-bold text-innvolt-ink">
+          <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-innvolt px-1 text-xs font-bold text-innvolt-ink">
             {noLeidos > 9 ? '9+' : noLeidos}
           </span>
         )}
@@ -112,7 +112,7 @@ export default function CampanaAvisos({ datos }: { datos: DatosAvisos }) {
                     <span className="min-w-0 flex-1">
                       <span className={`block text-sm ${a.leida_at ? 'text-content' : 'font-semibold text-content'}`}>{a.titulo}</span>
                       {a.cuerpo && <span className="mt-0.5 block text-xs text-content-muted">{a.cuerpo}</span>}
-                      <span className="mt-1 block text-[11px] text-content-muted">{haceCuanto(a.created_at)}</span>
+                      <span className="mt-1 block text-xs text-content-muted">{haceCuanto(a.created_at)}</span>
                     </span>
                     {!a.leida_at && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-innvolt" aria-label="Sin leer" />}
                   </button>

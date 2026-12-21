@@ -48,11 +48,11 @@ export default function SucursalesCliente({ clienteId, editable }: { clienteId: 
   };
 
   const campo = (k: string, ph: string) => (
-    <input className="input" style={{ padding: '0.4rem 0.6rem', fontSize: '0.84rem' }} placeholder={ph}
+    <input className="input" style={{ padding: '0.4rem 0.6rem', fontSize: 'var(--fs-md)' }} placeholder={ph}
       value={String((edit?.d as Record<string, unknown>)?.[k] ?? '')}
       onChange={e => setEdit(x => x ? { ...x, d: { ...x.d, [k]: e.target.value } } as Edit : x)} />
   );
-  const fila = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.84rem', color: 'var(--text)' } as const;
+  const fila = { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 'var(--fs-md)', color: 'var(--text)' } as const;
   const boton = { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', padding: 2 } as const;
 
   return (
@@ -67,8 +67,8 @@ export default function SucursalesCliente({ clienteId, editable }: { clienteId: 
             <MapPin size={13} style={{ marginTop: 3, color: 'var(--muted)', flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ fontWeight: 600 }}>{s.nombre}</p>
-              {s.direccion && <p style={{ color: 'var(--muted)', fontSize: '0.78rem' }}>{s.direccion}{s.comuna ? `, ${s.comuna}` : ''}</p>}
-              {(s.contacto || s.telefono) && <p style={{ color: 'var(--muted)', fontSize: '0.78rem' }}>{s.contacto}{s.telefono ? ` · ${s.telefono}` : ''}</p>}
+              {s.direccion && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{s.direccion}{s.comuna ? `, ${s.comuna}` : ''}</p>}
+              {(s.contacto || s.telefono) && <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{s.contacto}{s.telefono ? ` · ${s.telefono}` : ''}</p>}
               {s.direccion && <div style={{ marginTop: 4 }}><LinksMapa direccion={`${s.direccion}${s.comuna ? ', ' + s.comuna : ''}`} compacto /></div>}
             </div>
             {editable && <>
@@ -89,7 +89,7 @@ export default function SucursalesCliente({ clienteId, editable }: { clienteId: 
             {c.principal ? <Star size={13} style={{ marginTop: 3, color: 'var(--y)', flexShrink: 0 }} /> : <UserRound size={13} style={{ marginTop: 3, color: 'var(--muted)', flexShrink: 0 }} />}
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ fontWeight: 600 }}>{c.nombre}{c.cargo ? <span style={{ color: 'var(--muted)', fontWeight: 400 }}> · {c.cargo}</span> : null}</p>
-              <p style={{ color: 'var(--muted)', fontSize: '0.78rem', wordBreak: 'break-word' }}>
+              <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)', wordBreak: 'break-word' }}>
                 {c.telefono && <a href={`tel:${c.telefono.replace(/[^\d+]/g, '')}`}><Phone size={10} /> {c.telefono}</a>}
                 {c.telefono && c.email ? ' · ' : ''}{c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
               </p>
@@ -110,7 +110,7 @@ export default function SucursalesCliente({ clienteId, editable }: { clienteId: 
             {campo('contacto', 'Encargado en el lugar')}{campo('telefono', 'Teléfono')}
           </> : <>
             {campo('nombre', 'Nombre *')}{campo('cargo', 'Cargo')}{campo('telefono', 'Teléfono')}{campo('email', 'Correo')}
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.82rem', color: 'var(--text)' }}>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
               <input type="checkbox" checked={!!(edit.d as Partial<Contacto>).principal} style={{ accentColor: 'var(--y-brand)' }}
                 onChange={e => setEdit({ tipo: 'contacto', d: { ...edit.d, principal: e.target.checked } as Partial<Contacto> })} /> Contacto principal
             </label>

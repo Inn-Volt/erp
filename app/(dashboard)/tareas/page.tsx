@@ -19,7 +19,7 @@ import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
 
-const COLOR_PRIO: Record<Tarea['prioridad'], string> = { Baja: 'var(--muted)', Media: 'var(--text)', Alta: '#d97706', Urgente: '#dc2626' };
+const COLOR_PRIO: Record<Tarea['prioridad'], string> = { Baja: 'var(--muted)', Media: 'var(--text)', Alta: 'var(--warning)', Urgente: 'var(--danger)' };
 
 function NuevaTarea({ equipo, ots, yo, asignaOtros, onClose, onListo }: {
   equipo: Vendedor[]; ots: OrdenTrabajo[]; yo: string; asignaOtros: boolean; onClose: () => void; onListo: () => void;
@@ -113,14 +113,14 @@ export default function TareasPage() {
     catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo actualizar'); cargar(); }
   };
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Operación" title="Tareas" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Tareas" /><FaltaSQL /></div>;
   const pendientesMias = tareas.filter(t => t.asignado_id === perfil?.id && ['pendiente', 'en_progreso'].includes(t.estado));
 
   return (
     <div className="anim-in">
       {nueva && perfil && <NuevaTarea equipo={Object.values(equipo)} ots={ots} yo={perfil.id} asignaOtros={puede('tareas.gestionar')}
         onClose={() => setNueva(false)} onListo={() => { setNueva(false); cargar(); }} />}
-      <PageHeader eyebrow="Operación" title="Tareas" subtitle="Pendientes del equipo, con responsable y fecha."
+      <PageHeader title="Tareas" subtitle="Pendientes del equipo, con responsable y fecha."
         actions={<button className="btn btn-primary" onClick={() => setNueva(true)}><Plus size={14} /> Nueva tarea</button>} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 8, marginBottom: 12 }}>
@@ -136,7 +136,7 @@ export default function TareasPage() {
               <button key={k} className="btn btn-sm" onClick={() => setVista(k)} style={{ background: vista === k ? 'var(--y-brand)' : 'var(--bg3)', color: vista === k ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
             ))}
           </div>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.86rem', color: 'var(--text)', cursor: 'pointer', marginLeft: 'auto' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer', marginLeft: 'auto' }}>
             <input type="checkbox" checked={verHechas} onChange={e => setVerHechas(e.target.checked)} style={{ accentColor: 'var(--y-brand)' }} /> Ver terminadas
           </label>
         </div>
@@ -151,16 +151,16 @@ export default function TareasPage() {
                   {hecha ? <CheckCircle2 size={19} /> : <Circle size={19} />}
                 </button>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: '0.9rem', textDecoration: hecha ? 'line-through' : 'none' }}>{t.titulo}</span>
-                  {t.descripcion && <span style={{ display: 'block', fontSize: '0.82rem', color: 'var(--muted)', whiteSpace: 'pre-wrap' }}>{t.descripcion}</span>}
-                  <span style={{ display: 'flex', flexWrap: 'wrap', gap: '0.2rem 0.8rem', fontSize: '0.76rem', color: 'var(--muted)', marginTop: 3 }}>
+                  <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: 'var(--fs-md)', textDecoration: hecha ? 'line-through' : 'none' }}>{t.titulo}</span>
+                  {t.descripcion && <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)', whiteSpace: 'pre-wrap' }}>{t.descripcion}</span>}
+                  <span style={{ display: 'flex', flexWrap: 'wrap', gap: '0.2rem 0.8rem', fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 3 }}>
                     {t.fecha_limite && <span style={{ color: atrasada ? 'var(--danger)' : undefined }}>{atrasada ? 'Atrasada · ' : ''}{formatDate(t.fecha_limite)}</span>}
                     {t.prioridad !== 'Media' && <span style={{ color: COLOR_PRIO[t.prioridad] }}>{t.prioridad}</span>}
                     {t.asignado_id !== perfil?.id && <span>Responsable: {equipo[t.asignado_id || '']?.nombre || '—'}</span>}
                     {t.creado_por && t.creado_por !== t.asignado_id && t.asignado_id === perfil?.id && <span>De: {equipo[t.creado_por]?.nombre || '—'}</span>}
                     {t.ot_id && <Link href={`/ordenes/${t.ot_id}`}>{folioOT(t.ordenes_trabajo?.folio)}</Link>}
                     {t.clientes?.nombre_cliente && <span>{t.clientes.nombre_cliente}</span>}
-                    <button type="button" onClick={() => setAbierta(abierta === t.id ? null : t.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: '0.76rem', padding: 0 }}>
+                    <button type="button" onClick={() => setAbierta(abierta === t.id ? null : t.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: 'var(--fs-xs)', padding: 0 }}>
                       {abierta === t.id ? 'Ocultar avances' : 'Avances'}</button>
                   </span>
                   {abierta === t.id && <AvancesTarea tareaId={t.id} equipo={equipo} />}

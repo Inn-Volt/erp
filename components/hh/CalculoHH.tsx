@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Comercial → Calculadora HH (fase 23): el valor de la hora-hombre por cargo con la base en UF (o
+ * Configuración → Calculadora HH (fase 23): el valor de la hora-hombre por cargo con la base en UF (o
  * en USD para software), para que las tarifas no se desvaloricen. Módulo independiente del
  * cotizador. Pestañas:
  *   · Calcular (hh.ver): qué trabajo, quién lo hace y cuánto → precio neto en pesos y en UF.
@@ -75,7 +75,7 @@ export default function CalculoHH() {
   }, []);
   useEffect(() => { cargar(); leerIndicadores(); }, [cargar, leerIndicadores]);
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Comercial" title="Calculadora HH" /><FaltaSQL archivo="supabase_fase23_calculo_hh.sql" /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Calculadora HH" /><FaltaSQL archivo="supabase_fase23_calculo_hh.sql" /></div>;
   if (!cat) return <div className="skeleton" style={{ height: 260 }} />;
 
   const dia = ind ?? respaldoDia(cat);
@@ -90,14 +90,14 @@ export default function CalculoHH() {
 
   return (
     <div className={`anim-in ${s.pagina}`}>
-      <PageHeader eyebrow="Comercial" title="Calculadora HH"
+      <PageHeader title="Calculadora HH"
         subtitle="Cuánto cobrar por un trabajo según quién lo hace y cuánto toma. En UF (o USD para software), valores netos: el IVA va al final." />
 
       <div className={`panel ${s.indicadores}`}>
         <Indicador nombre="UF" v={dia.uf} />
         <Indicador nombre="Dólar" v={dia.usd} />
         <span style={{ flex: 1 }} />
-        {errInd && <span style={{ fontSize: '0.74rem', color: 'var(--danger)' }}>{errInd}</span>}
+        {errInd && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>{errInd}</span>}
         <button className="btn btn-ghost btn-xs" disabled={leyendoInd} onClick={() => { setLeyendoInd(true); leerIndicadores(); }} aria-label="Volver a leer la UF y el dólar">
           {leyendoInd ? <Loader2 size={12} className="iv-spin" /> : <RefreshCw size={12} />} Actualizar
         </button>

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Comercial → Cotizaciones (historial, como TecApp): tarjetas por estado, vencidas y
+ * Ventas → Cotizaciones (historial, como TecApp): tarjetas por estado, vencidas y
  * «por seguir» (enviadas sin movimiento hace 3 días o más), búsqueda y filtros.
  * Una cotización no se borra: se anula desde su ficha.
  */
@@ -88,11 +88,11 @@ export default function HistorialCotizacionesPage() {
   const aprobadasMes = cots.filter(c => c.estado === 'Aprobada' && (c.aceptada_at || '').slice(0, 7) === mesActual);
   const decididas = cots.filter(c => ['Aprobada', 'Rechazada'].includes(c.estado));
   const tarjetas: { f: Filtro; t: string; n: number; monto?: number; color: string }[] = [
-    { f: 'Borrador', t: 'Borradores', n: cots.filter(c => c.estado === 'Borrador').length, color: '#64748b' },
-    { f: 'Enviada', t: 'Esperando al cliente', n: cots.filter(c => c.estado === 'Enviada').length, monto: cots.filter(c => c.estado === 'Enviada').reduce((s, c) => s + montoClp(c), 0), color: '#2563eb' },
-    { f: 'seguir', t: 'Por seguir', n: cots.filter(porSeguir).length, color: '#ea580c' },
-    { f: 'vencidas', t: 'Vencidas', n: cots.filter(vencida).length, color: '#d97706' },
-    { f: 'Aprobada', t: 'Aprobadas este mes', n: aprobadasMes.length, monto: aprobadasMes.reduce((s, c) => s + montoClp(c), 0), color: '#16a34a' },
+    { f: 'Borrador', t: 'Borradores', n: cots.filter(c => c.estado === 'Borrador').length, color: 'var(--muted)' },
+    { f: 'Enviada', t: 'Esperando al cliente', n: cots.filter(c => c.estado === 'Enviada').length, monto: cots.filter(c => c.estado === 'Enviada').reduce((s, c) => s + montoClp(c), 0), color: 'var(--info)' },
+    { f: 'seguir', t: 'Por seguir', n: cots.filter(porSeguir).length, color: 'var(--orange)' },
+    { f: 'vencidas', t: 'Vencidas', n: cots.filter(vencida).length, color: 'var(--warning)' },
+    { f: 'Aprobada', t: 'Aprobadas este mes', n: aprobadasMes.length, monto: aprobadasMes.reduce((s, c) => s + montoClp(c), 0), color: 'var(--success)' },
   ];
 
   const seguir = async (c: CotizacionDoc) => {
@@ -112,7 +112,7 @@ export default function HistorialCotizacionesPage() {
 
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Comercial" title="Cotizaciones"
+      <PageHeader title="Cotizaciones"
         subtitle={`${cots.length} en total · tasa de cierre ${decididas.length ? Math.round((cots.filter(c => c.estado === 'Aprobada').length / decididas.length) * 100) : 0} %`}
         actions={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {puede('cotizaciones.aprobar') && <Link href="/cotizador/plantillas" className="btn btn-ghost"><FileText size={14} /> Plantillas</Link>}
@@ -128,7 +128,7 @@ export default function HistorialCotizacionesPage() {
             style={{ cursor: 'pointer', textAlign: 'left', border: filtro === t.f ? `1px solid ${t.color}` : undefined }}>
             <p className="label-muted">{t.t}</p>
             <p className="kpi-value" style={{ color: t.color }}>{t.n}</p>
-            {t.monto !== undefined && <p style={{ fontSize: '0.78rem', color: 'var(--muted)', margin: 0 }}>{formatMonto(t.monto, 'CLP')}</p>}
+            {t.monto !== undefined && <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', margin: 0 }}>{formatMonto(t.monto, 'CLP')}</p>}
           </button>
         ))}
       </div>
@@ -156,27 +156,27 @@ export default function HistorialCotizacionesPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
                 <thead><tr>
                   {['N°', 'Cotización', 'Estado', 'Total', 'Fecha', 'Cotiza', ''].map(h => (
-                    <th key={h} style={{ padding: '0.6rem 0.9rem', textAlign: h === 'Total' ? 'right' : 'left', fontSize: '0.7rem', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</th>
+                    <th key={h} style={{ padding: '0.6rem 0.9rem', textAlign: h === 'Total' ? 'right' : 'left', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{h}</th>
                   ))}
                 </tr></thead>
                 <tbody>
                   {lista.map(c => (
                     <tr key={c.id} {...filaClicable} role="link" onClick={() => router.push(`/cotizador?edit=${c.id}`)} style={{ cursor: 'pointer', borderTop: '1px solid var(--border2)' }}>
-                      <td style={{ padding: '0.65rem 0.9rem', fontWeight: 700, color: 'var(--y)', whiteSpace: 'nowrap' }}>{folioDe(c.folio)}{c.revision > 0 && <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--muted)', fontWeight: 400 }}>Rev. {c.revision}</span>}</td>
+                      <td style={{ padding: '0.65rem 0.9rem', fontWeight: 700, color: 'var(--y)', whiteSpace: 'nowrap' }}>{folioDe(c.folio)}{c.revision > 0 && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)', fontWeight: 400 }}>Rev. {c.revision}</span>}</td>
                       <td style={{ padding: '0.65rem 0.9rem', maxWidth: 380 }}>
                         <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.titulo}</span>
-                        <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{c.clientes?.nombre_cliente || 'Sin cliente'}{c.clientes?.empresa ? ` · ${c.clientes.empresa}` : ''}</span>
-                        {otDe[c.id] && <Link href={`/ordenes/${otDe[c.id].id}`} onClick={e => e.stopPropagation()} style={{ marginLeft: 6, fontSize: '0.72rem' }}>{folioOT(otDe[c.id].folio)}</Link>}
+                        <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{c.clientes?.nombre_cliente || 'Sin cliente'}{c.clientes?.empresa ? ` · ${c.clientes.empresa}` : ''}</span>
+                        {otDe[c.id] && <Link href={`/ordenes/${otDe[c.id].id}`} onClick={e => e.stopPropagation()} style={{ marginLeft: 6, fontSize: 'var(--fs-xs)' }}>{folioOT(otDe[c.id].folio)}</Link>}
                       </td>
                       <td style={{ padding: '0.65rem 0.9rem' }}>
                         <EstadoPill estado={c.estado} vencida={vencida(c)} />
-                        {c.estado === 'Enviada' && c.vista_at && <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--info)' }}>La abrió el {formatDate(c.vista_at)}</span>}
-                        {porSeguir(c) && <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--orange)' }}>Sin respuesta hace {diasSinMovimiento({ seguimiento_at: c.seguimiento_at ?? null, enviada_at: c.enviada_at ?? null, created_at: c.created_at })} días</span>}
-                        {c.estado === 'Rechazada' && c.motivo_perdida && <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--muted)' }}>{c.motivo_perdida}</span>}
+                        {c.estado === 'Enviada' && c.vista_at && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--info)' }}>La abrió el {formatDate(c.vista_at)}</span>}
+                        {porSeguir(c) && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--orange)' }}>Sin respuesta hace {diasSinMovimiento({ seguimiento_at: c.seguimiento_at ?? null, enviada_at: c.enviada_at ?? null, created_at: c.created_at })} días</span>}
+                        {c.estado === 'Rechazada' && c.motivo_perdida && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{c.motivo_perdida}</span>}
                       </td>
                       <td style={{ padding: '0.65rem 0.9rem', textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{formatMonto(c.total, c.moneda)}</td>
-                      <td style={{ padding: '0.65rem 0.9rem', fontSize: '0.8rem', color: 'var(--muted)', whiteSpace: 'nowrap' }}>{formatDate(c.fecha_emision || c.created_at)}</td>
-                      <td style={{ padding: '0.65rem 0.9rem', fontSize: '0.8rem', color: 'var(--muted)' }}>{c.vendedor_id ? equipo[c.vendedor_id]?.nombre?.split(' ')[0] || '—' : '—'}</td>
+                      <td style={{ padding: '0.65rem 0.9rem', fontSize: 'var(--fs-sm)', color: 'var(--muted)', whiteSpace: 'nowrap' }}>{formatDate(c.fecha_emision || c.created_at)}</td>
+                      <td style={{ padding: '0.65rem 0.9rem', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{c.vendedor_id ? equipo[c.vendedor_id]?.nombre?.split(' ')[0] || '—' : '—'}</td>
                       <td style={{ padding: '0.65rem 0.9rem' }} onClick={e => e.stopPropagation()}>
                         <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                           {porSeguir(c) && puede('cotizaciones.crear') && <button className="btn btn-ghost btn-xs" title="Hacer seguimiento" onClick={() => seguir(c)} style={{ color: 'var(--orange)' }}><BellRing size={12} /></button>}
@@ -189,7 +189,7 @@ export default function HistorialCotizacionesPage() {
               </table>
             </TablaAdaptable>
           )}
-        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.78rem' }}>
+        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>
           {lista.length} cotizaciones · {formatMonto(lista.reduce((s, c) => s + montoClp(c), 0), 'CLP')}
         </div>
       </div>

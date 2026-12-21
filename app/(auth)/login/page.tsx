@@ -56,7 +56,7 @@ export default function LoginPage() {
     setLoading(false);
     if (err && !/rate|seconds/i.test(err.message)) { setError(err.message); return; }
     setAviso(err ? 'Ya se envió un enlace hace poco. Espera un momento y revisa tu correo.'
-      : 'Si ese correo tiene usuario, te llegará un enlace para crear una contraseña nueva. Si no llega en unos minutos, pídele al administrador un «enlace de acceso» (Mi empresa → Usuarios).');
+      : 'Si ese correo tiene usuario, te llegará un enlace para crear una contraseña nueva. Si no llega en unos minutos, pídele al administrador un «enlace de acceso» (Configuración → Usuarios).');
   };
 
   if (checking) {
@@ -82,7 +82,7 @@ export default function LoginPage() {
         {/* Marca */}
         <div className="mb-8 flex flex-col items-center text-center">
           <LogoImg height={40} />
-          <p className="mt-3 font-display text-xs font-bold uppercase tracking-[0.14em] text-accent">Electricidad y energía · ERP</p>
+          <p className="mt-3 font-display text-xs font-semibold text-accent">Electricidad y energía · ERP</p>
         </div>
 
         <div className="panel-y p-8">

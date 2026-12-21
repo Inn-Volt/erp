@@ -39,7 +39,7 @@ import { formatCLP } from '@/utils';
 
 const lbl = { display: 'block', marginBottom: 5 } as const;
 const pctTxt = (v: number) => String(v).replace('.', ',');
-const notaSuave = { margin: 0, padding: '0.5rem 0.75rem', borderRadius: 8, fontSize: '0.8rem', color: 'var(--text)' } as const;
+const notaSuave = { margin: 0, padding: '0.5rem 0.75rem', borderRadius: 8, fontSize: 'var(--fs-sm)', color: 'var(--text)' } as const;
 
 /** Lo de la calculadora con que abre una ficha: lo guardado, lo de la versión anterior o vacío. */
 function entradaInicial(f: Trabajador | NuevoTrabajador, p: ParametrosRemuneraciones): EntradaRemuneracion {
@@ -95,7 +95,7 @@ function FormFicha({ ficha, retencion, cuentas, p, fase32, onValoresLegales, onC
           <input className="input" autoFocus value={d.nombre} onChange={e => set({ nombre: e.target.value })} placeholder={interno ? 'Joaquín Soto' : 'Pedro Rojas / Eléctrica Sur SpA'} /></div>
         <div><label className="label-muted" style={lbl}>RUT</label>
           <input className="input" value={d.rut || ''} onChange={e => set({ rut: e.target.value })} onBlur={() => d.rut && set({ rut: formatearRut(d.rut) })} placeholder="12.345.678-5" />
-          {d.rut && avisoRut(d.rut) && <span style={{ fontSize: '0.72rem', color: 'var(--danger)' }}>{avisoRut(d.rut)}</span>}</div>
+          {d.rut && avisoRut(d.rut) && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>{avisoRut(d.rut)}</span>}</div>
         <div><label className="label-muted" style={lbl}>{interno ? 'Cargo' : 'Oficio'}</label>
           <input className="input" value={d.oficio || ''} onChange={e => set({ oficio: e.target.value })} placeholder={interno ? 'Maestro eléctrico' : 'Ayudante, subcontrato…'} /></div>
         {interno ? <>
@@ -105,7 +105,7 @@ function FormFicha({ ficha, retencion, cuentas, p, fase32, onValoresLegales, onC
               {cuentas.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select></div>
           {fase26 && <>
-            <label style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', color: 'var(--text)', fontSize: '0.88rem' }}>
+            <label style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', color: 'var(--text)', fontSize: 'var(--fs-md)' }}>
               <input type="checkbox" checked={!!d.facturable} onChange={e => set({ facturable: e.target.checked })} style={{ accentColor: 'var(--y-brand)', width: 16, height: 16 }} />
               Sus horas se cobran (facturable): socios y personal interno que se cobra en las cotizaciones</label>
             {d.facturable && (
@@ -123,22 +123,22 @@ function FormFicha({ ficha, retencion, cuentas, p, fase32, onValoresLegales, onC
             <CalculadoraSueldo entrada={entrada} onEntrada={setEntrada} p={p} jornada={jornada}
               onJornada={x => set(x)} onValoresLegales={onValoresLegales} />
           </div>
-          <p style={{ gridColumn: '1 / -1', margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>
+          <p style={{ gridColumn: '1 / -1', margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
             Con cuenta en el ERP puede registrar sus propias horas: cada hora suma su parte del costo del día.</p>
         </> : <>
           <div><label className="label-muted" style={lbl}>Valor por jornada (líquido)</label>
             <NumeroInput className="input" prefijo="$" value={d.valor_jornada} onChange={v => set({ valor_jornada: v })} /></div>
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.86rem', color: 'var(--text)', cursor: 'pointer', alignSelf: 'end', paddingBottom: '0.5rem' }}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer', alignSelf: 'end', paddingBottom: '0.5rem' }}>
             <input type="checkbox" checked={d.honorarios} onChange={e => set({ honorarios: e.target.checked })} style={{ accentColor: 'var(--y-brand)', width: 16, height: 16 }} />
             Da boleta de honorarios</label>
-          <p style={{ gridColumn: '1 / -1', margin: 0, padding: '0.55rem 0.8rem', borderRadius: 8, background: 'var(--bg3)', fontSize: '0.84rem', color: 'var(--text)' }}>
+          <p style={{ gridColumn: '1 / -1', margin: 0, padding: '0.55rem 0.8rem', borderRadius: 8, background: 'var(--bg3)', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             Una jornada cuesta <b>{formatCLP(bruto)}</b>
-            <span style={{ display: 'block', fontSize: '0.76rem', color: 'var(--muted)' }}>
+            <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
               {d.honorarios ? `${formatCLP(d.valor_jornada)} líquidos + ${formatCLP(bruto - d.valor_jornada)} de retención (${pctTxt(retencion)} %) que se paga al SII.`
                 : 'Sin boleta: el costo es lo que se le paga.'} Al registrar se puede cambiar el monto de cada día.</span>
           </p>
         </>}
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.86rem', color: 'var(--text)', cursor: 'pointer' }}>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer' }}>
           <input type="checkbox" checked={d.activo} onChange={e => set({ activo: e.target.checked })} style={{ accentColor: 'var(--y-brand)', width: 16, height: 16 }} /> Activo</label>
         <div style={{ gridColumn: '1 / -1' }}><label className="label-muted" style={lbl}>Nota</label>
           <input className="input" value={d.nota || ''} onChange={e => set({ nota: e.target.value })} placeholder="Banco y cuenta, especialidad…" /></div>
@@ -216,7 +216,7 @@ export default function EquipoPage() {
   const sinCalculadora = fase32 ? lista.filter(t => t.tipo === 'interno' && t.activo && !t.remuneracion).length : 0;
   const cuentaDe = (id: string | null) => cuentas.find(c => c.id === id)?.nombre;
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Finanzas" title="Mano de obra" /><FaltaSQL archivo="supabase_fase20_control_proyecto.sql" /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Mano de obra" /><FaltaSQL archivo="supabase_fase20_control_proyecto.sql" /></div>;
 
   return (
     <div className="anim-in">
@@ -225,7 +225,7 @@ export default function EquipoPage() {
       {calculadora && <CalculadoraSuelta p={par.p} onValoresLegales={abrirValores} onCerrar={() => setCalculadora(false)}
         onCrearFicha={(e, j) => { setCalculadora(false); setVista('interno'); setFicha({ ...fichaVacia('interno'), ...j, remuneracion: e }); }} />}
       {valores && <ValoresLegales inicial={valores} onCerrar={() => setValores(null)} onGuardar={guardarValores} />}
-      <PageHeader eyebrow="Finanzas" title="Mano de obra"
+      <PageHeader title="Mano de obra"
         subtitle="El costo de la mano de obra: el personal interno con su liquidación de sueldo chilena, y los externos por lo que se les paga."
         actions={<>
           {fase26 && <Link className="btn btn-ghost" href="/costos-empresa">Costos de la empresa</Link>}
@@ -235,13 +235,13 @@ export default function EquipoPage() {
         </>} />
 
       {par.actualizados && (
-        <div className="panel-y" style={{ padding: '0.75rem 1rem', marginBottom: 12, fontSize: '0.86rem', color: 'var(--text)', background: 'var(--y-soft)', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="panel-y" style={{ padding: '0.75rem 1rem', marginBottom: 12, fontSize: 'var(--fs-md)', color: 'var(--text)', background: 'var(--y-soft)', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ flex: 1, minWidth: 220 }}>La app trae valores legales de {PARAMETROS_VIGENTES.vigencia}, más nuevos que los guardados: revísalos y guarda para recalcular el costo de las fichas.</span>
           <button className="btn btn-ghost btn-sm" onClick={abrirValores}>Revisar</button>
         </div>
       )}
       {sinCalculadora > 0 && vista === 'interno' && (
-        <div className="panel-y" style={{ padding: '0.75rem 1rem', marginBottom: 12, fontSize: '0.86rem', color: 'var(--text)' }}>
+        <div className="panel-y" style={{ padding: '0.75rem 1rem', marginBottom: 12, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
           {sinCalculadora === 1 ? 'Una ficha del personal interno está' : `${sinCalculadora} fichas del personal interno están`} con el cálculo de antes
           (líquido y porcentajes): ábrelas, revisa AFP, salud y contrato, y guarda para calcular con la gratificación, los topes y el impuesto.
         </div>
@@ -256,7 +256,7 @@ export default function EquipoPage() {
           ))}
           <span style={{ flex: 1 }} />
           {vista === 'externo' && (
-            <span style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.82rem', color: 'var(--muted)' }}>
+            <span style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
               Retención boleta de honorarios
               <NumeroInput className="input" sufijo="%" value={retencion} onChange={setRetencion} max={99} envoltura={{ width: 100 }} />
               {retencion !== retGuardada && <button className="btn btn-ghost btn-sm" onClick={guardarRetencion}><Check size={13} /> Guardar</button>}
@@ -272,20 +272,20 @@ export default function EquipoPage() {
           ) : visibles.map(t => (
             <div key={t.id} style={{ display: 'flex', gap: 12, padding: '0.8rem 1rem', borderTop: '1px solid var(--border2)', alignItems: 'center', flexWrap: 'wrap', opacity: t.activo ? 1 : 0.55 }}>
               <span style={{ flex: '1 1 220px', minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)' }}>{t.nombre}{!t.activo && <span className="badge" style={{ marginLeft: 6, fontSize: '0.7rem' }}>Inactivo</span>}
-                  {t.tipo === 'interno' && t.facturable && <span className="badge" style={{ marginLeft: 6, fontSize: '0.7rem', background: 'var(--y-soft)', color: 'var(--text)' }}
+                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)' }}>{t.nombre}{!t.activo && <span className="badge" style={{ marginLeft: 6, fontSize: 'var(--fs-xs)' }}>Inactivo</span>}
+                  {t.tipo === 'interno' && t.facturable && <span className="badge" style={{ marginLeft: 6, fontSize: 'var(--fs-xs)', background: 'var(--y-soft)', color: 'var(--text)' }}
                     title="Sus horas se cobran: entran en la tarifa de Costos de la empresa">Facturable{t.horas_facturables_mes ? ` · ${pctTxt(Number(t.horas_facturables_mes))} h/mes` : ''}</span>}
-                  {fase32 && t.tipo === 'interno' && !t.remuneracion && <span className="badge" style={{ marginLeft: 6, fontSize: '0.7rem' }}
+                  {fase32 && t.tipo === 'interno' && !t.remuneracion && <span className="badge" style={{ marginLeft: 6, fontSize: 'var(--fs-xs)' }}
                     title="Ficha de la versión anterior: ábrela y guarda para calcular con la ley chilena">Cálculo de antes</span>}</span>
-                <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--muted)' }}>
+                <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                   {[t.oficio, t.rut, t.tipo === 'interno' && t.usuario_id ? `cuenta: ${cuentaDe(t.usuario_id) || 'ligada'}` : null].filter(Boolean).join(' · ') || '—'}</span>
               </span>
-              <span style={{ textAlign: 'right', minWidth: 170, fontSize: '0.8rem', color: 'var(--muted)' }}>
+              <span style={{ textAlign: 'right', minWidth: 170, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                 {t.tipo === 'interno' ? <>
-                  <b style={{ display: 'block', color: 'var(--text)', fontSize: '0.92rem' }}>{formatCLP(costoDia(t))} al día</b>
+                  <b style={{ display: 'block', color: 'var(--text)', fontSize: 'var(--fs-md)' }}>{formatCLP(costoDia(t))} al día</b>
                   {formatCLP(costoHora(t))} la hora · líquido {formatCLP(Number(t.sueldo_liquido))}
                 </> : <>
-                  <b style={{ display: 'block', color: 'var(--text)', fontSize: '0.92rem' }}>{formatCLP(costoExterno(t.valor_jornada, t.honorarios, retGuardada))} la jornada</b>
+                  <b style={{ display: 'block', color: 'var(--text)', fontSize: 'var(--fs-md)' }}>{formatCLP(costoExterno(t.valor_jornada, t.honorarios, retGuardada))} la jornada</b>
                   {formatCLP(Number(t.valor_jornada))} líquido · {t.honorarios ? 'con boleta de honorarios' : 'sin boleta'}
                 </>}
               </span>

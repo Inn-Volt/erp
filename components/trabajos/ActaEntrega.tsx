@@ -176,7 +176,7 @@ export default function ActaEntrega({ cot, acta: inicial, responsable, onCerrar,
             <>
               <label><Rotulo>Plantilla del acta</Rotulo>
                 <select className={campo} value={d.plantilla_id || ''} onChange={e => elegirPlantilla(e.target.value)}>
-                  <option value="">{plantillas.length ? 'Sin plantilla' : 'Sin plantillas de entrega: créalas en Mi empresa → Plantillas de informe'}</option>
+                  <option value="">{plantillas.length ? 'Sin plantilla' : 'Sin plantillas de entrega: créalas en Configuración → Plantillas de informe'}</option>
                   {plantillas.map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                 </select></label>
               {(d.campos.length > 0 || d.checklist.length > 0) && <div className="rounded-2xl border border-line bg-surface p-3"><FormularioInforme informe={d} onCambiar={setInforme} grande carpetaFotos={`entregas/${cot.id}`} /></div>}

@@ -143,11 +143,11 @@ export const avancesService = {
 // ── Proyectos ──
 export type EstadoProyecto = 'planificado' | 'en_curso' | 'en_pausa' | 'terminado' | 'cancelado';
 export const ESTADOS_PROYECTO: { clave: EstadoProyecto; nombre: string; color: string }[] = [
-  { clave: 'planificado', nombre: 'Planificado', color: '#64748b' },
-  { clave: 'en_curso', nombre: 'En curso', color: '#2563eb' },
-  { clave: 'en_pausa', nombre: 'En pausa', color: '#d97706' },
-  { clave: 'terminado', nombre: 'Terminado', color: '#16a34a' },
-  { clave: 'cancelado', nombre: 'Cancelado', color: '#dc2626' },
+  { clave: 'planificado', nombre: 'Planificado', color: 'var(--muted)' },
+  { clave: 'en_curso', nombre: 'En curso', color: 'var(--info)' },
+  { clave: 'en_pausa', nombre: 'En pausa', color: 'var(--warning)' },
+  { clave: 'terminado', nombre: 'Terminado', color: 'var(--success)' },
+  { clave: 'cancelado', nombre: 'Cancelado', color: 'var(--danger)' },
 ];
 export interface Proyecto {
   id: string; folio: number; nombre: string; cliente_id: string | null; sucursal_id: string | null; descripcion: string | null;

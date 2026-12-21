@@ -27,7 +27,7 @@ const CATEGORIAS: { clave: CategoriaCot; nombre: string }[] = [
 ];
 const COLOR_ORIGEN: Record<string, string> = {
   'Medido en terreno': 'var(--success)', 'Declarado por el cliente': 'var(--info)',
-  'Estimado por el técnico': '#d97706', 'Pendiente de confirmar': 'var(--danger)',
+  'Estimado por el técnico': 'var(--warning)', 'Pendiente de confirmar': 'var(--danger)',
 };
 
 export interface TextosLevantamiento { montaje: string; exclusiones: string; pendientes: string }
@@ -85,7 +85,7 @@ export default function DesdeLevantamiento({ agendaId, catalogo, onInsertar, onC
   const bloqueLectura = (titulo: string, xs: { etiqueta: string; texto: string }[]) => xs.length ? (
     <div>
       <span className="label-muted">{titulo}</span>
-      <ul style={{ margin: '4px 0 0', paddingLeft: '1.1rem', fontSize: '0.84rem', color: 'var(--text)' }}>
+      <ul style={{ margin: '4px 0 0', paddingLeft: '1.1rem', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
         {xs.map((x, i) => <li key={i}><b>{x.etiqueta}:</b> {x.texto}</li>)}
       </ul>
     </div>
@@ -102,12 +102,12 @@ export default function DesdeLevantamiento({ agendaId, catalogo, onInsertar, onC
         <div style={{ padding: '1rem 1.25rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
           {!a ? <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--muted)' }}><Loader2 size={15} className="iv-spin" /> Leyendo los informes…</div>
             : !informes?.length ? <p style={{ margin: 0, color: 'var(--muted)' }}>Esta visita no tiene informes.</p> : <>
-              <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>
+              <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>
                 {informes.length} informe{informes.length === 1 ? '' : 's'}: {informes.map(i => i.plantilla_nombre).join(', ')}. Revisa, corrige y elige qué entra.
                 Lo que tenga artículo en la biblioteca toma su precio; lo demás queda sin precio para valorizar.
               </p>
               {borradores > 0 && (
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--warning)', display: 'flex', gap: 6, alignItems: 'center' }}>
+                <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--warning)', display: 'flex', gap: 6, alignItems: 'center' }}>
                   <AlertTriangle size={14} /> {borradores} informe{borradores === 1 ? ' está' : 's están'} en borrador: puede faltar información.</p>
               )}
               {bloqueLectura('Lo que pide el cliente', a.requisitos)}
@@ -115,7 +115,7 @@ export default function DesdeLevantamiento({ agendaId, catalogo, onInsertar, onC
 
               <div>
                 <span className="label-muted">Trabajos, materiales, equipos y servicios detectados ({filas.length})</span>
-                {!filas.length && <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: 'var(--muted)' }}>Los informes no traen ítems para cotizar.</p>}
+                {!filas.length && <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>Los informes no traen ítems para cotizar.</p>}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
                   {filas.map(f => {
                     const m = matches[f.id];
@@ -129,7 +129,7 @@ export default function DesdeLevantamiento({ agendaId, catalogo, onInsertar, onC
                             <select className="input" value={f.categoria} onChange={e => set(f.id, { categoria: e.target.value as CategoriaCot })} aria-label="Categoría">
                               {CATEGORIAS.map(c => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}</select>
                           </div>
-                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: '0.74rem' }}>
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 'var(--fs-xs)' }}>
                             <span style={{ color: COLOR_ORIGEN[f.origen] || 'var(--muted)', fontWeight: 600 }}>● {f.cantidad === null ? 'Sin cantidad: por confirmar' : f.origen}</span>
                             <span style={{ color: 'var(--muted)' }}>· {f.informe}</span>
                             {f.especificacion && <span style={{ color: 'var(--muted)' }}>· {f.especificacion}</span>}
@@ -156,14 +156,14 @@ export default function DesdeLevantamiento({ agendaId, catalogo, onInsertar, onC
                   </label>
                 ))}
               </div>
-              <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.86rem', color: 'var(--text)' }}>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                 <input type="checkbox" checked={pasarTextos} onChange={e => setPasarTextos(e.target.checked)} style={{ accentColor: 'var(--y-brand)' }} />
                 Agregar montaje, exclusiones y pendientes a la introducción de la cotización</label>
             </>}
         </div>
 
         <div style={{ padding: '0.9rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ flex: 1, fontSize: '0.78rem', color: 'var(--muted)', minWidth: 180 }}>
+          <span style={{ flex: 1, fontSize: 'var(--fs-sm)', color: 'var(--muted)', minWidth: 180 }}>
             {incluidas.length} ítem{incluidas.length === 1 ? '' : 's'}{sinCantidad ? ` · ${sinCantidad} sin cantidad (entran en 0, por confirmar)` : ''}</span>
           <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn btn-primary" disabled={!incluidas.length && !pasarTextos} onClick={crear}>Crear partidas</button>

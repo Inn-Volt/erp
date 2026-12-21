@@ -83,8 +83,8 @@ export default function EnviarCotizacionModal({ cot, empresaNombre, vendedor, on
     } finally { setGuardando(false); }
   };
 
-  const fila: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', color: 'var(--muted)' };
-  const btn: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', width: '100%', height: 42, borderRadius: 'var(--r)', border: '1px solid var(--border2)', background: 'var(--bg3)', color: 'var(--text)', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none' };
+  const fila: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 'var(--fs-xs)', color: 'var(--muted)' };
+  const btn: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', width: '100%', height: 42, borderRadius: 'var(--r)', border: '1px solid var(--border2)', background: 'var(--bg3)', color: 'var(--text)', cursor: 'pointer', fontSize: 'var(--fs-sm)', fontWeight: 600, textDecoration: 'none' };
 
   return (
     <div className="modal-overlay">
@@ -96,8 +96,8 @@ export default function EnviarCotizacionModal({ cot, empresaNombre, vendedor, on
 
         <div style={{ padding: '1.2rem 1.4rem', display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
           <div style={{ background: 'var(--bg3)', borderRadius: 'var(--r)', padding: '0.75rem 0.9rem' }}>
-            <p style={{ fontWeight: 700, color: 'var(--text)', fontSize: '0.9rem' }}>{cot.clientes?.nombre_cliente || '—'}</p>
-            <p style={{ fontFamily: 'var(--font-display)', fontWeight: 900, color: 'var(--y)', fontSize: '1.1rem' }}>{total}</p>
+            <p style={{ fontWeight: 700, color: 'var(--text)', fontSize: 'var(--fs-md)' }}>{cot.clientes?.nombre_cliente || '—'}</p>
+            <p style={{ fontFamily: 'var(--font-display)', fontWeight: 900, color: 'var(--y)', fontSize: 'var(--fs-lg)' }}>{total}</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 6 }}>
               <span style={fila}><Send size={12} /> {cot.enviada_at ? `Enviada el ${formatDate(cot.enviada_at)}` : 'Aún no enviada'}</span>
               <span style={fila}><Eye size={12} /> {cot.vista_at ? `El cliente la abrió el ${formatDate(cot.vista_at)}` : 'El cliente aún no la abre'}</span>
@@ -108,7 +108,7 @@ export default function EnviarCotizacionModal({ cot, empresaNombre, vendedor, on
           </div>
 
           {!link && (
-            <p style={{ fontSize: '0.74rem', color: 'var(--danger)' }}>
+            <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>
               El link para el cliente se habilita al ejecutar <code>supabase_mejoras_comerciales.sql</code> en Supabase.
             </p>
           )}
@@ -116,7 +116,7 @@ export default function EnviarCotizacionModal({ cot, empresaNombre, vendedor, on
           {link && (
             <button onClick={copiar} style={btn}><Copy size={15} /> Copiar link para el cliente</button>
           )}
-          <a href={waUrl} target="_blank" rel="noreferrer" onClick={registrarEnvio} style={{ ...btn, background: '#1f8f4e', borderColor: '#1f8f4e', color: '#fff' }}>
+          <a href={waUrl} target="_blank" rel="noreferrer" onClick={registrarEnvio} style={{ ...btn, background: 'var(--success)', borderColor: 'var(--success)', color: '#fff' }}>
             <MessageCircle size={15} /> {esSeguimiento ? 'Seguimiento por WhatsApp' : 'Enviar por WhatsApp'}
           </a>
           <a href={mailUrl} onClick={registrarEnvio} style={btn}><Mail size={15} /> {esSeguimiento ? 'Seguimiento por correo' : 'Enviar por correo'}</a>
@@ -127,7 +127,7 @@ export default function EnviarCotizacionModal({ cot, empresaNombre, vendedor, on
               <button onClick={marcarSeguimiento} disabled={guardando} className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
                 {guardando ? <Loader2 size={14} className="iv-spin" /> : <CheckCircle2 size={14} />} Marcar seguimiento hecho
               </button>
-              <p style={{ fontSize: '0.7rem', color: 'var(--faint)', textAlign: 'center' }}>
+              <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--faint)', textAlign: 'center' }}>
                 Si no responde, en unos días volverá a aparecer en «Por seguir».
               </p>
             </>

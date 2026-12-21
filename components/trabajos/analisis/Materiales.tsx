@@ -54,14 +54,14 @@ export default function Materiales({ a, partidas, edicion, cotId, onRegistrarCom
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: '0.84rem', color: 'var(--text)' }}>
+        <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
           Materiales: <b>{formatCLP(t.gastado)}</b> gastados de {formatCLP(t.presupuesto)} · queda <Queda v={t.queda} /></span>
         <span style={{ flex: 1 }} />
-        <Link href={`/compras?trabajo=${cotId}`} style={{ fontSize: '0.8rem' }}>Ver las compras del trabajo</Link>
+        <Link href={`/compras?trabajo=${cotId}`} style={{ fontSize: 'var(--fs-sm)' }}>Ver las compras del trabajo</Link>
         {onRegistrarCompra && <button className="btn btn-primary btn-sm" onClick={onRegistrarCompra}><Sparkles size={13} /> Registrar compra (IA)</button>}
       </div>
       <TablaAdaptable corte="grande">
-        <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%' }}>
+        <table className="iv-table" style={{ fontSize: 'var(--fs-sm)', width: '100%' }}>
           <thead><tr>
             <th>Material</th><th>Partida</th><th style={num}>Cotizado</th><th style={num}>Comprado</th><th style={num}>Pendiente</th>
             {ed && <th style={num}>Costo unitario</th>}
@@ -124,7 +124,7 @@ export default function Materiales({ a, partidas, edicion, cotId, onRegistrarCom
           <button className="btn btn-ghost btn-xs" onClick={() => edicion.agregar('material', partidaNueva)}><Plus size={12} /> Material</button>
         </div>
       )}
-      <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>
+      <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
         Comprado = lo de las boletas y facturas con detalle asignado a cada material (en su unidad). Una compra sin detalle suma a lo gastado de su
         partida pero no a lo comprado de un material: regístrala con «Registrar compra (IA)» o detállala en Compras.
       </p>

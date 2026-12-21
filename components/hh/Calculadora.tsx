@@ -255,7 +255,7 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
               <button type="button" className="btn btn-ghost btn-xs" style={{ alignSelf: 'flex-start' }} onClick={() => setVerNotas(true)}><StickyNote size={12} /> Agregar una nota interna</button>
             )}
             {b.foto && (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8rem', color: 'var(--muted)', background: 'var(--bg3)', borderRadius: 10, padding: '8px 10px' }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)', background: 'var(--bg3)', borderRadius: 10, padding: '8px 10px' }}>
                 <span style={{ flex: '1 1 220px' }}>Con los valores del día en que se guardó: UF {formatoIndicador(b.foto.dia.uf.valor)} ({fechaCL(b.foto.dia.uf.fecha)}) y las tarifas de ese momento.</span>
                 <button className="btn btn-ghost btn-xs" onClick={pasarAHoy}><RefreshCw size={12} /> Usar los de hoy</button>
               </div>
@@ -277,11 +277,11 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
 
         <aside ref={resumen} className={`panel-y ${s.resumen}`} aria-label="Resumen del cálculo">
           <p className="section-label" style={{ margin: 0 }}>Resumen</p>
-          <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: '0.88rem', color: 'var(--text)' }}>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             <Interruptor activo={b.urgencia} onChange={() => cambiar({ urgencia: !b.urgencia })} etiqueta="Urgencia o fin de semana" />
             <span>Urgencia o fin de semana <span style={{ color: 'var(--muted)' }}>(+{pctCL(p.recargo_urgencia)})</span></span>
           </label>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: '0.88rem', color: 'var(--text)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)', flexWrap: 'wrap' }}>
             <Interruptor activo={b.gestion > 0} etiqueta="Gestión de proyecto"
               onChange={() => cambiar({ gestion: b.gestion > 0 ? 0 : (cat.parametros.gestion_proyecto || 0.1) })} />
             <span style={{ flex: 1, minWidth: 140 }}>Gestión de proyecto <span style={{ color: 'var(--muted)' }}>(coordinación, trámites)</span></span>

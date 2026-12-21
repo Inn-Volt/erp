@@ -37,7 +37,7 @@ function KpiCard({ label, value, sub, icon: Icon, accent }: {
         </div>
       </div>
       <p className="kpi-value">{value}</p>
-      {sub && <p style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{sub}</p>}
+      {sub && <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{sub}</p>}
     </div>
   );
 }
@@ -111,7 +111,6 @@ export default function DashboardPage() {
       )}
       {/* Header */}
       <PageHeader
-        eyebrow="Resumen del sistema"
         title="Resultados"
         subtitle="Ventas, dinero y meta del mes, de un vistazo"
         actions={<>
@@ -156,8 +155,8 @@ export default function DashboardPage() {
                 style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.7rem 0.8rem', background: 'var(--bg3)', border: '1px solid var(--border2)', borderRadius: 'var(--r)', cursor: 'pointer', textAlign: 'left' }}>
                 <e.icon size={16} color={e.color} style={{ flexShrink: 0 }} />
                 <span style={{ minWidth: 0 }}>
-                  <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: '1.2rem', color: 'var(--text)', lineHeight: 1 }}>{e.v ?? '—'}</span>
-                  <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--muted)', marginTop: 2 }}>{i + 1}. {e.label}</span>
+                  <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'var(--fs-lg)', color: 'var(--text)', lineHeight: 1 }}>{e.v ?? '—'}</span>
+                  <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 2 }}>{i + 1}. {e.label}</span>
                 </span>
               </button>
             ))}
@@ -174,15 +173,15 @@ export default function DashboardPage() {
                 <p className="section-label" style={{ margin: 0, color: 'var(--orange)' }}><BellRing size={12} /> Por seguir hoy ({porSeguir.length})</p>
                 <button onClick={() => router.push('/cotizador/historial')} className="btn btn-ghost btn-xs">Ver todas <ChevronRight size={11} /></button>
               </div>
-              <p style={{ fontSize: '0.72rem', color: 'var(--muted)', marginBottom: '0.6rem' }}>Cotizaciones pendientes sin respuesta hace 3 días o más. Un seguimiento a tiempo recupera muchas ventas.</p>
+              <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginBottom: '0.6rem' }}>Cotizaciones pendientes sin respuesta hace 3 días o más. Un seguimiento a tiempo recupera muchas ventas.</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                 {porSeguir.slice(0, 5).map(c => (
                   <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.55rem 0.7rem', background: 'var(--bg3)', borderRadius: 'var(--r-sm)' }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <p style={{ fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {formatFolio(c.folio)} · {c.clientes?.nombre_cliente || '—'}
                       </p>
-                      <p style={{ fontSize: '0.7rem', color: 'var(--muted)', display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', display: 'flex', gap: 8, alignItems: 'center' }}>
                         <span style={{ color: 'var(--orange)' }}>{diasSinMovimiento(c)} días</span>
                         <span>{formatMoneda(c.total, (c.moneda as Moneda) || 'CLP')}</span>
                         {c.vista_at && <span style={{ color: 'var(--info)', display: 'inline-flex', alignItems: 'center', gap: 2 }}><Eye size={10} /> la abrió</span>}
@@ -203,7 +202,7 @@ export default function DashboardPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                   {orden.map(([m, n]) => (
                     <div key={m}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', marginBottom: 3 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-xs)', marginBottom: 3 }}>
                         <span style={{ color: 'var(--text)' }}>{m}</span>
                         <span style={{ color: 'var(--muted)' }}>{n} · {Math.round((n / total) * 100)}%</span>
                       </div>
@@ -237,7 +236,7 @@ export default function DashboardPage() {
           ) : recientes.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--muted)' }}>
               <FileText size={32} style={{ margin: '0 auto 0.75rem', opacity: 0.3 }} />
-              <p style={{ fontSize: '0.875rem' }}>Sin cotizaciones aún</p>
+              <p style={{ fontSize: 'var(--fs-md)' }}>Sin cotizaciones aún</p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
@@ -255,17 +254,17 @@ export default function DashboardPage() {
                     onMouseEnter={e => (e.currentTarget.style.background = 'var(--y-soft)')}
                     onMouseLeave={e => (e.currentTarget.style.background = 'var(--bg3)')}
                   >
-                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: '0.85rem', color: 'var(--y)', minWidth: 72 }}>
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'var(--fs-md)', color: 'var(--y)', minWidth: 72 }}>
                       {formatFolio(c.folio)}
                     </span>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ fontWeight: 500, fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <p style={{ fontWeight: 500, fontSize: 'var(--fs-md)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {c.clientes?.nombre_cliente || '—'}
                       </p>
-                      <p style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{formatDate(c.created_at)}</p>
+                      <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{formatDate(c.created_at)}</p>
                     </div>
                     <span style={{ color: ec.color, background: ec.bg, ...badgeStyle }}>{c.estado}</span>
-                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.85rem', color: 'var(--text)', minWidth: 90, textAlign: 'right' }}>
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-md)', color: 'var(--text)', minWidth: 90, textAlign: 'right' }}>
                       {formatMoneda(c.total, (c.moneda as Moneda) || 'CLP')}
                     </span>
                     <ChevronRight size={13} color="var(--muted)" />
@@ -290,8 +289,8 @@ export default function DashboardPage() {
                 ['Email', empresa.email],
               ].filter(([, v]) => v).map(([k, v]) => (
                 <div key={k} style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', paddingBottom: '0.5rem', borderBottom: '1px solid var(--border2)' }}>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--muted)', fontFamily: 'var(--font-display)' }}>{k}</span>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--text)' }}>{v}</span>
+                  <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', fontFamily: 'var(--font-display)' }}>{k}</span>
+                  <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>{v}</span>
                 </div>
               ))}
             </div>
@@ -321,11 +320,11 @@ export default function DashboardPage() {
             <div className="panel" style={{ padding: '1.25rem' }}>
               <p className="section-label" style={{ marginBottom: '1rem' }}><Users size={12} /> Estadísticas</p>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0', borderBottom: '1px solid var(--border2)' }}>
-                <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>Clientes activos</span>
+                <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Clientes activos</span>
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, color: 'var(--y)' }}>{totalClientes}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0' }}>
-                <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>Tasa de cierre</span>
+                <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Tasa de cierre</span>
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, color: 'var(--success)' }}>
                   {kpis?.tasa_cierre != null ? `${kpis.tasa_cierre}%` : '—'}
                 </span>
@@ -341,7 +340,7 @@ export default function DashboardPage() {
 const badgeStyle: React.CSSProperties = {
   fontFamily: 'var(--font-display)',
   fontWeight: 700,
-  fontSize: '0.76rem',
+  fontSize: 'var(--fs-xs)',
   padding: '0.2rem 0.5rem',
   whiteSpace: 'nowrap',
 };

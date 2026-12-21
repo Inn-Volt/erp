@@ -146,7 +146,7 @@ export default function Conciliacion({ cobros = [], cuentas, onClose, onCambio }
               {subiendo ? <Loader2 size={13} className="iv-spin" /> : <Upload size={13} />} Subir cartola (CSV o Excel)
               <input type="file" accept=".csv,.txt,.xls,.xlsx" hidden onChange={e => { subir(e.target.files?.[0]); e.target.value = ''; }} />
             </label>
-            <span style={{ fontSize: '0.78rem', color: 'var(--muted)', flex: 1, minWidth: 220 }}>
+            <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', flex: 1, minWidth: 220 }}>
               Bájala desde el banco (movimientos de la cuenta). Puedes subir la misma varias veces: cada movimiento se guarda una sola vez.</span>
           </div>
           <div style={{ display: 'flex', gap: 4 }}>
@@ -156,19 +156,19 @@ export default function Conciliacion({ cobros = [], cuentas, onClose, onCambio }
               Cargos (pagos a proveedores) · {cargos.length}</button>
           </div>
           {movs === null ? <div className="skeleton" style={{ height: 120 }} />
-            : visibles.length === 0 ? <p style={{ margin: 0, padding: '1.5rem 0', textAlign: 'center', color: 'var(--muted)', fontSize: '0.88rem' }}>
+            : visibles.length === 0 ? <p style={{ margin: 0, padding: '1.5rem 0', textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-md)' }}>
                 {movs.length ? 'Nada pendiente en esta vista.' : 'Sube la cartola para empezar.'}</p>
             : visibles.map(m => {
               const sug = sugerencias[m.id];
               const valor = eleccion[m.id] ?? sug?.id ?? '';
               return (
                 <div key={m.id} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '0.6rem 0', borderTop: '1px solid var(--border2)' }}>
-                  <span style={{ flex: '1 1 220px', minWidth: 0, fontSize: '0.85rem', color: 'var(--text)' }}>
+                  <span style={{ flex: '1 1 220px', minWidth: 0, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                     {m.descripcion || 'Movimiento'}
-                    <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--muted)' }}>{formatDate(m.fecha)}{m.referencia ? ` · doc. ${m.referencia}` : ''}{sug && !eleccion[m.id] ? ` · sugerido: ${sug.razon}` : ''}</span>
+                    <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{formatDate(m.fecha)}{m.referencia ? ` · doc. ${m.referencia}` : ''}{sug && !eleccion[m.id] ? ` · sugerido: ${sug.razon}` : ''}</span>
                   </span>
                   <b style={{ fontVariantNumeric: 'tabular-nums', color: m.monto > 0 ? 'var(--success)' : 'var(--danger)', minWidth: 100, textAlign: 'right' }}>{formatCLP(Number(m.monto))}</b>
-                  <select className="input" value={valor} onChange={e => setEleccion(x => ({ ...x, [m.id]: e.target.value }))} style={{ flex: '1 1 220px', fontSize: '0.8rem' }}
+                  <select className="input" value={valor} onChange={e => setEleccion(x => ({ ...x, [m.id]: e.target.value }))} style={{ flex: '1 1 220px', fontSize: 'var(--fs-sm)' }}
                     aria-label="A qué corresponde">
                     <option value="">{m.monto > 0 ? (cuentas ? '¿De qué trabajo es?' : '¿Qué cobro es?') : '¿Qué compra es?'}</option>
                     {m.monto > 0

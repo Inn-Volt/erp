@@ -17,7 +17,7 @@
   .conCostos .fila > [data-celda] { flex-wrap: wrap; text-align: right; }
   .conCostos .fila > [data-celda]::before {
     content: attr(data-celda); display: block; flex-basis: 100%; margin-bottom: 2px; text-align: left;
-    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+    font-size: var(--fs-xs); font-weight: 700; color: var(--muted);
   }
 }
 @container partida (max-width: 860px) {
@@ -29,12 +29,12 @@
   .sinCostos .fila > [data-celda] { flex-wrap: wrap; text-align: right; }
   .sinCostos .fila > [data-celda]::before {
     content: attr(data-celda); display: block; flex-basis: 100%; margin-bottom: 2px; text-align: left;
-    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+    font-size: var(--fs-xs); font-weight: 700; color: var(--muted);
   }
 }
 
 /* Horas propias o externas (fase 27): en una sola fila, del alto de los demás campos. */
 .recurso { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; padding-left: 4px; }
-.recursoSelect { width: 138px; padding: 0.3rem 0.35rem; font-size: 0.74rem; }
+.recursoSelect { width: 138px; padding: 0.3rem 0.35rem; font-size: var(--fs-xs); }
 .horas { width: 84px; }
 .sinHoras :global(.input) { border-color: var(--y-brand); }

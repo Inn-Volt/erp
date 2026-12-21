@@ -16,7 +16,7 @@ import { fechaLocal, formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
 import { pedirTexto } from '@/components/Dialogos';
 
-const COLOR: Record<Anticipo['estado'], string> = { entregado: '#2563eb', rendido: '#16a34a', anulado: '#78716c' };
+const COLOR: Record<Anticipo['estado'], string> = { entregado: 'var(--info)', rendido: 'var(--success)', anulado: 'var(--faint)' };
 
 export default function Anticipos({ anticipos, equipo, destinos, aprueba, yo, onCambio }: {
   anticipos: Anticipo[]; equipo: Record<string, Vendedor>; destinos: DestinoGasto[]; aprueba: boolean; yo?: string; onCambio: () => void;
@@ -46,7 +46,7 @@ export default function Anticipos({ anticipos, equipo, destinos, aprueba, yo, on
     <div className="panel-y" style={{ marginBottom: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.8rem 1rem', borderBottom: '1px solid var(--border2)', flexWrap: 'wrap' }}>
         <p className="section-label" style={{ margin: 0, flex: 1 }}><HandCoins size={15} /> Anticipos a rendir · {formatCLP(porRendir)} por rendir</p>
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.78rem', color: 'var(--muted)' }}>
+        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           <input type="checkbox" checked={verRendidos} onChange={e => setVerRendidos(e.target.checked)} style={{ accentColor: 'var(--y-brand)' }} /> Ver rendidos y anulados</label>
         {aprueba && !nuevo && <button className="btn btn-ghost btn-sm" onClick={() => setNuevo({ usuario_id: '', monto: 0, motivo: '', destino: '', fecha: fechaLocal() })}><Plus size={13} /> Entregar anticipo</button>}
       </div>
@@ -67,22 +67,22 @@ export default function Anticipos({ anticipos, equipo, destinos, aprueba, yo, on
           </div>
         </div>
       )}
-      {lista.length === 0 ? <p style={{ padding: '0.8rem 1rem', margin: 0, color: 'var(--muted)', fontSize: '0.84rem' }}>Sin anticipos {verRendidos ? '' : 'por rendir'}.</p> : lista.map(a => (
+      {lista.length === 0 ? <p style={{ padding: '0.8rem 1rem', margin: 0, color: 'var(--muted)', fontSize: 'var(--fs-md)' }}>Sin anticipos {verRendidos ? '' : 'por rendir'}.</p> : lista.map(a => (
         <div key={a.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '0.6rem 1rem', borderTop: '1px solid var(--border2)' }}>
           <span style={{ flex: 1, minWidth: 200 }}>
-            <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: '0.88rem' }}>
+            <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: 'var(--fs-md)' }}>
               AN-{String(a.folio).padStart(4, '0')}{a.usuario_id !== yo ? ` · ${equipo[a.usuario_id]?.nombre || ''}` : ''}{a.motivo ? ` · ${a.motivo}` : ''}</span>
-            <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{formatDate(a.fecha)} · entregado {formatCLP(Number(a.monto))} · rendido {formatCLP(a.rendido || 0)}{a.motivo_anulacion ? ` · anulado: ${a.motivo_anulacion}` : ''}</span>
+            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{formatDate(a.fecha)} · entregado {formatCLP(Number(a.monto))} · rendido {formatCLP(a.rendido || 0)}{a.motivo_anulacion ? ` · anulado: ${a.motivo_anulacion}` : ''}</span>
           </span>
           <b style={{ fontVariantNumeric: 'tabular-nums', color: (a.saldo || 0) < 0 ? 'var(--danger)' : 'var(--text)' }}>{formatCLP(a.saldo ?? 0)}</b>
-          <span className="badge" style={{ background: COLOR[a.estado], color: '#fff', fontSize: '0.7rem' }}>{a.estado === 'entregado' ? 'por rendir' : a.estado}</span>
+          <span className="badge" style={{ background: COLOR[a.estado], color: '#fff', fontSize: 'var(--fs-xs)' }}>{a.estado === 'entregado' ? 'por rendir' : a.estado}</span>
           {aprueba && a.estado !== 'anulado' && <button className="btn btn-ghost btn-xs" onClick={async () => {
             const m = (await pedirTexto({ mensaje: '¿Por qué se anula el anticipo?', largo: true })); if (!m?.trim()) return;
             try { await anticiposService.anular(a.id, m.trim()); success('Anticipo anulado'); onCambio(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
           }}>Anular</button>}
         </div>
       ))}
-      <p style={{ padding: '0.5rem 1rem', margin: 0, fontSize: '0.74rem', color: 'var(--muted)', borderTop: '1px solid var(--border2)' }}>
+      <p style={{ padding: '0.5rem 1rem', margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)', borderTop: '1px solid var(--border2)' }}>
         Saldo negativo = se gastó más que el anticipo: la diferencia se reembolsa con «Pagado».</p>
     </div>
   );

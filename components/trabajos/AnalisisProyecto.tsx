@@ -246,7 +246,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
     } catch (e) { toastError(mensaje(e)); }
   };
 
-  if (fallo) return <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--danger)' }}>Análisis de proyecto: {fallo}</p>;
+  if (fallo) return <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--danger)' }}>Análisis de proyecto: {fallo}</p>;
   if (!datos || !base || !a) return <div className="skeleton" style={{ height: 140 }} />;
 
   const registros = (clase: 'mano_obra' | 'servicio') => datos.manoObra.filter(r => (r.clase === 'servicio' ? 'servicio' : 'mano_obra') === clase);
@@ -290,7 +290,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
         <button className="btn btn-ghost btn-sm" onClick={exportar}><Download size={13} /> Exportar</button>
       </div>
       {fase29 && !cierre && datos.cot.trabajo_estado === 'terminado' && (
-        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, background: 'var(--y-soft)', fontSize: '0.84rem', color: 'var(--text)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, background: 'var(--y-soft)', fontSize: 'var(--fs-md)', color: 'var(--text)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ flex: 1 }}>El trabajo terminó: haz su cierre (lo cotizado contra lo real y lo aprendido para la próxima vez).</span>
           <button className="btn btn-primary btn-xs" onClick={() => setVerCierre(true)}>Cerrar el trabajo</button>
         </div>
@@ -306,13 +306,13 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
         {tarjetas.map(([t, v, sub]) => (
-          <div key={t} className="kpi-card"><p className="label-muted">{t}</p><p className="kpi-value" style={{ fontSize: '1.05rem' }}>{v}</p>
-            {sub && <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{sub}</span>}</div>
+          <div key={t} className="kpi-card"><p className="label-muted">{t}</p><p className="kpi-value" style={{ fontSize: 'var(--fs-lg)' }}>{v}</p>
+            {sub && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{sub}</span>}</div>
         ))}
       </div>
 
       {base.dif.length > 0 && (
-        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, background: 'var(--y-soft)', fontSize: '0.8rem', color: 'var(--text)' }}>
+        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, background: 'var(--y-soft)', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
           <b>No cuadra al peso con el resultado guardado del trabajo:</b>
           <ul style={{ margin: '4px 0', paddingLeft: '1.1rem' }}>
             {base.dif.map(d => <li key={d.campo}>{d.nombre}: aquí {formatCLP(d.aqui)}, guardado {formatCLP(d.base)} (diferencia {formatCLP(d.diferencia)})</li>)}
@@ -353,7 +353,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
           position: 'sticky', bottom: 0, zIndex: 5, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0.6rem 0.8rem',
           background: 'var(--bg2)', border: '1px solid var(--border2)', borderTop: '2px solid var(--y-brand)', borderRadius: 8, boxShadow: '0 -4px 12px rgba(0,0,0,0.08)',
         }}>
-          <span style={{ fontSize: '0.84rem', color: 'var(--text)' }}>
+          <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             Editando el presupuesto · para gastar <b>{formatCLP(Math.round(borrador!.reduce((s, l) => s + totalLinea(l), 0)))}</b> · queda <Queda v={a.queda} /></span>
           <span style={{ flex: 1 }} />
           <button className="btn btn-ghost btn-sm" onClick={restablecer} disabled={guardando}><RotateCcw size={13} /> Copiar de nuevo la cotización</button>

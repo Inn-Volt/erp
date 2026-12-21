@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Mi empresa → Usuarios (portado de TecApp y adaptado).
+ * Configuración → Usuarios (portado de TecApp y adaptado).
  * Quién entra al ERP y qué puede hacer: cada persona tiene uno o más roles que se
  * activan y desactivan con un interruptor, y la persona misma se puede desactivar.
  * Invitar genera un enlace de acceso que se comparte por WhatsApp o se copia.
@@ -41,11 +41,11 @@ function EnlaceCompartible({ enlace, nombre, onCerrar }: { enlace: string; nombr
   return (
     <div style={{ background: 'var(--y-soft)', border: '1px solid var(--border2)', borderRadius: 12, padding: '0.9rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}><Link2 size={15} /> Enlace de acceso</span>
+        <span style={{ fontWeight: 600, fontSize: 'var(--fs-md)', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}><Link2 size={15} /> Enlace de acceso</span>
         <button onClick={onCerrar} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={15} /></button>
       </div>
-      <p style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>Compártelo con la persona: al abrirlo crea su contraseña y entra. Vence en unas horas; si se le pasa, genera uno nuevo.</p>
-      <input readOnly value={enlace} className="input" onFocus={e => e.currentTarget.select()} style={{ fontSize: '0.78rem' }} />
+      <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Compártelo con la persona: al abrirlo crea su contraseña y entra. Vence en unas horas; si se le pasa, genera uno nuevo.</p>
+      <input readOnly value={enlace} className="input" onFocus={e => e.currentTarget.select()} style={{ fontSize: 'var(--fs-sm)' }} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className="btn btn-ghost btn-sm" onClick={async () => { try { await navigator.clipboard.writeText(enlace); success('Enlace copiado'); } catch { /* sin portapapeles */ } }}><Copy size={13} /> Copiar</button>
         <a className="btn btn-primary btn-sm" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={13} /> Enviar por WhatsApp</a>
@@ -85,8 +85,8 @@ function InvitarModal({ roles, onClose, onListo }: { roles: Rol[]; onClose: () =
         </div>
         {resultado ? (
           <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
-            <p style={{ fontSize: '0.9rem', color: 'var(--text)' }}><b>{nombre || email}</b> ya tiene usuario. Solo falta que cree su contraseña con este enlace.</p>
-            {resultado.aviso && <p style={{ fontSize: '0.82rem', color: 'var(--danger)' }}>{resultado.aviso}</p>}
+            <p style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}><b>{nombre || email}</b> ya tiene usuario. Solo falta que cree su contraseña con este enlace.</p>
+            {resultado.aviso && <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>{resultado.aviso}</p>}
             {resultado.enlace && <EnlaceCompartible enlace={resultado.enlace} nombre={nombre} onCerrar={onClose} />}
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn btn-primary" onClick={onClose}>Listo</button></div>
           </div>
@@ -107,8 +107,8 @@ function InvitarModal({ roles, onClose, onListo }: { roles: Rol[]; onClose: () =
                   {roles.filter(r => r.activo).map(r => (
                     <label key={r.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '0.55rem 0.7rem', borderRadius: 10, border: `1px solid ${elegidos.includes(r.id) ? 'var(--y-brand)' : 'var(--border2)'}`, background: elegidos.includes(r.id) ? 'var(--y-soft)' : 'var(--bg2)', cursor: 'pointer' }}>
                       <input type="checkbox" checked={elegidos.includes(r.id)} onChange={() => setElegidos(p => p.includes(r.id) ? p.filter(x => x !== r.id) : [...p, r.id])} style={{ marginTop: 3, accentColor: 'var(--y-brand)' }} />
-                      <span><span style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, color: 'var(--text)' }}>{r.nombre}</span>
-                        {r.descripcion && <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--muted)' }}>{r.descripcion}</span>}</span>
+                      <span><span style={{ display: 'block', fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text)' }}>{r.nombre}</span>
+                        {r.descripcion && <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{r.descripcion}</span>}</span>
                     </label>
                   ))}
                 </div>
@@ -147,7 +147,7 @@ function DescuentoMaximo({ usuarioId }: { usuarioId: string }) {
         <NumeroInput className="input" sufijo="%" min={0} max={100} mostrarCero value={valor} onChange={setValor} onVacio={() => setValor(null)} placeholder="Sin tope propio" />
       </label>
       {valor !== guardado && <button className="btn btn-primary btn-sm" onClick={guardar} disabled={guardando}>{guardando ? <Loader2 size={13} className="iv-spin" /> : null} Guardar máximo</button>}
-      <span style={{ fontSize: '0.74rem', color: 'var(--muted)', flex: '1 1 200px' }}>
+      <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', flex: '1 1 200px' }}>
         Cuenta el descuento de cada línea junto con el de su partida. Si lo pasa, el cotizador lo marca en rojo y la cotización pide la aprobación de quien autoriza descuentos. Vacío: rige solo el de los ajustes del cotizador.
       </span>
     </div>
@@ -195,7 +195,7 @@ function FichaUsuario({ u, roles, asignaciones, empresas, esYo, puedeGestionar, 
           </select>
         </div>}
       </div>
-      <p style={{ fontSize: '0.78rem', color: 'var(--muted)', marginTop: -6 }}>
+      <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginTop: -6 }}>
         En el cotizador, «quién cotiza» se toma de esta cuenta: su nombre, cargo, teléfono y correo van en el PDF y en el mensaje al cliente.
       </p>
       {puedeGestionar && fase17 && <DescuentoMaximo usuarioId={u.id} />}
@@ -213,11 +213,11 @@ function FichaUsuario({ u, roles, asignaciones, empresas, esYo, puedeGestionar, 
             return (
               <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0.55rem 0.75rem', borderRadius: 10, border: '1px solid var(--border2)', background: on ? 'var(--y-soft)' : 'var(--bg2)' }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.88rem', fontWeight: 600, color: 'var(--text)' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text)' }}>
                     {r.protegido && <ShieldCheck size={14} color="var(--y)" />} {r.nombre}
                     {!r.activo && <span className="badge" style={{ background: 'var(--bg3)', color: 'var(--muted)' }}>Rol desactivado</span>}
                   </span>
-                  {r.descripcion && <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--muted)' }}>{r.descripcion}</span>}
+                  {r.descripcion && <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{r.descripcion}</span>}
                 </span>
                 {ocupado === r.id ? <Loader2 size={16} className="iv-spin" /> : (
                   <Interruptor activo={on} etiqueta={`Rol ${r.nombre}`} disabled={!puedeGestionar}
@@ -291,7 +291,7 @@ export default function UsuariosPage() {
   return (
     <div className="anim-in">
       {invitando && <InvitarModal roles={roles} onClose={() => setInvitando(false)} onListo={cargar} />}
-      <PageHeader eyebrow="Mi empresa" title="Usuarios"
+      <PageHeader title="Usuarios"
         subtitle="Quién entra al ERP y qué puede hacer. Activa o desactiva los roles de cada persona."
         actions={puedeGestionar ? <button className="btn btn-primary" onClick={() => setInvitando(true)}><UserPlus size={14} /> Invitar usuario</button> : null} />
 
@@ -314,14 +314,14 @@ export default function UsuariosPage() {
             <div key={u.id} style={{ borderTop: '1px solid var(--border2)' }}>
               <button onClick={() => setAbierto(open ? null : u.id)}
                 style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '0.85rem 1rem', background: open ? 'var(--bg3)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', opacity: u.activo ? 1 : 0.6 }}>
-                <span style={{ width: 38, height: 38, borderRadius: '50%', background: u.activo ? 'var(--y-brand)' : 'var(--bg3)', color: u.activo ? 'var(--on-accent)' : 'var(--muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.85rem', flexShrink: 0 }}>{iniciales(u)}</span>
+                <span style={{ width: 38, height: 38, borderRadius: '50%', background: u.activo ? 'var(--y-brand)' : 'var(--bg3)', color: u.activo ? 'var(--on-accent)' : 'var(--muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 'var(--fs-md)', flexShrink: 0 }}>{iniciales(u)}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 600, fontSize: '0.92rem', color: 'var(--text)' }}>{u.nombre || u.email}</span>
+                    <span style={{ fontWeight: 600, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{u.nombre || u.email}</span>
                     {esYo && <span className="badge" style={{ background: 'var(--y-soft)', color: 'var(--y)' }}>Tú</span>}
                     {!u.activo && <span className="badge" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>Desactivado</span>}
                   </span>
-                  <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}{u.cargo ? ` · ${u.cargo}` : ''}</span>
+                  <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}{u.cargo ? ` · ${u.cargo}` : ''}</span>
                   <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
                     {rs.length ? rs.map(r => <span key={r.id} className="badge" style={{ background: 'var(--bg3)', color: 'var(--text)' }}>{r.nombre}</span>)
                       : <span className="badge" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>Sin rol: no ve nada</span>}
@@ -337,7 +337,7 @@ export default function UsuariosPage() {
             </div>
           );
         })}
-        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.78rem' }}>
+        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>
           {usuarios.filter(u => u.activo).length} activos · {usuarios.filter(u => !u.activo).length} desactivados
         </div>
       </div>

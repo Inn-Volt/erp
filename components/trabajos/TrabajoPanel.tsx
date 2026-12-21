@@ -126,7 +126,7 @@ export default function TrabajoPanel({ cot, plan, onCambio, cliente, responsable
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <p className="section-label" style={{ margin: 0 }}><ClipboardCheck size={15} /> Trabajo</p>
         <ChipTrabajo estado={estado} />
-        <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
+        <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           {cot.trabajo_inicio ? `inició ${formatDate(cot.trabajo_inicio)}` : ''}{cot.trabajo_termino ? ` · terminó ${formatDate(cot.trabajo_termino)}` : ''}</span>
         <span style={{ flex: 1 }} />
         {mueve && estado === 'por_iniciar' && <button className="btn btn-primary btn-sm" disabled={ocupado || !!iniciando} onClick={() => iniciar(cot)}><Play size={13} /> Iniciar</button>}
@@ -135,7 +135,7 @@ export default function TrabajoPanel({ cot, plan, onCambio, cliente, responsable
         {(ocupado || iniciando) && <Loader2 size={14} className="iv-spin" />}
       </div>
       {cot.inicio_sin_anticipo && (
-        <p style={{ margin: '-6px 0 0', fontSize: '0.8rem', color: 'var(--y)' }}>Partió sin el anticipo pagado: {cot.inicio_sin_anticipo}</p>
+        <p style={{ margin: '-6px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--y)' }}>Partió sin el anticipo pagado: {cot.inicio_sin_anticipo}</p>
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 14 }}>
@@ -151,19 +151,19 @@ export default function TrabajoPanel({ cot, plan, onCambio, cliente, responsable
             const e = ETAPAS_COBRO.find(x => x.clave === c.etapa);
             const pagado = cobroPagado(c);
             return (
-              <div key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.86rem', padding: '0.35rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' }}>
+              <div key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', padding: '0.35rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' }}>
                 <span style={{ flex: 1 }}>{c.hito || 'Cobro'}{c.moneda && c.monto_moneda ? ` · ${detalleHito({ nombre: '', porcentaje: 0, cuando: 'aprobar', tipo: c.moneda, valor: Number(c.monto_moneda) })}` : c.porcentaje ? ` · ${String(c.porcentaje).replace('.', ',')} %` : ''}{c.numero_factura ? <span style={{ color: 'var(--muted)' }}> · fact. {c.numero_factura}</span> : null}</span>
                 <b style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(Number(c.monto))}</b>
-                <span className="badge" style={{ background: `color-mix(in srgb, ${pagado ? 'var(--success)' : e?.color || 'var(--muted)'} 12%, transparent)`, color: pagado ? 'var(--success)' : e?.color, fontSize: '0.7rem' }}>{pagado ? 'Pagado' : e?.nombre}</span>
+                <span className="badge" style={{ background: `color-mix(in srgb, ${pagado ? 'var(--success)' : e?.color || 'var(--muted)'} 12%, transparent)`, color: pagado ? 'var(--success)' : e?.color, fontSize: 'var(--fs-xs)' }}>{pagado ? 'Pagado' : e?.nombre}</span>
               </div>
             );
           })}
           {pendientes.map(h => (
-            <div key={h.nombre} style={{ display: 'flex', gap: 8, fontSize: '0.84rem', padding: '0.35rem 0', borderBottom: '1px dashed var(--border2)', color: 'var(--muted)' }}>
+            <div key={h.nombre} style={{ display: 'flex', gap: 8, fontSize: 'var(--fs-md)', padding: '0.35rem 0', borderBottom: '1px dashed var(--border2)', color: 'var(--muted)' }}>
               <span style={{ flex: 1 }}>{h.nombre} · {detalleHito(h)}</span><span>{CUANDO_COBRO[h.cuando]}</span>
             </div>
           ))}
-          {puede('facturacion.ver') && <Link href="/facturacion" style={{ fontSize: '0.8rem' }}>Ir a facturación y cobranza</Link>}
+          {puede('facturacion.ver') && <Link href="/facturacion" style={{ fontSize: 'var(--fs-sm)' }}>Ir a facturación y cobranza</Link>}
         </div>}
 
         {/* Gastos rendidos (quien ve costos los tiene en el análisis, en «Operación»). */}
@@ -172,16 +172,16 @@ export default function TrabajoPanel({ cot, plan, onCambio, cliente, responsable
             <p className="label-muted" style={{ margin: 0, flex: 1 }}>Gastos rendidos · {formatCLP(gastado)}</p>
             {puede('gastos.crear') && <button className="btn btn-ghost btn-xs" onClick={() => rendirGasto()}><Plus size={12} /> Rendir gasto</button>}
           </div>
-          {gastos.length === 0 ? <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>Sin gastos todavía. Rinde aquí lo que se compra o se paga para este trabajo.</p>
+          {gastos.length === 0 ? <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>Sin gastos todavía. Rinde aquí lo que se compra o se paga para este trabajo.</p>
             : gastos.map(g => (
-              <div key={g.id} style={{ display: 'flex', gap: 8, fontSize: '0.84rem', padding: '0.3rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' }}>
+              <div key={g.id} style={{ display: 'flex', gap: 8, fontSize: 'var(--fs-md)', padding: '0.3rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' }}>
                 <Receipt size={13} style={{ marginTop: 3, color: 'var(--muted)' }} />
                 <span style={{ flex: 1 }}>{CATEGORIAS_GASTO.find(c => c.clave === g.categoria)?.nombre}{g.descripcion ? ` · ${g.descripcion}` : ''} <span style={{ color: 'var(--muted)' }}>· {formatDate(g.fecha)}</span></span>
                 <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(Number(g.monto))}</span>
               </div>
             ))}
           {fase15 && puede('compras.ver') && (
-            <p style={{ margin: '6px 0 0', fontSize: '0.8rem', color: 'var(--muted)' }}>
+            <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
               <Link href={`/compras?trabajo=${cot.id}`}>{puede('compras.gestionar') ? 'Ingresar o ver las facturas del trabajo' : 'Ver las facturas del trabajo'}</Link></p>
           )}
         </div>}
@@ -201,13 +201,13 @@ export default function TrabajoPanel({ cot, plan, onCambio, cliente, responsable
           {mueve && estado !== 'por_iniciar' && <button className="btn btn-ghost btn-xs" onClick={nuevaActa}><Plus size={12} /> Nueva acta</button>}
         </div>
         {actas.length === 0
-          ? <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>{estado === 'por_iniciar' ? 'Al iniciar el trabajo podrás hacer el acta.' : 'Al terminar, haz el acta con la firma del cliente: el trabajo queda terminado solo.'}</p>
+          ? <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>{estado === 'por_iniciar' ? 'Al iniciar el trabajo podrás hacer el acta.' : 'Al terminar, haz el acta con la firma del cliente: el trabajo queda terminado solo.'}</p>
           : actas.map(a => (
             <button key={a.id} type="button" onClick={() => setActaAbierta(a)}
-              style={{ display: 'flex', width: '100%', gap: 8, alignItems: 'center', padding: '0.4rem 0', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', cursor: 'pointer', textAlign: 'left', fontSize: '0.86rem', color: 'var(--text)' }}>
+              style={{ display: 'flex', width: '100%', gap: 8, alignItems: 'center', padding: '0.4rem 0', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', cursor: 'pointer', textAlign: 'left', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
               <b>{folioActa(a.folio)}</b>
               <span style={{ flex: 1, color: 'var(--muted)' }}>{a.plantilla_nombre || 'Sin plantilla'}{a.trabajos ? ` · ${a.trabajos.slice(0, 60)}` : ''}</span>
-              <span className="badge" style={{ background: a.estado === 'firmado' ? 'var(--success-soft)' : 'var(--y-soft)', color: a.estado === 'firmado' ? 'var(--success)' : 'var(--text)', fontSize: '0.7rem' }}>
+              <span className="badge" style={{ background: a.estado === 'firmado' ? 'var(--success-soft)' : 'var(--y-soft)', color: a.estado === 'firmado' ? 'var(--success)' : 'var(--text)', fontSize: 'var(--fs-xs)' }}>
                 {a.estado === 'firmado' ? `Firmada ${formatDate(a.firmado_at)}` : 'Borrador'}</span>
             </button>
           ))}

@@ -34,11 +34,11 @@ import { confirmar, pedirTexto } from '@/components/Dialogos';
 // ─── Estilos base ─────────────────────────────────────────────────────────────
 const field: React.CSSProperties = {
   background: 'var(--input-bg)', border: '1px solid var(--input-border)', color: 'var(--text)',
-  fontFamily: 'var(--font-body)', fontSize: '0.85rem', padding: '0.5rem 0.7rem',
+  fontFamily: 'var(--font-body)', fontSize: 'var(--fs-md)', padding: '0.5rem 0.7rem',
   outline: 'none', width: '100%', borderRadius: 'var(--r-sm)',
 };
 const fieldLabel: React.CSSProperties = {
-  fontSize: '0.78rem', color: 'var(--muted)', marginBottom: '0.25rem', display: 'block',
+  fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginBottom: '0.25rem', display: 'block',
   fontFamily: 'var(--font-display)', fontWeight: 700,
 };
 
@@ -156,7 +156,7 @@ function ItemModal({ item, familias, manosDeObra, conFase4, onClose, onSaved }: 
                   onChange={v => set('ganancia_propia', v === null ? null : gan(Math.min(v, 95)))} onVacio={() => set('ganancia_propia', null)} />
               </div>
             </div>
-            <div style={{ background: 'var(--bg3)', borderRadius: 8, padding: '0.55rem 0.75rem', fontSize: '0.84rem', color: 'var(--text)' }}>
+            <div style={{ background: 'var(--bg3)', borderRadius: 8, padding: '0.55rem 0.75rem', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
               Precio de venta: <b>{precio === null ? 'sin precio (ponle familia o utilidad)' : formatCLP(precio)}</b>
               {precio !== null && <span style={{ color: 'var(--muted)' }}> · costo {formatCLP(cleanNumber(form.costo))} con {util(ganancia)} % de utilidad, hacia arriba a {familia?.redondeo === 1000 ? 'mil' : familia?.redondeo === 100 ? 'la centena' : familia?.redondeo === 10 ? 'la decena' : 'el peso'}</span>}
             </div>
@@ -227,7 +227,7 @@ function FamiliasPrecio({ familias, items, editable, onCambio }: { familias: Fam
   const REDONDEOS: [number, string][] = [[1, 'al peso'], [10, 'a la decena'], [100, 'a la centena'], [1000, 'al mil']];
   return (
     <div className="panel-y">
-      <p style={{ padding: '0.8rem 1rem 0', margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>
+      <p style={{ padding: '0.8rem 1rem 0', margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
         Utilidad = de lo que paga el cliente (neto), qué parte queda para InnVolt (costo $60.000 con 30 % → $85.714). El precio va hacia arriba al redondeo de su familia. Un producto puede tener su propia utilidad.
       </p>
       {(['bodega', 'servicios'] as const).map(cat => (
@@ -235,7 +235,7 @@ function FamiliasPrecio({ familias, items, editable, onCambio }: { familias: Fam
           <p className="section-label" style={{ margin: '0 0 6px' }}>{cat === 'bodega' ? 'Materiales y equipos' : 'Servicios, mano de obra y operación'}</p>
           {familias.filter(f => f.catalogo === cat).map(f => (
             <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.35rem 0', borderBottom: '1px solid var(--border-soft)', opacity: f.activo ? 1 : 0.55, flexWrap: 'wrap' }}>
-              <span style={{ flex: 1, minWidth: 160, fontSize: '0.88rem', color: 'var(--text)' }}>{f.nombre} <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>· {usos[f.id] || 0} productos</span></span>
+              <span style={{ flex: 1, minWidth: 160, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{f.nombre} <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>· {usos[f.id] || 0} productos</span></span>
               <input className="input" type="number" min={0} max={95} step="any" defaultValue={util(f.ganancia) ?? 0} disabled={!editable} key={`${f.id}-${f.ganancia}`}
                 aria-label={`Utilidad de ${f.nombre}`} title="Utilidad %: de lo que paga el cliente, qué parte queda"
                 onBlur={e => cambiarUtilidad(f, e.target.value)} style={{ width: 90, textAlign: 'right' }} /> % utilidad
@@ -575,14 +575,14 @@ export default function BibliotecaPage() {
     padding: '0.5rem 1rem', background: activo ? 'var(--y-brand)' : 'var(--bg2)',
     color: activo ? 'var(--on-accent)' : 'var(--muted)', border: '1px solid var(--border2)',
     cursor: 'pointer', fontFamily: 'var(--font-display)', fontWeight: 700,
-    fontSize: '0.8rem',
+    fontSize: 'var(--fs-sm)',
     borderRadius: 'var(--r-sm)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
   });
 
   const catChip = (activo: boolean): React.CSSProperties => ({
     padding: '0.28rem 0.6rem', background: activo ? 'var(--y-soft)' : 'var(--bg3)',
     color: activo ? 'var(--y)' : 'var(--muted)', border: `1px solid ${activo ? 'var(--y)' : 'var(--border2)'}`,
-    cursor: 'pointer', fontSize: '0.7rem', fontWeight: 600, whiteSpace: 'nowrap',
+    cursor: 'pointer', fontSize: 'var(--fs-xs)', fontWeight: 600, whiteSpace: 'nowrap',
     borderRadius: 'var(--r-sm)',
   });
 
@@ -601,12 +601,11 @@ export default function BibliotecaPage() {
 
       {/* Header */}
       <PageHeader
-        eyebrow="Catálogo y ensambles"
         title="Biblioteca de precios"
         subtitle="Materiales, mano de obra y recetas con sus costos"
         actions={<>
           {ultimaSync && (
-            <span style={{ fontSize: '0.7rem', color: 'var(--muted)', whiteSpace: 'nowrap' }} title={`Última sincronización: ${new Date(ultimaSync).toLocaleString('es-CL')}`}>
+            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', whiteSpace: 'nowrap' }} title={`Última sincronización: ${new Date(ultimaSync).toLocaleString('es-CL')}`}>
               Sync: {new Date(ultimaSync).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
@@ -646,7 +645,7 @@ export default function BibliotecaPage() {
           {familias.map(([f, n]) => (
             <button key={f} style={catChip(familiaSel === f)} onClick={() => setFamiliaSel(f)}>{f} ({n})</button>
           ))}
-          {search.trim() && <span style={{ fontSize: '0.7rem', color: 'var(--y)', marginLeft: '0.3rem' }}>· buscando en todo el catálogo</span>}
+          {search.trim() && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--y)', marginLeft: '0.3rem' }}>· buscando en todo el catálogo</span>}
         </div>
       )}
 
@@ -662,21 +661,21 @@ export default function BibliotecaPage() {
           {itemsFiltrados.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--muted)' }}>
               <Package size={36} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
-              <p style={{ fontSize: '0.875rem' }}>{search ? 'Sin resultados' : 'Catálogo vacío — agrega tu primer ítem'}</p>
+              <p style={{ fontSize: 'var(--fs-md)' }}>{search ? 'Sin resultados' : 'Catálogo vacío — agrega tu primer ítem'}</p>
             </div>
           ) : (
             <div>
               {itemsMostrados.map(it => (
                 <div key={it.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.7rem 1rem', borderBottom: '1px solid var(--border-soft)', borderLeft: `3px solid ${CATEGORIA_COLORS[it.categoria]}` }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontSize: '0.88rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.descripcion}</p>
-                    <p style={{ fontSize: '0.7rem', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <p style={{ fontSize: 'var(--fs-md)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.descripcion}</p>
+                    <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {it.familia || CATEGORIA_LABELS[it.categoria]}{it.codigo ? ` · ${it.codigo}` : ''}{it.proveedor ? ` · ${it.proveedor}` : ''}
                     </p>
                   </div>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.85rem', color: 'var(--text)', textAlign: 'right' }}>
-                    {formatCLP(it.costo)}<span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: '0.7rem' }}>/{it.unidad}</span>
-                    {conFase4 && <span style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: precioDe.get(it.id)?.precio_venta === null ? 'var(--warning)' : 'var(--success)' }}>
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-md)', color: 'var(--text)', textAlign: 'right' }}>
+                    {formatCLP(it.costo)}<span style={{ color: 'var(--muted)', fontWeight: 400, fontSize: 'var(--fs-xs)' }}>/{it.unidad}</span>
+                    {conFase4 && <span style={{ display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 600, color: precioDe.get(it.id)?.precio_venta === null ? 'var(--warning)' : 'var(--success)' }}>
                       {precioDe.get(it.id)?.precio_venta === null || !precioDe.get(it.id) ? 'sin precio' : `venta ${formatCLP(precioDe.get(it.id)!.precio_venta!)}`}
                       {precioDe.get(it.id)?.familia_precio_nombre ? <span style={{ color: 'var(--muted)', fontWeight: 400 }}> · {precioDe.get(it.id)!.familia_precio_nombre}</span> : null}
                     </span>}
@@ -689,7 +688,7 @@ export default function BibliotecaPage() {
                 </div>
               ))}
               {itemsFiltrados.length > LIMITE_RENDER && (
-                <div style={{ textAlign: 'center', padding: '0.8rem', color: 'var(--muted)', fontSize: '0.72rem' }}>
+                <div style={{ textAlign: 'center', padding: '0.8rem', color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
                   Mostrando {LIMITE_RENDER} de {itemsFiltrados.length}. Usa el buscador o una categoría para acotar.
                 </div>
               )}
@@ -702,14 +701,14 @@ export default function BibliotecaPage() {
           {recetasFiltradas.length === 0 ? (
             <div className="panel-y" style={{ gridColumn: '1/-1', textAlign: 'center', padding: '3rem', color: 'var(--muted)' }}>
               <Layers size={36} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
-              <p style={{ fontSize: '0.875rem' }}>{search ? 'Sin resultados' : 'Sin recetas — crea tu primer ensamble (ej. "punto eléctrico")'}</p>
+              <p style={{ fontSize: 'var(--fs-md)' }}>{search ? 'Sin resultados' : 'Sin recetas — crea tu primer ensamble (ej. "punto eléctrico")'}</p>
             </div>
           ) : recetasFiltradas.map(r => (
             <div key={r.id} className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
                 <div style={{ minWidth: 0 }}>
-                  <p style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: '0.95rem', color: 'var(--text)', lineHeight: 1.1 }}>{r.nombre}</p>
-                  <p style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>{r.componentes.length} componente{r.componentes.length !== 1 ? 's' : ''} · por {r.unidad}
+                  <p style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 'var(--fs-lg)', color: 'var(--text)', lineHeight: 1.1 }}>{r.nombre}</p>
+                  <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{r.componentes.length} componente{r.componentes.length !== 1 ? 's' : ''} · por {r.unidad}
                     {(recetaCompletaDe(r).preguntas.length) ? ` · ${recetaCompletaDe(r).preguntas.length} pregunta${recetaCompletaDe(r).preguntas.length === 1 ? '' : 's'}` : ' · fija'}
                     {r.activo === false ? ' · desactivada' : ''}</p>
                 </div>
@@ -721,15 +720,15 @@ export default function BibliotecaPage() {
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px' }}>
                 {r.componentes.slice(0, 5).map((c, i) => (
-                  <span key={i} style={{ fontSize: '0.7rem', color: 'var(--muted)', background: 'var(--bg3)', padding: '0.1rem 0.4rem', borderRadius: 'var(--r-xs)', borderLeft: `2px solid ${CATEGORIA_COLORS[c.categoria]}` }}>
+                  <span key={i} style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', background: 'var(--bg3)', padding: '0.1rem 0.4rem', borderRadius: 'var(--r-xs)', borderLeft: `2px solid ${CATEGORIA_COLORS[c.categoria]}` }}>
                     {c.descripcion}
                   </span>
                 ))}
-                {r.componentes.length > 5 && <span style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>+{r.componentes.length - 5}</span>}
+                {r.componentes.length > 5 && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>+{r.componentes.length - 5}</span>}
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '0.4rem', borderTop: '1px solid var(--border-soft)' }}>
-                <span style={{ fontSize: '0.78rem', color: 'var(--muted)', fontFamily: 'var(--font-display)' }}>Costo interno</span>
-                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.9rem', color: 'var(--y)' }}>{formatCLP(costoReceta(r))}</span>
+                <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', fontFamily: 'var(--font-display)' }}>Costo interno</span>
+                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-md)', color: 'var(--y)' }}>{formatCLP(costoReceta(r))}</span>
               </div>
             </div>
           ))}

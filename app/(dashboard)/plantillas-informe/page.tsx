@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Mi empresa → Plantillas de informe: las planillas de levantamiento (como en TecApp).
+ * Configuración → Plantillas de informe: las planillas de levantamiento (como en TecApp).
  * Cada una trae código, versión, estado (borrador / activa / archivada), descripción, objetivo,
  * instrucciones para el técnico, introducción, secciones (cada sección es un paso al llenarla),
  * preguntas de muchos tipos —texto, número con unidad, sí/no/no aplica, opciones, fotos,
@@ -157,14 +157,14 @@ export default function PlantillasInformePage() {
     finally { setGenerando(false); }
   };
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Mi empresa" title="Plantillas de informe" /><FaltaSQL archivo="supabase_fase8_informes.sql" /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Plantillas de informe" /><FaltaSQL archivo="supabase_fase8_informes.sql" /></div>;
   const deTipo = todas.filter(p => p.tipo === tipo);
   const visibles = deTipo.filter(p => (p.estado || 'activa') === estado);
   const servicio = (k: string | null) => (k ? TIPO_SERVICIO_OPCIONES.find(t => t.key === k)?.label || k : 'Cualquier servicio');
 
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Mi empresa" title="Plantillas de informe"
+      <PageHeader title="Plantillas de informe"
         subtitle="Una plantilla por tipo de levantamiento, y el acta de entrega. Lo que se cambie no altera los informes ya hechos."
         actions={edita && !sel ? <button className="btn btn-primary" onClick={() => abrir(nueva(tipo))}><Plus size={14} /> Nueva plantilla</button> : null} />
 
@@ -174,7 +174,7 @@ export default function PlantillasInformePage() {
             <button key={t} className="btn btn-sm" onClick={() => setTipo(t)}
               style={{ background: tipo === t ? 'var(--y-brand)' : 'var(--bg3)', color: tipo === t ? 'var(--on-accent)' : 'var(--muted)' }}>{NOMBRE_TIPO[t].nombre}</button>
           ))}
-          <span style={{ fontSize: '0.8rem', color: 'var(--muted)', marginLeft: 6 }}>{NOMBRE_TIPO[tipo].ayuda}</span>
+          <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginLeft: 6 }}>{NOMBRE_TIPO[tipo].ayuda}</span>
         </div>
         <div style={{ display: 'flex', gap: 4, marginBottom: 12, flexWrap: 'wrap' }}>
           {ESTADOS.map(e => (
@@ -190,9 +190,9 @@ export default function PlantillasInformePage() {
                 <ClipboardCheck size={16} color="var(--y)" style={{ flexShrink: 0 }} />
                 <span style={{ flex: 1, minWidth: 'min(100%, 220px)' }}>
                   <b style={{ color: 'var(--text)' }}>{p.nombre}</b>
-                  {p.codigo && <span style={{ fontSize: '0.74rem', color: 'var(--muted)', marginLeft: 6 }}>{p.codigo} · v{p.version || 1}</span>}
-                  {p.descripcion && <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text)' }}>{p.descripcion}</span>}
-                  <span style={{ display: 'block', fontSize: '0.76rem', color: 'var(--muted)' }}>
+                  {p.codigo && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginLeft: 6 }}>{p.codigo} · v{p.version || 1}</span>}
+                  {p.descripcion && <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>{p.descripcion}</span>}
+                  <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                     {contar(p.campos)}{p.checklist.length ? ` · ${p.checklist.length} en el checklist` : ''} · {servicio(p.tipo_servicio)}</span>
                 </span>
                 {edita && <div style={{ display: 'flex', gap: 4 }}>
@@ -224,7 +224,7 @@ export default function PlantillasInformePage() {
                 <select className="input" value={sel.tipo_servicio || ''} onChange={e => setSel({ ...sel, tipo_servicio: e.target.value || null })}>
                   <option value="">Cualquiera</option>{TIPO_SERVICIO_OPCIONES.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}</select></label>
             </div>
-            {sel.id && <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>Versión {sel.version || 1}. Si cambias las preguntas, se guarda como versión {(sel.version || 1) + 1}; los informes ya hechos no cambian.</p>}
+            {sel.id && <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Versión {sel.version || 1}. Si cambias las preguntas, se guarda como versión {(sel.version || 1) + 1}; los informes ya hechos no cambian.</p>}
             <label><span className="label-muted">Descripción (cuándo se usa)</span>
               <input className="input" value={sel.descripcion || ''} onChange={e => setSel({ ...sel, descripcion: e.target.value })} placeholder="Instalaciones nuevas, ampliaciones…" /></label>
             <label><span className="label-muted">Objetivo del levantamiento (sale en el informe)</span>
@@ -282,7 +282,7 @@ export default function PlantillasInformePage() {
   );
 }
 
-const fila: React.CSSProperties = { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: '0.8rem', color: 'var(--muted)' };
+const fila: React.CSSProperties = { display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)' };
 
 /** Una pregunta de la planilla, con lo que pide según su tipo. */
 function EditorCampo({ c, i, total, anteriores, onCambiar, onMover, onQuitar }: {
@@ -327,7 +327,7 @@ function EditorCampo({ c, i, total, anteriores, onCambiar, onMover, onQuitar }: 
       )}
       {t === 'lista' && (
         <div style={{ borderLeft: '2px solid var(--border2)', paddingLeft: 8, display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Columnas de cada fila</span>
+          <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Columnas de cada fila</span>
           {(c.subcampos || []).map((s, j) => {
             const setSub = (patch: Partial<CampoInforme>) => onCambiar({ subcampos: (c.subcampos || []).map((x, k) => (k === j ? { ...x, ...patch } : x)) });
             return (
@@ -354,7 +354,7 @@ function EditorCampo({ c, i, total, anteriores, onCambiar, onMover, onQuitar }: 
           <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}>
             <input type="checkbox" checked={!!c.requerido} onChange={e => onCambiar({ requerido: e.target.checked })} style={{ accentColor: 'var(--y-brand)' }} /> Obligatoria</label>
         )}
-        <button type="button" onClick={() => setMas(v => !v)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}>
+        <button type="button" onClick={() => setMas(v => !v)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: 'var(--fs-sm)', padding: 0 }}>
           {mas ? 'Menos' : 'Más opciones'}{marcas.length ? ` · ${marcas.join(', ')}` : ''}</button>
       </div>
       {mas && (
@@ -383,7 +383,7 @@ function EditorCampo({ c, i, total, anteriores, onCambiar, onMover, onQuitar }: 
               {ETIQUETAS_COT.map(e => {
                 const on = (c.cotizacion || []).includes(e.clave);
                 return <button key={e.clave} type="button" onClick={() => togCot(e.clave)} aria-pressed={on}
-                  style={{ cursor: 'pointer', fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: 99, border: `1px solid ${on ? 'var(--y-brand)' : 'var(--border2)'}`, background: on ? 'var(--y-soft)' : 'transparent', color: 'var(--text)' }}>{e.nombre}</button>;
+                  style={{ cursor: 'pointer', fontSize: 'var(--fs-xs)', padding: '0.15rem 0.5rem', borderRadius: 99, border: `1px solid ${on ? 'var(--y-brand)' : 'var(--border2)'}`, background: on ? 'var(--y-soft)' : 'transparent', color: 'var(--text)' }}>{e.nombre}</button>;
               })}
             </div>
             <label style={{ ...fila, cursor: 'pointer' }}>
@@ -404,7 +404,7 @@ function EditorCampo({ c, i, total, anteriores, onCambiar, onMover, onQuitar }: 
                 <option value="">Elegir…</option>{valoresBase.map(v => <option key={v} value={v}>{v}</option>)}</select>
             </>}
           </div>
-          {!condicionables.length && <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Para condicionar, antes debe haber una pregunta de sí/no u opciones.</span>}
+          {!condicionables.length && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Para condicionar, antes debe haber una pregunta de sí/no u opciones.</span>}
         </div>
       )}
     </div>

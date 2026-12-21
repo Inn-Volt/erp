@@ -8,18 +8,18 @@
 
 .entradas { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .grupo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
-.titulo { grid-column: 1 / -1; margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.titulo { grid-column: 1 / -1; margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
 .ancho { grid-column: 1 / -1; }
 .lbl { display: block; margin-bottom: 5px; }
 .modos { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .modo { background: var(--bg3); color: var(--muted); }
 .modoActivo { background: var(--y-brand); color: var(--on-accent); }
-.check { display: flex; gap: 8px; align-items: center; font-size: 0.86rem; color: var(--text); cursor: pointer; }
+.check { display: flex; gap: 8px; align-items: center; font-size: var(--fs-md); color: var(--text); cursor: pointer; }
 .check input { accent-color: var(--y-brand); width: 16px; height: 16px; flex: none; }
-.nota { margin: 0; font-size: 0.76rem; color: var(--muted); }
+.nota { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
 
-.recibo { min-width: 0; border: 1px solid var(--border2); border-radius: 10px; background: var(--bg2, var(--bg)); padding: 0.75rem 0.9rem; font-size: 0.84rem; color: var(--text); }
-.seccion { margin: 10px 0 4px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.recibo { min-width: 0; border: 1px solid var(--border2); border-radius: 10px; background: var(--bg2, var(--bg)); padding: 0.75rem 0.9rem; font-size: var(--fs-md); color: var(--text); }
+.seccion { margin: 10px 0 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
 .seccion:first-child { margin-top: 0; }
 .fila { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
 .fila > span:first-child { min-width: 0; color: var(--muted); }
@@ -27,10 +27,10 @@
 .subtotal { border-top: 1px dashed var(--border2); margin-top: 3px; padding-top: 4px; font-weight: 600; }
 .subtotal > span:first-child { color: var(--text); }
 .destacado { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 8px 0 2px; padding: 0.5rem 0.65rem; border-radius: 8px; background: var(--y-soft); }
-.destacado b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.destacado b { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 .costoDia { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
 .costoDia > div { padding: 0.45rem 0.6rem; border-radius: 8px; background: var(--bg3); }
-.costoDia small { display: block; font-size: 0.7rem; color: var(--muted); }
-.costoDia b { font-size: 1rem; font-variant-numeric: tabular-nums; }
-.aviso { margin: 8px 0 0; padding: 0.4rem 0.6rem; border-radius: 8px; font-size: 0.76rem; background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--text); }
-.pie { margin: 8px 0 0; font-size: 0.7rem; color: var(--muted); }
+.costoDia small { display: block; font-size: var(--fs-xs); color: var(--muted); }
+.costoDia b { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.aviso { margin: 8px 0 0; padding: 0.4rem 0.6rem; border-radius: 8px; font-size: var(--fs-xs); background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--text); }
+.pie { margin: 8px 0 0; font-size: var(--fs-xs); color: var(--muted); }
