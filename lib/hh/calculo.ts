@@ -9,6 +9,8 @@
  *   Piso (CLP/h)          = redondear(sueldo × factor costo empresa ÷ horas facturables
  *                                     × (1 + gastos generales) ÷ (1 − utilidad mínima), redondeo_tarifa)
  *                           (la utilidad mínima es margen sobre el precio, como en el cotizador)
+ *   Equilibrio (CLP/h)    = piso sin redondear × (1 − utilidad mínima): bajo esto se pierde plata;
+ *                           entre el equilibrio y el piso se gana, pero menos que la utilidad mínima
  *   Línea                 = horas cobradas × tarifa + cantidad × horas de apoyo × tarifa del apoyo
  *                           horas cobradas = cantidad × horas reales × multiplicador (el apoyo no
  *                           lleva multiplicador: es terreno)
@@ -35,12 +37,13 @@ export interface ParametrosHH {
   redondeo_total: number;
   validez_dias: number;           // validez de la cotización para el cliente
   gestion_proyecto: number;       // gestión de proyecto y coordinación por omisión (0,10 = 10 %)
+  minimo_salida_uf: number;       // lo mínimo de mano de obra al salir a terreno (0 = sin mínimo)
 }
 
 export const PARAMETROS_INICIALES: ParametrosHH = {
   horas_facturables_mes: 140, factor_costo_empresa: 1.35, gastos_generales: 0.25, utilidad_minima: 0.3,
   recargo_urgencia: 0.5, iva: 0.19, uf_respaldo: 41350.42, usd_respaldo: 1000, redondeo_tarifa: 100,
-  redondeo_total: 1000, validez_dias: 15, gestion_proyecto: 0.1,
+  redondeo_total: 1000, validez_dias: 15, gestion_proyecto: 0.1, minimo_salida_uf: 1.5,
 };
 
 /** La utilidad de los materiales si no se puede leer la del cotizador (la de siempre: 25 %). */
@@ -93,13 +96,23 @@ export const enUF = (clp: number, uf: number) => (n(uf) > 0 ? dec2(n(clp) / n(uf
  * 30 % queda de verdad el 30 % de lo que se cobra (antes, × (1 + u), quedaba ~23 %).
  */
 export function pisoCLP(sueldoMercado: number | null | undefined, p: ParametrosHH): number | null {
-  const s = n(sueldoMercado);
-  const u = Math.min(Math.max(n(p.utilidad_minima), 0), 0.95);
-  if (s <= 0 || n(p.horas_facturables_mes) <= 0) return null;
-  return redondear(s * n(p.factor_costo_empresa) / n(p.horas_facturables_mes) * (1 + n(p.gastos_generales)) / (1 - u), p.redondeo_tarifa);
+  const e = equilibrioCLP(sueldoMercado, p);
+  return e === null ? null : redondear(e / (1 - Math.min(Math.max(n(p.utilidad_minima), 0), 0.95)), p.redondeo_tarifa);
 }
 
-type PosicionMercado = 'bajo' | 'dentro' | 'sobre' | null;
+/** Lo que cuesta de verdad la hora (sueldo, costo empresa y gastos generales), sin utilidad: cobrar menos es perder plata. */
+export function equilibrioCLP(sueldoMercado: number | null | undefined, p: ParametrosHH): number | null {
+  const s = n(sueldoMercado);
+  if (s <= 0 || n(p.horas_facturables_mes) <= 0) return null;
+  return s * n(p.factor_costo_empresa) / n(p.horas_facturables_mes) * (1 + n(p.gastos_generales));
+}
+
+/** «pierde»: bajo el equilibrio; «bajo»: gana menos que la utilidad mínima; «rentable»: en el piso o más. */
+export type Rentabilidad = 'pierde' | 'bajo' | 'rentable';
+export const rentabilidadDe = (precio: number, equilibrio: number | null, piso: number | null): Rentabilidad | null =>
+  (equilibrio === null || piso === null ? null : n(precio) >= piso ? 'rentable' : n(precio) < equilibrio ? 'pierde' : 'bajo');
+
+export type PosicionMercado = 'bajo' | 'dentro' | 'sobre' | null;
 
 /** ¿La tarifa base está dentro del rango de mercado del cargo? (null = el cargo no tiene rango). */
 export function posicionMercado(tarifaBase: number, min: number | null, max: number | null): PosicionMercado {
@@ -116,7 +129,11 @@ export interface EstadoTarifa {
   clp: number;
   uf: number;
   piso: number | null;
-  bajoPiso: boolean;
+  equilibrio: number | null;
+  /** null = sin sueldo de mercado no hay piso con qué comparar. */
+  rentabilidad: Rentabilidad | null;
+  /** Cargos en USD (software) bajo el piso: con qué multiplicador lo alcanzan (se cobran las horas de mercado). */
+  multiplicadorMinimo: number | null;
   mercado: PosicionMercado;
 }
 
@@ -124,10 +141,11 @@ export interface EstadoTarifa {
 export function estadoTarifa(cargo: CargoHH, ind: Indicadores, p: ParametrosHH, propia?: number | null): EstadoTarifa {
   const tarifaBase = tarifaEfectiva(cargo, propia);
   const clp = tarifaHoyCLP(tarifaBase, cargo.moneda_base, ind, p);
-  const piso = pisoCLP(cargo.sueldo_mercado_clp, p);
+  const piso = pisoCLP(cargo.sueldo_mercado_clp, p), equilibrio = equilibrioCLP(cargo.sueldo_mercado_clp, p);
   return {
-    tarifaBase, moneda: cargo.moneda_base, clp, uf: enUF(clp, ind.uf), piso,
-    bajoPiso: piso !== null && clp < piso,
+    tarifaBase, moneda: cargo.moneda_base, clp, uf: enUF(clp, ind.uf), piso, equilibrio,
+    rentabilidad: rentabilidadDe(clp, equilibrio, piso),
+    multiplicadorMinimo: cargo.moneda_base === 'USD' && piso !== null && clp > 0 && clp < piso ? Math.ceil(Math.round((piso / clp) * 1e6) / 1e4) / 100 : null,
     mercado: posicionMercado(tarifaBase, cargo.mercado_min, cargo.mercado_max),
   };
 }

@@ -3,9 +3,9 @@
 /** Piezas compartidas de la Calculadora HH (fase 23). */
 
 import { useState } from 'react';
-import { AlertTriangle, Minus, Plus, TrendingDown, TrendingUp, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleAlert, CircleHelp, Equal, Minus, Plus, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { formatCLP } from '@/utils';
-import type { EstadoTarifa } from '@/lib/hh/calculo';
+import type { EstadoTarifa, PosicionMercado, Rentabilidad } from '@/lib/hh/calculo';
 import type { IndicadoresDia } from '@/lib/hh/indicadores';
 import type { CatalogoHH } from '@/services/hh';
 import s from './hh.module.css';
@@ -33,26 +33,43 @@ export function Interruptor({ activo, onChange, disabled, etiqueta }: { activo: 
   );
 }
 
-/** Las alertas de una tarifa: bajo el piso según costos y fuera del rango de mercado (siempre con texto e ícono). */
-export function AlertasTarifa({ e, compacto }: { e: EstadoTarifa; compacto?: boolean }) {
-  const chips: React.ReactNode[] = [];
-  if (e.bajoPiso && e.piso !== null) {
-    chips.push(
-      <span key="piso" className="badge" style={{ background: 'var(--danger-soft)', color: 'var(--danger)', gap: 4 }}>
-        <AlertTriangle size={12} aria-hidden /> {compacto ? `Bajo el piso (${formatCLP(e.piso)}/h)` : `Bajo el piso de ${formatCLP(e.piso)}/h: estás perdiendo plata`}
-      </span>,
-    );
-  }
-  if (e.mercado === 'bajo' || e.mercado === 'sobre') {
-    const Icono = e.mercado === 'bajo' ? TrendingDown : TrendingUp;
-    chips.push(
-      <span key="mercado" className="badge" style={{ background: 'var(--bg3)', color: 'var(--text)', gap: 4 }}>
-        <Icono size={12} aria-hidden /> {e.mercado === 'bajo' ? 'Bajo el mercado' : 'Sobre el mercado'}
-      </span>,
-    );
-  }
-  if (!chips.length) return null;
-  return <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>{chips}</span>;
+const RENTABILIDAD = {
+  pierde: { Icono: AlertTriangle, texto: 'Pierdes plata', fondo: 'var(--danger-soft)', color: 'var(--danger)' },
+  bajo: { Icono: CircleAlert, texto: 'Bajo tu utilidad mínima', fondo: 'var(--y-soft)', color: 'var(--warning)' },
+  rentable: { Icono: CheckCircle2, texto: 'Rentable', fondo: 'var(--success-soft)', color: 'var(--success)' },
+} as const;
+/** Si un precio deja plata (siempre con texto e ícono). `detalle`: con qué se comparó. */
+export function ChipRentabilidad({ r, detalle }: { r: Rentabilidad; detalle?: string }) {
+  const { Icono, texto, fondo, color } = RENTABILIDAD[r];
+  return <span className="badge" style={{ background: fondo, color, gap: 4 }}><Icono size={12} aria-hidden /> {texto}{detalle ? `: ${detalle}` : ''}</span>;
+}
+
+/** Cómo queda contra el mercado; sin rango dice «Sin referencia». */
+export function ChipMercado({ m }: { m: PosicionMercado }) {
+  const Icono = m === 'bajo' ? TrendingDown : m === 'sobre' ? TrendingUp : m === 'dentro' ? Equal : CircleHelp;
+  return (
+    <span className="badge" style={{ background: 'var(--bg3)', color: m ? 'var(--text)' : 'var(--muted)', gap: 4 }}>
+      <Icono size={12} aria-hidden /> {m === 'bajo' ? 'Bajo mercado' : m === 'sobre' ? 'Sobre mercado' : m === 'dentro' ? 'En mercado' : 'Sin referencia'}
+    </span>
+  );
+}
+
+/** En software la hora puede quedar bajo el piso porque se cobra con multiplicador: cuál hace falta. */
+export function ChipMultiplicador({ m }: { m: number }) {
+  return (
+    <span className="badge" style={{ background: 'var(--bg3)', color: 'var(--text)', gap: 4 }} title="Se cobran las horas de mercado aunque con IA te tome menos">
+      <CircleAlert size={12} aria-hidden /> Necesita multiplicador × {String(m).replace('.', ',')} o más
+    </span>
+  );
+}
+
+/** Las alertas de una tarifa por hora: si no deja la utilidad mínima y si está fuera del rango de mercado. */
+export function AlertasTarifa({ e }: { e: EstadoTarifa }) {
+  const alerta = e.multiplicadorMinimo ? <ChipMultiplicador m={e.multiplicadorMinimo} />
+    : e.rentabilidad === 'pierde' ? <ChipRentabilidad r="pierde" detalle={`cuesta ${formatCLP(Math.round(e.equilibrio!))}/h`} />
+      : e.rentabilidad === 'bajo' ? <ChipRentabilidad r="bajo" detalle={`el piso es ${formatCLP(e.piso!)}/h`} /> : null;
+  const mercado = e.mercado === 'bajo' || e.mercado === 'sobre' ? <ChipMercado m={e.mercado} /> : null;
+  return alerta || mercado ? <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>{alerta}{mercado}</span> : null;
 }
 
 /** Un campo con su etiqueta arriba (y una ayuda corta debajo, si la hay). */

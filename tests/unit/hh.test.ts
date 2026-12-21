@@ -4,15 +4,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PARAMETROS_INICIALES, calcularLinea, calcularTotales, costoHoraCLP, entregablesCliente, enUF, estadoTarifa, formatoUF, pisoCLP,
-  posicionMercado, precioConUtilidad, redondear, repartirResiduo, tarifaEfectiva, tarifaHoyCLP, utilidadDe, type CargoHH,
+  PARAMETROS_INICIALES, calcularLinea, calcularTotales, costoHoraCLP, entregablesCliente, enUF, equilibrioCLP, estadoTarifa, formatoUF, pisoCLP,
+  posicionMercado, precioConUtilidad, redondear, rentabilidadDe, repartirResiduo, tarifaEfectiva, tarifaHoyCLP, utilidadDe, type CargoHH,
 } from '../../lib/hh/calculo.ts';
-import { cotizacionDesdeCalculo } from '../../lib/hh/aCotizacion.ts';
+import { cotizacionDesdeCalculo, trabajoParaCotizar } from '../../lib/hh/aCotizacion.ts';
 import { calcularLinea as calcularLineaCot } from '../../lib/cotizador/calculo.ts';
 import { elegirIndicadores, fechaReciente, hoyEnChile, valorBoostr, valorMindicador, valorSano } from '../../lib/hh/indicadores.ts';
 import { faltaEnLinea, filaLinea, hojasCalculo, lineaDesdeFila, lineaVacia, tarifasDeLinea, totalesDe, type LineaHH } from '../../lib/hh/lineas.ts';
-import { ayudasCatalogo, conPersona, conTrabajo, iniciales } from '../../components/hh/catalogo.ts';
-import type { CatalogoHH } from '../../services/hh.ts';
+import { avisoMinimo, conAjusteMinimo, estadoDeTrabajo } from '../../lib/hh/mercado.ts';
+import { BORRADOR_VACIO, armarPropuesta, cuantosMarcados, datosParaAplicar, errorPropuesta, trasAplicar } from '../../lib/hh/propuesta.ts';
+import { TRABAJOS_RECOMENDADOS } from '../../lib/hh/recomendados.ts';
+import { ayudasCatalogo, conPersona, conTrabajo, esUrgencia, iniciales } from '../../components/hh/catalogo.ts';
+import type { CatalogoHH, TrabajoTipoHH } from '../../services/hh.ts';
 
 const P = PARAMETROS_INICIALES;
 const IND = { uf: 41350.42, usd: 950 };
@@ -61,10 +64,10 @@ test('Piso según costos y alerta «bajo el piso»; fuera del rango de mercado',
   // Con el piso, de lo que se cobra queda de verdad el 30 % (sobre el costo con gastos generales).
   assert.ok(Math.abs((1 - (1200000 * 1.35 / 140 * 1.25) / (pisoCLP(1200000, P) || 1)) - 0.30) < 0.005);
   assert.equal(pisoCLP(null, P), null);
-  assert.equal(estadoTarifa(SEC, IND, P).bajoPiso, false);
+  assert.equal(estadoTarifa(SEC, IND, P).rentabilidad, 'rentable');
   const barato = estadoTarifa(SEC, IND, P, 0.2);                // 0,2 UF = $8.300 < $20.700
   assert.equal(barato.clp, 8300);
-  assert.equal(barato.bajoPiso, true);
+  assert.notEqual(barato.rentabilidad, 'rentable');
   assert.equal(barato.mercado, 'bajo');
   assert.equal(posicionMercado(1.5, 0.48, 1.21), 'sobre');
   assert.equal(posicionMercado(1, null, null), null);
@@ -284,4 +287,152 @@ test('El equipo va en orden de jerarquía y cada persona entra con su cargo y su
   assert.deepEqual(soloJoaquin.arbol.map(x => [x.p.nombre, x.nivel]), [['Joaquín', 0], ['Pedro Soto', 1]]);
   assert.equal(iniciales('Pedro Soto'), 'PS');
   assert.equal(iniciales('  joaquín '), 'J');
+});
+
+// ─── Mercado vs InnVolt (fase 35) ────────────────────────────────────────────
+
+const P100 = { ...P, horas_facturables_mes: 100 };
+const MAESTRO = cargo({ id: 'maestro', nombre: 'Maestro electricista', tarifa_base: 0.5, mercado_min: 0.3, mercado_max: 1, sueldo_mercado_clp: 800000 });
+const AYUDANTE = cargo({ id: 'ayudante', nombre: 'Ayudante eléctrico', tarifa_base: 0.3, mercado_min: 0.1, mercado_max: 0.3, sueldo_mercado_clp: 650000 });
+const trabajoTipo = (t: Partial<TrabajoTipoHH>): TrabajoTipoHH => ({
+  id: 't', categoria: 'Electricidad', nombre: 'Trabajo', unidad: 'punto', hh_referencia: 1, cargo_principal_id: 'maestro', cargo_apoyo_id: null, hh_apoyo: 0,
+  tipo_tarea_clave: 'terreno', precio_mercado_ref: null, duracion_equipo: null, notas: null, activo: true, orden: 0, ...t,
+});
+const VISTA = trabajoTipo({ id: 'vista', nombre: 'Punto nuevo enchufe/interruptor a la vista', cargo_apoyo_id: 'ayudante', hh_apoyo: 1 });
+const catalogo35 = (c: Partial<CatalogoHH> = {}): CatalogoHH => ({
+  cargos: [MAESTRO, AYUDANTE, SEC, FULL], personas: [], personaCargos: [], trabajos: [VISTA],
+  tipos: [{ clave: 'terreno', nombre: 'Terreno', multiplicador: 1, descripcion: null, activo: true, orden: 1 }],
+  parametros: { ...P, updated_at: null }, utilidadMateriales: 0.25, conTarifasMercado: true, ...c,
+} as CatalogoHH);
+
+test('Piso con 100 horas facturables: maestro $19.300, ayudante $15.700 y SEC $28.900', () => {
+  assert.equal(pisoCLP(800000, P100), 19300);
+  assert.equal(pisoCLP(650000, P100), 15700);
+  assert.equal(pisoCLP(1200000, P100), 28900);
+  assert.equal(equilibrioCLP(1200000, P100), 20250);            // 1.200.000 × 1,35 ÷ 100 × 1,25
+});
+
+test('Rentabilidad: pierde bajo el equilibrio, gana menos de lo mínimo hasta el piso y desde ahí es rentable', () => {
+  assert.equal(rentabilidadDe(20249, 20250, 28900), 'pierde');
+  assert.equal(rentabilidadDe(20250, 20250, 28900), 'bajo');
+  assert.equal(rentabilidadDe(28899, 20250, 28900), 'bajo');
+  assert.equal(rentabilidadDe(28900, 20250, 28900), 'rentable');
+  assert.equal(rentabilidadDe(28900, null, null), null);         // sin sueldo de mercado no se inventa un piso
+});
+
+test('Trabajo con ayudante: 1 h de maestro + 1 h de ayudante con las tarifas nuevas', () => {
+  const e = estadoDeTrabajo({
+    hh: 1, hhApoyo: 1, mercadoMin: 15000, mercadoMax: 30000, multiplicador: 1,
+    cargo: { ...MAESTRO, tarifa_base: 0.55 }, apoyo: { ...AYUDANTE, tarifa_base: 0.4 },
+  }, IND, P100);
+  assert.equal(e.precio, 39200);                                 // 22.700 + 16.500
+  assert.equal(e.piso, 35000);                                   // 19.300 + 15.700
+  assert.equal(e.rentabilidad, 'rentable');
+  assert.equal(e.mercado, 'sobre');
+  assert.equal(e.mercadoBajoPiso, true);                         // el mercado llega a $30.000: no se baja el precio
+});
+
+test('Software: la hora queda bajo el piso, pero con multiplicador el trabajo es rentable', () => {
+  const e = estadoTarifa(FULL, { uf: IND.uf, usd: 1000 }, P100);
+  assert.equal(e.piso, 48200);
+  assert.equal(e.multiplicadorMinimo, 1.38);                     // 48.200 ÷ 35.000 = 1,377…
+  assert.equal(estadoTarifa(SEC, IND, P100).multiplicadorMinimo, null);
+  const landing = estadoDeTrabajo({ hh: 25, hhApoyo: 0, mercadoMin: null, mercadoMax: null, multiplicador: 3, cargo: FULL, apoyo: null }, { uf: IND.uf, usd: 1000 }, P100);
+  assert.equal(landing.precio, 875000);
+  assert.equal(landing.piso, 401667);                            // 8,33 h reales × 48.200
+  assert.equal(landing.rentabilidad, 'rentable');
+});
+
+test('Sin referencia de mercado: no se inventa un rango', () => {
+  const e = estadoDeTrabajo({ hh: 2, hhApoyo: 0, mercadoMin: null, mercadoMax: null, multiplicador: 1, cargo: MAESTRO, apoyo: null }, IND, P100);
+  assert.equal(e.mercado, null);
+  assert.equal(e.mercadoBajoPiso, false);
+});
+
+test('Mínimo por salida: avisa solo en terreno y bajo el mínimo; el ajuste se propone y se retira', () => {
+  const minimo = 62000;                                          // 1,5 UF × 41.350,42 = 62.026
+  assert.deepEqual(avisoMinimo({ terreno: true, manoObra: 22700, operacion: [] }, IND, P), { minimo, diferencia: 39300 });
+  assert.equal(avisoMinimo({ terreno: false, manoObra: 22700, operacion: [] }, IND, P), null);
+  assert.equal(avisoMinimo({ terreno: true, manoObra: 90000, operacion: [] }, IND, P), null);
+  assert.equal(avisoMinimo({ terreno: true, manoObra: 22700, operacion: [] }, IND, { ...P, minimo_salida_uf: 0 }), null);
+  const traslado = { descripcion: 'Traslado', monto: 15000 };
+  const ajustada = conAjusteMinimo([traslado], 39300);
+  assert.equal(ajustada.length, 2);
+  assert.equal(avisoMinimo({ terreno: true, manoObra: 22700, operacion: ajustada }, IND, P), null);   // ya está en el mínimo
+  assert.deepEqual(avisoMinimo({ terreno: true, manoObra: 90000, operacion: ajustada }, IND, P), { minimo, diferencia: 0 });
+  assert.deepEqual(conAjusteMinimo(ajustada, 0), [traslado]);
+});
+
+test('Propuesta: parte de lo recomendado, avisa lo que falta y crea los trabajos nuevos', () => {
+  const x = armarPropuesta(catalogo35(), BORRADOR_VACIO, IND, '2026-12-22');
+  assert.deepEqual([x.horas.hoy, x.horas.nueva, x.horas.marcada], [140, 100, true]);
+  const maestro = x.cargos.find(f => f.clave === 'maestro')!;
+  assert.deepEqual([maestro.nueva, maestro.marcada, maestro.estado.piso], [0.55, true, 19300]);
+  const vista = x.trabajos.find(f => f.clave === 'vista')!;
+  assert.deepEqual([vista.antes!.precio, vista.despues.precio], [33100, 39200]);
+  assert.match(vista.fuente!, /duplos\.cl/);
+  const nuevo = x.trabajos.find(f => !f.trabajo)!;
+  assert.deepEqual([nuevo.nombre, nuevo.despues.precio, nuevo.despues.mercado], ['Punto a la vista, 10 o más en la misma visita', 26264, 'dentro']);
+  assert.ok(x.faltan.includes('Técnico instalador solar FV') && x.faltan.includes('Recableado casa ~80 m²'));
+  const datos = datosParaAplicar(x);
+  assert.equal(datos.horas_facturables_mes, 100);
+  assert.deepEqual(datos.trabajos.map(t => [t.id, t.hh_apoyo, t.cargo_apoyo_id, t.mercado_max_clp, t.mercado_fecha]), [['vista', 1, 'ayudante', 30000, '2026-12-21']]);
+  assert.equal(datos.nuevos[0].cargo_principal_id, 'maestro');
+});
+
+test('Propuesta: lo editado manda, lo desmarcado no se aplica y perder plata se avisa', () => {
+  const b = { ...BORRADOR_VACIO, cargos: { maestro: 0.2 }, trabajos: { vista: { hh: 1, hhApoyo: 0, mercadoMin: 10000, mercadoMax: 20000 } }, sinMarcar: ['ayudante', 'horas'] };
+  const x = armarPropuesta(catalogo35(), b, IND, '2026-12-22');
+  assert.deepEqual(datosParaAplicar(x).cargos.map(c => [c.id, c.tarifa_base]), [['maestro', 0.2], ...x.cargos.filter(f => f.marcada && f.clave !== 'maestro').map(f => [f.clave, f.nueva])]);
+  assert.equal('horas_facturables_mes' in datosParaAplicar(x), false);
+  assert.equal(x.cargos.find(f => f.clave === 'maestro')!.estado.piso, pisoCLP(800000, P));           // sin las horas nuevas, el piso de hoy
+  assert.ok(x.pierden.includes('Maestro electricista') && x.pierden.includes(VISTA.nombre));
+  const t = datosParaAplicar(x).trabajos[0];
+  assert.deepEqual([t.cargo_apoyo_id, t.mercado_fuente, t.mercado_fecha], [null, 'Ingresado a mano', '2026-12-22']);
+  assert.match(errorPropuesta(armarPropuesta(catalogo35(), { ...b, trabajos: { vista: { hh: 1, hhApoyo: 0, mercadoMin: 9, mercadoMax: 3 } } }, IND, '2026-12-22'))!, /mínimo de mercado/);
+});
+
+test('Propuesta: después de aplicar no queda nada pendiente, ni siquiera lo creado', () => {
+  const b = { ...BORRADOR_VACIO, trabajos: { [TRABAJOS_RECOMENDADOS.find(t => t.nuevo)!.nombre]: { hh: 0.5, hhApoyo: 0.5, mercadoMin: null, mercadoMax: null } } };
+  const x = armarPropuesta(catalogo35(), b, IND, '2026-12-22');
+  const d = datosParaAplicar(x);
+  const cat = catalogo35({
+    cargos: catalogo35().cargos.map(c => ({ ...c, tarifa_base: d.cargos.find(y => y.id === c.id)?.tarifa_base ?? c.tarifa_base })),
+    trabajos: [{ ...VISTA, ...d.trabajos[0] }, ...d.nuevos.map((n, i) => trabajoTipo({ ...n, id: `n${i}` }))],
+    parametros: { ...P100, updated_at: null },
+  });
+  assert.equal(cuantosMarcados(armarPropuesta(cat, trasAplicar(b, x), IND, '2026-12-23')), 0);
+});
+
+test('Una tarifa propia no se cambia: se muestra con su estado', () => {
+  const cat = catalogo35({
+    personas: [{ id: 'p', nombre: 'Persona de prueba', profile_id: null, jefe_id: null, activo: true }],
+    personaCargos: [{ id: 'a', persona_id: 'p', cargo_id: 'maestro', tarifa_base_propia: 0.45, predeterminado: true, activo: true }],
+  } as unknown as Partial<CatalogoHH>);
+  const x = armarPropuesta(cat, BORRADOR_VACIO, IND, '2026-12-22');
+  assert.deepEqual(x.propias.map(p => [p.persona, p.estado.clp, p.estado.rentabilidad]), [['Persona de prueba', 18600, 'bajo']]);
+  assert.equal(JSON.stringify(datosParaAplicar(x)).includes('0.45'), false);
+});
+
+test('Los cálculos guardados no cambian: usan su foto de tarifas y parámetros, sin el mínimo por salida', () => {
+  const guardado = { ...P } as Partial<typeof P>;
+  delete guardado.minimo_salida_uf;                              // así están los guardados antes de la fase 35
+  assert.equal(avisoMinimo({ terreno: true, manoObra: 1000, operacion: [] }, IND, guardado as typeof P), null);
+  const l = { ...lineaVacia(), cargo_id: 'maestro', cargo_tarifa_base: 0.5, horas_reales: 2, cantidad: 1 };
+  assert.equal(totalesDe([l], { urgencia: false, materiales_clp: 0, margen_materiales: 0, operacion: [], gestion_pct: 0 }, IND, guardado as typeof P).lineas[0].subtotal, 41400);
+});
+
+test('Al cotizador: un trabajo HH entra con su precio exacto y el costo real de sus horas', () => {
+  const l = { descripcion: 'Punto', unidad: 'punto', cantidad: 3, horas_reales: 1, horas_apoyo: 1, cargo_id: 'maestro', cargo_apoyo_id: 'ayudante', subtotal: 99300 };
+  const sueldo: Record<string, number> = { maestro: 800000, ayudante: 650000 };
+  const t = trabajoParaCotizar(l, 1.5, id => sueldo[id], P);
+  assert.equal(t.cantidad, 3);
+  assert.equal(Math.round(t.costo * (1 + t.ganancia / 100)), 49650);   // 33.100 con +50 % de urgencia
+  assert.equal(t.costo, Math.round(costoHoraCLP(800000, P)! + costoHoraCLP(650000, P)!));
+});
+
+test('Agregar una «Urgencia eléctrica» activa el recargo', () => {
+  const ay = ayudasCatalogo(catalogo35({ trabajos: [VISTA, trabajoTipo({ id: 'u', nombre: 'Urgencia eléctrica (falla, sin luz)' })] }), null);
+  assert.equal(esUrgencia(conTrabajo(lineaVacia(), 'u', ay), ay), true);
+  assert.equal(esUrgencia(conTrabajo(lineaVacia(), 'vista', ay), ay), false);
 });

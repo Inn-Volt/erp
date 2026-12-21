@@ -50,25 +50,26 @@ function conPrecio(costo: number | null, precio: number) {
   return c ? { costo: c, ganancia: (precio / c - 1) * 100 } : { costo: precio, ganancia: 0 };
 }
 
+/** Un trabajo como línea de mano de obra: su precio (con la urgencia en `factor`) y lo que cuestan de verdad sus horas. */
+export function trabajoParaCotizar(l: LineaParaCotizar, factor: number, sueldoDe: (cargoId: string) => number | null, p: ParametrosHH) {
+  const cantidad = l.cantidad > 0 ? l.cantidad : 1;
+  const costoHora = (cargoId: string | null) => (cargoId ? costoHoraCLP(sueldoDe(cargoId), p) : null);
+  const principal = costoHora(l.cargo_id);
+  const costo = principal === null ? null : l.horas_reales * principal + (l.cargo_apoyo_id ? l.horas_apoyo * (costoHora(l.cargo_apoyo_id) ?? 0) : 0);
+  return {
+    descripcion: l.descripcion, categoria: 'mano_obra' as const, unidad: l.unidad?.trim() || 'global', cantidad,
+    ...conPrecio(costo, Math.round((l.subtotal * factor) / cantidad)),
+  };
+}
+export type TrabajoCotizado = ReturnType<typeof trabajoParaCotizar>;
+
 export function cotizacionDesdeCalculo(c: CalculoParaCotizar, sueldoDe: (cargoId: string) => number | null) {
   const p = c.parametros;
   const factor = c.urgencia ? 1 + (Number(p.recargo_urgencia) || 0) : 1;
-  const costoHora = (cargoId: string | null) => (cargoId ? costoHoraCLP(sueldoDe(cargoId), p) : null);
   const obra: PartidaCot = { id: nuevoId(), nombre: c.nombre.trim() || 'Trabajo', cantidad: 1, unidad: 'global', tipo: 'instalacion' };
   const items: Linea[] = [];
 
-  for (const l of c.lineas) {
-    const cantidad = l.cantidad > 0 ? l.cantidad : 1;
-    const precio = Math.round((l.subtotal * factor) / cantidad);
-    const hPrincipal = costoHora(l.cargo_id);
-    const hApoyo = costoHora(l.cargo_apoyo_id);
-    const costo = hPrincipal === null ? null
-      : (l.horas_reales * hPrincipal + (l.cargo_apoyo_id ? l.horas_apoyo * (hApoyo ?? 0) : 0));
-    items.push(linea({
-      partidaId: obra.id, descripcion: l.descripcion, categoria: 'mano_obra', unidad: l.unidad?.trim() || 'global', cantidad,
-      ...conPrecio(costo, precio),
-    }));
-  }
+  for (const l of c.lineas) items.push(linea({ partidaId: obra.id, ...trabajoParaCotizar(l, factor, sueldoDe, p) }));
   if (c.materiales_venta > 0) {
     items.push(linea({ partidaId: obra.id, descripcion: 'Materiales', categoria: 'material', ...conPrecio(c.materiales_costo, c.materiales_venta) }));
   }

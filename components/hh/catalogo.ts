@@ -123,6 +123,9 @@ export function conTrabajo(l: LineaHH, trabajoId: string | null, ay: Ayudas, per
   return { ...r, horas_reales: horasDeReferencia(r) };
 }
 
+/** ¿Es un trabajo de urgencia (como «Urgencia eléctrica»)? Al agregarlo se activa el recargo. */
+export const esUrgencia = (l: LineaHH, ay: Ayudas) => !!l.trabajo_tipo_id && /urgencia/i.test(ay.trabajo.get(l.trabajo_tipo_id)?.nombre || '');
+
 /** Lleva la línea a las tarifas de hoy (si el cargo sigue existiendo); si no, queda con su foto. */
 export function conTarifasDeHoy(l: LineaHH, ay: Ayudas): LineaHH {
   let r = l;

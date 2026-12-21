@@ -18,12 +18,13 @@ import { useToast } from '@/hooks/useToast';
 import { descargarExcel } from '@/lib/excel';
 import { logoDocumento } from '@/lib/logoMarca';
 import { formatCLP, nombreArchivo } from '@/utils';
-import { PARAMETROS_INICIALES, entregablesCliente, estadoTarifa, formatoHoras, formatoIndicador, formatoUF, type GastoOperacion, type ParametrosHH } from '@/lib/hh/calculo';
+import { PARAMETROS_INICIALES, entregablesCliente, enUF, estadoTarifa, formatoHoras, formatoIndicador, formatoUF, rentabilidadDe, type GastoOperacion, type ParametrosHH } from '@/lib/hh/calculo';
+import { avisoMinimo, conAjusteMinimo, costoDeHoras } from '@/lib/hh/mercado';
 import { hoyEnChile, type FuenteIndicador, type IndicadoresDia } from '@/lib/hh/indicadores';
 import { faltaEnLinea, filaLinea, hojasCalculo, lineaDesdeFila, totalesDe, type LineaHH } from '@/lib/hh/lineas';
 import { hhService, mensajeHH, type CalculoHHBD, type CalculoNuevo, type CatalogoHH } from '@/services/hh';
 import { Campo, Hoja, Interruptor, Vacio, fechaCL, pctCL, type PropsPestana } from './comun';
-import { ayudasCatalogo, conTarifasDeHoy } from './catalogo';
+import { ayudasCatalogo, conTarifasDeHoy, esUrgencia } from './catalogo';
 import AgregarTrabajo from './AgregarTrabajo';
 import TarjetaLinea from './TarjetaLinea';
 import CalculosGuardados from './CalculosGuardados';
@@ -97,11 +98,18 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
   const puedeActualizar = !!b.id && (b.autor === miId || configura);
   const faltas = b.lineas.map(faltaEnLinea);
   const listo = b.lineas.length > 0 && faltas.every(f => f === null);
-  const estados = b.lineas.map(l => {
+  // Lo que se cobra por cada trabajo contra lo que cuestan las horas que de verdad toma.
+  const estados = b.lineas.map((l, i) => {
     const c = l.cargo_id ? ay.cargo.get(l.cargo_id) : undefined;
-    return c ? estadoTarifa(c, ind, p, l.cargo_tarifa_base) : null;
+    if (!c) return null;
+    const { piso, equilibrio } = costoDeHoras({
+      horas: l.cantidad * (l.horas_reales || 0), cargo: c, horasApoyo: l.cantidad * l.horas_apoyo, apoyo: l.cargo_apoyo_id ? ay.cargo.get(l.cargo_apoyo_id) : null,
+    }, p);
+    return { piso, rentabilidad: rentabilidadDe(t.lineas[i].subtotal, equilibrio, piso), mercado: estadoTarifa(c, ind, p, l.cargo_tarifa_base).mercado };
   });
-  const bajoPiso = estados.filter(e => e?.bajoPiso).length;
+  const pierden = estados.filter(e => e?.rentabilidad === 'pierde').length;
+  const bajoUtilidad = estados.filter(e => e?.rentabilidad === 'bajo').length;
+  const minimo = avisoMinimo({ terreno: b.lineas.some(l => l.tipo_tarea_clave === 'terreno'), manoObra: t.manoObra, operacion: b.operacion }, ind, p);
 
   // Cerrar o recargar la pestaña con cambios sin guardar pide confirmación.
   // (y salir por el menú también pregunta).
@@ -121,8 +129,11 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
     cambiar({ lineas: ls });
   };
   const guardarLinea = (l: LineaHH) => {
-    if (editor?.i === null || editor?.i === undefined) cambiar({ lineas: [...b.lineas, l] });
-    else cambiarLinea(editor.i, l);
+    if (editor?.i === null || editor?.i === undefined) {
+      const urgente = !b.urgencia && esUrgencia(l, ay);
+      cambiar({ lineas: [...b.lineas, l], ...(urgente ? { urgencia: true } : {}) });
+      if (urgente) success(`Se activó el recargo por urgencia (+${pctCL(p.recargo_urgencia)}). Si no corresponde, apágalo en el resumen.`);
+    } else cambiarLinea(editor.i, l);
     setEditor(null);
   };
 
@@ -323,10 +334,25 @@ export default function Calculadora({ cat, dia: diaHoy, configura, puedeCotizar,
           {t.horasReales > 0 && (
             <p className={s.ayuda}>Cada hora trabajada rinde <b style={{ color: 'var(--text)' }}>{t.valorHoraReal !== null ? formatCLP(t.valorHoraReal) : '—'}</b> ({formatoHoras(t.horasReales)} h en total, con el ayudante).</p>
           )}
-          {bajoPiso > 0 && (
+          {pierden > 0 && (
             <p className={s.ayuda} style={{ color: 'var(--danger)' }}>
-              {bajoPiso === 1 ? 'Un trabajo queda' : `${bajoPiso} trabajos quedan`} bajo el piso según costos: estás perdiendo plata.
+              {pierden === 1 ? 'Un trabajo no cubre' : `${pierden} trabajos no cubren`} lo que cuestan sus horas: pierdes plata.
             </p>
+          )}
+          {bajoUtilidad > 0 && (
+            <p className={s.ayuda} style={{ color: 'var(--warning)' }}>
+              {bajoUtilidad === 1 ? 'Un trabajo queda' : `${bajoUtilidad} trabajos quedan`} bajo tu utilidad mínima ({pctCL(p.utilidad_minima)}).
+            </p>
+          )}
+          {minimo && (
+            <div className={s.aviso}>
+              <span>{minimo.diferencia > 0
+                ? <>La mano de obra suma {formatCLP(t.manoObra)}{t.recargoUrgencia > 0 ? ' con el recargo' : ''}: queda bajo tu mínimo por salida a terreno, <b>{formatCLP(minimo.minimo)}</b> ({formatoUF(enUF(minimo.minimo, ind.uf))}).</>
+                : 'El ajuste al mínimo por salida ya no hace falta.'}</span>
+              <button className="btn btn-ghost btn-xs" onClick={() => cambiar({ operacion: conAjusteMinimo(b.operacion, minimo.diferencia) })}>
+                {minimo.diferencia > 0 ? `Subir al mínimo (+${formatCLP(minimo.diferencia)})` : 'Quitar el ajuste'}
+              </button>
+            </div>
           )}
           <div className={s.botones}>
             <button className="btn btn-primary" disabled={guardando} onClick={() => guardar(false)}>

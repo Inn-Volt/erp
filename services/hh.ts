@@ -13,6 +13,7 @@ import { fetchConSesion } from '@/lib/fetchConSesion';
 import { PARAMETROS_INICIALES, UTILIDAD_MATERIALES_POR_OMISION, precioConUtilidad, type CargoHH, type GastoOperacion, type MonedaHH, type ParametrosHH } from '@/lib/hh/calculo';
 import { cotizacionDesdeCalculo } from '@/lib/hh/aCotizacion';
 import { utilidadesDe } from '@/lib/cotizador/utilidad';
+import type { DatosTarifas } from '@/lib/hh/propuesta';
 import type { FuenteIndicador, IndicadoresDia } from '@/lib/hh/indicadores';
 import type { FilaLineaHH } from '@/lib/hh/lineas';
 import type { EmpresaInfo } from '@/types';
@@ -22,6 +23,8 @@ export interface TrabajoTipoHH {
   id: string; categoria: string; nombre: string; unidad: string | null; hh_referencia: number;
   cargo_principal_id: string; cargo_apoyo_id: string | null; hh_apoyo: number; tipo_tarea_clave: string | null;
   precio_mercado_ref: string | null; duracion_equipo: string | null; notas: string | null; activo: boolean; orden: number;
+  /** Fase 35: el precio de mercado por unidad, de dónde sale y cuándo se consultó. */
+  mercado_min_clp?: number | null; mercado_max_clp?: number | null; mercado_fuente?: string | null; mercado_fecha?: string | null;
 }
 /** jefe_id: la persona de la que está a cargo (el equipo hacia abajo de cada uno). */
 export interface PersonaHH { id: string; nombre: string; profile_id: string | null; jefe_id: string | null; activo: boolean }
@@ -38,6 +41,8 @@ export interface CatalogoHH {
   personaCargos: PersonaCargoHH[];
   /** La utilidad de los materiales del cotizador (fracción, sobre el precio): con ella entran los materiales. */
   utilidadMateriales: number;
+  /** ¿Está corrido supabase_fase35_tarifas_mercado.sql? Sin él no se aplica «Mercado vs InnVolt» ni se guarda el mínimo por salida. */
+  conTarifasMercado: boolean;
 }
 export interface IndicadorGuardado { fecha: string; uf: number; usd: number; fuente: FuenteIndicador; created_at: string }
 
@@ -110,17 +115,26 @@ export const hhService = {
       parametros: parametros(p.data as Record<string, unknown> | null),
       cargos: (c.data || []).map(cargo),
       tipos: ((t.data || []) as TipoTareaHH[]).map(x => ({ ...x, multiplicador: numero(x.multiplicador, 1) })),
-      trabajos: ((tr.data || []) as TrabajoTipoHH[]).map(x => ({ ...x, hh_referencia: numero(x.hh_referencia), hh_apoyo: numero(x.hh_apoyo) })),
+      trabajos: ((tr.data || []) as TrabajoTipoHH[]).map(x => ({
+        ...x, hh_referencia: numero(x.hh_referencia), hh_apoyo: numero(x.hh_apoyo), mercado_min_clp: num(x.mercado_min_clp), mercado_max_clp: num(x.mercado_max_clp),
+      })),
       personas: (pe.data || []) as PersonaHH[],
       personaCargos: ((pc.data || []) as PersonaCargoHH[]).map(x => ({ ...x, tarifa_base_propia: num(x.tarifa_base_propia) })),
       utilidadMateriales: aj.error || !aj.data ? UTILIDAD_MATERIALES_POR_OMISION
         : utilidadesDe((aj.data as { utilidad_por_tipo?: Record<string, number> | null }).utilidad_por_tipo).material / 100,
+      conTarifasMercado: !!p.data && 'minimo_salida_uf' in p.data,
     };
   },
 
-  async guardarParametros(p: ParametrosHH) {
+  async guardarParametros(p: Partial<ParametrosHH>) {
     const { error } = await supabase.from('hh_parametros').update(p).eq('id', 1);
     lanzar(error);
+  },
+  /** Aplica las tarifas, horas y rangos de mercado confirmados: todo o nada. Devuelve cuántos cambió. */
+  async aplicarTarifas(datos: DatosTarifas): Promise<{ cargos: number; trabajos: number; nuevos: number }> {
+    const { data, error } = await supabase.rpc('hh_aplicar_tarifas', { p: datos });
+    lanzar(error);
+    return data as { cargos: number; trabajos: number; nuevos: number };
   },
 
   async guardarCargo(c: Partial<CargoHH>) {

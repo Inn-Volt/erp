@@ -51,6 +51,7 @@ import AsistenteReceta from './AsistenteReceta';
 import EditorReceta from './EditorReceta';
 import TrasladoModal from './TrasladoModal';
 import CalculadoraCuadrilla from './CalculadoraCuadrilla';
+import TrabajoHH from './TrabajoHH';
 import { hojasExcel, materialesConsolidados } from '@/lib/cotizador/herramientas';
 import ListadoMaterialesPDF from '@/components/pdf/ListadoMaterialesPDF';
 import { descargarExcel } from '@/lib/excel';
@@ -178,6 +179,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [trasladoPara, setTrasladoPara] = useState<string | null>(null);
   const [cuadrillaPara, setCuadrillaPara] = useState<string | null>(null);
+  const [trabajoHHPara, setTrabajoHHPara] = useState<string | null>(null);
   useEffect(() => { proyectosService.listar().then(setProyectos).catch(() => setProyectos([])); }, []);
 
   const editable = puedeEditar && d.estado === 'Borrador';
@@ -1442,6 +1444,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                   onDeshacerReceta: () => { if (recetaAgregada) { setItems(() => recetaAgregada.antes); setRecetaAgregada(null); } },
                   onTraslado: () => setTrasladoPara(p.id),
                   onCuadrilla: () => setCuadrillaPara(p.id),
+                  onTrabajoHH: puede('hh.ver') || puede('hh.configurar') ? () => setTrabajoHHPara(p.id) : undefined,
                 }} />
             ))}
             {sueltas.length > 0 && (
@@ -1549,6 +1552,14 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           }]);
           setCuadrillaPara(null);
           success('Mano de obra agregada');
+        }} />
+      )}
+      {trabajoHHPara && (
+        <TrabajoHH miId={perfil?.id ?? null} onCerrar={() => setTrabajoHHPara(null)} onAgregar={({ costo, ...t }) => {
+          if (d.moneda === 'UF' && !(Number(d.valor_uf) > 0)) { warning('Está en UF: escribe el valor de la UF antes de agregar.'); return; }
+          agregarLineas(trabajoHHPara, [{ ...lineaFuera(t.descripcion, trabajoHHPara), ...t, costo: aMoneda(costo, d.moneda, d.valor_uf, true) }]);
+          setTrabajoHHPara(null);
+          success('Trabajo agregado');
         }} />
       )}
       {recetaNuevaPara && (

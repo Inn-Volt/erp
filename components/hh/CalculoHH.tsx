@@ -7,7 +7,7 @@
  *   · Calcular (hh.ver): qué trabajo, quién lo hace y cuánto → precio neto en pesos y en UF.
  *   · Equipo: con hh.configurar, todo el equipo por jerarquía (cargos, tarifas, quién está a cargo
  *     de quién); sin él, «Mi equipo»: tus cargos y las personas a tu cargo hacia abajo.
- *   · Cargos, Trabajos tipo y Ajustes (hh.configurar).
+ *   · Cargos, Trabajos tipo, Mercado vs InnVolt y Ajustes (hh.configurar).
  * La UF y el dólar del día se muestran arriba, siempre con su fuente y su fecha. La calculadora
  * queda montada al cambiar de pestaña: lo que se está calculando no se pierde.
  */
@@ -20,25 +20,17 @@ import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { faltaFase23, hhService, mensajeHH, type CatalogoHH } from '@/services/hh';
 import { formatoIndicador } from '@/lib/hh/calculo';
-import { NOMBRE_FUENTE, hoyEnChile, type IndicadoresDia, type ValorIndicador } from '@/lib/hh/indicadores';
+import { NOMBRE_FUENTE, respaldoDia, type IndicadoresDia, type ValorIndicador } from '@/lib/hh/indicadores';
 import { fechaCL } from './comun';
 import Calculadora from './Calculadora';
 import EquipoHH from './EquipoHH';
 import CargosHH from './CargosHH';
 import TrabajosTipoHH from './TrabajosTipoHH';
+import MercadoHH from './MercadoHH';
 import ParametrosHH from './ParametrosHH';
 import s from './hh.module.css';
 
-type Pestana = 'calcular' | 'equipo' | 'cargos' | 'trabajos' | 'ajustes';
-
-/** Sin respuesta de la ruta (sin red): el respaldo de los parámetros. */
-function respaldoDia(cat: CatalogoHH): IndicadoresDia {
-  const fecha = cat.parametros.updated_at ? hoyEnChile(new Date(cat.parametros.updated_at)) : hoyEnChile();
-  return {
-    uf: { valor: cat.parametros.uf_respaldo, fecha, fuente: 'respaldo', anterior: true },
-    usd: { valor: cat.parametros.usd_respaldo, fecha, fuente: 'respaldo', anterior: true },
-  };
-}
+type Pestana = 'calcular' | 'equipo' | 'cargos' | 'trabajos' | 'mercado' | 'ajustes';
 
 function Indicador({ nombre, v }: { nombre: string; v: ValorIndicador }) {
   return (
@@ -78,12 +70,12 @@ export default function CalculoHH() {
   if (falta) return <div className="anim-in"><PageHeader title="Calculadora HH" /><FaltaSQL archivo="supabase_fase23_calculo_hh.sql" /></div>;
   if (!cat) return <div className="skeleton" style={{ height: 260 }} />;
 
-  const dia = ind ?? respaldoDia(cat);
+  const dia = ind ?? respaldoDia(cat.parametros);
   const valores = { uf: dia.uf.valor, usd: dia.usd.valor };
   const PESTANAS: [Pestana, string][] = [
     ['calcular', 'Calcular'],
     ['equipo', configura ? 'Equipo' : 'Mi equipo'],
-    ...(configura ? [['cargos', 'Cargos'], ['trabajos', 'Trabajos tipo'], ['ajustes', 'Ajustes']] as [Pestana, string][] : []),
+    ...(configura ? [['cargos', 'Cargos'], ['trabajos', 'Trabajos tipo'], ['mercado', 'Mercado vs InnVolt'], ['ajustes', 'Ajustes']] as [Pestana, string][] : []),
   ];
   const props = { cat, valores, dia, onCambio: cargar };
   const miId = perfil?.id ?? null;
@@ -113,6 +105,7 @@ export default function CalculoHH() {
       {pestana === 'equipo' && <EquipoHH {...props} configura={configura} miId={miId} />}
       {pestana === 'cargos' && configura && <CargosHH {...props} />}
       {pestana === 'trabajos' && configura && <TrabajosTipoHH {...props} />}
+      {pestana === 'mercado' && configura && <MercadoHH {...props} />}
       {pestana === 'ajustes' && configura && <ParametrosHH {...props} onIndicadores={() => { setLeyendoInd(true); leerIndicadores(); }} />}
     </div>
   );

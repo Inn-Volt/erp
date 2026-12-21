@@ -11,7 +11,7 @@ import EditorFormato from '@/components/EditorFormato';
 import NumeroInput from '@/components/NumeroInput';
 import { textoPlano } from '@/lib/textoFormato';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Copy, CornerDownRight, HardHat, Layers, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Clock, Copy, CornerDownRight, HardHat, Layers, Plus, Trash2 } from 'lucide-react';
 import BuscadorCatalogo from './BuscadorCatalogo';
 import { MenuAcciones, opcionMenu, campoChico } from './ui';
 import type { ArticuloCatalogo, CargoPorcentaje, Linea, Moneda, PartidaCot, QueVe, TipoPartida } from '@/lib/cotizador/tipos';
@@ -42,6 +42,8 @@ export interface AccionesPartida {
   onDuplicar?: () => void;
   /** Calcular la mano de obra de una cuadrilla (técnicos, ayudantes y días). */
   onCuadrilla?: () => void;
+  /** Agregar un trabajo con las tarifas de la Calculadora HH. */
+  onTrabajoHH?: () => void;
 }
 /** Enter en una cantidad salta a la cantidad de la línea siguiente (como en una planilla). */
 function siguienteCantidad(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -191,6 +193,7 @@ export default function TarjetaPartida(props: {
               {acciones.onDuplicar && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onDuplicar!(); }}>Duplicar la partida (con sus líneas)</button>}
               {acciones.onTraslado && <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)' }} onClick={() => { cerrar(); acciones.onTraslado!(); }}>Agregar traslado (por km)</button>}
               {acciones.onCuadrilla && !esCargo && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onCuadrilla!(); }}>Mano de obra por cuadrilla</button>}
+              {acciones.onTrabajoHH && !esCargo && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onTrabajoHH!(); }}>Trabajo con tarifa HH</button>}
               <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)' }} disabled={indice === 0} onClick={() => { cerrar(); acciones.onMover(-1); }}>↑ Subir</button>
               <button type="button" style={opcionMenu} disabled={indice === total - 1} onClick={() => { cerrar(); acciones.onMover(1); }}>↓ Bajar</button>
               <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)', color: 'var(--danger)' }} onClick={() => { cerrar(); acciones.onQuitar(); }}>Quitar la partida</button>
@@ -286,6 +289,10 @@ export default function TarjetaPartida(props: {
                     {acciones.onCuadrilla && (
                       <button type="button" className="btn btn-ghost btn-xs" onClick={acciones.onCuadrilla} style={{ marginTop: 6 }}
                         title="Mano de obra por cuadrilla: técnicos y ayudantes por días de trabajo"><HardHat size={13} /> Mano de obra por cuadrilla</button>
+                    )}
+                    {acciones.onTrabajoHH && (
+                      <button type="button" className="btn btn-ghost btn-xs" onClick={acciones.onTrabajoHH} style={{ marginTop: 6, marginLeft: 6 }}
+                        title="Un trabajo tipo o por horas, con las tarifas de la Calculadora HH"><Clock size={13} /> Trabajo con tarifa HH</button>
                     )}
                   </>) : (
                     <div style={{ position: 'relative' }}>

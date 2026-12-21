@@ -4,13 +4,15 @@
 
 import { ArrowDown, ArrowUp, Copy, Pencil, Trash2 } from 'lucide-react';
 import { formatCLP } from '@/utils';
-import { enUF, formatoHoras, formatoUF, type EstadoTarifa, type Indicadores, type ResultadoLinea } from '@/lib/hh/calculo';
+import { enUF, formatoHoras, formatoUF, type Indicadores, type PosicionMercado, type Rentabilidad, type ResultadoLinea } from '@/lib/hh/calculo';
 import type { LineaHH } from '@/lib/hh/lineas';
-import { AlertasTarifa, Cantidad } from './comun';
+import { Cantidad, ChipMercado, ChipRentabilidad } from './comun';
 import s from './hh.module.css';
 
 export default function TarjetaLinea({ l, i, total, r, ind, estado, onEditar, onCantidad, onDuplicar, onQuitar, onMover }: {
-  l: LineaHH; i: number; total: number; r: ResultadoLinea; ind: Indicadores; estado: EstadoTarifa | null;
+  l: LineaHH; i: number; total: number; r: ResultadoLinea; ind: Indicadores; 
+  /** Si lo que se cobra cubre las horas que de verdad toma, y cómo está la tarifa contra el mercado. */
+  estado: { rentabilidad: Rentabilidad | null; piso: number | null; mercado: PosicionMercado } | null;
   onEditar: () => void; onCantidad: (v: number) => void; onDuplicar: () => void; onQuitar: () => void; onMover: (d: -1 | 1) => void;
 }) {
   const unidad = l.unidad.trim();
@@ -40,8 +42,11 @@ export default function TarjetaLinea({ l, i, total, r, ind, estado, onEditar, on
           <button type="button" className={s.iconoBtn} onClick={onQuitar} aria-label="Quitar"><Trash2 size={15} /></button>
         </span>
       </div>
-      {estado && (estado.bajoPiso || estado.mercado === 'bajo' || estado.mercado === 'sobre') && (
-        <div style={{ gridColumn: '1 / -1' }}><AlertasTarifa e={estado} compacto /></div>
+      {estado && (estado.rentabilidad === 'pierde' || estado.rentabilidad === 'bajo' || estado.mercado === 'bajo' || estado.mercado === 'sobre') && (
+        <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+          {estado.rentabilidad && estado.rentabilidad !== 'rentable' && <ChipRentabilidad r={estado.rentabilidad} detalle={`el piso es ${formatCLP(estado.piso!)}`} />}
+          {(estado.mercado === 'bajo' || estado.mercado === 'sobre') && <ChipMercado m={estado.mercado} />}
+        </div>
       )}
     </article>
   );

@@ -16,19 +16,23 @@ import { formatCLP } from '@/utils';
 import { enUF, formatoHoras, formatoUF, tarifaHoyCLP, type Indicadores, type ParametrosHH } from '@/lib/hh/calculo';
 import { faltaEnLinea, lineaVacia, tarifasDeLinea, totalesDe, type LineaHH } from '@/lib/hh/lineas';
 import type { TrabajoTipoHH } from '@/services/hh';
-import { Campo, Cantidad, Hoja, Interruptor } from './comun';
-import { conApoyo, conCargo, conMultiplicador, conPersona, conTipo, conTrabajo, horasDeReferencia, iniciales, type Ayudas } from './catalogo';
+import { Campo, Cantidad, Hoja, Interruptor, pctCL } from './comun';
+import { conApoyo, conCargo, conMultiplicador, conPersona, conTipo, conTrabajo, esUrgencia, horasDeReferencia, iniciales, type Ayudas } from './catalogo';
 import s from './hh.module.css';
 
 const SIN_EXTRAS = { urgencia: false, materiales_clp: 0, margen_materiales: 0, operacion: [], gestion_pct: 0 };
 
-export default function AgregarTrabajo({ ay, trabajos, inicial, ind, p, onGuardar, onCerrar }: {
+export default function AgregarTrabajo({ ay, trabajos, inicial, ind, p, conUrgencia, onGuardar, onCerrar }: {
   ay: Ayudas; trabajos: TrabajoTipoHH[]; inicial: LineaHH | null; ind: Indicadores; p: ParametrosHH;
-  onGuardar: (l: LineaHH) => void; onCerrar: () => void;
+  /** Fuera de la calculadora (que tiene el suyo en el resumen): ofrece aquí el recargo por urgencia. */
+  conUrgencia?: boolean;
+  onGuardar: (l: LineaHH, urgente: boolean) => void; onCerrar: () => void;
 }) {
   const editando = !!inicial;
   const [l, setL] = useState<LineaHH>(() => inicial ?? conPersona(lineaVacia(), ay.miPersona?.id ?? null, ay));
   const [elegido, setElegido] = useState(editando);
+  // null = lo decide el trabajo (una «Urgencia eléctrica» lo trae activado); se puede cambiar.
+  const [urgencia, setUrgencia] = useState<boolean | null>(null);
   const [busca, setBusca] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
 
@@ -42,6 +46,8 @@ export default function AgregarTrabajo({ ay, trabajos, inicial, ind, p, onGuarda
   const horasRef = horasDeReferencia(l);
   const unidad = l.unidad.trim() || 'unidad';
   const r = totalesDe([l], SIN_EXTRAS, ind, p).lineas[0];
+  const urgente = !!conUrgencia && (urgencia ?? esUrgencia(l, ay));
+  const precio = Math.round(r.subtotal * (urgente ? 1 + p.recargo_urgencia : 1));
   const tarifas = tarifasDeLinea(l, ind, p);
   const falta = !elegido ? 'elige el trabajo' : faltaEnLinea(l);
   const apoyoSugerido = trabajo?.cargo_apoyo_id ?? cargosActivos.find(c => /ayudante/i.test(c.nombre))?.id ?? cargosActivos[0]?.id ?? null;
@@ -60,10 +66,10 @@ export default function AgregarTrabajo({ ay, trabajos, inicial, ind, p, onGuarda
   return (
     <Hoja titulo={editando ? 'Editar trabajo' : 'Agregar trabajo'} onCerrar={onCerrar} ancho={640} pie={<>
       <div className={s.previa}>
-        <b>{formatCLP(r.subtotal)}</b>
-        <span>{formatoUF(enUF(r.subtotal, ind.uf))}{falta ? ` · Falta: ${falta}` : ''}</span>
+        <b>{formatCLP(precio)}</b>
+        <span>{formatoUF(enUF(precio, ind.uf))}{falta ? ` · Falta: ${falta}` : ''}</span>
       </div>
-      <button className="btn btn-primary" disabled={!!falta} onClick={() => onGuardar(l)}>
+      <button className="btn btn-primary" disabled={!!falta} onClick={() => onGuardar(l, urgente)}>
         <Check size={15} /> {editando ? 'Guardar' : 'Agregar'}
       </button>
     </>}>
@@ -196,6 +202,13 @@ export default function AgregarTrabajo({ ay, trabajos, inicial, ind, p, onGuarda
                 </span>
               )}
             </div>
+
+            {conUrgencia && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Interruptor activo={urgente} etiqueta="Recargo por urgencia" onChange={() => setUrgencia(!urgente)} />
+                <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>Urgencia, fin de semana o feriado (+{pctCL(p.recargo_urgencia)})</span>
+              </div>
+            )}
 
             <Campo etiqueta="Cómo lo verá el cliente">
               <input className="input" value={l.descripcion} onChange={e => setL({ ...l, descripcion: e.target.value })} placeholder="Ej.: Instalación de 8 puntos de red" />

@@ -105,3 +105,12 @@ export const NOMBRE_FUENTE: Record<FuenteIndicador, string> = {
   respaldo: 'valor de respaldo',
   manual: 'fijado a mano',
 };
+
+/** Sin respuesta de la ruta (sin red): la UF y el dólar de respaldo de los parámetros. */
+export function respaldoDia(p: { uf_respaldo: number; usd_respaldo: number; updated_at: string | null }): IndicadoresDia {
+  const fecha = hoyEnChile(p.updated_at ? new Date(p.updated_at) : undefined);
+  return {
+    uf: { valor: p.uf_respaldo, fecha, fuente: 'respaldo', anterior: true },
+    usd: { valor: p.usd_respaldo, fecha, fuente: 'respaldo', anterior: true },
+  };
+}
