@@ -1,7 +1,8 @@
+/* eslint-disable jsx-a11y/alt-text -- <Image> de @react-pdf no admite alt */
 /**
- * El PDF de la cotización, con el formato de todos los documentos (components/pdf/base):
- *   1. Hoja 1: membrete con el N°, el título, y la ficha con el cliente a la izquierda y los datos de
- *      la cotización a la derecha (o la portada, si la primera sección es una portada).
+ * El PDF de la cotización con el orden de TecApp, en el estilo de InnVolt:
+ *   1. Hoja 1: empresa, tarjeta con N°/revisión/fechas, «PREPARADO PARA» y el título
+ *      (o la portada, si la primera sección es una portada).
  *   2. INTRODUCCIÓN y las secciones de la presentación.
  *   3. VALORIZACIÓN, a continuación y entera en una hoja (si no cabe donde va, pasa completa
  *      a la siguiente): resumen por partida, inversión total, forma de pago e «Importante».
@@ -18,7 +19,9 @@
 
 import React from 'react';
 import { tituloRepiteIntro } from '@/lib/textoFormato';
-import { Document, Page, StyleSheet, View } from '@react-pdf/renderer';
+import { Document, Page, View, StyleSheet, Image } from '@react-pdf/renderer';
+import { Text } from '@/components/pdf/base';
+import TextoFormato, { altoTexto } from '@/components/pdf/TextoFormato';
 import type { Cliente, Vendedor } from '@/types';
 import type { EmpresaInfo } from '@/types';
 import type { CotizacionDoc, Linea, PartidaCot, Seccion } from '@/lib/cotizador/tipos';
@@ -26,44 +29,68 @@ import { datoEncabezadoVisible, TITULO_VALORIZACION, type DatoEncabezado, type H
 import { planActivo, planEnPalabras } from '@/lib/cotizador/planCobro';
 export { DATOS_ENCABEZADO, type DatoEncabezado } from '@/lib/cotizador/tipos';
 import { calcular, cantidadLegible, filasDelCliente, formatMonto, type Resultado } from '@/lib/cotizador/calculo';
-import {
-  AMARILLO, Cabecera, CabezaTabla, CEBRA, Ficha, FilaTabla, Firmas, FONDO, Fotos, GRIS, LINEA, MARGEN_ANGOSTO as MARGEN, Membrete, NEGRITA, Pie as PieHoja, s as base,
-  Tabla, Text, TINTA, Titulo, type Columna,
-} from '@/components/pdf/base';
-import TextoFormato, { altoTexto, TEXTO } from '@/components/pdf/TextoFormato';
 import { formatDate } from '@/utils';
+import { logoDocumento } from '@/lib/logoMarca';
 
-const WHITE = '#ffffff';
-/** Márgenes de arriba y abajo: más ajustados que en los informes, para que el cierre quepa en una hoja. */
-const ARRIBA = 66, ABAJO = 50;
+// Paleta del kit de marca InnVolt: tinta, amarillo, gris y crema.
+const INK = '#1a1813', DARK = '#1a1813', SPARK = '#f6c21c', WHITE = '#ffffff', MUTED = '#5f5b50', FAINT = '#8a8578', LINE = '#e3dfd4', TINT = '#f6f4ee';
 
 const s = StyleSheet.create({
-  page: { ...base.hoja, fontSize: 8.6, paddingTop: ARRIBA, paddingBottom: ABAJO, paddingHorizontal: MARGEN },
-  rotulo: { fontSize: 7.6, fontFamily: NEGRITA, color: TINTA, marginBottom: 5 },
-  card: { backgroundColor: CEBRA, padding: '9 12', borderLeftWidth: 3.75, marginBottom: 12 },
+  page: { backgroundColor: WHITE, color: INK, fontFamily: 'Helvetica', fontSize: 8.5, paddingTop: 26, paddingBottom: 46, paddingHorizontal: 32 },
+  barra: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, flexDirection: 'row' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', borderBottomWidth: 1, borderBottomColor: LINE, paddingBottom: 12, marginBottom: 12 },
+  logo: { width: 170, objectFit: 'contain', marginBottom: 6 },
+  empresa: { fontSize: 11.5, fontFamily: 'Helvetica-Bold', marginBottom: 2 },
+  linea: { fontSize: 7.5, color: MUTED, marginBottom: 1.2 },
+  folio: { backgroundColor: DARK, borderRadius: 6, padding: '10 16', minWidth: 160, alignItems: 'center' },
+  folioLbl: { fontSize: 7, fontFamily: 'Helvetica-Bold', color: SPARK, letterSpacing: 2.5, marginBottom: 3 },
+  folioNum: { fontSize: 20, fontFamily: 'Helvetica-Bold', color: WHITE },
+  folioSub: { fontSize: 7.5, color: '#cfcfcf', marginTop: 2 },
+  rotulo: { fontSize: 7, fontFamily: 'Helvetica-Bold', letterSpacing: 2, color: INK, marginBottom: 6 },
+  card: { backgroundColor: TINT, borderRadius: 6, padding: '9 12', borderLeftWidth: 3, borderLeftColor: SPARK, marginBottom: 12 },
   fila: { flexDirection: 'row', marginBottom: 2 },
-  k: { width: 70, fontSize: 7.5, color: GRIS },
+  k: { width: 78, fontSize: 7.5, color: FAINT },
   v: { flex: 1, fontSize: 8 },
-  titulo: { fontSize: 13, fontFamily: NEGRITA, marginBottom: 8, lineHeight: 1.3 },
-  seccionTitulo: { fontSize: 9.8, fontFamily: NEGRITA, marginTop: 10, marginBottom: 4 },
-  bloqueTitulo: { fontSize: 11.5, marginBottom: 8, paddingBottom: 5 },
-  inv: { flexDirection: 'row', marginTop: 5, marginBottom: 8 },
-  invIzq: { flex: 1, backgroundColor: TINTA, padding: '9 16', justifyContent: 'center' },
-  invLbl: { fontSize: 7.6, fontFamily: NEGRITA, marginBottom: 4 },
-  invTotal: { fontSize: 20, fontFamily: NEGRITA, color: WHITE },
+  titulo: { fontSize: 13, fontFamily: 'Helvetica-Bold', marginBottom: 10, lineHeight: 1.3 },
+  texto: { fontSize: 8.3, color: '#333', lineHeight: 1.55 },
+  seccionTitulo: { fontSize: 9.5, fontFamily: 'Helvetica-Bold', marginTop: 10, marginBottom: 4 },
+  bloqueTitulo: { fontSize: 11, fontFamily: 'Helvetica-Bold', letterSpacing: 1.5, marginBottom: 10, paddingBottom: 5, borderBottomWidth: 2, borderBottomColor: SPARK },
+  resRow: { flexDirection: 'row', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: LINE },
+  resNum: { width: 18, fontSize: 8, color: MUTED },
+  resNom: { flex: 1, fontSize: 8.5, paddingRight: 8 },
+  resVal: { width: 96, textAlign: 'right', fontSize: 8.5, fontFamily: 'Helvetica-Bold' },
+  inv: { flexDirection: 'row', borderRadius: 6, overflow: 'hidden', marginTop: 14, marginBottom: 12 },
+  invIzq: { flex: 1, backgroundColor: DARK, padding: '12 16' },
+  invLbl: { fontSize: 7, fontFamily: 'Helvetica-Bold', color: SPARK, letterSpacing: 2.5, marginBottom: 4 },
+  invTotal: { fontSize: 20, fontFamily: 'Helvetica-Bold', color: WHITE },
   invSub: { fontSize: 7.5, color: '#cfcfcf', marginTop: 3 },
-  invDer: { width: 190, backgroundColor: FONDO, padding: '8 14', justifyContent: 'center' },
-  invK: { fontSize: 7, color: GRIS },
-  invV: { fontSize: 8.5, fontFamily: NEGRITA, marginBottom: 3 },
-  importante: { borderWidth: 0.5, borderColor: LINEA, padding: '7 12', marginTop: 4 },
-  partidaCab: { flexDirection: 'row', backgroundColor: FONDO, padding: '6 8', marginTop: 8, borderLeftWidth: 3.75 },
-  totales: { ...base.tabla, alignSelf: 'flex-end', width: 250, marginTop: 12, marginBottom: 0 },
-  marca: { position: 'absolute', top: 330, left: 40, right: 40, textAlign: 'center', fontSize: 92, fontFamily: NEGRITA, color: '#000', opacity: 0.06, transform: 'rotate(-35deg)' },
+  invDer: { width: 200, backgroundColor: TINT, padding: '10 14', justifyContent: 'center' },
+  invK: { fontSize: 6.5, color: FAINT, textTransform: 'uppercase', letterSpacing: 0.5 },
+  invV: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', marginBottom: 5 },
+  importante: { borderWidth: 1, borderColor: LINE, borderRadius: 6, padding: '9 12', marginTop: 4 },
+  thRow: { flexDirection: 'row', backgroundColor: DARK, padding: '5 8', borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  th: { fontSize: 6.5, fontFamily: 'Helvetica-Bold', color: WHITE, letterSpacing: 0.6 },
+  tr: { flexDirection: 'row', padding: '5 8', borderBottomWidth: 1, borderBottomColor: LINE, alignItems: 'flex-start' },
+  td: { fontSize: 8 },
+  partidaCab: { flexDirection: 'row', backgroundColor: TINT, padding: '6 8', marginTop: 8, borderLeftWidth: 3, borderLeftColor: SPARK },
+  totales: { alignSelf: 'flex-end', width: 250, marginTop: 12, borderWidth: 1, borderColor: LINE, borderRadius: 6, overflow: 'hidden' },
+  totRow: { flexDirection: 'row', justifyContent: 'space-between', padding: '5 10', borderBottomWidth: 1, borderBottomColor: LINE },
+  totFinal: { flexDirection: 'row', justifyContent: 'space-between', padding: '8 10', backgroundColor: DARK },
+  firmas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 22 },
+  firmaCol: { width: 220, alignItems: 'center' },
+  firmaImg: { height: 52, width: 170, objectFit: 'contain' },
+  firmaLinea: { width: '100%', borderTopWidth: 1, borderTopColor: INK, marginBottom: 4 },
+  pie: { position: 'absolute', bottom: 18, left: 32, right: 32, flexDirection: 'row', justifyContent: 'space-between', fontSize: 7, color: FAINT },
+  marca: { position: 'absolute', top: 330, left: 40, right: 40, textAlign: 'center', fontSize: 92, fontFamily: 'Helvetica-Bold', color: '#000', opacity: 0.06, transform: 'rotate(-35deg)' },
+  fotos: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  fotoBox: { width: '48.5%', marginBottom: 12 },
+  foto: { width: '100%', height: 185, objectFit: 'cover', borderRadius: 4 },
 });
 
 /** Alto útil de una hoja A4 (842 pt menos los márgenes de arriba y abajo), con un poco de holgura. */
-const ALTO_UTIL = 842 - ARRIBA - ABAJO - 20, ANCHO_UTIL = 595 - 2 * MARGEN;
+const ALTO_UTIL = 842 - 26 - 46 - 20;
 
+/** Diseño del PDF (ajustes_cotizacion.pdf_diseno, fase 8). */
 /** Un rótulo de columna en dos líneas parejas, cortando entre palabras («MATERIALES / E INSUMOS»). */
 function enDosLineas(t: string): string {
   const w = t.split(/\s+/).filter(Boolean);
@@ -75,8 +102,9 @@ function enDosLineas(t: string): string {
   }
   return `${w.slice(0, mejor).join(' ')}\n${w.slice(mejor).join(' ')}`;
 }
+/** Sin guiones de corte: una palabra no se parte entre líneas. */
+const sinCortar = (palabra: string) => [palabra];
 
-/** Diseño del PDF (ajustes_cotizacion.pdf_diseno, fase 8). */
 export interface DisenoPDF {
   color?: string; titulo?: string; pie?: string;
   /** Nombres de las dos columnas del detalle de una partida de instalación (vacío: los de siempre). */
@@ -114,6 +142,8 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   const folio = `IV-${String(doc.folio || 0).padStart(4, '0')}`;
   const nombreArchivo = doc.revision > 0 ? `${folio} · Revisión ${doc.revision}` : folio;
   const emision = doc.fecha_emision || doc.created_at;
+  // InnVolt: siempre el logo oficial del kit de marca (no el antiguo subido en «Mi empresa»).
+  const logo = logoDocumento(empresa, { absoluto: true });
 
   const secciones = (doc.secciones || []).filter(x => x.tipo === 'portada' || (x.texto || '').trim() || (x.titulo || '').trim());
   const portada: Seccion | null = secciones[0]?.tipo === 'portada' ? secciones[0] : null;
@@ -123,7 +153,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   const tituloVal = (doc.titulo_valorizacion || '').trim() || TITULO_VALORIZACION;
   // Diseño del PDF (Ajustes → Diseño del PDF). Lo que no se elige queda como siempre.
   const dz = p.diseno || {};
-  const acento = /^#[0-9a-f]{6}$/i.test(dz.color || '') ? dz.color! : AMARILLO;
+  const acento = /^#[0-9a-f]{6}$/i.test(dz.color || '') ? dz.color! : SPARK;
   const tituloDoc = (dz.titulo || '').trim().toUpperCase() || 'COTIZACIÓN';
   const ver = (k: keyof DisenoPDF) => dz[k] !== false;
   const enc = (k: DatoEncabezado) => datoEncabezadoVisible(dz.encabezado, k);
@@ -146,59 +176,73 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   };
   const enPesos = m === 'UF' && r.totales.totalClp !== null;
 
-  const Marca = () => (p.marca ? <Text style={s.marca} fixed>{p.marca}</Text> : null);
-  const H1 = ({ children }: { children: string }) => <Titulo acento={acento} style={s.bloqueTitulo}>{children}</Titulo>;
-  /** Lo que va en todas las hojas: el pie, la marca y, desde la segunda, de qué cotización es. */
-  const EnCadaHoja = ({ desde }: { desde: 1 | 2 }) => <>
-    <Marca />
-    <Cabecera desde={desde} empresa={empresa} texto={[`Cotización ${nombreArchivo}`, doc.titulo].filter(Boolean).join('  ·  ')} margen={MARGEN} />
-    <PieHoja empresa={empresa} texto={(dz.pie || '').trim()} margen={MARGEN} />
-  </>;
+  const Pie = () => (
+    <View style={s.pie} fixed>
+      <Text>{(dz.pie || '').trim() || `${empresa.nombre} · Cotización ${nombreArchivo}`}</Text>
+      <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
+    </View>
+  );
+  const Marca = () => (p.marca ? <Text style={s.marca} fixed hyphenationCallback={sinCortar}>{p.marca}</Text> : null);
+  const Barra = () => (
+    <View style={s.barra} fixed><View style={{ flex: 1, backgroundColor: INK }} /><View style={{ width: 80, backgroundColor: acento }} /></View>
+  );
 
-  const Encabezado = () => {
-    const v = p.vendedor;
-    const lugar = p.sucursal ? [p.sucursal.nombre, [p.sucursal.direccion, p.sucursal.comuna].filter(Boolean).join(', ')].filter(Boolean).join(' · ') : cliente?.direccion;
-    const si = (k: DatoEncabezado, x?: string | null) => (enc(k) ? x || '' : '');
-    return <>
-      <Membrete empresa={empresa} acento={acento} tipo={`${tituloDoc} ${folio}`}
-        rotulo={['DOCUMENTO COMERCIAL', doc.revision > 0 && `REVISIÓN ${doc.revision}`, enc('referencia') && p.referencia?.toUpperCase()].filter(Boolean).join('  ·  ')} />
-      {/* El título va corto, como nombre del proyecto; si solo repite el comienzo de la
-          introducción (títulos de antes armados con ella), no se imprime dos veces. */}
-      {!portada && doc.titulo && !tituloRepiteIntro(doc.titulo, doc.descripcion_general) ? <Text style={s.titulo}>{doc.titulo}</Text> : null}
-      <Ficha
-        datos={[
-          ['Cliente', <Text key="c" style={{ fontFamily: NEGRITA, fontSize: 8.8 }}>{cliente?.empresa || cliente?.nombre_cliente || 'Cliente'}</Text>],
-          ['Contacto', si('contacto', p.contacto?.nombre || (cliente?.empresa ? cliente.nombre_cliente : ''))],
-          ['RUT', si('rut', cliente?.rut)],
-          ['Teléfono', si('telefono', p.contacto?.telefono || cliente?.telefono)],
-          ['Correo', si('correo', p.contacto?.email || cliente?.email)],
-          [p.sucursal ? 'Lugar' : 'Dirección', si('direccion', lugar)],
-        ]}
-        derecha={[
-          ['Emisión', formatDate(emision)],
-          ['Válida hasta', doc.valida_hasta ? formatDate(doc.valida_hasta) : ''],
-          ['Responsable', [v?.nombre, v?.cargo].filter(Boolean).join(' — ')],
-          // El teléfono va una vez: el del responsable, o el de la empresa si no tiene uno.
-          ['Consultas', [v?.telefono || empresa.telefono, v?.email || empresa.email].filter(Boolean).join(' · ')],
-          ['Elaborado por', [empresa.nombre, empresa.rut && `RUT ${empresa.rut}`].filter(Boolean).join(' — ')],
-          ['Giro y dirección', [empresa.giro, empresa.direccion].filter(Boolean).join(' · ')],
-        ]} />
-    </>;
-  };
+  const Encabezado = () => (
+    <View style={s.header}>
+      <View style={{ flex: 1, paddingRight: 14 }}>
+        {logo ? <Image src={logo} style={s.logo} /> : <Text style={[s.empresa, { fontSize: 18 }]}>{empresa.nombre.toUpperCase()}</Text>}
+        <Text style={s.empresa}>{empresa.nombre}</Text>
+        {empresa.rut ? <Text style={s.linea}>RUT: {empresa.rut}</Text> : null}
+        {empresa.giro ? <Text style={s.linea}>Giro: {empresa.giro}</Text> : null}
+        {empresa.direccion ? <Text style={s.linea}>{empresa.direccion}</Text> : null}
+        {/* La empresa: solo correo y web. El teléfono va una vez, con el responsable (el de la
+            empresa si el responsable no tiene uno). */}
+        {empresa.email || empresa.website ? <Text style={s.linea}>{[empresa.email, empresa.website].filter(Boolean).join('  ·  ')}</Text> : null}
+        {p.vendedor?.nombre ? <>
+          <Text style={[s.linea, { color: INK, marginTop: 3 }]}>Responsable: <Text style={{ fontFamily: 'Helvetica-Bold' }}>{p.vendedor.nombre}</Text>{p.vendedor.cargo ? `  ·  ${p.vendedor.cargo}` : ''}</Text>
+          {(() => {
+            const datos = [p.vendedor.telefono || empresa.telefono, p.vendedor.email && p.vendedor.email !== empresa.email ? p.vendedor.email : null].filter(Boolean);
+            return datos.length ? <Text style={[s.linea, { color: INK }]}>{datos.join('  ·  ')}</Text> : null;
+          })()}
+        </> : empresa.telefono ? <Text style={s.linea}>{empresa.telefono}</Text> : null}
+      </View>
+      <View style={s.folio}>
+        <Text style={[s.folioLbl, { color: acento }]}>{tituloDoc}</Text>
+        <Text style={s.folioNum}>{folio}</Text>
+        {enc('referencia') && p.referencia ? <Text style={s.folioSub}>{p.referencia}</Text> : null}
+        {doc.revision > 0 ? <Text style={[s.folioSub, { color: acento }]}>Revisión {doc.revision}</Text> : null}
+        <Text style={s.folioSub}>Emitida {formatDate(emision)}</Text>
+        {doc.valida_hasta ? <Text style={[s.folioSub, { color: acento }]}>Válida hasta {formatDate(doc.valida_hasta)}</Text> : null}
+      </View>
+    </View>
+  );
+
+  const PreparadoPara = () => (
+    <View style={[s.card, { borderLeftColor: acento }]}>
+      <Text style={s.rotulo}>PREPARADO PARA</Text>
+      <Text style={{ fontSize: 9.5, fontFamily: 'Helvetica-Bold', marginBottom: 4 }}>{cliente?.empresa || cliente?.nombre_cliente || 'Cliente'}</Text>
+      {enc('contacto') && (p.contacto?.nombre || (cliente?.empresa && cliente?.nombre_cliente)) ? <View style={s.fila}><Text style={s.k}>Contacto</Text><Text style={s.v}>{p.contacto?.nombre || cliente?.nombre_cliente}</Text></View> : null}
+      {enc('rut') && cliente?.rut ? <View style={s.fila}><Text style={s.k}>RUT</Text><Text style={s.v}>{cliente.rut}</Text></View> : null}
+      {enc('telefono') && (p.contacto?.telefono || cliente?.telefono) ? <View style={s.fila}><Text style={s.k}>Teléfono</Text><Text style={s.v}>{p.contacto?.telefono || cliente?.telefono}</Text></View> : null}
+      {enc('correo') && (p.contacto?.email || cliente?.email) ? <View style={s.fila}><Text style={s.k}>Correo</Text><Text style={s.v}>{p.contacto?.email || cliente?.email}</Text></View> : null}
+      {!enc('direccion') ? null : p.sucursal ? <View style={s.fila}><Text style={s.k}>Lugar</Text><Text style={s.v}>{p.sucursal.nombre}{p.sucursal.direccion ? ` · ${p.sucursal.direccion}${p.sucursal.comuna ? ', ' + p.sucursal.comuna : ''}` : ''}</Text></View>
+        : cliente?.direccion ? <View style={s.fila}><Text style={s.k}>Dirección</Text><Text style={s.v}>{cliente.direccion}</Text></View> : null}
+    </View>
+  );
 
   const Presentacion = () => (
     <View>
       {hayIntro && <View wrap>
-        <TextoFormato texto={doc.descripcion_general} antes={<H1>Introducción</H1>} />
+        <TextoFormato estilo={s.texto} texto={doc.descripcion_general} antes={<Text style={[s.rotulo, { marginTop: 4 }]}>INTRODUCCIÓN</Text>} />
       </View>}
       {textos.map(x => (
         <View key={x.clave} break={!!x.hoja_nueva}>
-          {(x.texto || '').trim() ? <TextoFormato texto={x.texto} antes={x.titulo || x.subtitulo ? <>
+          {(x.texto || '').trim() ? <TextoFormato estilo={s.texto} texto={x.texto} antes={x.titulo || x.subtitulo ? <>
             {x.titulo ? <Text style={s.seccionTitulo}>{x.titulo}</Text> : null}
-            {x.subtitulo ? <Text style={[TEXTO, { color: GRIS, marginBottom: 4 }]}>{x.subtitulo}</Text> : null}
+            {x.subtitulo ? <Text style={[s.texto, { color: MUTED, marginBottom: 4 }]}>{x.subtitulo}</Text> : null}
           </> : undefined} /> : <>
             {x.titulo ? <Text style={s.seccionTitulo}>{x.titulo}</Text> : null}
-            {x.subtitulo ? <Text style={[TEXTO, { color: GRIS, marginBottom: 4 }]}>{x.subtitulo}</Text> : null}
+            {x.subtitulo ? <Text style={[s.texto, { color: MUTED, marginBottom: 4 }]}>{x.subtitulo}</Text> : null}
           </>}
         </View>
       ))}
@@ -206,16 +250,24 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   );
 
   // La valorización va entera en una hoja; solo si tiene demasiadas partidas se deja cortar.
-  const valorizacionCabe = partidas.length + (sueltas.length ? 1 : 0) <= 18;
+  const valorizacionCabe = partidas.length + (sueltas.length ? 1 : 0) <= 24;
   const Valorizacion = () => (
     <View wrap={!valorizacionCabe}>
-      {algoAntes && <H1>{tituloVal}</H1>}
-      {partidas.length > 0 && (
-        <Tabla compacta columnas={[{ titulo: 'N°', ancho: 26, alinea: 'center' }, { titulo: 'Partida' }, ...(doc.que_ve_cliente !== 'total' ? [{ titulo: 'Valor neto', ancho: 96, alinea: 'right' as const }] : [])]}
-          filas={[...partidas.map(pt => [pt.nombre || 'Partida', fmt(r.partidas.get(pt.id)?.neto)]),
-            ...(sueltas.length ? [['Ítems adicionales', fmt(sueltas.reduce((a, l) => a + (r.lineas.get(l.id)?.neto || 0), 0))]] : [])]
-            .map(([nombre, valor], i) => [String(i + 1), nombre, ...(doc.que_ve_cliente !== 'total' ? [<Text key="v" style={{ fontFamily: NEGRITA, textAlign: 'right' }}>{valor}</Text>] : [])])} />
-      )}
+      {algoAntes && <Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>{tituloVal}</Text>}
+      {(partidas.length > 0) && <>
+        <Text style={s.rotulo}>RESUMEN POR PARTIDA</Text>
+        {partidas.map((pt, i) => (
+          <View key={pt.id} style={s.resRow} wrap={false}>
+            <Text style={s.resNum}>{i + 1}</Text>
+            <Text style={s.resNom}>{pt.nombre || 'Partida'}</Text>
+            {doc.que_ve_cliente !== 'total' && <Text style={s.resVal}>{fmt(r.partidas.get(pt.id)?.neto)}</Text>}
+          </View>
+        ))}
+        {sueltas.length > 0 && (
+          <View style={s.resRow}><Text style={s.resNum}>{partidas.length + 1}</Text><Text style={s.resNom}>Ítems adicionales</Text>
+            {doc.que_ve_cliente !== 'total' && <Text style={s.resVal}>{fmt(sueltas.reduce((a, l) => a + (r.lineas.get(l.id)?.neto || 0), 0))}</Text>}</View>
+        )}
+      </>}
       <View style={s.inv} wrap={false}>
         <View style={s.invIzq}>
           <Text style={[s.invLbl, { color: acento }]}>INVERSIÓN TOTAL</Text>
@@ -232,43 +284,67 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
       {ver('mostrar_forma_pago') && planActivo(p.planCobro) ? (
         <View style={[s.importante, { marginBottom: 4 }]} wrap={false}>
           <Text style={s.rotulo}>FORMA DE PAGO</Text>
-          <Text style={{ ...TEXTO, fontSize: 7.8 }}>{planEnPalabras(p.planCobro || [])[0].toUpperCase() + planEnPalabras(p.planCobro || []).slice(1)}.</Text>
+          <Text style={{ ...s.texto, fontSize: 7.8 }}>{planEnPalabras(p.planCobro || [])[0].toUpperCase() + planEnPalabras(p.planCobro || []).slice(1)}.</Text>
         </View>
       ) : null}
       {ver('mostrar_importante') && <View style={s.importante} wrap={false}>
         <Text style={s.rotulo}>IMPORTANTE</Text>
-        <TextoFormato estilo={{ ...TEXTO, fontSize: 7.6, color: GRIS }} texto={(p.importante || empresa.texto_importante || '').trim() ||
+        <TextoFormato estilo={{ ...s.texto, fontSize: 7.6, color: MUTED }} texto={(p.importante || empresa.texto_importante || '').trim() ||
           `Todos los gastos o valores extraordinarios por factores externos a ${empresa.nombre} serán de responsabilidad de quien contrate los servicios; ${empresa.nombre} hará una cotización aparte por ellos.`} />
       </View>}
     </View>
   );
 
-  const derecha = 'right' as const;
-  const colDesc: Columna[] = conDescLineas ? [{ titulo: 'Desc.', ancho: 40, alinea: derecha }] : [];
-  const colsVenta: Columna[] = [{ titulo: 'Cant.', ancho: 48 }, { titulo: 'Descripción' }, { titulo: 'Valor unit.', ancho: 74, alinea: derecha }, ...colDesc, { titulo: 'Total', ancho: 78, alinea: derecha }];
-  const colsInstalacion: Columna[] = [{ titulo: 'Cant.', ancho: 48 }, { titulo: 'Descripción' }, { titulo: enDosLineas(colMateriales), ancho: 76, alinea: derecha },
-    { titulo: enDosLineas(colManoObra), ancho: 76, alinea: derecha }, ...colDesc, { titulo: 'Total', ancho: 78, alinea: derecha }];
-  const Fuerte = ({ children, centro }: { children: string; centro?: boolean }) => <Text style={{ fontFamily: NEGRITA, textAlign: centro ? 'left' : 'right' }}>{children}</Text>;
+  const ColsVenta = () => (
+    <View style={s.thRow}>
+      <Text style={[s.th, { width: 40 }]}>CANT.</Text><Text style={[s.th, { flex: 1 }]}>DESCRIPCIÓN</Text>
+      <Text style={[s.th, { width: 74, textAlign: 'right' }]}>VALOR UNIT.</Text>
+      {conDescLineas && <Text style={[s.th, { width: 40, textAlign: 'right' }]}>DESC.</Text>}
+      <Text style={[s.th, { width: 80, textAlign: 'right' }]}>TOTAL</Text>
+    </View>
+  );
+  const ColsInstalacion = () => (
+    <View style={s.thRow}>
+      <Text style={[s.th, { width: 40 }]}>CANT.</Text><Text style={[s.th, { flex: 1 }]}>DESCRIPCIÓN</Text>
+      <Text style={[s.th, { width: 76, textAlign: 'right' }]} hyphenationCallback={sinCortar}>{enDosLineas(colMateriales.toUpperCase())}</Text>
+      <Text style={[s.th, { width: 76, textAlign: 'right' }]} hyphenationCallback={sinCortar}>{enDosLineas(colManoObra.toUpperCase())}</Text>
+      {conDescLineas && <Text style={[s.th, { width: 40, textAlign: 'right' }]}>DESC.</Text>}
+      <Text style={[s.th, { width: 80, textAlign: 'right' }]}>TOTAL</Text>
+    </View>
+  );
 
   /** Encabezado de columnas y filas de unas líneas (cada fila, un bloque que no se corta). */
   const filasDe = (lineas: Linea[], pt?: PartidaCot): { cols: React.ReactNode; filas: React.ReactNode[] } => {
     const instalacion = (pt?.tipo || 'instalacion') === 'instalacion';
-    const columnas = instalacion ? colsInstalacion : colsVenta;
-    const fila = (id: string, i: number, celdas: React.ReactNode[]) => <FilaTabla key={id} compacta columnas={columnas} celdas={celdas} fondo={i % 2 ? CEBRA : undefined} />;
+    if (instalacion) {
+      return {
+        cols: <ColsInstalacion />,
+        filas: filasDelCliente(lineas, r).map(f => (
+          <View key={f.principal.id} style={s.tr} wrap={false}>
+            <Text style={[s.td, { width: 40 }]}>{cantidadLegible(f.cantidad)} {f.unidad}</Text>
+            <Text style={[s.td, { flex: 1, paddingRight: 6 }]}>{f.descripcion}</Text>
+            <Text style={[s.td, { width: 76, textAlign: 'right' }]}>{f.equipo === null ? '' : f.equipoUnitario !== null ? fmt(f.equipoUnitario, true) : '—'}</Text>
+            <Text style={[s.td, { width: 76, textAlign: 'right' }]}>{f.hh === null ? '' : f.hhUnitario !== null ? fmt(f.hhUnitario, true) : '—'}</Text>
+            {conDescLineas && <Text style={[s.td, { width: 40, textAlign: 'right' }]}>{f.descuentoPct ? `${f.descuentoPct} %` : f.descuento ? fmt(f.descuento) : ''}</Text>}
+            <Text style={[s.td, { width: 80, textAlign: 'right', fontFamily: 'Helvetica-Bold' }]}>{fmt(f.neto)}</Text>
+          </View>
+        )),
+      };
+    }
     return {
-      cols: <CabezaTabla compacta columnas={columnas} />,
-      filas: instalacion
-        ? filasDelCliente(lineas, r).map((f, i) => fila(f.principal.id, i, [
-          `${cantidadLegible(f.cantidad)} ${f.unidad}`, f.descripcion,
-          f.equipo === null ? '' : f.equipoUnitario !== null ? fmt(f.equipoUnitario, true) : '—',
-          f.hh === null ? '' : f.hhUnitario !== null ? fmt(f.hhUnitario, true) : '—',
-          ...(conDescLineas ? [f.descuentoPct ? `${f.descuentoPct} %` : f.descuento ? fmt(f.descuento) : ''] : []),
-          <Fuerte key="t">{fmt(f.neto)}</Fuerte>,
-        ]))
-        : lineas.map((l, i) => {
-          const x = r.lineas.get(l.id)!;
-          return fila(l.id, i, [`${cantidadLegible(l.cantidad)} ${l.unidad}`, l.descripcion, fmt(x.precio, true), ...(conDescLineas ? [l.descuento ? `${l.descuento} %` : ''] : []), <Fuerte key="t">{fmt(x.neto)}</Fuerte>]);
-        }),
+      cols: <ColsVenta />,
+      filas: lineas.map(l => {
+        const c = r.lineas.get(l.id)!;
+        return (
+          <View key={l.id} style={s.tr} wrap={false}>
+            <Text style={[s.td, { width: 40 }]}>{cantidadLegible(l.cantidad)} {l.unidad}</Text>
+            <Text style={[s.td, { flex: 1, paddingRight: 6 }]}>{l.descripcion}</Text>
+            <Text style={[s.td, { width: 74, textAlign: 'right' }]}>{fmt(c.precio, true)}</Text>
+            {conDescLineas && <Text style={[s.td, { width: 40, textAlign: 'right' }]}>{l.descuento ? `${l.descuento} %` : ''}</Text>}
+            <Text style={[s.td, { width: 80, textAlign: 'right', fontFamily: 'Helvetica-Bold' }]}>{fmt(c.neto)}</Text>
+          </View>
+        );
+      }),
     };
   };
 
@@ -277,7 +353,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
    * primera fila (no queda sola al pie de una hoja).
    */
   /** Alto aproximado (pt) de una fila del detalle: 8 pt, la descripción en su columna. */
-  const altoFila = (desc: string, ancho: number) => 8.5 + Math.max(1, Math.ceil((desc || '').length / Math.floor(ancho / (8 * 0.48)))) * 10.4;
+  const altoFila = (desc: string, ancho: number) => 11 + Math.max(1, Math.ceil((desc || '').length / Math.floor(ancho / (8 * 0.48)))) * 9.6;
   const bloquesDetalle = (): { nodo: React.ReactNode; alto: number }[] => {
     const out: { nodo: React.ReactNode; alto: number }[] = [];
     if (doc.que_ve_cliente === 'detalle') {
@@ -288,7 +364,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
         const { cols, filas } = filasDe(lineas, pt);
         const instal = (pt.tipo || 'instalacion') === 'instalacion';
         const altos = (instal ? filasDelCliente(lineas, r).map(f => f.descripcion) : lineas.map(l => l.descripcion))
-          .map(d => altoFila(d, (instal ? 227 : 305) - (conDescLineas ? 40 : 0)));
+          .map(d => altoFila(d, (instal ? 235 : 315) - (conDescLineas ? 40 : 0)));
         const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
         const total = altoCab + 24 + suma(altos);
         if (total <= ALTO_UTIL * 0.75 || filas.length <= 4) {
@@ -302,62 +378,83 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
       partidas.forEach((pt, i) => grupo(pt.id, <>
         <View style={[s.partidaCab, { borderLeftColor: acento }]}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 8.8, fontFamily: NEGRITA }}>{i + 1}. {pt.nombre || 'Partida'}</Text>
-            {(r.partidas.get(pt.id)?.descuento || 0) > 0 ? <Text style={{ fontSize: 7, color: GRIS, marginTop: 1 }}>{notaDescuento(pt)}</Text> : null}
+            <Text style={{ fontSize: 8.8, fontFamily: 'Helvetica-Bold' }}>{i + 1}. {pt.nombre || 'Partida'}</Text>
+            {(r.partidas.get(pt.id)?.descuento || 0) > 0 ? <Text style={{ fontSize: 7, color: MUTED, marginTop: 1 }}>{notaDescuento(pt)}</Text> : null}
           </View>
-          <Text style={{ fontSize: 8.8, fontFamily: NEGRITA }}>{fmt(r.partidas.get(pt.id)?.neto)}</Text>
+          <Text style={{ fontSize: 8.8, fontFamily: 'Helvetica-Bold' }}>{fmt(r.partidas.get(pt.id)?.neto)}</Text>
         </View>
-        {pt.descripcion ? <View style={{ padding: '4 8' }}><TextoFormato estilo={{ ...TEXTO, fontSize: 7.8 }} texto={pt.descripcion} /></View> : null}
-      </>, 30 + (pt.descripcion ? altoTexto(pt.descripcion, 7.8, 1.5, ANCHO_UTIL - 16) + 8 : 0), lineasDe(pt.id), pt));
+        {pt.descripcion ? <View style={{ padding: '4 8' }}><TextoFormato estilo={{ ...s.texto, fontSize: 7.8 }} texto={pt.descripcion} /></View> : null}
+      </>, 30 + (pt.descripcion ? altoTexto(pt.descripcion, 7.8, 1.55, 515) + 8 : 0), lineasDe(pt.id), pt));
       if (sueltas.length > 0) {
-        grupo('sueltas', <View style={[s.partidaCab, { borderLeftColor: acento }]}><Text style={{ fontSize: 8.8, fontFamily: NEGRITA }}>Ítems adicionales</Text></View>,
+        grupo('sueltas', <View style={[s.partidaCab, { borderLeftColor: acento }]}><Text style={{ fontSize: 8.8, fontFamily: 'Helvetica-Bold' }}>Ítems adicionales</Text></View>,
           30, sueltas, { id: '', nombre: '', cantidad: 1, unidad: 'global', tipo: 'venta' });
       }
       return out;
     }
-    const conValores = doc.que_ve_cliente === 'partidas';
-    const columnas: Columna[] = [{ titulo: 'N°', ancho: 26, alinea: 'center' }, { titulo: 'Servicio o producto' },
-      ...(conValores ? [{ titulo: 'Cantidad', ancho: 58, alinea: 'center' as const }, { titulo: 'Valor unit.', ancho: 80, alinea: derecha }, { titulo: 'Total', ancho: 84, alinea: derecha }] : [])];
-    const cols = <CabezaTabla compacta columnas={columnas} />;
-    const fila = (id: string, i: number, nombre: React.ReactNode, valores: React.ReactNode[]) =>
-      <FilaTabla key={id} compacta columnas={columnas} celdas={[String(i + 1), nombre, ...(conValores ? valores : [])]} fondo={i % 2 ? CEBRA : undefined} />;
+    const cols = (
+          <View style={s.thRow}>
+            <Text style={[s.th, { width: 18 }]}>#</Text><Text style={[s.th, { flex: 1 }]}>SERVICIO O PRODUCTO</Text>
+            {doc.que_ve_cliente === 'partidas' && <>
+              <Text style={[s.th, { width: 56, textAlign: 'center' }]}>CANTIDAD</Text>
+              <Text style={[s.th, { width: 80, textAlign: 'right' }]}>VALOR UNIT.</Text>
+              <Text style={[s.th, { width: 84, textAlign: 'right' }]}>TOTAL</Text>
+            </>}
+          </View>
+    );
     const filas: React.ReactNode[] = [
-      ...partidas.map((pt, i) => {
-        const pc = r.partidas.get(pt.id);
-        const exacto = pc?.valorUnitario !== null && pc?.valorUnitario !== undefined;
-        return fila(pt.id, i, <View key="n">
-          <Fuerte centro>{pt.nombre || 'Partida'}</Fuerte>
-          {pt.descripcion ? <TextoFormato estilo={{ ...TEXTO, fontSize: 7.5, color: GRIS }} texto={pt.descripcion} /> : null}
-          {conValores && (pc?.descuento || 0) > 0 ? <Text style={{ fontSize: 7, color: GRIS, marginTop: 1 }}>{notaDescuento(pt)}</Text> : null}
-        </View>, [`${cantidadLegible(pt.cantidad)} ${pt.unidad}`, exacto ? fmt(pc!.valorUnitario, true) : '—', <Fuerte key="t">{fmt(pc?.neto)}</Fuerte>]);
-      }),
-      ...sueltas.map((l, i) => {
-        const x = r.lineas.get(l.id)!;
-        return fila(l.id, partidas.length + i, l.descripcion, [`${cantidadLegible(l.cantidad)} ${l.unidad}`, fmt(x.precio, true), <Fuerte key="t">{fmt(x.neto)}</Fuerte>]);
-      }),
+          ...partidas.map((pt, i) => {
+            const pc = r.partidas.get(pt.id);
+            const exacto = pc?.valorUnitario !== null && pc?.valorUnitario !== undefined;
+            return (
+              <View key={pt.id} style={s.tr} wrap={false}>
+                <Text style={[s.td, { width: 18, color: MUTED }]}>{i + 1}</Text>
+                <View style={{ flex: 1, paddingRight: 6 }}>
+                  <Text style={[s.td, { fontFamily: 'Helvetica-Bold' }]}>{pt.nombre || 'Partida'}</Text>
+                  {pt.descripcion ? <TextoFormato estilo={{ ...s.texto, fontSize: 7.5, color: MUTED }} texto={pt.descripcion} /> : null}
+                  {doc.que_ve_cliente === 'partidas' && (pc?.descuento || 0) > 0 ? <Text style={{ fontSize: 7, color: MUTED, marginTop: 1 }}>{notaDescuento(pt)}</Text> : null}
+                </View>
+                {doc.que_ve_cliente === 'partidas' && <>
+                  <Text style={[s.td, { width: 56, textAlign: 'center' }]}>{cantidadLegible(pt.cantidad)} {pt.unidad}</Text>
+                  <Text style={[s.td, { width: 80, textAlign: 'right' }]}>{exacto ? fmt(pc!.valorUnitario, true) : '—'}</Text>
+                  <Text style={[s.td, { width: 84, textAlign: 'right', fontFamily: 'Helvetica-Bold' }]}>{fmt(pc?.neto)}</Text>
+                </>}
+              </View>
+            );
+          }),
+          ...sueltas.map((l, i) => {
+            const c = r.lineas.get(l.id)!;
+            return (
+              <View key={l.id} style={s.tr} wrap={false}>
+                <Text style={[s.td, { width: 18, color: MUTED }]}>{partidas.length + i + 1}</Text>
+                <Text style={[s.td, { flex: 1 }]}>{l.descripcion}</Text>
+                {doc.que_ve_cliente === 'partidas' && <>
+                  <Text style={[s.td, { width: 56, textAlign: 'center' }]}>{cantidadLegible(l.cantidad)} {l.unidad}</Text>
+                  <Text style={[s.td, { width: 80, textAlign: 'right' }]}>{fmt(c.precio, true)}</Text>
+                  <Text style={[s.td, { width: 84, textAlign: 'right', fontFamily: 'Helvetica-Bold' }]}>{fmt(c.neto)}</Text>
+                </>}
+              </View>
+            );
+          }),
     ];
     out.push({ nodo: <View key="cols" wrap={false}>{cols}{filas[0]}</View>, alto: 46 }, ...filas.slice(1).map(nodo => ({ nodo, alto: 24 })));
     return out;
   };
 
-  const Totales = () => {
-    const columnas: Columna[] = [{ titulo: '' }, { titulo: '', ancho: 120, alinea: derecha }];
-    const filas: [string, string][] = [
-      ['Subtotal', fmt(r.totales.subtotal)],
-      ...(conDescuento ? [['Descuento', `- ${fmt(r.totales.descuento)}`] as [string, string]] : []),
-      ...(r.totales.exento > 0 ? [['Neto afecto', fmt(r.totales.afecto)], ['Exento (sin IVA)', fmt(r.totales.exento)]] as [string, string][] : [['Neto', fmt(r.totales.neto)] as [string, string]]),
-      ['IVA 19 %', fmt(r.totales.iva)],
-    ];
-    const total = { fontFamily: NEGRITA, color: WHITE };
-    return (
+  const Totales = () => (
       <View style={s.totales} wrap={false}>
-        {filas.map(([k, x]) => <FilaTabla key={k} compacta columnas={columnas} celdas={[k, <Fuerte key="t">{x}</Fuerte>]} />)}
-        <FilaTabla columnas={columnas} fondo={TINTA} celdas={[<Text key="k" style={{ ...total, fontSize: 9.5 }}>TOTAL</Text>, <Text key="t" style={{ ...total, fontSize: 13, textAlign: 'right' }}>{fmt(r.totales.total)}</Text>]} />
-        {enPesos && <FilaTabla compacta columnas={columnas} celdas={['En pesos (al valor UF)', formatMonto(r.totales.totalClp, 'CLP')]} />}
+        <View style={s.totRow}><Text style={{ fontSize: 7.8, color: MUTED }}>Subtotal</Text><Text style={{ fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{fmt(r.totales.subtotal)}</Text></View>
+        {conDescuento && <View style={s.totRow}><Text style={{ fontSize: 7.8, color: MUTED }}>Descuento</Text><Text style={{ fontSize: 8, fontFamily: 'Helvetica-Bold' }}>− {fmt(r.totales.descuento)}</Text></View>}
+        {r.totales.exento > 0 ? <>
+          <View style={s.totRow}><Text style={{ fontSize: 7.8, color: MUTED }}>Neto afecto</Text><Text style={{ fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{fmt(r.totales.afecto)}</Text></View>
+          <View style={s.totRow}><Text style={{ fontSize: 7.8, color: MUTED }}>Exento (sin IVA)</Text><Text style={{ fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{fmt(r.totales.exento)}</Text></View>
+        </> : <View style={s.totRow}><Text style={{ fontSize: 7.8, color: MUTED }}>Neto</Text><Text style={{ fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{fmt(r.totales.neto)}</Text></View>}
+        <View style={s.totRow}><Text style={{ fontSize: 7.8, color: MUTED }}>IVA 19 %</Text><Text style={{ fontSize: 8, fontFamily: 'Helvetica-Bold' }}>{fmt(r.totales.iva)}</Text></View>
+        <View style={s.totFinal}><Text style={{ fontSize: 9, fontFamily: 'Helvetica-Bold', color: WHITE, letterSpacing: 1 }}>TOTAL</Text><Text style={{ fontSize: 13, fontFamily: 'Helvetica-Bold', color: WHITE }}>{fmt(r.totales.total)}</Text></View>
+        {enPesos && <View style={[s.totRow, { borderBottomWidth: 0 }]}><Text style={{ fontSize: 7.5, color: MUTED }}>En pesos (al valor UF)</Text><Text style={{ fontSize: 8 }}>{formatMonto(r.totales.totalClp, 'CLP')}</Text></View>}
       </View>
-    );
-  };
+  );
 
+  // El cuadro de totales va con las dos últimas filas: nunca queda solo en una hoja.
   // El cuadro de totales va con lo último del detalle (la última partida entera, o las dos últimas
   // filas): nunca queda solo en una hoja.
   // Las columnas de materiales y mano de obra solo aparecen en el detalle de partidas de instalación.
@@ -371,9 +468,9 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
     if (n && bloques[n - 1].alto + TOT > ALTO_UTIL) cola = 0;
     return (
       <View>
-        <H1>Detalle de la cotización</H1>
+        <Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>DETALLE DE LA COTIZACIÓN</Text>
         {conColumnas && (
-          <Text style={{ fontSize: 7.6, color: GRIS, lineHeight: 1.45, marginBottom: 4 }}>
+          <Text style={{ fontSize: 7.2, color: MUTED, lineHeight: 1.45, marginTop: -3, marginBottom: 9 }}>
             Valores por unidad. {colMateriales}: lo que se suministra (equipos, materiales y accesorios). {colManoObra}: la
             instalación y los servicios de cada ítem. El total de la fila incluye ambos.
           </Text>
@@ -388,7 +485,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   // aclaraciones son largas, con letra un poco menor; solo si ni así caben, se deja cortar.
   const conBanco = ver('mostrar_banco') && !!(empresa.banco || empresa.cuenta_bancaria);
   const altoTarjetas = conBanco ? 95 : ver('mostrar_como_aceptar') ? (p.enlace ? 70 : 58) : 0;
-  const fijoCierre = 32 + 14 + altoTarjetas + (ver('mostrar_firmas') ? 100 : 0);
+  const fijoCierre = 32 + 14 + altoTarjetas + (ver('mostrar_firmas') ? 95 : 0);
   // Letra de las aclaraciones: 8,8 pt (algo mayor que el resto). Si el cierre no cabe en una hoja,
   // baja de a 0,2 pt (y el interlineado con ella) lo justo para que quepa, sin pasar de 6,6 pt.
   const LETRA_ACLARACIONES = { fontSize: 8.8, lineHeight: 1.5 };
@@ -396,7 +493,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
     for (let i = 0; i <= 11; i++) {
       const fontSize = Math.round((8.8 - i * 0.2) * 10) / 10;
       const l = { fontSize, lineHeight: Math.round((1.32 + ((fontSize - 6.6) / 2.2) * 0.18) * 100) / 100 };
-      if (fijoCierre + altoTexto(doc.aclaraciones, l.fontSize, l.lineHeight, ANCHO_UTIL) <= ALTO_UTIL) return l;
+      if (fijoCierre + altoTexto(doc.aclaraciones, l.fontSize, l.lineHeight, 531) <= ALTO_UTIL) return l;
     }
     return null;
   })();
@@ -407,11 +504,11 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
       <View style={{ flexDirection: 'row' }}>
         {ver('mostrar_como_aceptar') && <View style={[s.card, { borderLeftColor: acento, flex: 1, marginRight: 12 }]}>
           <Text style={s.rotulo}>CÓMO ACEPTAR</Text>
-          <Text style={[TEXTO, { fontSize: 7.8 }]}>
+          <Text style={[s.texto, { fontSize: 7.8 }]}>
             {p.enlace ? 'Acepta en línea desde el enlace que te enviamos' : 'Responde aceptando esta cotización'}
             {(p.correoAceptar || empresa.email) ? ` o escribe a ${p.correoAceptar || empresa.email}` : ''}, indicando el N° {folio}.
           </Text>
-          {p.enlace ? <Text style={[TEXTO, { fontSize: 7.2, color: GRIS, marginTop: 3 }]}>{p.enlace}</Text> : null}
+          {p.enlace ? <Text style={[s.texto, { fontSize: 7.2, color: MUTED, marginTop: 3 }]}>{p.enlace}</Text> : null}
         </View>}
         {ver('mostrar_banco') && (empresa.banco || empresa.cuenta_bancaria) ? (
           <View style={[s.card, { borderLeftColor: acento, flex: 1 }]}>
@@ -425,18 +522,27 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
           </View>
         ) : null}
       </View>
-      {ver('mostrar_firmas') && <Firmas separacion={12} de={[
-        { nombre: p.aceptacion?.nombre || 'Acepta el cliente', firma: p.aceptacion?.firma,
-          detalle: [p.aceptacion ? `${p.aceptacion.rut ? `RUT ${p.aceptacion.rut} · ` : ''}aceptó en línea el ${formatDate(p.aceptacion.fecha)}` : 'Nombre, RUT y fecha'] },
-        { nombre: p.vendedor?.nombre || empresa.nombre, detalle: [p.vendedor?.nombre ? `${p.vendedor.cargo || 'Representante comercial'} — ${empresa.nombre}` : 'Representante comercial'] },
-      ]} />}
+      {ver('mostrar_firmas') && <View style={s.firmas} wrap={false}>
+        <View style={s.firmaCol}>
+          {p.aceptacion?.firma ? <Image src={p.aceptacion.firma} style={s.firmaImg} /> : <View style={{ height: 44 }} />}
+          <View style={s.firmaLinea} />
+          <Text style={{ fontSize: 8.5, fontFamily: 'Helvetica-Bold' }}>{p.aceptacion?.nombre || 'Acepta el cliente'}</Text>
+          <Text style={{ fontSize: 7, color: MUTED }}>{p.aceptacion ? `${p.aceptacion.rut ? `RUT ${p.aceptacion.rut} · ` : ''}aceptó en línea el ${formatDate(p.aceptacion.fecha)}` : 'Nombre, RUT y fecha'}</Text>
+        </View>
+        <View style={s.firmaCol}>
+          <View style={{ height: p.aceptacion?.firma ? 52 : 44 }} />
+          <View style={s.firmaLinea} />
+          <Text style={{ fontSize: 8.5, fontFamily: 'Helvetica-Bold' }}>{p.vendedor?.nombre || empresa.nombre}</Text>
+          <Text style={{ fontSize: 7, color: MUTED }}>{p.vendedor?.nombre ? `${p.vendedor.cargo || 'Representante comercial'} · ${empresa.nombre}` : 'Representante comercial'}</Text>
+        </View>
+      </View>}
     </View>
   );
   const HojaFinal = () => (
     <View wrap={!letraCierre}>
       {doc.aclaraciones?.trim() ? (
-        <TextoFormato texto={doc.aclaraciones} estilo={{ ...TEXTO, ...(letraCierre || LETRA_ACLARACIONES) }}
-          antes={<H1>Aclaraciones y garantías</H1>}
+        <TextoFormato texto={doc.aclaraciones} estilo={{ ...s.texto, ...(letraCierre || LETRA_ACLARACIONES) }}
+          antes={<Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>ACLARACIONES Y GARANTÍAS</Text>}
           despues={<View style={{ marginTop: 14 }}><Cierre /></View>} />
       ) : <View wrap={false}><Cierre /></View>}
     </View>
@@ -445,16 +551,24 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   return (
     <Document title={`Cotización ${nombreArchivo}`} author={empresa.nombre}>
       <Page size="A4" style={s.page}>
-        <EnCadaHoja desde={2} />
+        <Barra /><Marca />
         <Encabezado />
+        <PreparadoPara />
         {portada ? (
           <View style={{ marginTop: 50, marginBottom: 40 }}>
             <View style={{ width: 60, height: 4, backgroundColor: acento, marginBottom: 16 }} />
-            <Text style={{ fontSize: 26, fontFamily: NEGRITA, lineHeight: 1.25, marginBottom: 10 }}>{portada.titulo?.trim() || doc.titulo}</Text>
-            {portada.subtitulo ? <Text style={{ fontSize: 13, color: GRIS }}>{portada.subtitulo}</Text> : null}
-            {portada.texto?.trim() ? <View style={{ marginTop: 14 }}><TextoFormato texto={portada.texto} /></View> : null}
+            <Text style={{ fontSize: 26, fontFamily: 'Helvetica-Bold', lineHeight: 1.25, marginBottom: 10 }}>{portada.titulo?.trim() || doc.titulo}</Text>
+            {portada.subtitulo ? <Text style={{ fontSize: 13, color: MUTED }}>{portada.subtitulo}</Text> : null}
+            {portada.texto?.trim() ? <View style={{ marginTop: 14 }}><TextoFormato estilo={s.texto} texto={portada.texto} /></View> : null}
           </View>
-        ) : <Presentacion />}
+        ) : (
+          <>
+            {/* El título va corto, como nombre del proyecto; si solo repite el comienzo de la
+                introducción (títulos de antes armados con ella), no se imprime dos veces. */}
+            {doc.titulo && !tituloRepiteIntro(doc.titulo, doc.descripcion_general) ? <Text style={s.titulo}>{doc.titulo}</Text> : null}
+            <Presentacion />
+          </>
+        )}
         {portada && (hayIntro || textos.length > 0) && <View break><Presentacion /></View>}
         {/* Todo lo de antes del detalle, junto: la valorización sigue a la introducción. Solo una
             portada sin más texto queda sola en su hoja. */}
@@ -462,12 +576,21 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
         <View break><Detalle /></View>
         {/* Si el cierre no cabe en una hoja ni con letra menor, parte en hoja nueva y sigue en la otra. */}
         <View style={{ marginTop: letraCierre ? 18 : 0 }} break={!letraCierre}><HojaFinal /></View>
+        <Pie />
       </Page>
       {(p.fotos || []).length > 0 && (
         <Page size="A4" style={s.page}>
-          <EnCadaHoja desde={1} />
-          <H1>Registro fotográfico</H1>
-          <Fotos fotos={(p.fotos || []).map(f => ({ src: f.url, caption: f.caption }))} />
+          <Barra /><Marca />
+          <Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>REGISTRO FOTOGRÁFICO</Text>
+          <View style={s.fotos}>
+            {(p.fotos || []).map((f, i) => (
+              <View key={i} style={s.fotoBox} wrap={false}>
+                <Image src={f.url} style={s.foto} />
+                {f.caption ? <Text style={{ fontSize: 7.5, color: MUTED, marginTop: 3 }}>{f.caption}</Text> : null}
+              </View>
+            ))}
+          </View>
+          <Pie />
         </Page>
       )}
     </Document>
