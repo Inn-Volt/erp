@@ -211,7 +211,7 @@ function FilaAsignacion({ a, c, p, valores, accion, maneja, equilibrio }: {
         <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
           {formatCLP(e.clp)}/h · {formatoUF(e.uf)}{a.tarifa_base_propia ? ' · tarifa propia' : ''}{!c.activo ? ' · cargo inactivo' : ''}
         </span>
-        <AlertasTarifa e={e} compacto />
+        <AlertasTarifa e={e} />
         {equilibrio && (
           <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: bajoEquilibrio ? 'var(--danger)' : 'var(--muted)' }}>
             Equilibrio de la empresa: {formatCLP(equilibrio)}/h{bajoEquilibrio ? ' · su tarifa no cubre los costos reales' : ''}

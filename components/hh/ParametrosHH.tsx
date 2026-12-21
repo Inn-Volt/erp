@@ -27,6 +27,7 @@ const CAMPOS: [keyof Parametros, string, string?][] = [
   ['recargo_urgencia', 'Recargo por urgencia', 'Urgencia o fin de semana'],
   ['iva', 'IVA'],
   ['gestion_proyecto', 'Gestión de proyecto', 'Lo que se suma por coordinación y trámites (10 a 15 %)'],
+  ['minimo_salida_uf', 'Mínimo por salida (UF)', 'Lo mínimo de mano de obra al ir a terreno: la calculadora avisa si queda bajo (0 = sin mínimo)'],
   ['uf_respaldo', 'UF de respaldo', 'Si internet (mindicador.cl y boostr.cl) no responde y no hay nada guardado'],
   ['usd_respaldo', 'Dólar de respaldo'],
   ['redondeo_tarifa', 'Redondear tarifas a', 'Ej.: 100 → $28.945 queda en $28.900'],
@@ -37,14 +38,18 @@ const CAMPOS: [keyof Parametros, string, string?][] = [
 export default function ParametrosHH({ cat, onCambio, onIndicadores }: PropsPestana & { onIndicadores: () => void }) {
   return (
     <div className={s.tarjetas}>
-      <FormParametros key={JSON.stringify(cat.parametros)} inicial={cat.parametros} onCambio={onCambio} />
+      <FormParametros key={JSON.stringify(cat.parametros)} inicial={cat.parametros} conMinimo={cat.conTarifasMercado} onCambio={onCambio} />
       <TiposTarea tipos={cat.tipos} onCambio={onCambio} />
       <IndicadorManual onIndicadores={onIndicadores} />
     </div>
   );
 }
 
-function FormParametros({ inicial, onCambio }: { inicial: Parametros & { updated_at: string | null }; onCambio: () => Promise<void> | void }) {
+function FormParametros({ inicial, conMinimo, onCambio }: {
+  inicial: Parametros & { updated_at: string | null };
+  /** Sin la fase 35 la base todavía no guarda el mínimo por salida. */
+  conMinimo: boolean; onCambio: () => Promise<void> | void;
+}) {
   const { success, error: toastError } = useToast();
   const { updated_at, ...base } = inicial;
   const [p, setP] = useState<Parametros>(base);
@@ -52,7 +57,8 @@ function FormParametros({ inicial, onCambio }: { inicial: Parametros & { updated
   const cambiado = JSON.stringify(p) !== JSON.stringify(base);
   const guardar = async () => {
     setOcupado(true);
-    try { await hhService.guardarParametros(p); success('Parámetros guardados.'); await onCambio(); }
+    const { minimo_salida_uf, ...resto } = p;
+    try { await hhService.guardarParametros(conMinimo ? { ...resto, minimo_salida_uf } : resto); success('Parámetros guardados.'); await onCambio(); }
     catch (e) { toastError(mensajeHH(e)); }
     finally { setOcupado(false); }
   };
@@ -63,14 +69,14 @@ function FormParametros({ inicial, onCambio }: { inicial: Parametros & { updated
         {updated_at && <span className={s.ayuda}>Último cambio: {fechaCL(hoyEnChile(new Date(updated_at)))}</span>}
       </div>
       <div className={s.rejilla}>
-        {CAMPOS.map(([k, nombre, ayuda]) => {
+        {CAMPOS.filter(([k]) => conMinimo || k !== 'minimo_salida_uf').map(([k, nombre, ayuda]) => {
           const pct = PORCENTAJES.includes(k);
           const pesos = k === 'uf_respaldo' || k === 'usd_respaldo' || k === 'redondeo_tarifa' || k === 'redondeo_total';
           return (
             <Campo key={k} etiqueta={nombre} ayuda={ayuda}>
               <NumeroInput className="input input-sm" value={pct ? Math.round(p[k] * 1000) / 10 : p[k]} sufijo={pct ? '%' : undefined}
                 prefijo={pesos ? '$' : undefined} min={0}
-                decimales={k === 'factor_costo_empresa' ? 3 : pct || k === 'uf_respaldo' || k === 'usd_respaldo' ? 2 : 0}
+                decimales={k === 'factor_costo_empresa' ? 3 : pct || k === 'uf_respaldo' || k === 'usd_respaldo' || k === 'minimo_salida_uf' ? 2 : 0}
                 onChange={v => setP({ ...p, [k]: pct ? v / 100 : v })} mostrarCero ariaLabel={nombre} />
             </Campo>
           );
