@@ -17,7 +17,6 @@ import { fondosService } from '@/services/fondos';
 import { archivosOT, CATEGORIAS_GASTO, gastosService } from '@/services/operacion';
 import { folioProyecto } from '@/services/fase5';
 import { libroDelFondo, type FilaLibro } from '@/lib/fondos';
-import { logoDocumento } from '@/lib/logoMarca';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal } from '@/utils';
@@ -65,7 +64,7 @@ export default function DescargarRendicion({ uid, nombre, onCerrar }: { uid: str
         boleta: g.boleta_path ? urls[g.boleta_path] || null : null,
       }));
       const blob = await pdf(
-        <RendicionPDF empresa={{ ...empresa, logo_url: logoDocumento(empresa, { absoluto: true }) }} datos={{
+        <RendicionPDF empresa={empresa} datos={{
           persona: nombre, desde, hasta, generada: hoy,
           fondoInicio: inicio.fondo, fondoFin: fin.fondo, deudaInicio: inicio.deuda, deudaFin: fin.deuda,
           movimientos: movs.filter(m => m.fecha >= desde && m.fecha <= hasta).reverse(), gastos: filas,

@@ -16,7 +16,6 @@ import { ArrowRight, CopyPlus, Download, FileDown, FilePlus2, FolderOpen, Loader
 import NumeroInput from '@/components/NumeroInput';
 import { useToast } from '@/hooks/useToast';
 import { descargarExcel } from '@/lib/excel';
-import { logoDocumento } from '@/lib/logoMarca';
 import { formatCLP, nombreArchivo } from '@/utils';
 import { PARAMETROS_INICIALES, entregablesCliente, estadoTarifa, formatoHoras, formatoIndicador, formatoUF, type GastoOperacion, type ParametrosHH } from '@/lib/hh/calculo';
 import { hoyEnChile, type FuenteIndicador, type IndicadoresDia } from '@/lib/hh/indicadores';
@@ -376,9 +375,8 @@ function PdfCliente({ datos, validezInicial, onValidez, onCerrar }: {
       const [{ pdf }, { default: CotizacionHHPDF }, { saveAs }, empresa] = await Promise.all([
         import('@react-pdf/renderer'), import('./CotizacionHHPDF'), import('file-saver'), hhService.empresa(),
       ]);
-      const base = empresa ?? { nombre: 'InnVolt', rut: '', email: '', telefono: '' };
       const blob = await pdf(<CotizacionHHPDF datos={{ ...datos, validezDias: validez }}
-        empresa={{ ...base, logo_url: logoDocumento(base, { absoluto: true }) }} />).toBlob();
+        empresa={empresa ?? { nombre: 'InnVolt', rut: '', email: '', telefono: '' }} />).toBlob();
       saveAs(blob, `Cotizacion_${nombreArchivo(datos.titulo)}.pdf`);
       onValidez(validez);
       onCerrar();
