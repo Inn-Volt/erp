@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileText, MessageCircle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Avance, Chip } from '@/components/Piezas';
 import { cuentaTrabajo, MEDIOS_ABONO, NOMBRE_ESTADO_CUENTA, recordatorioSaldo, type Cuenta, type EstadoCuenta } from '@/lib/cobranza';
 import { CUANDO_COBRO } from '@/lib/cotizador/tipos';
 import { enMonedaExtranjera } from '@/lib/cotizador/planCobro';
@@ -21,7 +22,7 @@ import { confirmar } from '@/components/Dialogos';
 export const folioIV = (folio: number) => `IV-${String(folio).padStart(4, '0')}`;
 
 export const COLOR_ESTADO: Record<EstadoCuenta, string> = {
-  sin_abonos: 'var(--muted)', parcial: '#2563eb', pagado: 'var(--success)', de_mas: '#7c3aed',
+  sin_abonos: 'var(--muted)', parcial: 'var(--info)', pagado: 'var(--success)', de_mas: 'var(--purple)',
 };
 
 /** La cuenta de un trabajo con la UF y el dólar de hoy (para los cobros del plan en esas monedas). */
@@ -31,14 +32,6 @@ export function useCuenta(t: TrabajoCobranza | null, aj: AjustesCobranza | null,
   return useMemo(() => (t && aj ? cuentaTrabajo({
     total: totalPesos(t), ivaRatio: ivaRatio(t), plan, valores, abonos, terminado: t.trabajo_estado === 'terminado', ppmPct: aj.ppmPct,
   }) : null), [t, aj, plan, valores, abonos]);
-}
-
-export function Barra({ pct, color }: { pct: number; color: string }) {
-  return (
-    <span style={{ display: 'block', height: 6, borderRadius: 4, background: 'var(--bg3)', overflow: 'hidden' }} aria-hidden>
-      <span style={{ display: 'block', height: '100%', width: `${Math.min(Math.max(pct, 0), 100)}%`, background: color }} />
-    </span>
-  );
 }
 
 export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, empresa, onCambio }: {
@@ -84,7 +77,7 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
   };
   const tel = (t.clientes?.telefono || '').replace(/[^\d]/g, '');
   const mensaje = recordatorioSaldo({ contacto: t.clientes?.contacto_nombre || t.clientes?.nombre_cliente, folio, titulo: t.titulo, abonado: c.abonado, total: c.total, saldo: c.saldo, empresa });
-  const fila = { display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.84rem', padding: '0.4rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' } as const;
+  const fila = { display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', padding: '0.4rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' } as const;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -96,18 +89,18 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.86rem', color: 'var(--text)' }}>
+          <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             Abonado <b style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(c.abonado)}</b> de {formatCLP(c.total)}
           </span>
-          <span className="badge" style={{ background: 'var(--bg3)', color: COLOR_ESTADO[c.estado], fontSize: '0.7rem' }}>{NOMBRE_ESTADO_CUENTA[c.estado]}</span>
+          <Chip color={COLOR_ESTADO[c.estado]}>{NOMBRE_ESTADO_CUENTA[c.estado]}</Chip>
           <span style={{ flex: 1 }} />
-          <span style={{ fontSize: '0.86rem', color: 'var(--text)' }}>
+          <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             {c.deMas > 0 ? <>Pagó de más <b>{formatCLP(c.deMas)}</b></> : <>Saldo <b style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(c.saldo)}</b></>}
           </span>
         </div>
-        <Barra pct={c.pct} color={COLOR_ESTADO[c.estado]} />
+        <Avance pct={c.pct} color={COLOR_ESTADO[c.estado]} />
         {c.atrasado > 0 && (
-          <span style={{ fontSize: '0.8rem', color: 'var(--y)', display: 'flex', gap: 6, alignItems: 'center' }}>
+          <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--y)', display: 'flex', gap: 6, alignItems: 'center' }}>
             <AlertTriangle size={13} aria-hidden /> Según el plan ya debería haber entrado {formatCLP(c.atrasado)} más.
           </span>
         )}
@@ -120,7 +113,7 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
             <div key={h.nombre} style={{ ...fila, borderBottomStyle: 'dashed', color: h.estado === 'por_venir' ? 'var(--muted)' : 'var(--text)' }}>
               <span style={{ flex: 1, minWidth: 0 }}>{h.nombre} <span style={{ color: 'var(--muted)' }}>· {CUANDO_COBRO[h.cuando]}</span></span>
               <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(h.monto)}</span>
-              <span style={{ fontSize: '0.74rem', minWidth: 92, textAlign: 'right', color: h.estado === 'cubierto' ? 'var(--success)' : h.estado === 'pendiente' ? 'var(--y)' : 'var(--muted)' }}>
+              <span style={{ fontSize: 'var(--fs-xs)', minWidth: 92, textAlign: 'right', color: h.estado === 'cubierto' ? 'var(--success)' : h.estado === 'pendiente' ? 'var(--y)' : 'var(--muted)' }}>
                 {h.estado === 'cubierto' ? <><CheckCircle2 size={12} style={{ verticalAlign: '-2px' }} aria-hidden /> Cubierto</>
                   : h.estado === 'parcial' ? `${formatCLP(h.cubierto)} de ${formatCLP(h.monto)}`
                   : h.estado === 'pendiente' ? 'Pendiente' : 'Más adelante'}
@@ -131,7 +124,7 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
       )}
 
       {c.abonado > 0 && (c.iva > 0 || c.ppm > 0) && (
-        <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
+        <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           De lo abonado: IVA {formatCLP(c.iva)} (va al SII){c.ppm > 0 ? ` · PPM ${formatCLP(c.ppm)}` : ''} · <b style={{ color: 'var(--text)' }}>queda {formatCLP(c.queda)}</b>
         </span>
       )}
@@ -142,12 +135,12 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
           {puedeAnotar && <button className="btn btn-primary btn-sm" onClick={() => setEditando('nuevo')}><Plus size={13} /> Registrar abono</button>}
         </div>
         {abonos.length === 0 ? (
-          <p style={{ margin: '6px 0 0', fontSize: '0.84rem', color: 'var(--muted)' }}>Todavía no hay abonos. Anota cada pago apenas llegue, del monto que sea.</p>
+          <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>Todavía no hay abonos. Anota cada pago apenas llegue, del monto que sea.</p>
         ) : abonos.map(a => (
           <div key={a.id} style={fila}>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block' }}>{formatDate(a.fecha)} · {MEDIOS_ABONO.find(m => m.clave === a.medio)?.nombre}{a.referencia ? ` · ${a.referencia}` : ''}</span>
-              {(a.nota || a.profiles?.nombre) && <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{[a.nota, a.profiles?.nombre ? `anotó ${a.profiles.nombre}` : ''].filter(Boolean).join(' · ')}</span>}
+              {(a.nota || a.profiles?.nombre) && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{[a.nota, a.profiles?.nombre ? `anotó ${a.profiles.nombre}` : ''].filter(Boolean).join(' · ')}</span>}
             </span>
             <b style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(a.monto)}</b>
             {a.comprobante_path && <button className="btn btn-ghost btn-xs" aria-label="Ver comprobante" title="Ver comprobante" onClick={() => verComprobante(a.comprobante_path!)}><FileText size={13} /></button>}

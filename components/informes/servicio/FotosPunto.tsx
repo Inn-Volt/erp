@@ -51,7 +51,7 @@ export default function FotosPunto({ fotos, verFoto, onCambiar, onBorrar, editab
             <button key={f.path} type="button" onClick={() => setAbierta(f.path)} aria-label={`Foto ${n + 1}${f.caption ? `: ${f.caption}` : ''}`}
               className="relative aspect-square overflow-hidden rounded-xl border border-line bg-surface-3 p-0">
               {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <Loader2 size={18} className="iv-spin absolute inset-0 m-auto text-content-muted" />}
-              {f.caption && <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1.5 py-0.5 text-left text-[0.7rem] text-white">{f.caption}</span>}
+              {f.caption && <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1.5 py-0.5 text-left text-xs text-white">{f.caption}</span>}
             </button>
           );
         })}
@@ -88,7 +88,7 @@ function Visor({ foto, n, total, src, editable, onCaption, onMover, onBorrar, on
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={`Foto ${n} de ${total}`} className="fixed inset-x-0 top-0 flex h-dvh flex-col bg-black" style={{ zIndex: 10010 }}>
       <div className="flex items-center justify-between px-3 pb-2 text-white" style={{ paddingTop: 'calc(0.6rem + env(safe-area-inset-top, 0px))' }}>
-        <span className="text-[0.9rem]">Foto {n} de {total}</span>
+        <span className="text-sm">Foto {n} de {total}</span>
         <button type="button" onClick={onCerrar} aria-label="Cerrar la foto" className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white"><X size={20} /></button>
       </div>
       <div className="min-h-0 flex-1">{src && <img src={src} alt={foto.caption || `Foto ${n}`} className="h-full w-full object-contain" />}</div>

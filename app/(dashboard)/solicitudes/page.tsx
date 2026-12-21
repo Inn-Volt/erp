@@ -1,23 +1,23 @@
 'use client';
 
-import { filaClicable } from '@/lib/a11y';
+import { BarraLista, Chip, Fila, Segmentos, Vacio } from '@/components/Piezas';
 import { encendido } from '@/lib/modulos';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Inbox, Plus, Search, X, Loader2, Sparkles, Wand2, CalendarPlus,
-  FileText, ExternalLink, Edit3, Trash2, ChevronRight, ClipboardList, HelpCircle, UserPlus, Phone, Mail, MapPin, MessageCircle,
+  FileText, ExternalLink, Edit3, Trash2, ClipboardList, HelpCircle, UserPlus, Phone, Mail, MapPin, MessageCircle,
 } from 'lucide-react';
 import { solicitudesService } from '@/services/solicitudes';
 import { clientesService } from '@/services/clientes';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
-import { formatDate } from '@/utils';
+import { formatDate, formatFolio } from '@/utils';
 import { CATEGORIA_LABELS, CATEGORIA_COLORS } from '@/types';
 import type { Cliente } from '@/types';
 import type { Solicitud, EstadoSolicitud, PrioridadSolicitud, TipoServicio, AnalisisIA } from '@/types/solicitud';
 import {
-  TIPO_SERVICIO_OPCIONES, TIPO_SERVICIO_LABEL, PRIORIDAD_META,
+  TIPO_SERVICIO_OPCIONES, TIPO_SERVICIO_LABEL, PRIORIDAD_COLOR,
   ESTADO_SOLICITUD_META, ESTADOS_SOLICITUD, ORIGENES,
 } from '@/types/solicitud';
 import { useFase } from '@/lib/fases';
@@ -189,13 +189,13 @@ function SolicitudModal({ solicitud, clientes, createdBy, onClose, onSaved }: {
                   {clientesFiltrados.map(c => (
                     <button key={c.id} type="button" onMouseDown={() => elegirCliente(c)}
                       style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.7rem', background: c.id === clienteId ? 'var(--y-soft)' : 'transparent', border: 'none', cursor: 'pointer' }}>
-                      <span style={{ fontSize: '0.84rem', color: 'var(--text)', fontWeight: 500 }}>{c.nombre_cliente}</span>
-                      {(c.empresa || c.rut) && <span style={{ fontSize: '0.72rem', color: 'var(--muted)', marginLeft: 6 }}>{[c.empresa, c.rut].filter(Boolean).join(' · ')}</span>}
+                      <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', fontWeight: 500 }}>{c.nombre_cliente}</span>
+                      {(c.empresa || c.rut) && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginLeft: 6 }}>{[c.empresa, c.rut].filter(Boolean).join(' · ')}</span>}
                     </button>
                   ))}
                   {clienteSearch.trim() && !clienteId && !clientes.some(c => c.nombre_cliente.trim().toLowerCase() === clienteSearch.trim().toLowerCase()) && (
                     <button type="button" onMouseDown={crearNuevo}
-                      style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '0.55rem 0.7rem', background: 'transparent', border: 'none', borderTop: '1px solid var(--border2)', cursor: 'pointer', color: 'var(--y)', fontSize: '0.84rem', fontWeight: 600 }}>
+                      style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '0.55rem 0.7rem', background: 'transparent', border: 'none', borderTop: '1px solid var(--border2)', cursor: 'pointer', color: 'var(--y)', fontSize: 'var(--fs-md)', fontWeight: 600 }}>
                       <UserPlus size={14} /> Crear «{clienteSearch.trim()}» como cliente nuevo
                     </button>
                   )}
@@ -211,7 +211,7 @@ function SolicitudModal({ solicitud, clientes, createdBy, onClose, onSaved }: {
           {nuevo && (
             <div style={{ border: '1px solid var(--y-brand)', borderRadius: 10, padding: '0.8rem', display: 'grid', gap: '0.6rem', background: 'var(--y-soft)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.84rem', fontWeight: 700, color: 'var(--text)' }}><UserPlus size={14} /> Cliente nuevo (se crea al guardar)</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-md)', fontWeight: 700, color: 'var(--text)' }}><UserPlus size={14} /> Cliente nuevo (se crea al guardar)</span>
                 <button type="button" className="btn btn-ghost btn-xs" onClick={() => setNuevo(null)}>No crear</button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.6rem' }}>
@@ -220,10 +220,10 @@ function SolicitudModal({ solicitud, clientes, createdBy, onClose, onSaved }: {
                 <div>
                   <input className="input" value={nuevo.rut} onChange={e => setNuevo({ ...nuevo, rut: e.target.value })} onBlur={() => nuevo.rut && setNuevo({ ...nuevo, rut: formatearRut(nuevo.rut) })}
                     placeholder="RUT (opcional)" aria-label="RUT" />
-                  {avisoRut(nuevo.rut) && <span style={{ fontSize: '0.7rem', color: 'var(--danger)' }}>{avisoRut(nuevo.rut)}</span>}
+                  {avisoRut(nuevo.rut) && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>{avisoRut(nuevo.rut)}</span>}
                 </div>
               </div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>Teléfono, correo y dirección se toman de los campos de abajo.</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Teléfono, correo y dirección se toman de los campos de abajo.</span>
             </div>
           )}
 
@@ -264,7 +264,7 @@ function SolicitudModal({ solicitud, clientes, createdBy, onClose, onSaved }: {
                 const on = tipos.includes(t.key);
                 return (
                   <button key={t.key} type="button" onClick={() => toggleTipo(t.key)}
-                    style={{ cursor: 'pointer', fontSize: '0.72rem', padding: '0.3rem 0.6rem', borderRadius: 999,
+                    style={{ cursor: 'pointer', fontSize: 'var(--fs-xs)', padding: '0.3rem 0.6rem', borderRadius: 999,
                       border: `1px solid ${on ? 'var(--y-brand)' : 'var(--border2)'}`,
                       background: on ? 'var(--y-soft)' : 'transparent', color: on ? 'var(--y)' : 'var(--muted)', fontWeight: on ? 600 : 400 }}>
                     {t.label}
@@ -391,16 +391,14 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
           {/* Cabecera */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <EstadoBadge estado={sol.estado} />
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.2rem 0.55rem', borderRadius: 6, background: PRIORIDAD_META[sol.prioridad].bg, color: PRIORIDAD_META[sol.prioridad].color, fontSize: '0.7rem', fontWeight: 700 }}>
-              {sol.prioridad}
-            </span>
+            <Chip color={PRIORIDAD_COLOR[sol.prioridad]}>{sol.prioridad}</Chip>
           </div>
 
           <div>
-            <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.15rem' }}>Cliente</p>
-            <p style={{ fontSize: '0.9rem', color: 'var(--text)', fontWeight: 600 }}>{sol.clientes?.nombre_cliente || 'Sin cliente'}{sol.contacto ? ` · ${sol.contacto}` : ''}</p>
+            <p className="label-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: '0.15rem' }}>Cliente</p>
+            <p style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', fontWeight: 600 }}>{sol.clientes?.nombre_cliente || 'Sin cliente'}{sol.contacto ? ` · ${sol.contacto}` : ''}</p>
             {(sol.contacto_telefono || sol.contacto_email || sol.direccion || sol.origen) && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.8rem', marginTop: 6, fontSize: '0.8rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.8rem', marginTop: 6, fontSize: 'var(--fs-sm)' }}>
                 {sol.contacto_telefono && <>
                   <a href={`tel:${sol.contacto_telefono.replace(/\s/g, '')}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text)' }}><Phone size={12} /> {sol.contacto_telefono}</a>
                   <a href={`https://wa.me/${sol.contacto_telefono.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--success)' }}><MessageCircle size={12} /> WhatsApp</a>
@@ -413,20 +411,20 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
           </div>
 
           <div>
-            <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.15rem' }}>Requerimiento</p>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{sol.descripcion}</p>
+            <p className="label-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: '0.15rem' }}>Requerimiento</p>
+            <p style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{sol.descripcion}</p>
           </div>
 
           {sol.tipos_servicio.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
               {sol.tipos_servicio.map(t => (
-                <span key={t} style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem', borderRadius: 999, background: 'var(--bg3)', border: '1px solid var(--border2)', color: 'var(--muted)' }}>{TIPO_SERVICIO_LABEL[t]}</span>
+                <span key={t} style={{ fontSize: 'var(--fs-xs)', padding: '0.2rem 0.5rem', borderRadius: 999, background: 'var(--bg3)', border: '1px solid var(--border2)', color: 'var(--muted)' }}>{TIPO_SERVICIO_LABEL[t]}</span>
               ))}
             </div>
           )}
 
           {sol.fecha_requerida && (
-            <p style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>Fecha requerida: <b style={{ color: 'var(--text)' }}>{formatDate(sol.fecha_requerida)}</b></p>
+            <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Fecha requerida: <b style={{ color: 'var(--text)' }}>{formatDate(sol.fecha_requerida)}</b></p>
           )}
 
           <div className="iv-divider" />
@@ -434,7 +432,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
           {/* ── ANÁLISIS IA ── */}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.78rem', color: 'var(--y)' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-sm)', color: 'var(--y)' }}>
                 <Sparkles size={13} /> Análisis IA
               </span>
 {puede('ia.usar') &&               <button onClick={() => analizar(false)} disabled={analizando} className="btn btn-primary btn-sm">
@@ -444,20 +442,20 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
             </div>
 
             {!a && !analizando && (
-              <p style={{ fontSize: '0.78rem', color: 'var(--dim)' }}>Aún no analizada. La IA identifica necesidades técnicas, ítems sugeridos e información faltante — sin inventar precios.</p>
+              <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--dim)' }}>Aún no analizada. La IA identifica necesidades técnicas, ítems sugeridos e información faltante — sin inventar precios.</p>
             )}
 
             {a && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                {a.resumen && <p style={{ fontSize: '0.8rem', color: 'var(--muted)', fontStyle: 'italic', borderLeft: '2px solid var(--y-brand)', paddingLeft: '0.6rem' }}>{a.resumen}</p>}
+                {a.resumen && <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', fontStyle: 'italic', borderLeft: '2px solid var(--y-brand)', paddingLeft: '0.6rem' }}>{a.resumen}</p>}
 
                 {a.necesidades.length > 0 && (
                   <div>
-                    <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.35rem' }}>Necesidades técnicas</p>
+                    <p className="label-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: '0.35rem' }}>Necesidades técnicas</p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                       {a.necesidades.map((n, i) => (
-                        <div key={i} style={{ fontSize: '0.8rem', color: 'var(--text)' }}>
-                          <b>{n.titulo}</b>{n.tipo_servicio ? <span style={{ color: 'var(--faint)', fontSize: '0.7rem' }}> · {n.tipo_servicio}</span> : null}
+                        <div key={i} style={{ fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
+                          <b>{n.titulo}</b>{n.tipo_servicio ? <span style={{ color: 'var(--faint)', fontSize: 'var(--fs-xs)' }}> · {n.tipo_servicio}</span> : null}
                           {n.detalle && <span style={{ color: 'var(--muted)' }}> — {n.detalle}</span>}
                         </div>
                       ))}
@@ -467,11 +465,11 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 
                 {a.items_sugeridos.length > 0 && (
                   <div>
-                    <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.35rem' }}>Ítems sugeridos (sin precio)</p>
+                    <p className="label-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: '0.35rem' }}>Ítems sugeridos (sin precio)</p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                       {a.items_sugeridos.map((it, i) => (
-                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.76rem' }}>
-                          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: CATEGORIA_COLORS[it.categoria], border: `1px solid ${CATEGORIA_COLORS[it.categoria]}44`, padding: '0.05rem 0.3rem', borderRadius: 4, whiteSpace: 'nowrap' }}>{CATEGORIA_LABELS[it.categoria]}</span>
+                        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 'var(--fs-xs)' }}>
+                          <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: CATEGORIA_COLORS[it.categoria], border: `1px solid ${CATEGORIA_COLORS[it.categoria]}44`, padding: '0.05rem 0.3rem', borderRadius: 4, whiteSpace: 'nowrap' }}>{CATEGORIA_LABELS[it.categoria]}</span>
                           <span style={{ flex: 1, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={it.descripcion}>{it.descripcion}</span>
                           <span style={{ color: 'var(--muted)', whiteSpace: 'nowrap' }}>{it.cantidad_sugerida} {it.unidad}</span>
                         </div>
@@ -482,14 +480,14 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 
                 {a.informacion_faltante.length > 0 && (
                   <div style={{ background: 'rgba(255,198,0,0.06)', border: '1px solid var(--border)', borderRadius: 8, padding: '0.6rem 0.75rem' }}>
-                    <p style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem', fontWeight: 700, color: 'var(--y)', marginBottom: '0.4rem' }}>
+                    <p style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--y)', marginBottom: '0.4rem' }}>
                       <HelpCircle size={12} /> Información faltante
                     </p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                       {a.informacion_faltante.map((f, i) => (
-                        <div key={i} style={{ fontSize: '0.78rem' }}>
+                        <div key={i} style={{ fontSize: 'var(--fs-sm)' }}>
                           <span style={{ color: 'var(--text)' }}>• {f.pregunta}</span>
-                          {f.por_que && <span style={{ color: 'var(--faint)', fontSize: '0.7rem' }}> ({f.por_que})</span>}
+                          {f.por_que && <span style={{ color: 'var(--faint)', fontSize: 'var(--fs-xs)' }}> ({f.por_que})</span>}
                         </div>
                       ))}
                     </div>
@@ -498,7 +496,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 
                 {/* Agregar info y reanalizar */}
                 <div>
-                  <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.3rem' }}>Agregar información y reanalizar</p>
+                  <p className="label-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: '0.3rem' }}>Agregar información y reanalizar</p>
                   <textarea className="input" value={infoExtra} onChange={e => setInfoExtra(e.target.value)} rows={2}
                     placeholder="Ej: son 2 puertas peatonales, cableado aprox. 30 m, hay canalización EMT existente…" style={{ resize: 'vertical' }} />
                   <button onClick={() => analizar(true)} disabled={analizando || !infoExtra.trim()} className="btn btn-ghost btn-sm" style={{ marginTop: '0.4rem' }}>
@@ -513,7 +511,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 
           {/* Estado */}
           <div>
-            <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.3rem' }}>Estado</p>
+            <p className="label-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: '0.3rem' }}>Estado</p>
             <select className="input" value={sol.estado} onChange={e => cambiarEstado(e.target.value as EstadoSolicitud)}>
               {ESTADOS_SOLICITUD.map(s => <option key={s} value={s}>{ESTADO_SOLICITUD_META[s].label}</option>)}
             </select>
@@ -522,10 +520,10 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
           {/* Historial */}
           {sol.historial?.length > 0 && (
             <div>
-              <p className="label-muted" style={{ fontSize: '0.7rem', marginBottom: '0.35rem' }}>Historial</p>
+              <p className="label-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: '0.35rem' }}>Historial</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                 {sol.historial.slice().reverse().map((h, i) => (
-                  <div key={i} style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>
+                  <div key={i} style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                     <span style={{ color: 'var(--faint)' }}>{formatDate(h.fecha)}</span> — {h.texto}
                   </div>
                 ))}
@@ -569,6 +567,14 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
+const CERRADAS: EstadoSolicitud[] = ['CERRADA', 'CANCELADA', 'NO_VIABLE'];
+const VISTAS = [
+  { clave: 'abiertas', texto: 'Por atender', pasa: (e: EstadoSolicitud) => e !== 'COTIZACION_GENERADA' && !CERRADAS.includes(e) },
+  { clave: 'cotizadas', texto: 'Cotizadas', pasa: (e: EstadoSolicitud) => e === 'COTIZACION_GENERADA' },
+  { clave: 'cerradas', texto: 'Cerradas', pasa: (e: EstadoSolicitud) => CERRADAS.includes(e) },
+  { clave: 'todas', texto: 'Todas', pasa: () => true },
+] as const;
+
 export default function SolicitudesPage() {
   const { puede: puedeSol } = usePermisos();
   const { user, userName } = useAuth(true);
@@ -577,7 +583,7 @@ export default function SolicitudesPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState<EstadoSolicitud | ''>('');
+  const [vista, setVista] = useState<(typeof VISTAS)[number]['clave']>('abiertas');
   const [modal, setModal] = useState<{ open: boolean; sol: Solicitud | null }>({ open: false, sol: null });
   const [detalle, setDetalle] = useState<Solicitud | null>(null);
 
@@ -626,7 +632,7 @@ export default function SolicitudesPage() {
   };
 
   const filtered = solicitudes.filter(s => {
-    if (filtroEstado && s.estado !== filtroEstado) return false;
+    if (!VISTAS.find(v => v.clave === vista)!.pasa(s.estado)) return false;
     if (!search) return true;
     const q = search.toLowerCase();
     return s.descripcion.toLowerCase().includes(q)
@@ -659,59 +665,33 @@ export default function SolicitudesPage() {
       `}</style>
 
       <PageHeader
-        eyebrow="Requerimientos de clientes"
         title="Solicitudes"
         subtitle="Requerimientos de clientes por cotizar"
         actions={<>
-{puedeSol('solicitudes.crear') &&           <button onClick={() => setModal({ open: true, sol: null })} className="btn btn-primary"><Plus size={14} /> Nueva solicitud</button>}
+          {puedeSol('solicitudes.crear') && <button onClick={() => setModal({ open: true, sol: null })} className="btn btn-primary"><Plus size={14} /> Nueva solicitud</button>}
         </>}
       />
 
       <div className={`sol-layout${detalle ? ' split' : ''}`}>
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: 180 }}>
-            <Search size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-            <input className="input" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por cliente, requerimiento o folio…" style={{ paddingLeft: '2.25rem' }} />
-          </div>
-          <select className="input" value={filtroEstado} onChange={e => setFiltroEstado(e.target.value as EstadoSolicitud | '')} style={{ maxWidth: 200 }}>
-            <option value="">Todos los estados</option>
-            {ESTADOS_SOLICITUD.map(s => <option key={s} value={s}>{ESTADO_SOLICITUD_META[s].label}</option>)}
-          </select>
-        </div>
+        <BarraLista busca={search} onBusca={setSearch} placeholder="Buscar por cliente, requerimiento o folio…">
+          <Segmentos valor={vista} onCambio={setVista} opciones={VISTAS.map(v => ({ clave: v.clave, texto: v.texto, cuenta: solicitudes.filter(s => v.pasa(s.estado)).length }))} />
+        </BarraLista>
 
         {loading ? (
           <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: 2 }}>
             {Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 58 }} />)}
           </div>
         ) : filtered.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--muted)' }}>
-            <ClipboardList size={36} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
-            <p style={{ fontSize: '0.875rem' }}>{search || filtroEstado ? 'Sin resultados' : 'No hay solicitudes registradas'}</p>
-            {!search && !filtroEstado && <button onClick={() => setModal({ open: true, sol: null })} className="btn btn-ghost" style={{ marginTop: '1rem' }}><Plus size={13} /> Crear la primera</button>}
-          </div>
-        ) : (
-          <div>
-            {filtered.map(s => (
-              <div key={s.id} {...filaClicable} onClick={() => setDetalle(s)} className="clientes-list-row" style={{ cursor: 'pointer', gridTemplateColumns: '1fr auto auto auto', gap: '1rem' }}>
-                <div style={{ minWidth: 0 }}>
-                  <p style={{ fontWeight: 500, fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    <span style={{ fontFamily: 'monospace', color: 'var(--muted)', marginRight: 6 }}>{folioSol(s)}</span>
-                    {s.descripcion}
-                  </p>
-                  <p style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>
-                    {s.clientes?.nombre_cliente || 'Sin cliente'} · {formatDate(s.created_at)}
-                    {s.cotizacion_id && s.cotizaciones?.folio ? <span style={{ color: 'var(--success)' }}> · COT #{String(s.cotizaciones.folio).padStart(4, '0')}</span> : null}
-                  </p>
-                </div>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.2rem 0.5rem', borderRadius: 6, background: PRIORIDAD_META[s.prioridad].bg, color: PRIORIDAD_META[s.prioridad].color, fontSize: '0.78rem', fontWeight: 700, whiteSpace: 'nowrap' }} className="hide-mobile">{s.prioridad}</span>
-                <EstadoBadge estado={s.estado} />
-                <ChevronRight size={13} color="var(--muted)" />
-              </div>
-            ))}
-          </div>
-        )}
-        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.75rem' }}>
+          <Vacio icono={ClipboardList} titulo={search ? 'Ninguna solicitud coincide' : vista === 'abiertas' ? 'No hay solicitudes por atender' : 'Nada en esta vista'}
+            accion={!search && puedeSol('solicitudes.crear') && <button onClick={() => setModal({ open: true, sol: null })} className="btn btn-ghost"><Plus size={13} /> Anotar una solicitud</button>} />
+        ) : filtered.map(s => (
+          <Fila key={s.id} onClick={() => setDetalle(s)} folio={folioSol(s)} titulo={s.descripcion}
+            detalle={<>{s.clientes?.nombre_cliente || 'Sin cliente'} · {formatDate(s.created_at)}{s.cotizacion_id && s.cotizaciones?.folio ? ` · ${formatFolio(s.cotizaciones.folio)}` : ''}</>}
+            lado={<><EstadoBadge estado={s.estado} />
+              {(s.prioridad === 'Urgente' || s.prioridad === 'Alta') && <small style={{ color: 'var(--danger)' }}>Prioridad {s.prioridad.toLowerCase()}</small>}</>} />
+        ))}
+        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
           {filtered.length} solicitud{filtered.length !== 1 ? 'es' : ''}
         </div>
       </div>
@@ -732,10 +712,5 @@ export default function SolicitudesPage() {
 
 function EstadoBadge({ estado }: { estado: EstadoSolicitud }) {
   const m = ESTADO_SOLICITUD_META[estado];
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.6rem', borderRadius: 6, background: m.bg, color: m.color, fontSize: '0.7rem', fontWeight: 700, fontFamily: 'var(--font-display)', whiteSpace: 'nowrap' }}>
-      <span style={{ width: 6, height: 6, borderRadius: '50%', background: m.color }} />
-      {m.label}
-    </span>
-  );
+  return <Chip color={m.color}>{m.label}</Chip>;
 }

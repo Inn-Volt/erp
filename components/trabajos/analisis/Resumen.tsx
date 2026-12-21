@@ -21,7 +21,7 @@ export default function Resumen({ a }: { a: Analisis }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {a.paraMirar.length > 0 && (
-        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, border: '1px solid var(--border2)', background: 'var(--bg3)', fontSize: '0.82rem' }}>
+        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, border: '1px solid var(--border2)', background: 'var(--bg3)', fontSize: 'var(--fs-sm)' }}>
           <b style={{ color: 'var(--text)' }}>Para mirar</b>
           <ul style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
             {a.paraMirar.map(x => {
@@ -33,7 +33,7 @@ export default function Resumen({ a }: { a: Analisis }) {
         </div>
       )}
       <TablaAdaptable corte="grande">
-        <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%' }}>
+        <table className="iv-table" style={{ fontSize: 'var(--fs-sm)', width: '100%' }}>
           <thead><tr>
             <th>Partida</th>
             {tipos.map(t => <th key={t.clave}>{t.nombre}</th>)}
@@ -55,7 +55,7 @@ export default function Resumen({ a }: { a: Analisis }) {
           </tbody>
         </table>
       </TablaAdaptable>
-      <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>
+      <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
         Cada celda: lo gastado de lo presupuestado. Gastado = gastos rendidos + compras (con factura, el neto) + mano de obra y servicios;
         una boleta o factura con detalle se reparte en sus partidas. La barra se pone amarilla desde el 90 % y roja cuando se pasa.
       </p>

@@ -65,7 +65,7 @@ export default function NumeroInput({
 
   const adorno: React.CSSProperties = {
     position: 'absolute', top: '50%', transform: 'translateY(-50%)',
-    color: 'var(--muted)', fontSize: '0.78rem', pointerEvents: 'none',
+    color: 'var(--muted)', fontSize: 'var(--fs-sm)', pointerEvents: 'none',
   };
 
   return (

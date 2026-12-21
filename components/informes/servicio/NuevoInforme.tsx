@@ -40,16 +40,16 @@ export default function NuevoInforme({ base, onCerrar }: {
         <div className="flex flex-col gap-4 p-4">
           {!base && (
             <div className="flex flex-col gap-1.5">
-              <p className="m-0 text-[0.9rem] font-semibold text-content">¿Para quién? <span className="font-normal text-content-muted">(lo puedes poner después)</span></p>
+              <p className="m-0 text-sm font-semibold text-content">¿Para quién? <span className="font-normal text-content-muted">(lo puedes poner después)</span></p>
               <ElegirCliente id={cliente.cliente_id} nombre={cliente.cliente_nombre} onElegir={setCliente} />
             </div>
           )}
           <div className="flex flex-col gap-2">
-            <p className="m-0 text-[0.9rem] font-semibold text-content">¿Qué fue?</p>
+            <p className="m-0 text-sm font-semibold text-content">¿Qué fue?</p>
             {TIPOS_INFORME.map(t => (
               <button key={t.clave} type="button" disabled={!!creando} onClick={() => crear(t.clave)}
                 className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-left hover:border-[var(--y-brand)] hover:bg-surface-3 disabled:opacity-60">
-                <span className="min-w-0 flex-1"><span className="block text-[0.98rem] font-semibold text-content">{t.nombre}</span><span className="block text-[0.82rem] text-content-muted">{t.ayuda}</span></span>
+                <span className="min-w-0 flex-1"><span className="block text-base font-semibold text-content">{t.nombre}</span><span className="block text-[13px] text-content-muted">{t.ayuda}</span></span>
                 {creando === t.clave && <Loader2 size={17} className="iv-spin shrink-0 text-content-muted" />}
               </button>
             ))}

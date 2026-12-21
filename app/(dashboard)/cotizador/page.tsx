@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Comercial → Cotizador (el de TecApp, adaptado a InnVolt).
+ * Ventas → Cotizador (el de TecApp, adaptado a InnVolt).
  *   /cotizador                      nueva
  *   /cotizador?edit=<id>            abrir una
  *   /cotizador?clone=<id>           clonar (copia nueva en borrador)

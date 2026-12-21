@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * Comercial → Proyectos (TecApp): agrupan las cotizaciones y las OT de un mismo trabajo
+ * Trabajos → Proyectos (TecApp): agrupan las cotizaciones y las OT de un mismo trabajo
  * grande, con lo vendido, lo gastado y el avance (OT terminadas sobre el total).
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Search } from 'lucide-react';
+import { FolderKanban, Plus } from 'lucide-react';
+import { BarraLista, Chip, Fila, Segmentos, Vacio } from '@/components/Piezas';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import NuevoProyecto from '@/components/proyectos/NuevoProyecto';
@@ -16,6 +16,9 @@ import { ESTADOS_PROYECTO, faltaFase5, folioProyecto, proyectosService, type Pro
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { formatCLP, formatDate } from '@/utils';
+
+type Filtro = 'activos' | 'todos' | Proyecto['estado'];
+const pasa = (p: Proyecto, f: Filtro) => f === 'todos' || (f === 'activos' ? ['planificado', 'en_curso', 'en_pausa'].includes(p.estado) : p.estado === f);
 
 export default function ProyectosPage() {
   const router = useRouter();
@@ -27,7 +30,7 @@ export default function ProyectosPage() {
   const [falta, setFalta] = useState(false);
   const [nuevo, setNuevo] = useState(false);
   const [busca, setBusca] = useState('');
-  const [filtro, setFiltro] = useState<'activos' | 'todos' | Proyecto['estado']>('activos');
+  const [filtro, setFiltro] = useState<Filtro>('activos');
 
   const cargar = useCallback(async () => {
     try { const [p, r] = await Promise.all([proyectosService.listar(), proyectosService.resumenes()]); setLista(p); setRes(r); }
@@ -38,53 +41,33 @@ export default function ProyectosPage() {
 
   const filtrados = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return lista.filter(p => filtro === 'todos' ? true : filtro === 'activos' ? ['planificado', 'en_curso', 'en_pausa'].includes(p.estado) : p.estado === filtro)
+    return lista.filter(p => pasa(p, filtro))
       .filter(p => !q || `${folioProyecto(p.folio)} ${p.nombre} ${p.clientes?.nombre_cliente || ''}`.toLowerCase().includes(q));
   }, [lista, filtro, busca]);
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Comercial" title="Proyectos" /><FaltaSQL /></div>;
+  const vistas = ([{ clave: 'activos', texto: 'Activos' }, ...ESTADOS_PROYECTO.map(e => ({ clave: e.clave, texto: e.nombre })), { clave: 'todos', texto: 'Todos' }] as { clave: Filtro; texto: string }[])
+    .map(v => ({ ...v, cuenta: lista.filter(p => pasa(p, v.clave)).length })).filter(v => v.cuenta || ['activos', 'todos', filtro].includes(v.clave));
+  const botonNuevo = puede('proyectos.gestionar') && <button className="btn btn-primary" onClick={() => setNuevo(true)}><Plus size={14} /> Nuevo proyecto</button>;
+
+  if (falta) return <div className="anim-in"><PageHeader title="Proyectos" /><FaltaSQL /></div>;
 
   return (
     <div className="anim-in">
       {nuevo && <NuevoProyecto onCerrar={() => setNuevo(false)} onListo={id => router.push(`/proyectos/${id}`)} />}
-      <PageHeader eyebrow="Comercial" title="Proyectos" subtitle="Trabajos grandes con varias cotizaciones y órdenes de trabajo."
-        actions={puede('proyectos.gestionar') ? <button className="btn btn-primary" onClick={() => setNuevo(true)}><Plus size={14} /> Nuevo proyecto</button> : null} />
-      <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-            <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-            <input className="input" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar proyecto o cliente…" style={{ paddingLeft: '2.2rem' }} />
-          </div>
-          <select className="input" style={{ maxWidth: 190 }} value={filtro} onChange={e => setFiltro(e.target.value as typeof filtro)}>
-            <option value="activos">Activos</option><option value="todos">Todos</option>
-            {ESTADOS_PROYECTO.map(e => <option key={e.clave} value={e.clave}>{e.nombre}</option>)}
-          </select>
-        </div>
+      <PageHeader title="Proyectos" subtitle="Trabajos grandes con varias cotizaciones y órdenes de trabajo."
+        actions={botonNuevo} />
+      <section className="panel-y">
+        <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar proyecto o cliente…"><Segmentos valor={filtro} onCambio={setFiltro} opciones={vistas} /></BarraLista>
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 120 }} /></div>
-          : filtrados.length === 0 ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>No hay proyectos en esta vista.</p>
+          : filtrados.length === 0 ? <Vacio icono={FolderKanban} titulo={lista.length ? 'Ningún proyecto en esta vista' : 'Todavía no hay proyectos'} accion={!lista.length && botonNuevo}>
+              {!lista.length && 'Sirven para juntar varias cotizaciones y trabajos de un mismo encargo grande.'}</Vacio>
           : filtrados.map(p => {
-            const r = res[p.id];
-            const e = ESTADOS_PROYECTO.find(x => x.clave === p.estado)!;
-            const avance = r && r.ots ? Math.round((r.ots_terminadas / r.ots) * 100) : 0;
-            return (
-              <Link key={p.id} href={`/proyectos/${p.id}`} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, padding: '0.85rem 1rem', borderTop: '1px solid var(--border2)', textDecoration: 'none', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, color: 'var(--y)', minWidth: 70 }}>{folioProyecto(p.folio)}</span>
-                <span style={{ flex: 1, minWidth: 200 }}>
-                  <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)' }}>{p.nombre}</span>
-                  <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{p.clientes?.nombre_cliente || 'Sin cliente'}{p.fecha_fin ? ` · término ${formatDate(p.fecha_fin)}` : ''}</span>
-                </span>
-                <span style={{ minWidth: 140 }}>
-                  <span style={{ display: 'block', height: 6, borderRadius: 3, background: 'var(--bg3)', overflow: 'hidden' }}><span style={{ display: 'block', height: '100%', width: `${avance}%`, background: 'var(--success)' }} /></span>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{r?.ots_terminadas || 0}/{r?.ots || 0} OT · {avance} %</span>
-                </span>
-                <span style={{ textAlign: 'right', minWidth: 110 }}>
-                  <b style={{ color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(Number(r?.venta || 0))}</b>
-                  <span className="badge" style={{ display: 'block', marginTop: 2, background: e.color, color: '#fff', fontSize: '0.7rem' }}>{e.nombre}</span>
-                </span>
-              </Link>
-            );
+            const r = res[p.id], e = ESTADOS_PROYECTO.find(x => x.clave === p.estado)!;
+            return <Fila key={p.id} href={`/proyectos/${p.id}`} folio={folioProyecto(p.folio)} titulo={p.nombre}
+              detalle={[p.clientes?.nombre_cliente || 'Sin cliente', r?.ots ? `${r.ots_terminadas} de ${r.ots} OT terminadas` : '', p.fecha_fin ? `término ${formatDate(p.fecha_fin)}` : ''].filter(Boolean).join(' · ')}
+              lado={<><b>{formatCLP(Number(r?.venta || 0))}</b><Chip color={e.color}>{e.nombre}</Chip></>} />;
           })}
-      </div>
+      </section>
     </div>
   );
 }

@@ -207,19 +207,19 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
   const ctxActual = () => contextoDe(chat, resumen, supuestos);
 
   const chipCat = (cat: CategoriaItem) => (
-    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: CATEGORIA_COLORS[cat], border: `1px solid ${CATEGORIA_COLORS[cat]}55`, padding: '0 0.3rem', borderRadius: 4, whiteSpace: 'nowrap' }}>{CATEGORIA_LABELS[cat]}</span>
+    <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: CATEGORIA_COLORS[cat], border: `1px solid ${CATEGORIA_COLORS[cat]}55`, padding: '0 0.3rem', borderRadius: 4, whiteSpace: 'nowrap' }}>{CATEGORIA_LABELS[cat]}</span>
   );
   const etiqueta = (c: ComponenteRevisado) => (c.origen === 'nuevo'
-    ? <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--warning)', border: '1px solid #d97706', borderRadius: 4, padding: '0 0.3rem' }}>NUEVO · ESTIMADO IA</span>
+    ? <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--warning)', border: '1px solid var(--warning)', borderRadius: 4, padding: '0 0.3rem' }}>NUEVO · ESTIMADO IA</span>
     : c.receta
-      ? <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--info)', border: '1px solid var(--info)', borderRadius: 4, padding: '0 0.3rem' }}>RECETA · {c.receta}</span>
-      : <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--success)', border: '1px solid var(--success)', borderRadius: 4, padding: '0 0.3rem' }}>BIBLIOTECA{c.codigo ? ` · ${c.codigo}` : ''}</span>);
+      ? <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--info)', border: '1px solid var(--info)', borderRadius: 4, padding: '0 0.3rem' }}>RECETA · {c.receta}</span>
+      : <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--success)', border: '1px solid var(--success)', borderRadius: 4, padding: '0 0.3rem' }}>BIBLIOTECA{c.codigo ? ` · ${c.codigo}` : ''}</span>);
 
   return (
     <div className="modal-overlay">
       <div className="modal-box" style={{ maxWidth: 880, width: 'min(96vw, 880px)', display: 'flex', flexDirection: 'column', height: 'min(88dvh, 840px)' }}>
         <div style={{ padding: '0.9rem 1.2rem', borderBottom: '1px solid var(--border2)', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.8rem', color: 'var(--y)' }}>
+          <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-sm)', color: 'var(--y)' }}>
             <Sparkles size={15} /> Cotizar con IA {verResumen ? '· resumen antes de agregar' : '· conversación'}
           </span>
           {chat.length > 0 && <button className="btn btn-ghost btn-xs" onClick={reiniciar} disabled={cargando || armando} title="Empezar otra conversación"><RotateCcw size={12} /> Nueva</button>}
@@ -231,7 +231,7 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
             <div style={{ flex: 1, overflowY: 'auto', padding: '1rem 1.2rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
               {chat.length === 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text)' }}>
+                  <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                     Escribe el requerimiento —de cualquier servicio: electricidad, iluminación, CCTV, redes, control de acceso, domótica, cargadores, fotovoltaico, mantención…— y te haré las preguntas necesarias para cotizar. Uso los productos y recetas de <b>tu biblioteca</b>; lo que no esté, lo estimo y te lo marco como <b>nuevo</b>. Antes de agregar nada verás un resumen.
                   </p>
                   {contexto.trim() && (
@@ -246,7 +246,7 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
               {chat.map((b, i) => (
                 <div key={i} style={{ alignSelf: b.rol === 'usuario' ? 'flex-end' : 'flex-start', maxWidth: '88%', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                   {b.rol === 'asistente' && <Bot size={18} color="var(--y)" style={{ flexShrink: 0, marginTop: 6 }} />}
-                  <div style={{ background: b.rol === 'usuario' ? 'var(--y-soft)' : 'var(--bg3)', border: '1px solid var(--border2)', borderRadius: 12, padding: '0.55rem 0.8rem', fontSize: '0.88rem', color: 'var(--text)', whiteSpace: 'pre-wrap', minWidth: 0, overflowWrap: 'anywhere' }}>
+                  <div style={{ background: b.rol === 'usuario' ? 'var(--y-soft)' : 'var(--bg3)', border: '1px solid var(--border2)', borderRadius: 12, padding: '0.55rem 0.8rem', fontSize: 'var(--fs-md)', color: 'var(--text)', whiteSpace: 'pre-wrap', minWidth: 0, overflowWrap: 'anywhere' }}>
                     {b.texto}
                     {b.preguntas?.length && !(i === chat.length - 1 && preguntasAbiertas) ? (
                       <ol style={{ margin: '0.4rem 0 0', paddingLeft: '1.1rem', listStyle: 'decimal' }}>{b.preguntas.map((q, j) => <li key={j}>{q.pregunta}</li>)}</ol>
@@ -254,33 +254,33 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
                   </div>
                 </div>
               ))}
-              {cargando && <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--muted)', fontSize: '0.84rem' }}><Loader2 size={15} className="iv-spin" /> Pensando…</div>}
+              {cargando && <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--muted)', fontSize: 'var(--fs-md)' }}><Loader2 size={15} className="iv-spin" /> Pensando…</div>}
 
               {preguntasAbiertas && (
                 <div style={{ border: '1px solid var(--y-brand)', borderRadius: 12, padding: '0.7rem 0.8rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {preguntasAbiertas.map((q, i) => (
                     <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <span style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text)' }}>{i + 1}. {q.pregunta}</span>
+                      <span style={{ fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text)' }}>{i + 1}. {q.pregunta}</span>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         {q.opciones.map(o => {
                           const on = respuestas[i] === o && !otras[i];
                           return <button key={o} type="button" onClick={() => { setRespuestas(r => ({ ...r, [i]: on ? '' : o })); setOtras(x => ({ ...x, [i]: '' })); }}
-                            style={{ cursor: 'pointer', fontSize: '0.8rem', padding: '0.3rem 0.7rem', borderRadius: 999, border: `1px solid ${on ? 'var(--y-brand)' : 'var(--border2)'}`, background: on ? 'var(--y-soft)' : 'transparent', color: 'var(--text)', fontWeight: on ? 600 : 400 }}>{o}</button>;
+                            style={{ cursor: 'pointer', fontSize: 'var(--fs-sm)', padding: '0.3rem 0.7rem', borderRadius: 999, border: `1px solid ${on ? 'var(--y-brand)' : 'var(--border2)'}`, background: on ? 'var(--y-soft)' : 'transparent', color: 'var(--text)', fontWeight: on ? 600 : 400 }}>{o}</button>;
                         })}
-                        <input className="input" style={{ flex: '1 1 160px', minWidth: 0, fontSize: '0.8rem', padding: '0.3rem 0.6rem' }} placeholder="Otra respuesta…" value={otras[i] || ''}
+                        <input className="input" style={{ flex: '1 1 160px', minWidth: 0, fontSize: 'var(--fs-sm)', padding: '0.3rem 0.6rem' }} placeholder="Otra respuesta…" value={otras[i] || ''}
                           onChange={e => setOtras(x => ({ ...x, [i]: e.target.value }))} />
                       </div>
                     </div>
                   ))}
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                    <span style={{ flex: 1, fontSize: '0.74rem', color: 'var(--muted)', alignSelf: 'center', minWidth: 160 }}>Ronda {rondas} de {MAX_RONDAS_PREGUNTAS}. Lo que no respondas, lo asumo y te lo dejo anotado.</span>
+                    <span style={{ flex: 1, fontSize: 'var(--fs-xs)', color: 'var(--muted)', alignSelf: 'center', minWidth: 160 }}>Ronda {rondas} de {MAX_RONDAS_PREGUNTAS}. Lo que no respondas, lo asumo y te lo dejo anotado.</span>
                     <button className="btn btn-primary btn-sm" onClick={() => responder()}><Send size={13} /> Responder</button>
                   </div>
                 </div>
               )}
 
               {error && (
-                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)', color: 'var(--danger)', padding: '0.55rem 0.75rem', borderRadius: 8, fontSize: '0.8rem' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)', color: 'var(--danger)', padding: '0.55rem 0.75rem', borderRadius: 8, fontSize: 'var(--fs-sm)' }}>
                   <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2 }} /><span style={{ flex: 1 }}>{error.msg}</span>
                   {error.reintentar && <button className="btn btn-ghost btn-xs" onClick={error.reintentar}><RotateCcw size={12} /> Reintentar</button>}
                 </div>
@@ -313,30 +313,30 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
                 <div style={{ border: '1px solid var(--border2)', borderRadius: 10, padding: '0.6rem 0.75rem' }}>
                   <span className="label-muted">Así quedaría (neto)</span>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text)' }}>{vista ? formatMonto(vista.neto, moneda) : '—'}</div>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Total con IVA {vista ? formatMonto(vista.total, moneda) : '—'}</span>
+                  <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 800, color: 'var(--text)' }}>{vista ? formatMonto(vista.neto, moneda) : '—'}</div>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Total con IVA {vista ? formatMonto(vista.total, moneda) : '—'}</span>
                 </div>
                 <div style={{ border: '1px solid var(--success)', borderRadius: 10, padding: '0.6rem 0.75rem' }}>
                   <span className="label-muted" style={{ color: 'var(--success)' }}><Library size={11} /> De tu biblioteca</span>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text)' }}>{deBiblio.length} ítem{deBiblio.length === 1 ? '' : 's'}</div>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{deRecetas.length ? `${deRecetas.length} de recetas · ` : ''}costo {formatMonto(costo(deBiblio), 'CLP')}</span>
+                  <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 800, color: 'var(--text)' }}>{deBiblio.length} ítem{deBiblio.length === 1 ? '' : 's'}</div>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{deRecetas.length ? `${deRecetas.length} de recetas · ` : ''}costo {formatMonto(costo(deBiblio), 'CLP')}</span>
                 </div>
-                <div style={{ border: '1px solid #d97706', borderRadius: 10, padding: '0.6rem 0.75rem' }}>
+                <div style={{ border: '1px solid var(--warning)', borderRadius: 10, padding: '0.6rem 0.75rem' }}>
                   <span className="label-muted" style={{ color: 'var(--warning)' }}><Sparkles size={11} /> Nuevos (estimó la IA)</span>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text)' }}>{nuevos.length} ítem{nuevos.length === 1 ? '' : 's'}</div>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Costo estimado {formatMonto(costo(nuevos), 'CLP')}{sinCosto ? ` · ${sinCosto} sin costo` : ''}</span>
+                  <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 800, color: 'var(--text)' }}>{nuevos.length} ítem{nuevos.length === 1 ? '' : 's'}</div>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Costo estimado {formatMonto(costo(nuevos), 'CLP')}{sinCosto ? ` · ${sinCosto} sin costo` : ''}</span>
                 </div>
               </div>
               {armando && (
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.84rem', color: 'var(--text)', background: 'var(--bg3)', borderRadius: 8, padding: '0.5rem 0.7rem' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)', background: 'var(--bg3)', borderRadius: 8, padding: '0.5rem 0.7rem' }}>
                   <Loader2 size={14} className="iv-spin" /> Armando las partidas con tu biblioteca… ({listas} de {partidas.length} listas)</div>
               )}
               {!armando && faltan.length > 0 && (
                 <button className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => armarTodas(partidas, ctxActual())}><Wand2 size={13} /> Armar lo que falta ({faltan.length})</button>
               )}
-              {resumen && <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text)', borderLeft: '3px solid var(--y-brand)', paddingLeft: 10 }}>{resumen}</p>}
+              {resumen && <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--text)', borderLeft: '3px solid var(--y-brand)', paddingLeft: 10 }}>{resumen}</p>}
               {supuestos.length > 0 && (
-                <div style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
+                <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                   <b style={{ color: 'var(--text)' }}>Supuestos de la IA</b> (revisa que sean correctos):
                   <ul style={{ margin: '4px 0 0', paddingLeft: '1.1rem', listStyle: 'disc' }}>{supuestos.map((s, i) => <li key={i}>{s}</li>)}</ul>
                 </div>
@@ -346,15 +346,15 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
                 <div key={p.id} style={{ border: '1px solid var(--border2)', borderLeft: `3px solid ${p.estado === 'error' ? 'var(--danger)' : 'var(--y-brand)'}`, borderRadius: 10, padding: '0.6rem 0.75rem', display: 'flex', flexDirection: 'column', gap: 6, opacity: p.estado === 'pendiente' ? 0.6 : 1 }}>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                     <input className="input" style={{ flex: '1 1 220px', minWidth: 0, fontWeight: 700 }} value={p.nombre} onChange={e => setP(p.id, { nombre: e.target.value })} aria-label="Nombre de la partida" />
-                    <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{p.cantidad} {p.unidad}</span>
-                    {vista && posicion[p.id] >= 0 && <b style={{ fontSize: '0.86rem', color: 'var(--text)' }}>{formatMonto(vista.porPartida[posicion[p.id]] ?? 0, moneda)}</b>}
-                    {p.estado === 'armando' && <span style={{ fontSize: '0.78rem', color: 'var(--muted)', display: 'flex', gap: 5, alignItems: 'center' }}><Loader2 size={13} className="iv-spin" /> armando…</span>}
-                    {p.estado === 'pendiente' && <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>en espera</span>}
+                    <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{p.cantidad} {p.unidad}</span>
+                    {vista && posicion[p.id] >= 0 && <b style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{formatMonto(vista.porPartida[posicion[p.id]] ?? 0, moneda)}</b>}
+                    {p.estado === 'armando' && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', display: 'flex', gap: 5, alignItems: 'center' }}><Loader2 size={13} className="iv-spin" /> armando…</span>}
+                    {p.estado === 'pendiente' && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>en espera</span>}
                     {p.estado === 'lista' && <CheckCircle2 size={15} color="var(--success)" />}
                   </div>
-                  {p.descripcion && <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted)' }}>{p.descripcion}</p>}
+                  {p.descripcion && <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{p.descripcion}</p>}
                   {p.estado === 'error' && (
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.8rem', color: 'var(--danger)', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--danger)', flexWrap: 'wrap' }}>
                       <AlertTriangle size={14} /> <span style={{ flex: 1 }}>No se pudo armar: {p.error}</span>
                       <button className="btn btn-ghost btn-xs" disabled={armando} onClick={() => rearmar(p)}><RotateCcw size={12} /> Reintentar</button>
                     </div>
@@ -365,24 +365,24 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                           {etiqueta(c)} {chipCat(c.categoria)}
-                          {c.refInvalida && <span style={{ fontSize: '0.7rem', color: 'var(--danger)' }}>la IA citó un artículo que no existe</span>}
+                          {c.refInvalida && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>la IA citó un artículo que no existe</span>}
                         </div>
                         {c.origen === 'nuevo'
-                          ? <input className="input" style={{ fontSize: '0.84rem', padding: '0.3rem 0.5rem' }} value={c.descripcion} onChange={e => setComp(p.id, c.id, { descripcion: e.target.value })} aria-label="Descripción" />
-                          : <span style={{ fontSize: '0.86rem', color: 'var(--text)' }}>{c.descripcion}</span>}
+                          ? <input className="input" style={{ fontSize: 'var(--fs-md)', padding: '0.3rem 0.5rem' }} value={c.descripcion} onChange={e => setComp(p.id, c.id, { descripcion: e.target.value })} aria-label="Descripción" />
+                          : <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{c.descripcion}</span>}
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <div style={{ width: 120 }}><NumeroInput className="input" value={c.cantidad} decimales={2} mostrarCero sufijo={c.unidad} onChange={v => setComp(p.id, c.id, { cantidad: v ?? 0 })} onVacio={() => setComp(p.id, c.id, { cantidad: 0 })} style={{ fontSize: '0.82rem', padding: '0.3rem 0.5rem' }} /></div>
+                          <div style={{ width: 120 }}><NumeroInput className="input" value={c.cantidad} decimales={2} mostrarCero sufijo={c.unidad} onChange={v => setComp(p.id, c.id, { cantidad: v ?? 0 })} onVacio={() => setComp(p.id, c.id, { cantidad: 0 })} style={{ fontSize: 'var(--fs-sm)', padding: '0.3rem 0.5rem' }} /></div>
                           {c.origen === 'nuevo'
-                            ? <><div style={{ width: 150 }}><NumeroInput className="input" value={c.costo} prefijo="$" mostrarCero onChange={v => setComp(p.id, c.id, { costo: v ?? 0 })} onVacio={() => setComp(p.id, c.id, { costo: 0 })} style={{ fontSize: '0.82rem', padding: '0.3rem 0.5rem' }} /></div>
-                              <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>costo neto c/u</span></>
-                            : <span style={{ fontSize: '0.8rem', color: 'var(--success)' }}>costo {formatMonto(c.costo, 'CLP')} c/u</span>}
-                          {c.nota && <span style={{ fontSize: '0.74rem', color: 'var(--muted)', flex: '1 1 160px' }}>· {c.nota}</span>}
+                            ? <><div style={{ width: 150 }}><NumeroInput className="input" value={c.costo} prefijo="$" mostrarCero onChange={v => setComp(p.id, c.id, { costo: v ?? 0 })} onVacio={() => setComp(p.id, c.id, { costo: 0 })} style={{ fontSize: 'var(--fs-sm)', padding: '0.3rem 0.5rem' }} /></div>
+                              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>costo neto c/u</span></>
+                            : <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--success)' }}>costo {formatMonto(c.costo, 'CLP')} c/u</span>}
+                          {c.nota && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', flex: '1 1 160px' }}>· {c.nota}</span>}
                         </div>
                       </div>
                     </div>
                   ))}
                   {p.avisos.length > 0 && (
-                    <details style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>
+                    <details style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                       <summary style={{ cursor: 'pointer' }}>Lo que las recetas no agregaron ({p.avisos.length})</summary>
                       <ul style={{ margin: '4px 0 0', paddingLeft: '1.1rem', listStyle: 'disc' }}>{p.avisos.map((a, i) => <li key={i}>{a}</li>)}</ul>
                     </details>
@@ -394,10 +394,10 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
                 </div>
               ))}
               {conError.length > 0 && !armando && (
-                <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--danger)' }}>
+                <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>
                   {conError.length === 1 ? 'Una partida quedó sin armar: reinténtala o quítala (si agregas así, no entra).' : `${conError.length} partidas quedaron sin armar: reinténtalas o quítalas (si agregas así, no entran).`}</p>
               )}
-              <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>
+              <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                 El precio de venta lo calcula el cotizador con tus márgenes por categoría. Lo nuevo entra «fuera de biblioteca» con el costo estimado: revísalo.
               </p>
             </div>

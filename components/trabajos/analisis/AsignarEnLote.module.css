@@ -1,6 +1,6 @@
 /* Asignar en lote (fase 29). */
 .panel { padding: 0.7rem 0.8rem; display: flex; flex-direction: column; gap: 6px; }
-.fila { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; color: var(--text); cursor: pointer; }
+.fila { display: flex; gap: 8px; align-items: center; font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
 .fila input { accent-color: var(--y-brand); width: 16px; height: 16px; flex-shrink: 0; }
 .fila span:first-of-type { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .monto { font-variant-numeric: tabular-nums; white-space: nowrap; }

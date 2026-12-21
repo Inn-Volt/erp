@@ -6,16 +6,18 @@
  * bodega, rendiciones, resultado (venta, costo cotizado y costo real) y bitácora.
  */
 
+import { Chip, Cifra, Cifras } from '@/components/Piezas';
 import { encendido } from '@/lib/modulos';
 import NumeroInput from '@/components/NumeroInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  ArrowLeft, CalendarPlus, Check, ChevronRight, FileDown, FileText, Loader2, MessageSquare, Package, Pause, Play, Plus,
+  CalendarPlus, Check, ChevronRight, FileDown, FileText, Loader2, MessageSquare, Package, Pause, Play, Plus,
   Receipt, RotateCcw, Save, Send, TrendingUp, X, XCircle,
 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { enlaceCotizacion } from '@/lib/enlaces';
 import FaltaSQL from '@/components/FaltaSQL';
 import ChipEstadoOT from '@/components/ChipEstadoOT';
 import LinksMapa from '@/components/LinksMapa';
@@ -240,10 +242,10 @@ export default function DetalleOTPage() {
     return { venta, materiales, gastos: gas, margen, pct: venta > 0 ? margen / venta : 0, cotizado: null as number | null };
   }, [ot, movs, gastos, resultado]);
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Operación" title="Orden de trabajo" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Orden de trabajo" /><FaltaSQL /></div>;
   if (cargando) return <div className="anim-in"><div className="skeleton" style={{ height: 300 }} /></div>;
   if (!ot) return (
-    <div className="anim-in"><PageHeader eyebrow="Operación" title="Orden no encontrada" />
+    <div className="anim-in"><PageHeader title="Orden no encontrada" />
       <p style={{ color: 'var(--muted)' }}>No existe o no tienes acceso. <Link href="/ordenes">Volver a las OT</Link></p></div>
   );
 
@@ -286,8 +288,7 @@ export default function DetalleOTPage() {
         </div>
       )}
 
-      <Link href="/ordenes" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--muted)', fontSize: '0.85rem', marginBottom: 8, textDecoration: 'none' }}><ArrowLeft size={14} /> Órdenes de trabajo</Link>
-      <PageHeader eyebrow={folioOT(ot.folio)} title={ot.titulo}
+      <PageHeader volver={{ href: '/ordenes', label: 'Órdenes de trabajo' }} eyebrow={folioOT(ot.folio)} title={ot.titulo}
         subtitle={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><ChipEstadoOT estado={ot.estado} /> Prioridad {ot.prioridad} · creada {formatDate(ot.created_at)}</span>}
         actions={acciones.length ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{acciones}</div> : null} />
 
@@ -299,7 +300,7 @@ export default function DetalleOTPage() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 12 }}>
         <Seccion icono={<FileText size={15} />} titulo="Trabajo">
-          <div style={{ fontSize: '0.9rem', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div><span className="label-muted">Cliente: </span>{ot.clientes?.nombre_cliente || 'Sin cliente'}{ot.clientes?.rut ? ` · ${ot.clientes.rut}` : ''}</div>
             {ot.clientes?.telefono && <div><span className="label-muted">Teléfono: </span><a href={`tel:${ot.clientes.telefono}`}>{ot.clientes.telefono}</a></div>}
             {ot.direccion && <div><span className="label-muted">Dirección: </span>{ot.direccion} <div style={{ marginTop: 4 }}><LinksMapa direccion={ot.direccion} compacto /></div></div>}
@@ -315,13 +316,13 @@ export default function DetalleOTPage() {
             </fieldset>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
               {(ot.etiquetas || []).map(t => (
-                <span key={t} className="badge" style={{ background: 'var(--bg3)', color: 'var(--text)', fontSize: '0.72rem' }}>
+                <span key={t} className="badge" style={{ background: 'var(--bg3)', color: 'var(--text)', fontSize: 'var(--fs-xs)' }}>
                   {t}{puede('ot.crear') && <button type="button" onClick={() => guardarCampo({ etiquetas: (ot.etiquetas || []).filter(x => x !== t) })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', marginLeft: 4 }}>✕</button>}
                 </span>
               ))}
               {puede('ot.crear') && <input className="input" value={etiqueta} onChange={e => setEtiqueta(e.target.value)} placeholder="+ etiqueta"
                 onKeyDown={e => { if (e.key === 'Enter' && etiqueta.trim()) { guardarCampo({ etiquetas: Array.from(new Set([...(ot.etiquetas || []), etiqueta.trim()])) }); setEtiqueta(''); } }}
-                style={{ width: 120, padding: '0.25rem 0.5rem', fontSize: '0.78rem' }} />}
+                style={{ width: 120, padding: '0.25rem 0.5rem', fontSize: 'var(--fs-sm)' }} />}
             </div>
           </div>
         </Seccion>
@@ -360,13 +361,13 @@ export default function DetalleOTPage() {
             <div key={inf.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0.6rem 0.75rem', border: '1px solid var(--border2)', borderRadius: 10, flexWrap: 'wrap' }}>
               <button type="button" onClick={() => setInformeAbierto(inf.id)} style={{ flex: 1, minWidth: 200, display: 'flex', alignItems: 'center', gap: 10, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 }}>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontWeight: 700, fontSize: '0.9rem', color: 'var(--text)' }}>
+                  <span style={{ display: 'block', fontWeight: 700, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                     {folioInforme(inf.folio)} · {formatDate(inf.fecha)} · {nombre(inf.tecnico_id)}</span>
-                  <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {RESULTADOS.find(r => r.clave === inf.resultado)?.nombre || 'Sin resultado'}{inf.trabajos ? ` · ${inf.trabajos}` : ''}{inf.fotos.length ? ` · ${inf.fotos.length} foto${inf.fotos.length === 1 ? '' : 's'}` : ''}</span>
                 </span>
-                <span className="badge" style={{ background: inf.estado === 'firmado' ? 'var(--success-soft)' : 'var(--y-soft)', color: inf.estado === 'firmado' ? 'var(--success)' : 'var(--text)' }}>
-                  {inf.estado === 'firmado' ? `Firmado ${formatDate(inf.firmado_at)}` : 'Borrador'}</span>
+                <Chip color={inf.estado === 'firmado' ? 'var(--success)' : 'var(--warning)'}>
+                  {inf.estado === 'firmado' ? `Firmado ${formatDate(inf.firmado_at)}` : 'Borrador'}</Chip>
                 <ChevronRight size={16} color="var(--muted)" />
               </button>
               {inf.estado === 'firmado' && empresa && (
@@ -383,11 +384,11 @@ export default function DetalleOTPage() {
         {cotizaciones.length === 0
           ? <p style={{ color: 'var(--muted)', margin: 0 }}>Sin cotizaciones. Después de la visita, cotiza desde aquí: lleva el cliente, lo que encontró el técnico y sus fotos. Al aprobarse, el trabajo sigue en esta misma OT.</p>
           : cotizaciones.map(c => (
-            <Link key={c.id} href={`/cotizador?edit=${c.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0.5rem 0.75rem', border: '1px solid var(--border2)', borderRadius: 10, textDecoration: 'none', color: 'var(--text)', flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: '0.88rem' }}>{formatFolio(c.folio)}</strong>
-              <span style={{ flex: 1, minWidth: 120, fontSize: '0.85rem', color: 'var(--muted)' }}>{c.titulo || 'Cotización'}</span>
+            <Link key={c.id} href={enlaceCotizacion(c)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0.5rem 0.75rem', border: '1px solid var(--border2)', borderRadius: 10, textDecoration: 'none', color: 'var(--text)', flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: 'var(--fs-md)' }}>{formatFolio(c.folio)}</strong>
+              <span style={{ flex: 1, minWidth: 120, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>{c.titulo || 'Cotización'}</span>
               <EstadoPill estado={c.estado} />
-              {puede('cotizaciones.ver') && <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: '0.86rem' }}>{formatCLP(Number(c.total_clp ?? c.total ?? 0))}</span>}
+              {puede('cotizaciones.ver') && <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 'var(--fs-md)' }}>{formatCLP(Number(c.total_clp ?? c.total ?? 0))}</span>}
             </Link>
           ))}
       </Seccion>
@@ -402,7 +403,7 @@ export default function DetalleOTPage() {
                 {sugeridos.length > 0 && (
                   <div style={{ position: 'absolute', zIndex: 5, left: 0, right: 0, top: '100%', background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 8, maxHeight: 240, overflowY: 'auto' }}>
                     {sugeridos.map(c => <button key={c.id} type="button" onClick={() => setMat({ ...mat, articulo_id: c.id, busca: c.descripcion })}
-                      style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.7rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', color: 'var(--text)', cursor: 'pointer', fontSize: '0.85rem' }}>
+                      style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.7rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', color: 'var(--text)', cursor: 'pointer', fontSize: 'var(--fs-md)' }}>
                       {c.codigo ? <span style={{ color: 'var(--muted)' }}>{c.codigo} · </span> : null}{c.descripcion}</button>)}
                   </div>
                 )}
@@ -420,10 +421,10 @@ export default function DetalleOTPage() {
           )}
           {movs.length === 0 ? <p style={{ color: 'var(--muted)', margin: 0 }}>Sin materiales descontados para esta OT.</p>
             : movs.map(m => (
-              <div key={m.id} style={{ display: 'flex', gap: 8, fontSize: '0.86rem', color: 'var(--text)', borderBottom: '1px solid var(--border2)', paddingBottom: 6 }}>
+              <div key={m.id} style={{ display: 'flex', gap: 8, fontSize: 'var(--fs-md)', color: 'var(--text)', borderBottom: '1px solid var(--border2)', paddingBottom: 6 }}>
                 <span style={{ flex: 1 }}>{m.catalogo_items?.descripcion || 'Artículo'}{m.serie ? <span style={{ color: 'var(--muted)' }}> · S/N {m.serie}</span> : null}</span>
                 <span style={{ color: m.tipo === 'salida' ? 'var(--danger)' : 'var(--success)', fontVariantNumeric: 'tabular-nums' }}>{m.tipo === 'salida' ? '−' : '+'}{m.cantidad} {m.catalogo_items?.unidad || ''}</span>
-                <span style={{ color: 'var(--muted)', fontSize: '0.78rem' }}>{m.bodegas?.nombre}</span>
+                <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{m.bodegas?.nombre}</span>
               </div>
             ))}
         </Seccion>}
@@ -439,10 +440,10 @@ export default function DetalleOTPage() {
           }}><Plus size={13} /> Rendir gasto</button> : null}>
           {gastos.length === 0 ? <p style={{ color: 'var(--muted)', margin: 0 }}>Sin gastos rendidos en esta OT.</p>
             : gastos.map(g => (
-              <div key={g.id} style={{ display: 'flex', gap: 8, fontSize: '0.86rem', color: 'var(--text)', borderBottom: '1px solid var(--border2)', paddingBottom: 6 }}>
+              <div key={g.id} style={{ display: 'flex', gap: 8, fontSize: 'var(--fs-md)', color: 'var(--text)', borderBottom: '1px solid var(--border2)', paddingBottom: 6 }}>
                 <span style={{ flex: 1 }}>{CATEGORIAS_GASTO.find(c => c.clave === g.categoria)?.nombre}{g.descripcion ? ` · ${g.descripcion}` : ''}<span style={{ color: 'var(--muted)' }}> · {nombre(g.usuario_id)}</span></span>
                 <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(Number(g.monto))}</span>
-                <span style={{ fontSize: '0.75rem', color: g.estado === 'rechazado' ? 'var(--danger)' : 'var(--muted)' }}>{g.estado === 'reembolsado' ? 'reembolsado' : g.estado === 'rechazado' ? 'rechazado' : 'rendido'}</span>
+                <span style={{ fontSize: 'var(--fs-xs)', color: g.estado === 'rechazado' ? 'var(--danger)' : 'var(--muted)' }}>{g.estado === 'reembolsado' ? 'reembolsado' : g.estado === 'rechazado' ? 'rechazado' : 'rendido'}</span>
               </div>
             ))}
         </Seccion>
@@ -450,7 +451,7 @@ export default function DetalleOTPage() {
 
       {verCostos && (ot.cotizaciones || cotizaciones.some(c => c.estado === 'Aprobada') || renta.gastos > 0 || renta.materiales > 0) && (
         <Seccion icono={<TrendingUp size={15} />} titulo="Resultado de la OT (neto)">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 8 }}>
+          <Cifras>
             {[
               ['Venta neta', renta.venta, 'var(--text)'],
               ...(renta.cotizado !== null ? [['Costo cotizado', -renta.cotizado, 'var(--muted)']] : []),
@@ -458,10 +459,10 @@ export default function DetalleOTPage() {
               ['Gastos', -renta.gastos, 'var(--muted)'],
               ['Margen real', renta.margen, renta.margen >= 0 ? 'var(--success)' : 'var(--danger)'],
             ].map(([t, v, c]) => (
-              <div key={t as string} className="kpi-card"><p className="label-muted">{t as string}</p><p className="kpi-value" style={{ color: c as string, fontSize: '1.1rem' }}>{formatCLP(v as number)}</p></div>
+              <Cifra key={t as string} titulo={t as string} valor={formatCLP(v as number)} color={c as string} />
             ))}
-          </div>
-          <p style={{ color: 'var(--muted)', fontSize: '0.8rem', margin: 0 }}>
+          </Cifras>
+          <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)', margin: 0 }}>
             Margen real {(renta.pct * 100).toFixed(1).replace('.', ',')} % sobre la venta neta (venta − materiales de bodega − rendiciones).
             {renta.cotizado !== null && renta.venta > 0 ? ` Cotizado: ${(((renta.venta - renta.cotizado) / renta.venta) * 100).toFixed(1).replace('.', ',')} %.` : ''} No incluye las horas del equipo propio.</p>
         </Seccion>
@@ -469,12 +470,12 @@ export default function DetalleOTPage() {
 
       <Seccion icono={<MessageSquare size={15} />} titulo="Bitácora y notas">
         {notas.map(n => n.tipo === 'sistema' ? (
-          <div key={n.id} style={{ fontSize: '0.8rem', color: 'var(--muted)', borderLeft: '2px solid var(--border2)', paddingLeft: 8 }}>
-            {n.texto} <span style={{ fontSize: '0.72rem' }}>· {nombre(n.usuario_id) !== '—' ? `${nombre(n.usuario_id)} · ` : ''}{new Date(n.created_at).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}</span>
+          <div key={n.id} style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', borderLeft: '2px solid var(--border2)', paddingLeft: 8 }}>
+            {n.texto} <span style={{ fontSize: 'var(--fs-xs)' }}>· {nombre(n.usuario_id) !== '—' ? `${nombre(n.usuario_id)} · ` : ''}{new Date(n.created_at).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}</span>
           </div>
         ) : (
-          <div key={n.id} style={{ fontSize: '0.87rem', color: 'var(--text)', borderLeft: '2px solid var(--y-brand)', paddingLeft: 8 }}>
-            <span style={{ color: 'var(--muted)', fontSize: '0.76rem' }}>{nombre(n.usuario_id)} · {new Date(n.created_at).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}</span>
+          <div key={n.id} style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', borderLeft: '2px solid var(--y-brand)', paddingLeft: 8 }}>
+            <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>{nombre(n.usuario_id)} · {new Date(n.created_at).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}</span>
             <p style={{ margin: '2px 0 0', whiteSpace: 'pre-wrap' }}>{n.texto}</p>
           </div>
         ))}

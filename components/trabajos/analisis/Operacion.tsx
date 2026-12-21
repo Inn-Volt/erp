@@ -33,7 +33,7 @@ export default function Operacion({ a, partidas, edicion, onAgregarGasto }: {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: '0.84rem', color: 'var(--text)' }}>
+        <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
           Operación: <b>{formatCLP(t.gastado)}</b> gastados de {formatCLP(t.presupuesto)} · queda <Queda v={t.queda} /></span>
         <span style={{ flex: 1 }} />
         {onAgregarGasto && <>
@@ -45,7 +45,7 @@ export default function Operacion({ a, partidas, edicion, onAgregarGasto }: {
         </>}
       </div>
       <TablaAdaptable corte="grande">
-        <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%' }}>
+        <table className="iv-table" style={{ fontSize: 'var(--fs-sm)', width: '100%' }}>
           <thead><tr>
             <th>Gasto de operación</th><th>Partida</th>
             {ed && <><th style={num}>Cantidad</th><th style={num}>Costo unitario</th></>}
@@ -99,7 +99,7 @@ export default function Operacion({ a, partidas, edicion, onAgregarGasto }: {
       {a.operacionPorCategoria.length > 0 && (
         <div>
           <p className="label-muted" style={{ margin: '4px 0' }}>Gastado por categoría</p>
-          <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%', maxWidth: 420 }}>
+          <table className="iv-table" style={{ fontSize: 'var(--fs-sm)', width: '100%', maxWidth: 420 }}>
             <tbody>
               {a.operacionPorCategoria.map(c => (
                 <tr key={c.categoria}><td>{c.nombre}</td><td style={num}>{formatCLP(c.monto)}</td>
@@ -109,7 +109,7 @@ export default function Operacion({ a, partidas, edicion, onAgregarGasto }: {
           </table>
         </div>
       )}
-      <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>
+      <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
         Un gasto rendido sin línea va solo a la línea de operación de su partida; si la partida no tiene, queda «sin línea».
       </p>
     </div>

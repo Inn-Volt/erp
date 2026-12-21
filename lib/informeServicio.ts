@@ -273,7 +273,9 @@ const REEMPLAZOS: [RegExp, string][] = [
   [/Ω/g, ' ohm'], [/≥/g, '>='], [/≤/g, '<='], [/≈/g, 'aprox. '], [/→/g, '->'], [/[\u2010\u2011\u2212]/g, '-'], [/[\u00a0\u2007\u2009\u202f]/g, ' '], [/μ/g, 'µ'],
 ];
 /** Deja solo lo que la letra del PDF (Helvetica) puede imprimir: sin emojis ni símbolos raros. */
-export function imprimible(t: string): string {
+export function soloImprimible(t: string): string {
   return REEMPLAZOS.reduce((s, [re, por]) => s.replace(re, por), t.normalize('NFC'))
-    .replace(/[^\n\u0020-\u007e\u00a1-\u00ff–—‘’“”•…€]/gu, '').replace(/ {2,}/g, ' ');
+    .replace(/[^\n\u0020-\u007e\u00a1-\u00ff–—‘’“”•…€]/gu, '');
 }
+/** Lo mismo, y sin espacios repetidos (para lo que escribe una persona o la IA). */
+export const imprimible = (t: string) => soloImprimible(t).replace(/ {2,}/g, ' ');

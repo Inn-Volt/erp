@@ -1,11 +1,11 @@
 /* Cierre del trabajo (fase 29). */
-.ayuda { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.ayuda { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 8px; }
 .kpis div { padding: 0.6rem; border-radius: 8px; background: var(--bg3); display: flex; flex-direction: column; gap: 2px; }
-.kpis span { font-size: 0.72rem; color: var(--muted); }
-.kpis b { font-size: 1rem; color: var(--text); font-variant-numeric: tabular-nums; }
-.kpis small { font-size: 0.7rem; color: var(--muted); }
-.tabla { width: 100%; border-collapse: collapse; font-size: 0.82rem; color: var(--text); }
+.kpis span { font-size: var(--fs-xs); color: var(--muted); }
+.kpis b { font-size: var(--fs-lg); color: var(--text); font-variant-numeric: tabular-nums; }
+.kpis small { font-size: var(--fs-xs); color: var(--muted); }
+.tabla { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); color: var(--text); }
 .tabla th { text-align: left; font-weight: 600; color: var(--muted); padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border2); }
 .tabla td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border2); font-variant-numeric: tabular-nums; }
 .tabla td + td, .tabla th + th { text-align: right; }

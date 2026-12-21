@@ -12,6 +12,7 @@
 
 import { useState } from 'react';
 import { CalendarPlus, Copy, HardHat, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import NumeroInput from '@/components/NumeroInput';
 import { SIN_PARTIDA, type ManoObraCP, type ModalidadPago, type PartidaOpcion } from '@/lib/controlProyecto';
 import { diasDeLinea, HORAS_JORNADA, valorDeLinea, type Analisis, type LineaEntrada } from '@/lib/analisisProyecto';
@@ -78,10 +79,10 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <span style={{ fontSize: '0.84rem', color: 'var(--text)' }}>
+      <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
         {porDia ? 'Mano de obra (por día)' : 'Servicios (por hora)'}: <b>{formatCLP(t.gastado)}</b> gastados de {formatCLP(t.presupuesto)} · queda <Queda v={t.queda} /></span>
       <TablaAdaptable corte="grande">
-        <table className="iv-table" style={{ fontSize: '0.8rem', width: '100%' }}>
+        <table className="iv-table" style={{ fontSize: 'var(--fs-sm)', width: '100%' }}>
           <thead><tr>
             <th>{porDia ? 'Quién o qué' : 'Servicio'}</th><th>Partida</th><th>Modalidad</th>
             {porDia && <th style={num}>Personas</th>}
@@ -115,7 +116,7 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
                       {MODALIDADES.map(m => <option key={m.clave} value={m.clave} title={m.ayuda}>{m.nombre}</option>)}
                     </select> : nombreModalidad(l.modalidad)}
                     {ed && l.modalidad === 'externo' && (
-                      <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: '0.72rem', marginTop: 3, cursor: 'pointer' }}>
+                      <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 'var(--fs-xs)', marginTop: 3, cursor: 'pointer' }}>
                         <input type="checkbox" checked={!!l.honorarios} onChange={e => cambiar(l, { honorarios: e.target.checked })} style={{ accentColor: 'var(--y-brand)' }} /> boleta</label>
                     )}
                     {!ed && l.modalidad === 'externo' && l.honorarios && <span style={{ color: 'var(--muted)' }}> · con boleta</span>}
@@ -135,8 +136,8 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
                       : ed && (internoSinCosto || !l.modalidad)
                         ? <NumeroInput className="input" prefijo="$" ariaLabel="Costo" value={l.costo_unitario} envoltura={{ width: 110 }} onChange={v => edicion.cambiar(l.clave, { costo_unitario: v })} />
                         : formatCLP(l.costo_unitario)}
-                    {ed && l.modalidad === 'externo' && l.honorarios && <div style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>costo {formatCLP(l.costo_unitario)}</div>}
-                    {ed && l.modalidad === 'interno' && !internoSinCosto && <div style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>de su ficha</div>}
+                    {ed && l.modalidad === 'externo' && l.honorarios && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>costo {formatCLP(l.costo_unitario)}</div>}
+                    {ed && l.modalidad === 'interno' && !internoSinCosto && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>de su ficha</div>}
                   </td>
                   <td style={num}>{formatCLP(x.presupuesto)}</td>
                   <td style={num}>{cant(x.hecho)} {unidad}</td>
@@ -183,18 +184,18 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
           <Copy size={12} /> Igual que el {formatDate(dias[0])}</button>}
         {registraOtros && <button className="btn btn-primary btn-xs" onClick={() => onRegistrar()}><CalendarPlus size={12} /> {porDia ? 'Registrar días' : 'Registrar horas'}</button>}
       </div>
-      {!registros.length ? <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>
+      {!registros.length ? <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>
         {porDia ? 'Sin días registrados. Registra quién trabajó y cuántos días: suma al gastado de su línea.' : 'Sin horas registradas.'}</p>
         : dias.map(dia => {
           const lista = registros.filter(r => r.fecha === dia);
           return (
             <div key={dia}>
-              <p style={{ margin: '4px 0 0', fontSize: '0.76rem', color: 'var(--muted)', fontWeight: 600 }}>
+              <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--muted)', fontWeight: 600 }}>
                 {formatDate(dia)} · {formatCLP(lista.reduce((s, r) => s + r.costo, 0))}</p>
               {lista.map(r => {
                 const linea = lineaDe(r.presupuesto_linea_id);
                 return (
-                  <div key={r.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: '0.82rem', padding: '0.3rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' }}>
+                  <div key={r.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 'var(--fs-sm)', padding: '0.3rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' }}>
                     <HardHat size={13} style={{ color: 'var(--muted)', flexShrink: 0 }} />
                     <span style={{ flex: '1 1 220px', minWidth: 0 }}>{r.nombre}
                       <span style={{ color: 'var(--muted)' }}>
@@ -203,9 +204,8 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
                         {linea ? ` · ${linea}` : ` · ${nombrePartida(partidas, r.partida_id || null)}`}</span></span>
                     <span style={{ ...num, color: 'var(--muted)' }}>{formatCLP(r.costo)}</span>
                     {r.tipo !== 'interno' && (
-                      <button className="badge" disabled={!registraOtros} onClick={() => onPagar(r)} title={registraOtros ? 'Cambiar' : undefined}
-                        style={{ border: 'none', cursor: registraOtros ? 'pointer' : 'default', fontSize: '0.7rem', background: r.pagado ? 'var(--success-soft)' : 'var(--y-soft)', color: r.pagado ? 'var(--success)' : 'var(--text)' }}>
-                        {r.pagado ? `Pagado${r.documento ? ` · BH ${r.documento}` : ''}` : 'Por pagar'}</button>
+                      <button type="button" className="chip-boton" disabled={!registraOtros} onClick={() => onPagar(r)} title={registraOtros ? 'Cambiar' : undefined}>
+                        <Chip color={r.pagado ? 'var(--success)' : 'var(--warning)'}>{r.pagado ? `Pagado${r.documento ? ` · BH ${r.documento}` : ''}` : 'Por pagar'}</Chip></button>
                     )}
                     {registraOtros && <>
                       <button className="btn btn-ghost btn-xs" onClick={() => onCorregir(r)} aria-label={`Corregir ${r.nombre}`}><Pencil size={12} /></button>

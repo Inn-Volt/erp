@@ -21,9 +21,9 @@ const corta = (s: string | null | undefined, n: number) => (s || '').replace(/\s
 /** Lo que falta para poder emitir (vacío = se puede). */
 export function faltantesDTE(d: DatosEmision): string[] {
   const f: string[] = [];
-  if (!rutValido(d.emisor.rut)) f.push('el RUT de la empresa (Mi empresa)');
-  if (!d.emisor.giro.trim()) f.push('el giro de la empresa (Mi empresa)');
-  if (!d.emisor.direccion.trim()) f.push('la dirección de la empresa (Mi empresa)');
+  if (!rutValido(d.emisor.rut)) f.push('el RUT de la empresa (Datos de la empresa)');
+  if (!d.emisor.giro.trim()) f.push('el giro de la empresa (Datos de la empresa)');
+  if (!d.emisor.direccion.trim()) f.push('la dirección de la empresa (Datos de la empresa)');
   if (!d.emisor.acteco.trim()) f.push('el código de actividad económica (Configuración → Factura electrónica)');
   if (!d.emisor.comuna.trim()) f.push('la comuna de la empresa (Configuración → Factura electrónica)');
   if (!rutValido(d.receptor.rut)) f.push('un RUT válido del cliente');

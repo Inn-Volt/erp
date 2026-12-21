@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from 'react';
 import PageHeader from '@/components/PageHeader';
+import { Pestanas } from '@/components/Piezas';
 import Cobranza from '@/components/cobranza/Cobranza';
 import Facturas from '@/components/facturacion/Facturas';
 import { faseAplicada } from '@/lib/fases';
@@ -28,7 +29,7 @@ export default function FacturacionPage() {
   if (!fase25) {
     return (
       <div className="anim-in">
-        <PageHeader eyebrow="Finanzas" title="Por facturar y cobranza"
+        <PageHeader title="Por facturar y cobranza"
           subtitle="Cada cobro de un trabajo (anticipo, saldo) y cada OT cerrada llega aquí solo. Anota el pago apenas llegue (queda pagado aunque falte la factura) y avanza la factura por sus etapas." />
         <Facturas />
       </div>
@@ -37,16 +38,9 @@ export default function FacturacionPage() {
   const conFacturas = !!aj?.facturacionActiva;
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Finanzas" title="Cobranza"
+      <PageHeader title="Cobranza"
         subtitle="Lo que te deben de cada trabajo. Anota cada abono apenas llegue, del monto que sea: el saldo y lo atrasado según el plan de cobro se calculan solos." />
-      {conFacturas && (
-        <div role="tablist" aria-label="Cobranza y facturas" style={{ display: 'flex', gap: 4, marginBottom: 12 }}>
-          {([['cobranza', 'Cobranza'], ['facturas', 'Facturas']] as [Vista, string][]).map(([v, t]) => (
-            <button key={v} role="tab" aria-selected={vista === v} className="btn btn-sm" onClick={() => setVista(v)}
-              style={{ background: vista === v ? 'var(--y-brand)' : 'var(--bg3)', color: vista === v ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
-          ))}
-        </div>
-      )}
+      {conFacturas && <Pestanas etiqueta="Cobranza y facturas" valor={vista} onCambio={setVista} opciones={[{ clave: 'cobranza', texto: 'Cuentas' }, { clave: 'facturas', texto: 'Facturas' }]} />}
       {conFacturas && vista === 'facturas' ? <Facturas conAbonos /> : <Cobranza />}
     </div>
   );

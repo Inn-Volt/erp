@@ -47,13 +47,13 @@ export default function ElegirCliente({ id, nombre, onElegir, autoFocus }: {
           {lista.map(c => (
             <button key={c.id} type="button" onMouseDown={e => e.preventDefault()} onClick={() => { onElegir(datosCliente(c)); setAbierto(false); }}
               className="flex min-h-12 w-full flex-col justify-center border-b border-line px-3.5 py-2 text-left last:border-0 hover:bg-surface-3">
-              <span className="text-[0.95rem] font-semibold text-content">{c.nombre_cliente}</span>
-              {(c.empresa || c.direccion) && <span className="text-[0.78rem] text-content-muted">{[c.empresa, c.direccion].filter(Boolean).join(' · ')}</span>}
+              <span className="text-base font-semibold text-content">{c.nombre_cliente}</span>
+              {(c.empresa || c.direccion) && <span className="text-[13px] text-content-muted">{[c.empresa, c.direccion].filter(Boolean).join(' · ')}</span>}
             </button>
           ))}
         </div>
       )}
-      {!id && nombre.trim().length > 1 && !abierto && <p className="mt-1.5 text-[0.8rem] text-content-muted">No está registrado como cliente: el informe sale igual, con este nombre.</p>}
+      {!id && nombre.trim().length > 1 && !abierto && <p className="mt-1.5 text-[13px] text-content-muted">No está registrado como cliente: el informe sale igual, con este nombre.</p>}
     </div>
   );
 }

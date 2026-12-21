@@ -55,9 +55,9 @@ export default function TrasladoModal({ costoHora, onCerrar, onAgregar }: {
         <label style={campo}><span className="label-muted">$ por hora</span><NumeroInput className="input" prefijo="$" min={0} decimales={0} value={km.valorHora} onChange={v => setK({ valorHora: v })} /></label>
       </div>
       <label style={{ ...campo, maxWidth: 140 }}><span className="label-muted">Visitas</span><NumeroInput className="input" min={1} value={visitas} onChange={v => setVisitas(Math.max(1, Math.round(v) || 1))} /></label>
-      <div style={{ background: 'var(--bg3)', borderRadius: 8, padding: '0.6rem 0.8rem', fontSize: '0.85rem', color: 'var(--text)' }}>
+      <div style={{ background: 'var(--bg3)', borderRadius: 8, padding: '0.6rem 0.8rem', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
         <p style={{ margin: 0 }}><b>{formatCLP(porKm)}</b> por visita{visitas > 1 ? ` · ${formatCLP(porKm * visitas)} por ${visitas}` : ''}</p>
-        <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '0.78rem' }}>
+        <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>
           {String(km.km).replace('.', ',')} km × 2 × {formatCLP(km.valorKm)} + {formatCLP(km.peajes)} de peajes + {String(km.horas).replace('.', ',')} h × {km.personas} × {formatCLP(km.valorHora)}
         </p>
       </div>

@@ -10,23 +10,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, FileText, FolderKanban, Inbox, Loader2, Plus, Search, User, X } from 'lucide-react';
+import { enlaceCliente, enlaceCotizacion } from '@/lib/enlaces';
+import { CREAR } from '@/lib/menu';
 import { supabase } from '@/lib/supabase';
 import { usePermisos } from '@/hooks/usePermisos';
 import { confirmarSalida } from '@/hooks/useSinGuardar';
 
 export interface PaginaBuscable { href: string; label: string; grupo: string; ayuda?: string }
 interface Resultado { clave: string; titulo: string; detalle?: string; href: string; tipo: 'pagina' | 'crear' | 'cliente' | 'cotizacion' | 'solicitud' | 'proyecto' }
-
-const CREAR: { titulo: string; href: string; permisos: string[]; claves: string }[] = [
-  { titulo: 'Nueva cotización', href: '/cotizador', permisos: ['cotizaciones.crear'], claves: 'cotizar presupuesto' },
-  { titulo: 'Nueva solicitud', href: '/solicitudes?nueva=1', permisos: ['solicitudes.crear'], claves: 'requerimiento pedido lead' },
-  { titulo: 'Agendar visita', href: '/agenda?nueva=1', permisos: ['agenda.gestionar'], claves: 'cita agenda terreno' },
-  { titulo: 'Nuevo informe de servicio', href: '/informes?nuevo=1', permisos: ['informes.crear'], claves: 'terreno visita cliente fotos reporte' },
-  { titulo: 'Nuevo cliente', href: '/clientes?nuevo=1', permisos: ['clientes.crear'], claves: 'empresa contacto' },
-  { titulo: 'Rendir gasto', href: '/gastos?nuevo=1', permisos: ['gastos.crear'], claves: 'boleta rendicion' },
-  { titulo: 'Ingresar compra a proveedor', href: '/compras?nueva=1', permisos: ['compras.gestionar'], claves: 'factura proveedor' },
-  { titulo: 'Nueva tarea', href: '/tareas?nueva=1', permisos: [], claves: 'pendiente recordatorio' },
-];
 
 const ICONO: Record<Resultado['tipo'], React.ElementType> = {
   pagina: ArrowRight, crear: Plus, cliente: User, cotizacion: FileText, solicitud: Inbox, proyecto: FolderKanban,
@@ -93,8 +84,8 @@ export default function BuscadorGlobal({ paginas }: { paginas: PaginaBuscable[] 
             .filter(c => !vistas.has(c.id) && !!vistas.add(c.id)).slice(0, 8);
         }
         return [
-          ...cots.map(c => ({ clave: `c${c.id}`, tipo: 'cotizacion' as const, titulo: `IV-${String(c.folio).padStart(4, '0')} · ${c.titulo || 'Cotización'}`, detalle: [c.clientes?.nombre_cliente, c.estado].filter(Boolean).join(' · '), href: `/cotizador?edit=${c.id}` })),
-          ...clis.map(c => ({ clave: `k${c.id}`, tipo: 'cliente' as const, titulo: c.nombre_cliente, detalle: [c.empresa, c.rut, c.telefono].filter(Boolean).join(' · '), href: `/clientes?ver=${c.id}` })),
+          ...cots.map(c => ({ clave: `c${c.id}`, tipo: 'cotizacion' as const, titulo: `IV-${String(c.folio).padStart(4, '0')} · ${c.titulo || 'Cotización'}`, detalle: [c.clientes?.nombre_cliente, c.estado].filter(Boolean).join(' · '), href: enlaceCotizacion(c) })),
+          ...clis.map(c => ({ clave: `k${c.id}`, tipo: 'cliente' as const, titulo: c.nombre_cliente, detalle: [c.empresa, c.rut, c.telefono].filter(Boolean).join(' · '), href: enlaceCliente(c.id) })),
         ];
       })());
       if (puede('solicitudes.ver')) pedidos.push((async () => {
@@ -122,7 +113,7 @@ export default function BuscadorGlobal({ paginas }: { paginas: PaginaBuscable[] 
       .map(c => ({ clave: `n${c.href}`, tipo: 'crear' as const, titulo: c.titulo, href: c.href }));
     // También por lo que hace: «sueldo» encuentra Mano de obra; «factura», Cobranza y Compras.
     const pags = paginas.filter(p => !t || sinTildes(`${p.label} ${p.grupo} ${p.ayuda || ''}`).includes(t))
-      .map(p => ({ clave: `g${p.href}`, tipo: 'pagina' as const, titulo: p.label, detalle: p.ayuda ? `${p.grupo} · ${p.ayuda}` : p.grupo, href: p.href }));
+      .map(p => ({ clave: `g${p.href}`, tipo: 'pagina' as const, titulo: p.label, detalle: [p.grupo, p.ayuda].filter(Boolean).join(' · '), href: p.href }));
     // Sin texto: solo los accesos para crear; escribiendo, también las secciones.
     return [...crear, ...(t ? pags : [])];
   }, [q, paginas, puedeAlguno]);
@@ -157,7 +148,7 @@ export default function BuscadorGlobal({ paginas }: { paginas: PaginaBuscable[] 
       className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface-2 px-2.5 text-sm text-content-muted transition hover:bg-surface-3 hover:text-content">
       <Search size={16} />
       <span className="hidden lg:inline">Buscar…</span>
-      <kbd className="hidden rounded border border-line px-1.5 text-[11px] lg:inline">{esMac ? '⌘' : 'Ctrl'} K</kbd>
+      <kbd className="hidden rounded border border-line px-1.5 text-xs lg:inline">{esMac ? '⌘' : 'Ctrl'} K</kbd>
     </button>
 
     {abierto && (
@@ -169,7 +160,7 @@ export default function BuscadorGlobal({ paginas }: { paginas: PaginaBuscable[] 
             <input autoFocus value={q} onChange={e => setQ(e.target.value)} onKeyDown={alTeclear} aria-label="Qué buscas"
               role="combobox" aria-expanded={resultados.length > 0} aria-controls="buscador-resultados" aria-activedescendant={resultados[sel] ? `bg-${sel}` : undefined}
               placeholder="Cliente, N° de cotización, solicitud, sección o «nueva…»"
-              className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-content outline-none placeholder:text-content-muted" />
+              className="h-12 min-w-0 flex-1 bg-transparent text-base text-content outline-none placeholder:text-content-muted" />
             {buscando && <Loader2 size={15} className="iv-spin shrink-0 text-content-muted" />}
             <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar" className="rounded p-1 text-content-muted hover:text-content"><X size={16} /></button>
           </div>
@@ -183,7 +174,7 @@ export default function BuscadorGlobal({ paginas }: { paginas: PaginaBuscable[] 
               const titulo = i === 0 || resultados[i - 1].tipo !== r.tipo ? GRUPO[r.tipo] : null;
               return (
                 <div key={r.clave}>
-                  {titulo && <p className="px-2.5 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-content-muted">{titulo}</p>}
+                  {titulo && <p className="px-2.5 pb-1 pt-2 text-xs font-semibold text-content-muted">{titulo}</p>}
                   <button type="button" id={`bg-${i}`} data-i={i} role="option" aria-selected={i === sel}
                     onMouseMove={() => setSel(i)} onClick={() => ir(r)}
                     className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left ${i === sel ? 'bg-surface-3' : ''}`}>
@@ -192,13 +183,13 @@ export default function BuscadorGlobal({ paginas }: { paginas: PaginaBuscable[] 
                       <span className="block truncate text-sm text-content">{r.titulo}</span>
                       {r.detalle && <span className="block truncate text-xs text-content-muted">{r.detalle}</span>}
                     </span>
-                    {i === sel && <span className="hidden text-[11px] text-content-muted sm:inline">Enter</span>}
+                    {i === sel && <span className="hidden text-xs text-content-muted sm:inline">Enter</span>}
                   </button>
                 </div>
               );
             })}
           </div>
-          <p className="hidden border-t border-line px-3 py-1.5 text-[11px] text-content-muted sm:block">↑ ↓ para moverte · Enter para abrir · Esc para cerrar · «/» también abre el buscador</p>
+          <p className="hidden border-t border-line px-3 py-1.5 text-xs text-content-muted sm:block">↑ ↓ para moverte · Enter para abrir · Esc para cerrar · «/» también abre el buscador</p>
         </div>
       </div>
     )}

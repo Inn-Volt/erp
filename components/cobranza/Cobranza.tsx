@@ -3,13 +3,15 @@
 /**
  * Finanzas → Cobranza (fase 25): cada trabajo aprobado con lo abonado, el saldo y lo atrasado según
  * su plan de cobro. Arriba: por cobrar, atrasado y lo cobrado este mes. Al tocar un trabajo se abre
- * su cuenta para registrar abonos (libres) o recordar el saldo por WhatsApp.
+ * su cuenta para registrar abonos (libres) o recordar el saldo por WhatsApp. Desde «Crear» se entra
+ * con ?abono=1: primero se elige el trabajo y después se anota el abono.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Landmark, Search } from 'lucide-react';
+import { Landmark, Wallet } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { enlaceTrabajo } from '@/lib/enlaces';
 import { useFase } from '@/lib/fases';
 import { mesDe } from '@/lib/meses';
 import { cuentaTrabajo, diasEntre, NOMBRE_ESTADO_CUENTA, type Cuenta } from '@/lib/cobranza';
@@ -19,13 +21,18 @@ import { useValoresDia } from '@/hooks/useValoresDia';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { Modal } from '@/components/cotizador/ui';
+import { Avance, BarraLista, Chip, Cifra, Cifras, Fila, Segmentos, Vacio } from '@/components/Piezas';
 import Conciliacion from '@/components/facturacion/Conciliacion';
 import type { EmpresaInfo } from '@/types';
 import { fechaLocal, formatCLP } from '@/utils';
-import CuentaTrabajo, { Barra, COLOR_ESTADO, folioIV } from './CuentaTrabajo';
+import CuentaTrabajo, { COLOR_ESTADO, folioIV } from './CuentaTrabajo';
+import RegistrarAbono from './RegistrarAbono';
 
 type Filtro = 'con_saldo' | 'atrasados' | 'pagados' | 'todos';
-const FILTROS: [Filtro, string][] = [['con_saldo', 'Con saldo'], ['atrasados', 'Atrasados'], ['pagados', 'Pagados'], ['todos', 'Todos']];
+const FILTROS: { clave: Filtro; texto: string; pasa: (c: Cuenta) => boolean }[] = [
+  { clave: 'con_saldo', texto: 'Con saldo', pasa: c => c.saldo > 0 }, { clave: 'atrasados', texto: 'Atrasados', pasa: c => c.atrasado > 0 },
+  { clave: 'pagados', texto: 'Pagados', pasa: c => c.saldo === 0 }, { clave: 'todos', texto: 'Todos', pasa: () => true },
+];
 
 export default function Cobranza() {
   const { puede } = usePermisos();
@@ -40,6 +47,9 @@ export default function Cobranza() {
   const [busca, setBusca] = useState('');
   const [abierto, setAbierto] = useState<TrabajoCobranza | null>(null);
   const [conciliando, setConciliando] = useState(false);
+  /** «Registrar un abono»: eligiendo el trabajo (true) o ya elegido (su id). */
+  const [abono, setAbono] = useState<string | boolean>(false);
+  const [buscaAbono, setBuscaAbono] = useState('');
 
   const cargar = useCallback(async () => {
     try {
@@ -51,6 +61,11 @@ export default function Cobranza() {
     cargar();
     supabase.from('empresas').select('*').limit(1).then(({ data }) => setEmpresa(((data || [])[0] as EmpresaInfo | undefined) || null));
   }, [cargar]);
+  useEffect(() => {
+    if (!puedeAnotar || new URLSearchParams(window.location.search).get('abono') !== '1') return;
+    window.history.replaceState(null, '', '/facturacion');
+    setAbono(true);
+  }, [puedeAnotar]);
 
   const enMonedas = !!trabajos && !!aj && trabajos.some(t => planDeTrabajo(t, aj.plan).some(enMonedaExtranjera));
   const valores = useValoresDia(enMonedas) ?? undefined;
@@ -71,78 +86,63 @@ export default function Cobranza() {
   const hoy = fechaLocal();
   const mes = mesDe(hoy);
   const suma = (f: (c: Cuenta) => number) => filas.reduce((s, x) => s + f(x.c), 0);
-  const kpis: { t: string; v: number; c: string; f?: Filtro; sub?: string }[] = [
-    { t: 'Por cobrar', v: suma(c => c.saldo), c: '#2563eb', f: 'con_saldo', sub: `${filas.filter(x => x.c.saldo > 0).length} trabajos con saldo` },
-    { t: 'Atrasado', v: suma(c => c.atrasado), c: '#dc2626', f: 'atrasados', sub: 'lo que el plan ya esperaba' },
-    { t: 'Cobrado este mes', v: abonos.filter(a => mesDe(a.fecha) === mes).reduce((s, a) => s + a.monto, 0), c: 'var(--success)' },
-  ];
-  const q = busca.trim().toLowerCase();
-  const lista = filas
-    .filter(({ c }) => filtro === 'todos' ? true : filtro === 'con_saldo' ? c.saldo > 0 : filtro === 'atrasados' ? c.atrasado > 0 : c.saldo === 0)
-    .filter(({ t }) => !q || `${folioIV(t.folio)} ${t.titulo || ''} ${t.clientes?.nombre_cliente || ''}`.toLowerCase().includes(q))
+  const con = (texto: string, t: TrabajoCobranza) => !texto.trim() || `${folioIV(t.folio)} ${t.titulo || ''} ${t.clientes?.nombre_cliente || ''}`.toLowerCase().includes(texto.trim().toLowerCase());
+  const lista = filas.filter(({ t, c }) => FILTROS.find(f => f.clave === filtro)!.pasa(c) && con(busca, t))
     .sort((a, b) => b.c.atrasado - a.c.atrasado || b.c.saldo - a.c.saldo || b.t.folio - a.t.folio);
-  const cuentasConciliacion = filas.filter(x => x.c.saldo > 0)
-    .map(({ t, c }) => ({ id: t.id, saldo: c.saldo, numero_factura: folioIV(t.folio), cliente: t.clientes?.nombre_cliente || null }));
+  const conSaldo = filas.filter(x => x.c.saldo > 0);
+  const abonando = filas.find(x => x.t.id === abono);
+  const cuentasConciliacion = conSaldo.map(({ t, c }) => ({ id: t.id, saldo: c.saldo, numero_factura: folioIV(t.folio), cliente: t.clientes?.nombre_cliente || null }));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div>
       {abierto && (
         <Modal titulo={`${folioIV(abierto.folio)} · ${abierto.titulo || 'Trabajo'}`} onCerrar={() => setAbierto(null)} ancho={600}
-          pie={<Link className="btn btn-ghost" href={`/cotizador?edit=${abierto.id}`}>Ver el trabajo</Link>}>
-          {abierto.clientes?.nombre_cliente && <span style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>{abierto.clientes.nombre_cliente}</span>}
+          pie={<Link className="btn btn-ghost" href={enlaceTrabajo(abierto.id)}>Ver el trabajo</Link>}>
+          {abierto.clientes?.nombre_cliente && <span style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>{abierto.clientes.nombre_cliente}</span>}
           <CuentaTrabajo cotId={abierto.id} trabajo={abierto} ajustes={aj} puedeAnotar={puedeAnotar} empresa={empresa} onCambio={cargar} />
         </Modal>
       )}
       {conciliando && <Conciliacion cuentas={cuentasConciliacion} onClose={() => setConciliando(false)} onCambio={cargar} />}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
-        {kpis.map(k => (
-          <button key={k.t} className="kpi-card" style={{ cursor: k.f ? 'pointer' : 'default', textAlign: 'left' }} onClick={() => k.f && setFiltro(k.f)}>
-            <p className="label-muted">{k.t}</p><p className="kpi-value" style={{ color: k.c }}>{formatCLP(k.v)}</p>
-            {k.sub && <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{k.sub}</span>}
-          </button>
-        ))}
-      </div>
-
-      <div className="panel-y">
-        <div style={{ padding: '0.8rem 1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ position: 'relative', flex: '1 1 200px' }}>
-            <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-            <input className="input" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar trabajo o cliente…" style={{ paddingLeft: '2.2rem' }} />
-          </div>
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-            {FILTROS.map(([v, t]) => (
-              <button key={v} type="button" className="btn btn-xs" onClick={() => setFiltro(v)}
-                style={{ background: filtro === v ? 'var(--y-brand)' : 'var(--bg3)', color: filtro === v ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
+      {abono === true && (
+        <Modal titulo="¿De qué trabajo es el abono?" onCerrar={() => setAbono(false)} ancho={560}>
+          <div style={{ margin: '-1.1rem -1.25rem' }}>
+            <BarraLista busca={buscaAbono} onBusca={setBuscaAbono} placeholder="Trabajo o cliente…" />
+            {conSaldo.filter(x => con(buscaAbono, x.t)).map(({ t, c }) => (
+              <Fila key={t.id} onClick={() => setAbono(t.id)} folio={folioIV(t.folio)} titulo={t.titulo || 'Trabajo'} detalle={t.clientes?.nombre_cliente || 'Sin cliente'}
+                lado={<><b>{formatCLP(c.saldo)}</b><small style={{ color: 'var(--muted)' }}>saldo</small></>} />
             ))}
+            {!conSaldo.some(x => con(buscaAbono, x.t)) && <Vacio icono={Wallet} titulo={conSaldo.length ? 'Ningún trabajo coincide' : 'Ningún trabajo tiene saldo pendiente'} />}
           </div>
-          {fase15 && puedeAnotar && <button className="btn btn-ghost btn-sm" onClick={() => setConciliando(true)}><Landmark size={14} /> Conciliar con el banco</button>}
-        </div>
-        {lista.length === 0 ? (
-          <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)', margin: 0 }}>
-            {filtro === 'con_saldo' ? 'Ningún trabajo con saldo pendiente.' : 'Nada en esta vista.'}</p>
-        ) : lista.map(({ t, c }) => (
-          <button key={t.id} onClick={() => setAbierto(t)}
-            style={{ display: 'flex', width: '100%', gap: 12, padding: '0.8rem 1rem', background: 'none', border: 'none', borderTop: '1px solid var(--border2)', cursor: 'pointer', textAlign: 'left', alignItems: 'center' }}>
-            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontWeight: 600, color: 'var(--text)', fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {folioIV(t.folio)} · {t.titulo || 'Trabajo'}</span>
-              <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                {t.clientes?.nombre_cliente || 'Sin cliente'} · abonado {formatCLP(c.abonado)} de {formatCLP(c.total)}
+        </Modal>
+      )}
+      {abonando && <RegistrarAbono cotId={abonando.t.id} folio={folioIV(abonando.t.folio)} saldo={abonando.c.saldo} atrasado={abonando.c.atrasado}
+        ivaRatio={ivaRatio(abonando.t)} ppmPct={aj.ppmPct} onCerrar={() => setAbono(false)} onListo={() => { setAbono(false); cargar(); }} />}
+
+      <Cifras>
+        <Cifra titulo="Por cobrar" valor={formatCLP(suma(c => c.saldo))} detalle={conSaldo.length === 1 ? '1 trabajo con saldo' : `${conSaldo.length} trabajos con saldo`}
+          onClick={() => setFiltro('con_saldo')} activa={filtro === 'con_saldo'} />
+        <Cifra titulo="Atrasado" valor={formatCLP(suma(c => c.atrasado))} detalle="Lo que el plan ya esperaba" color={suma(c => c.atrasado) > 0 ? 'var(--danger)' : undefined}
+          onClick={() => setFiltro('atrasados')} activa={filtro === 'atrasados'} />
+        <Cifra titulo="Cobrado este mes" valor={formatCLP(abonos.filter(a => mesDe(a.fecha) === mes).reduce((s, a) => s + a.monto, 0))} />
+      </Cifras>
+
+      <section className="panel-y">
+        <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar trabajo o cliente…">
+          <Segmentos valor={filtro} onCambio={setFiltro} opciones={FILTROS.map(f => ({ clave: f.clave, texto: f.texto, cuenta: filas.filter(x => f.pasa(x.c)).length }))} />
+          {fase15 && puedeAnotar && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConciliando(true)}><Landmark size={14} /> Conciliar con el banco</button>}
+        </BarraLista>
+        {lista.length === 0 ? <Vacio icono={Wallet} titulo={busca ? 'Ningún trabajo coincide' : filtro === 'con_saldo' ? 'Nadie te debe' : 'Nada en esta vista'}>
+            {!busca && filtro === 'con_saldo' && 'Aquí aparecen los trabajos aprobados con saldo por cobrar.'}</Vacio>
+          : lista.map(({ t, c }) => (
+            <Fila key={t.id} onClick={() => setAbierto(t)} folio={folioIV(t.folio)} titulo={t.titulo || 'Trabajo'}
+              detalle={<>{t.clientes?.nombre_cliente || 'Sin cliente'} · abonado {formatCLP(c.abonado)} de {formatCLP(c.total)}
                 {c.ultimoAbono ? ` · último abono hace ${Math.max(diasEntre(c.ultimoAbono, hoy), 0)} d` : ''}
-                {t.trabajo_estado === 'terminado' ? ' · terminado' : ''}
-              </span>
-              <Barra pct={c.pct} color={COLOR_ESTADO[c.estado]} />
-            </span>
-            <span style={{ textAlign: 'right', flexShrink: 0 }}>
-              <span style={{ display: 'block', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{c.saldo > 0 ? formatCLP(c.saldo) : formatCLP(c.abonado)}</span>
-              <span className="badge" style={{ background: c.atrasado > 0 ? 'var(--danger)' : 'var(--bg3)', color: c.atrasado > 0 ? '#fff' : COLOR_ESTADO[c.estado], fontSize: '0.7rem' }}>
-                {c.atrasado > 0 ? `Atrasado ${formatCLP(c.atrasado)}` : c.saldo > 0 ? 'Saldo' : NOMBRE_ESTADO_CUENTA[c.estado]}</span>
-            </span>
-          </button>
-        ))}
-        <div style={{ padding: '0.7rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.78rem' }}>{lista.length} trabajos</div>
-      </div>
+                <Avance pct={c.pct} color={COLOR_ESTADO[c.estado]} /></>}
+              lado={<><b>{formatCLP(c.saldo > 0 ? c.saldo : c.abonado)}</b>
+                {c.atrasado > 0 ? <Chip color="var(--danger)">Atrasado {formatCLP(c.atrasado)}</Chip> : <Chip color={COLOR_ESTADO[c.estado]}>{NOMBRE_ESTADO_CUENTA[c.estado]}</Chip>}</>} />
+          ))}
+      </section>
     </div>
   );
 }

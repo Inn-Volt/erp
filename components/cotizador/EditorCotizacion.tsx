@@ -13,7 +13,8 @@
 import { fotosDeInforme, resumenInforme, type InformeLleno } from '@/services/informes';
 import DesdeLevantamiento, { type TextosLevantamiento } from '@/components/cotizador/DesdeLevantamiento';
 import ImportarPlanilla, { type TextosPlanilla } from '@/components/cotizador/ImportarPlanilla';
-import TrabajoPanel from '@/components/trabajos/TrabajoPanel';
+import { ChipTrabajo } from '@/components/trabajos/ChipEstado';
+import { enlaceTrabajo } from '@/lib/enlaces';
 import { BannerAprobacion, PedirAprobacion, aprobacionRequerida, revisarAprobacion } from '@/components/cotizador/AprobacionGerente';
 import { useFase } from '@/lib/fases';
 import { correoAutomatico, enviarCorreo } from '@/lib/correo';
@@ -36,7 +37,7 @@ import { useRouter } from 'next/navigation';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
 import {
-  Copy, Eye, FileDown, History, Link2, Loader2, Plus, RotateCcw, Save, Search, Send, Sparkles, XCircle, ClipboardList, CheckCircle2, FileSpreadsheet, Zap,
+  ArrowRight, ChevronLeft, Copy, Eye, FileDown, History, Link2, Loader2, Plus, RotateCcw, Save, Search, Send, Sparkles, XCircle, ClipboardList, CheckCircle2, FileSpreadsheet, Zap,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import FaltaSQL from '@/components/FaltaSQL';
@@ -56,7 +57,7 @@ import { proyectosService, folioProyecto, type Proyecto } from '@/services/fase5
 import { BloquePlegable, EstadoPill, MenuAcciones, opcionMenu, PedirMotivo, etiqueta } from './ui';
 import { AprobarModal, HistorialModal, RechazarModal, RevisarYEnviar, type Canal } from './Modales';
 import {
-  IVA, PLAN_COBRO_BASE, QUE_VE, UNIDADES_ITEM, VERSION_COTIZADOR, TITULO_VALORIZACION, datoEncabezadoVisible,
+  IVA, PLAN_COBRO_BASE, QUE_VE, UNIDADES_ITEM, TITULO_VALORIZACION, datoEncabezadoVisible,
   type AjustesCot, type ArticuloCatalogo, type CargoPorcentaje, type CotizacionDoc, type EnvioCot, type Linea, type Moneda, type PartidaCot,
   type HitoCobro, type Plantilla, type Seccion, type TipoPartida,
 } from '@/lib/cotizador/tipos';
@@ -1036,27 +1037,27 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
         {[['Subtotal', calc.totales.subtotal], ...(calc.totales.descuento ? [['Descuento', -calc.totales.descuento]] : []),
           ...(calc.totales.exento ? [['Neto afecto', calc.totales.afecto], ['Exento (sin IVA)', calc.totales.exento]] : [['Neto', calc.totales.neto]]),
           ['IVA 19 %', calc.totales.iva]].map(([t, v]) => (
-          <div key={t as string} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', padding: '0.2rem 0', color: 'var(--text)' }}>
+          <div key={t as string} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-md)', padding: '0.2rem 0', color: 'var(--text)' }}>
             <span style={{ color: 'var(--muted)' }}>{t}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatMonto(v as number, d.moneda)}</span>
           </div>
         ))}
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.15rem', fontWeight: 800, padding: '0.5rem 0 0', borderTop: '1px solid var(--border2)', marginTop: 4, color: 'var(--text)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-lg)', fontWeight: 800, padding: '0.5rem 0 0', borderTop: '1px solid var(--border2)', marginTop: 4, color: 'var(--text)' }}>
           <span>Total</span><span>{formatMonto(calc.totales.total, d.moneda)}</span>
         </div>
-        {d.moneda === 'UF' && <p style={{ fontSize: '0.76rem', color: 'var(--muted)', margin: '6px 0 0' }}>
+        {d.moneda === 'UF' && <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: '6px 0 0' }}>
           {calc.totales.totalClp !== null ? <>En pesos: {formatMonto(calc.totales.totalClp, 'CLP')} (UF {Number(d.valor_uf).toLocaleString('es-CL')})</> : 'Falta el valor de la UF.'}</p>}
       </div>
       {puedeCostos && verCostos && (
         <div className="panel-y" style={{ padding: '1rem' }}>
           <p className="section-label" style={{ marginTop: 0 }}>Interno (no sale en el PDF)</p>
           {calc.internos.porCategoria.map(c => (
-            <div key={c.categoria} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', padding: '0.15rem 0', color: 'var(--text)' }}>
+            <div key={c.categoria} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-sm)', padding: '0.15rem 0', color: 'var(--text)' }}>
               <span style={{ color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 8, height: 8, borderRadius: 2, background: CATEGORIA_COLORS[c.categoria] }} />{CATEGORIA_LABELS[c.categoria]}</span>
               <span>{formatMonto(c.costoConImprevistos, d.moneda)} → {formatMonto(c.utilidad, d.moneda)}</span>
             </div>
           ))}
-          <div style={{ borderTop: '1px solid var(--border2)', marginTop: 6, paddingTop: 6, fontSize: '0.84rem', color: 'var(--text)' }}>
+          <div style={{ borderTop: '1px solid var(--border2)', marginTop: 6, paddingTop: 6, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Costo</span><b>{formatMonto(calc.internos.costoConImprevistos, d.moneda)}</b></div>
             {calc.internos.imprevistos > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)' }}><span>de eso, imprevistos</span><span>{formatMonto(calc.internos.imprevistos, d.moneda)}</span></div>}
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Utilidad</span>
@@ -1074,10 +1075,10 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           <p className="section-label" style={{ marginTop: 0 }}>Antes de enviar</p>
           {avisos.slice(0, 8).map((a, i) => (
             <button key={i} type="button" onClick={() => a.ir && irA(a.ir)}
-              style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '0.2rem 0', cursor: a.ir ? 'pointer' : 'default', fontSize: '0.78rem', color: a.nivel === 'rojo' ? 'var(--danger)' : 'var(--warning)' }}>
+              style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '0.2rem 0', cursor: a.ir ? 'pointer' : 'default', fontSize: 'var(--fs-sm)', color: a.nivel === 'rojo' ? 'var(--danger)' : 'var(--warning)' }}>
               • {a.texto}</button>
           ))}
-          {avisos.length > 8 && <p style={{ fontSize: '0.74rem', color: 'var(--muted)', margin: 0 }}>y {avisos.length - 8} más.</p>}
+          {avisos.length > 8 && <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: 0 }}>y {avisos.length - 8} más.</p>}
         </div>
       )}
       <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -1095,10 +1096,10 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             title="Revisa lo detectado en los informes de la visita y créalo como partidas"><ClipboardList size={14} /> Desde el levantamiento</button>}
         </>}
         {puedeCostos && (
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.86rem', color: 'var(--text)', cursor: 'pointer' }}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer' }}>
             <input type="checkbox" checked={verCostos} style={{ accentColor: 'var(--y-brand)', width: 16, height: 16 }}
               onChange={e => { setVerCostos(e.target.checked); try { localStorage.setItem(VER_COSTOS, e.target.checked ? '1' : '0'); } catch { /* opcional */ } }} />
-            Ver costos <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>(no salen en el PDF)</span>
+            Ver costos <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>(no salen en el PDF)</span>
           </label>
         )}
       </div>
@@ -1121,16 +1122,16 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             <button type="button" className="cot-total-flotante" onClick={() => document.getElementById('cot-resumen')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               title="Ver el resumen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1, padding: '0.4rem 0.85rem', borderRadius: 12, cursor: 'pointer',
                 background: 'rgb(var(--surface))', color: 'var(--text)', border: '1px solid var(--borde-marca)', boxShadow: 'var(--shadow-pop)' }}>
-              <span style={{ fontSize: '0.7rem', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Total con IVA</span>
-              <b style={{ fontSize: '0.98rem', fontVariantNumeric: 'tabular-nums' }}>{formatMonto(calc.totales.total, d.moneda)}</b>
-              {puedeCostos && verCostos && <span style={{ fontSize: '0.7rem', color: calc.internos.utilidad < 0 ? 'var(--danger)' : 'var(--success)' }}>utilidad {porcentaje(calc.internos.margen)}</span>}
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Total con IVA</span>
+              <b style={{ fontSize: 'var(--fs-lg)', fontVariantNumeric: 'tabular-nums' }}>{formatMonto(calc.totales.total, d.moneda)}</b>
+              {puedeCostos && verCostos && <span style={{ fontSize: 'var(--fs-xs)', color: calc.internos.utilidad < 0 ? 'var(--danger)' : 'var(--success)' }}>utilidad {porcentaje(calc.internos.margen)}</span>}
             </button>
           )}
           {editable && (
             <button type="button" onClick={() => guardar()} disabled={!porGuardar || guardando}
               title={porGuardar ? 'Guardar (Ctrl+S)' : 'Todo guardado'} aria-live="polite"
               className={porGuardar ? 'btn btn-primary' : 'btn btn-ghost'}
-              style={{ borderRadius: 999, padding: porGuardar ? '0.75rem 1.35rem' : '0.55rem 1rem', gap: 8, fontWeight: 700, fontSize: porGuardar ? '0.95rem' : '0.8rem',
+              style={{ borderRadius: 999, padding: porGuardar ? '0.75rem 1.35rem' : '0.55rem 1rem', gap: 8, fontWeight: 700, fontSize: porGuardar ? 'var(--fs-lg)' : '0.8rem',
                 height: 'auto', opacity: 1, transition: 'padding .15s, font-size .15s',
                 ...(porGuardar ? {} : { background: 'rgb(var(--surface))', color: 'var(--muted)', border: '1px solid rgb(var(--line))', cursor: 'default', boxShadow: 'var(--shadow-soft)' }) }}>
               {guardando ? <><Loader2 size={16} className="iv-spin" /> Guardando…</>
@@ -1143,11 +1144,11 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {/* Encabezado: N°, estado y los botones del estado. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
         <div style={{ minWidth: 0 }}>
-          <p className="pg-eyebrow"><Link href="/cotizador/historial">Comercial · Cotizaciones</Link> <span style={{ color: 'var(--muted)' }}>· Cotizador {VERSION_COTIZADOR}</span></p>
+          <p className="pg-eyebrow"><Link href="/cotizador/historial" className="pg-volver"><ChevronLeft size={14} aria-hidden /> Cotizaciones</Link></p>
           <h1 className="pg-title" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             {cot ? `Cotización ${folioDe(cot.folio)}` : 'Nueva cotización'}
             {cot && <EstadoPill estado={d.estado} vencida={vencida} />}
-            {d.revision > 0 && <span className="badge" style={{ background: 'var(--bg3)', color: 'var(--muted)', fontSize: '0.72rem' }}>Revisión {d.revision}</span>}
+            {d.revision > 0 && <span className="badge" style={{ background: 'var(--bg3)', color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>Revisión {d.revision}</span>}
           </h1>
           <p className="pg-subtitle">
             {cot ? [cliente?.nombre_cliente, `creada el ${formatDate(cot.created_at)}`, vendedor ? `responsable: ${vendedor.nombre}` : '', cot.origen_id ? 'copia de otra cotización' : ''].filter(Boolean).join(' · ')
@@ -1180,16 +1181,17 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       </div>
 
       {cot && d.estado === 'Aprobada' && 'trabajo_estado' in cot && (
-        <TrabajoPanel cot={{ id: cot.id, folio: cot.folio, titulo: d.titulo, total: Number(cot.total_clp ?? cot.total ?? 0), trabajo_estado: cot.trabajo_estado,
-          trabajo_inicio: cot.trabajo_inicio, trabajo_termino: cot.trabajo_termino, inicio_sin_anticipo: cot.inicio_sin_anticipo }} plan={planDe(cot)} onCambio={() => cargarDoc(cot.id)}
-          cliente={(() => { const c = clientes.find(x => x.id === cot.cliente_id) || cot.clientes; return c ? { id: cot.cliente_id || undefined, nombre: c.nombre_cliente, rut: c.rut, direccion: sitios.find(s => s.id === cot.sucursal_id)?.direccion || c.direccion } : undefined; })()}
-          responsable={vendedor?.nombre || null} />
+        <div className="panel-y" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '0.8rem 1rem', marginBottom: 14 }}>
+          <ChipTrabajo estado={cot.trabajo_estado} />
+          <span style={{ flex: '1 1 240px', fontSize: 'var(--fs-md)' }}>Esta cotización ya es un trabajo: su avance, costos, cobranza y documentos están en su ficha.</span>
+          <Link className="btn btn-primary" href={enlaceTrabajo(cot.id)}>Abrir el trabajo <ArrowRight size={14} aria-hidden /></Link>
+        </div>
       )}
       {cot && fase15 && <BannerAprobacion cot={cot} autoriza={autoriza} onCambio={() => cargarDoc(cot.id)} />}
       {pedirAprobacion && cot && <PedirAprobacion cotId={cot.id} folio={folioDe(cot.folio)} motivo={pedirAprobacion}
         onCerrar={() => setPedirAprobacion(null)} onListo={() => { setPedirAprobacion(null); cargarDoc(cot.id); }} />}
       {cot && d.estado !== 'Borrador' && <EstadoActual d={d} envios={envios} equipo={equipo} onAbrir={async p => { const u = await cotizadorService.urlArchivo(p); if (u) window.open(u, '_blank'); }} />}
-      {!puedeEditar && <p style={{ fontSize: '0.84rem', color: 'var(--muted)', marginBottom: 10 }}>Solo lectura: no tienes permiso para editar cotizaciones.</p>}
+      {!puedeEditar && <p style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)', marginBottom: 10 }}>Solo lectura: no tienes permiso para editar cotizaciones.</p>}
 
       <div ref={medirEditor} className="cot-grid"
         style={{ display: 'grid', gap: 16, gridTemplateColumns: resumenAlLado ? 'minmax(0,1fr) 17rem' : 'minmax(0,1fr)', alignItems: 'start' }}>
@@ -1199,7 +1201,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             <label htmlFor="cot-titulo" style={etiqueta}>Título de la cotización (lo lee el cliente)</label>
             <input id="cot-titulo" className="input" value={d.titulo} maxLength={200} onChange={e => set({ titulo: e.target.value })}
               placeholder="Por ejemplo: Normalización eléctrica, salas de tableros pisos 17, 22 y 23"
-              style={{ fontSize: '1.05rem', fontWeight: 700, padding: '0.75rem 1rem' }} />
+              style={{ fontSize: 'var(--fs-lg)', fontWeight: 700, padding: '0.75rem 1rem' }} />
           </fieldset>
 
           {/* Plantilla */}
@@ -1209,12 +1211,12 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
               <option value="">Sin plantilla</option>
               {plantillas.map(p => <option key={p.id} value={p.id}>{p.nombre}{p.es_la_de_siempre ? ' · la de siempre' : ''}</option>)}
             </select>
-            {d.plantilla_version ? <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>versión {d.plantilla_version}</span> : null}
+            {d.plantilla_version ? <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>versión {d.plantilla_version}</span> : null}
             {versionNueva && <button type="button" className="btn btn-ghost btn-xs" onClick={() => elegirPlantilla(versionNueva.id)} style={{ color: 'var(--warning)' }}>
               La plantilla cambió (versión {d.plantilla_version} → {versionNueva.version}): traer la nueva</button>}
-            {puedeAprobar && <Link href="/cotizador/plantillas" style={{ marginLeft: 'auto', fontSize: '0.78rem' }}>Administrar plantillas</Link>}
+            {puedeAprobar && <Link href="/cotizador/plantillas" style={{ marginLeft: 'auto', fontSize: 'var(--fs-sm)' }}>Administrar plantillas</Link>}
             {deshacerPlantilla && (
-              <div style={{ width: '100%', display: 'flex', gap: 10, fontSize: '0.84rem', background: 'var(--bg3)', borderRadius: 8, padding: '0.4rem 0.7rem' }}>
+              <div style={{ width: '100%', display: 'flex', gap: 10, fontSize: 'var(--fs-md)', background: 'var(--bg3)', borderRadius: 8, padding: '0.4rem 0.7rem' }}>
                 <span style={{ flex: 1 }}>{deshacerPlantilla.texto}</span>
                 <button type="button" onClick={() => { setD(deshacerPlantilla.antes); setDeshacerPlantilla(null); }} style={{ background: 'none', border: 'none', color: 'var(--y)', textDecoration: 'underline', cursor: 'pointer' }}>Deshacer</button>
                 <button type="button" onClick={() => setDeshacerPlantilla(null)} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer' }}>✕</button>
@@ -1223,8 +1225,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           </section>
 
           {cliente?.estado_pago && cliente.estado_pago !== 'al_dia' && (
-            <p role="alert" style={{ margin: 0, borderRadius: 10, padding: '0.6rem 0.8rem', fontSize: '0.86rem', fontWeight: 600,
-              background: cliente.estado_pago === 'bloqueado' ? 'rgba(220,38,38,.1)' : 'rgba(217,119,6,.1)', color: cliente.estado_pago === 'bloqueado' ? 'var(--danger)' : '#d97706' }}>
+            <p role="alert" style={{ margin: 0, borderRadius: 10, padding: '0.6rem 0.8rem', fontSize: 'var(--fs-md)', fontWeight: 600,
+              background: cliente.estado_pago === 'bloqueado' ? 'rgba(220,38,38,.1)' : 'rgba(217,119,6,.1)', color: cliente.estado_pago === 'bloqueado' ? 'var(--danger)' : 'var(--warning)' }}>
               {cliente.estado_pago === 'bloqueado' ? '⛔ El cliente está bloqueado por pagos pendientes: no se le puede enviar.' : '⚠ El cliente no está al día con sus pagos.'}
               {cliente.nota_pago ? ` ${cliente.nota_pago}` : ''}
             </p>
@@ -1239,7 +1241,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                 {cliente && !buscaCliente ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <b style={{ color: 'var(--text)' }}>{cliente.nombre_cliente}</b>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{cliente.empresa ? `${cliente.empresa} · ` : ''}{cliente.rut ? `RUT ${cliente.rut}` : 'Sin RUT'}{cliente.email ? ` · ${cliente.email}` : ''}</span>
+                    <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{cliente.empresa ? `${cliente.empresa} · ` : ''}{cliente.rut ? `RUT ${cliente.rut}` : 'Sin RUT'}{cliente.email ? ` · ${cliente.email}` : ''}</span>
                     {editable && <button type="button" className="btn btn-ghost btn-xs" onClick={() => setBuscaCliente(' ')}>Cambiar</button>}
                   </div>
                 ) : (
@@ -1252,8 +1254,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                       <div style={{ position: 'absolute', zIndex: 20, left: 0, right: 0, marginTop: 4, background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 8, overflow: 'hidden' }}>
                         {clientesF.map(c => (
                           <button key={c.id} type="button" onClick={() => { proponerContacto.current = true; set({ cliente_id: c.id, clientes: c, sucursal_id: null, contacto_id: null }); setBuscaCliente(''); proponerUtilidad(c.id); }}
-                            style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.75rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', cursor: 'pointer', color: 'var(--text)', fontSize: '0.86rem' }}>
-                            <b>{c.nombre_cliente}</b> <span style={{ color: 'var(--muted)', fontSize: '0.76rem' }}>{c.empresa || ''} {c.rut || ''}</span>
+                            style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.75rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', cursor: 'pointer', color: 'var(--text)', fontSize: 'var(--fs-md)' }}>
+                            <b>{c.nombre_cliente}</b> <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>{c.empresa || ''} {c.rut || ''}</span>
                           </button>
                         ))}
                       </div>
@@ -1282,7 +1284,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                   {!vendedor && <option value="">—</option>}
                   {usuarios.map(u => <option key={u.id} value={u.id}>{u.nombre}{u.cargo ? ` · ${u.cargo}` : ''}{u.id === perfil?.id ? ' (tú)' : ''}</option>)}
                 </select>
-                {vendedor && <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>
+                {vendedor && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                   {[vendedor.telefono || 'sin teléfono (el PDF pone el de la empresa)', vendedor.email].filter(Boolean).join(' · ')}
                   {empresas.length > 1 && empresa ? ` · ${empresa.nombre}` : ''}
                 </span>}
@@ -1295,7 +1297,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                   </select></label>
               )}
               {(d.solicitud_id || d.levantamiento_id || d.ot_id || d.agendamiento_id) && (
-                <div style={{ fontSize: '0.82rem', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={etiqueta}>Origen</span>
                   {d.ot_id && <Link href={`/ordenes/${d.ot_id}`}>Viene de una OT: al aprobarse, el trabajo sigue en ella</Link>}
                   {d.solicitud_id && <Link href="/solicitudes">Viene de una solicitud</Link>}
@@ -1318,9 +1320,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
               <div>
                 <span style={etiqueta}>Válida hasta</span>
                 <input className="input" type="date" value={d.valida_hasta || ''} onChange={e => set({ valida_hasta: e.target.value, valida_hasta_a_mano: true })} style={{ maxWidth: 180 }} />
-                {editable && <p style={{ fontSize: '0.74rem', color: 'var(--muted)', margin: '4px 0 0' }}>
+                {editable && <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: '4px 0 0' }}>
                   {d.valida_hasta_a_mano
-                    ? <>Escrita a mano: al enviarla se respeta. <button type="button" onClick={() => set({ valida_hasta: sumarDias(hoy, diasDeSiempre), valida_hasta_a_mano: false })} style={{ background: 'none', border: 'none', color: 'var(--y)', textDecoration: 'underline', cursor: 'pointer', fontSize: '0.74rem' }}>Contarla desde el envío</button></>
+                    ? <>Escrita a mano: al enviarla se respeta. <button type="button" onClick={() => set({ valida_hasta: sumarDias(hoy, diasDeSiempre), valida_hasta_a_mano: false })} style={{ background: 'none', border: 'none', color: 'var(--y)', textDecoration: 'underline', cursor: 'pointer', fontSize: 'var(--fs-xs)' }}>Contarla desde el envío</button></>
                     : `Al enviarla se cuenta desde ese día: ${diasDeSiempre} días.`}</p>}
               </div>
               <div>
@@ -1343,7 +1345,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                   {cambioMoneda && <>
                     <button type="button" className="btn btn-ghost" onClick={() => setCambioMoneda(null)}>Cancelar</button>
                     <button type="button" className="btn btn-primary" disabled={!(Number(d.valor_uf) > 0)} onClick={() => convertir(cambioMoneda)}>Convertir a {cambioMoneda === 'UF' ? 'UF' : 'pesos'}</button>
-                    <p style={{ width: '100%', fontSize: '0.74rem', color: 'var(--muted)', margin: 0 }}>Los costos y los precios se convierten con este valor; las utilidades no cambian. La vuelta no es exacta.</p>
+                    <p style={{ width: '100%', fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: 0 }}>Los costos y los precios se convierten con este valor; las utilidades no cambian. La vuelta no es exacta.</p>
                   </>}
                 </div>
               )}
@@ -1353,7 +1355,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                   {QUE_VE.map(o => (
                     <label key={o.valor} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', border: `1px solid ${d.que_ve_cliente === o.valor ? 'var(--y-brand)' : 'var(--border2)'}`, background: d.que_ve_cliente === o.valor ? 'var(--y-soft)' : 'transparent', borderRadius: 10, padding: '0.6rem', cursor: 'pointer' }}>
                       <input type="radio" name="que-ve" checked={d.que_ve_cliente === o.valor} onChange={() => set({ que_ve_cliente: o.valor })} style={{ accentColor: 'var(--y-brand)', marginTop: 3 }} />
-                      <span><b style={{ display: 'block', fontSize: '0.86rem', color: 'var(--text)' }}>{o.nombre}</b><span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{o.ayuda}</span></span>
+                      <span><b style={{ display: 'block', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{o.nombre}</b><span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{o.ayuda}</span></span>
                     </label>
                   ))}
                 </div>
@@ -1397,7 +1399,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           {conPresentacion && (
             <BloquePlegable id="cot-bloque-presentacion" titulo="Presentación" resumen={d.secciones.length ? `${d.secciones.length} sección${d.secciones.length === 1 ? '' : 'es'}${d.secciones[0]?.tipo === 'portada' ? ' · con portada' : ''}` : 'Sin portada ni secciones'}
               abierto={abierto.presentacion} onAlternar={() => setAbierto(a => ({ ...a, presentacion: !a.presentacion }))}>
-              <p style={{ fontSize: '0.76rem', color: 'var(--muted)', margin: '0 0 10px' }}>
+              <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: '0 0 10px' }}>
                 {d.secciones[0]?.tipo === 'portada' ? 'La portada es la hoja 1, con el N°; las secciones siguen a la introducción y la valorización empieza en una hoja nueva.'
                   : 'Las secciones siguen a la introducción; la valorización empieza en una hoja nueva.'}
                 {!ajustes?.usa_presentacion && ' La presentación está apagada: estas secciones se conservan y se imprimen, pero no se agregan otras.'}
@@ -1461,11 +1463,11 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             {sueltas.length > 0 && (
               <div style={{ border: '1px solid var(--border2)', borderLeft: '4px solid var(--muted)', borderRadius: 12, padding: '0.8rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
-                  <b style={{ fontSize: '0.9rem', color: 'var(--text)' }}>Líneas sin partida</b>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>De antes: salen con su precio en el PDF. Pásalas a una partida.</span>
+                  <b style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>Líneas sin partida</b>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>De antes: salen con su precio en el PDF. Pásalas a una partida.</span>
                 </div>
                 {sueltas.map(l => (
-                  <div key={l.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '0.4rem 0', borderTop: '1px solid var(--border2)', fontSize: '0.86rem' }}>
+                  <div key={l.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '0.4rem 0', borderTop: '1px solid var(--border2)', fontSize: 'var(--fs-md)' }}>
                     <span style={{ flex: 1, minWidth: 180, color: 'var(--text)' }}>{l.descripcion || 'Sin descripción'}</span>
                     <span style={{ color: 'var(--muted)' }}>{Number(l.cantidad).toLocaleString('es-CL')} {l.unidad} × {formatMonto(calc.lineas.get(l.id)?.precio, d.moneda, true)}</span>
                     <b style={{ width: 110, textAlign: 'right' }}>{formatMonto(calc.lineas.get(l.id)?.neto, d.moneda)}</b>
@@ -1486,7 +1488,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                 <button className="btn btn-ghost" onClick={() => agregarPartida('venta')}><Plus size={14} /> Partida de venta</button>
                 <button className="btn btn-ghost" onClick={() => agregarPartida('cargo')} title="Traslado, logística, viático… Se cobra tal cual: monto fijo o un % de la cotización"><Plus size={14} /> Cargo operacional</button>
                 <button className="btn btn-primary" onClick={() => setModal('rapida')}><Zap size={14} /> Cotización rápida</button>
-                <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>En una de instalación, cada producto trae su mano de obra; en una de venta, solo el producto; un cargo se cobra tal cual.</span>
+                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>En una de instalación, cada producto trae su mano de obra; en una de venta, solo el producto; un cargo se cobra tal cual.</span>
               </div>
             )}
             <datalist id="unidades-de-item">{UNIDADES_ITEM.map(u => <option key={u} value={u} />)}</datalist>
@@ -1499,7 +1501,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             <EditorFormato valor={d.aclaraciones} editable={editable} onCambiar={t => set({ aclaraciones: t })} alto={170} etiqueta="Aclaraciones y garantías"
               ia={{ tipo: 'aclaraciones', contexto: () => contextoIA() }}
               placeholder="La garantía de los equipos y de la mano de obra, lo que no incluye, los horarios, la forma de pago." />
-            {editable && <p style={{ fontSize: '0.74rem', color: 'var(--muted)', margin: '6px 0 0' }}>
+            {editable && <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: '6px 0 0' }}>
               Aquí se cambian solo para esta cotización. {plantillaActual ? `La plantilla «${plantillaActual.nombre}» trae las suyas al elegirla.` : '«Sin plantilla» trae las de los Ajustes.'} Los datos para transferir no van aquí: el PDF los imprime solos al final.
             </p>}
           </BloquePlegable>
@@ -1597,7 +1599,7 @@ function EstadoActual({ d, envios, equipo, onAbrir }: { d: CotizacionDoc; envios
       .then(({ data, count, error }) => { if (!error) setAperturas({ n: count || 0, ultima: (data?.[0] as { created_at: string } | undefined)?.created_at || null }); });
   }, [d.id, d.vista_at]);
   return (
-    <div className="panel-y" style={{ padding: '0.8rem 1rem', marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.86rem', color: 'var(--text)' }}>
+    <div className="panel-y" style={{ padding: '0.8rem 1rem', marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 1.2rem' }}>
         {d.enviada_at && <span><span style={{ color: 'var(--muted)' }}>Enviada:</span> {new Date(d.enviada_at).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' })}</span>}
         {d.vista_at && <span><span style={{ color: 'var(--muted)' }}>El cliente la abrió:</span> {formatDate(d.vista_at)}
@@ -1609,19 +1611,19 @@ function EstadoActual({ d, envios, equipo, onAbrir }: { d: CotizacionDoc; envios
         {d.documento_respuesta && <button type="button" onClick={() => onAbrir(d.documento_respuesta!)} style={{ background: 'none', border: 'none', color: 'var(--y)', textDecoration: 'underline', cursor: 'pointer' }}>Ver correo u OC del cliente</button>}
       </div>
       {enlace && d.estado === 'Enviada' && (
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--muted)' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           <Link2 size={13} /> <a href={enlace} target="_blank" rel="noopener noreferrer">{enlace}</a>
         </span>
       )}
       {envios.length > 0 && (
         <details>
-          <summary style={{ cursor: 'pointer', fontSize: '0.8rem', color: 'var(--muted)' }}>Envíos ({envios.length})</summary>
+          <summary style={{ cursor: 'pointer', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Envíos ({envios.length})</summary>
           {envios.map(e => (
-            <div key={e.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: '0.8rem', padding: '0.3rem 0', borderTop: '1px solid var(--border2)' }}>
+            <div key={e.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 'var(--fs-sm)', padding: '0.3rem 0', borderTop: '1px solid var(--border2)' }}>
               <span>Revisión {e.revision}{e.es_reenvio ? ' · reenvío' : ''}</span>
               <span style={{ color: 'var(--muted)' }}>{e.canal}{e.para ? ` a ${e.para}` : ''}</span>
               <span style={{ color: 'var(--muted)' }}>{new Date(e.created_at).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}{e.enviada_por && equipo[e.enviada_por] ? ` · ${equipo[e.enviada_por].nombre}` : ''}</span>
-              {e.pdf_path && <button type="button" onClick={() => onAbrir(e.pdf_path!)} style={{ background: 'none', border: 'none', color: 'var(--y)', textDecoration: 'underline', cursor: 'pointer', fontSize: '0.8rem' }}>PDF que recibió</button>}
+              {e.pdf_path && <button type="button" onClick={() => onAbrir(e.pdf_path!)} style={{ background: 'none', border: 'none', color: 'var(--y)', textDecoration: 'underline', cursor: 'pointer', fontSize: 'var(--fs-sm)' }}>PDF que recibió</button>}
             </div>
           ))}
         </details>
@@ -1662,7 +1664,7 @@ function EditorSecciones({ secciones, editable, puedeAgregar, tituloCot, onCambi
               contexto: () => [s.tipo !== 'portada' && `Sección: ${s.titulo || 'sin título'}`, s.tipo === 'portada' && s.subtitulo && `Subtítulo de la portada: ${s.subtitulo}`, contextoIA?.()].filter(Boolean).join('\n') }}
             placeholder={s.tipo === 'portada' ? 'Texto de la portada (opcional)' : 'Quiénes somos, el alcance, la metodología, la experiencia…'} />
           {s.tipo !== 'portada' && (
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.8rem', color: 'var(--text)' }}>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
               <input type="checkbox" disabled={!editable} checked={!!s.hoja_nueva} onChange={e => cambiar(s.clave, { hoja_nueva: e.target.checked })} style={{ accentColor: 'var(--y-brand)' }} /> Empieza en una hoja nueva
             </label>
           )}

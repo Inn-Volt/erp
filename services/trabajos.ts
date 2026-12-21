@@ -6,8 +6,8 @@
  */
 
 import { supabase } from '@/lib/supabase';
-import type { EstadoTrabajo } from '@/lib/cotizador/tipos';
-import type { Gasto, PorFacturar } from '@/services/operacion';
+import type { EstadoTrabajo, HitoCobro } from '@/lib/cotizador/tipos';
+import type { Gasto } from '@/services/operacion';
 
 export interface Trabajo {
   id: string; folio: number; titulo: string | null; cliente_id: string | null; proyecto_id: string | null;
@@ -62,6 +62,14 @@ export const faltaFase7 = (e: unknown) => {
 
 const SEL = 'id, folio, titulo, cliente_id, proyecto_id, total, total_clp, moneda, aceptada_at, trabajo_estado, trabajo_inicio, trabajo_termino, clientes(nombre_cliente)';
 
+/** Un trabajo con lo que muestra su ficha. */
+export interface FichaTrabajo extends Omit<Trabajo, 'clientes'> {
+  estado: string; plan_cobro: HitoCobro[] | null; vendedor_id: string | null;
+  clientes: { id: string; nombre_cliente: string; rut: string | null; telefono: string | null; email: string | null; direccion: string | null; contacto_nombre: string | null } | null;
+  /** Dónde se hace: la sucursal de la cotización o la dirección del cliente. */
+  direccion: string | null;
+}
+
 export const trabajosService = {
   async listar(): Promise<Trabajo[]> {
     const [t, r, p] = await Promise.all([
@@ -79,6 +87,22 @@ export const trabajosService = {
       ...x, resultado: res.get(x.id) || null, presupuesto: plan.has(x.id) ? Math.round(plan.get(x.id)!) : null,
     }));
   },
+  async ficha(id: string): Promise<FichaTrabajo | null> {
+    const [t, r, p] = await Promise.all([
+      supabase.from('cotizaciones').select(`${SEL.replace('clientes(nombre_cliente)', 'clientes(id, nombre_cliente, rut, telefono, email, direccion, contacto_nombre)')}, estado, plan_cobro, vendedor_id, sucursal_id, inicio_sin_anticipo`).eq('id', id).maybeSingle(),
+      trabajosService.resultado(id),
+      supabase.from('presupuesto_lineas').select('cantidad, costo_unitario').eq('cotizacion_id', id),   // sin permiso de ver costos: nada
+    ]);
+    if (t.error) throw t.error;
+    if (!t.data) return null;
+    const cot = t.data as unknown as FichaTrabajo & { sucursal_id: string | null };
+    const sitio = cot.sucursal_id ? await supabase.from('cliente_sucursales').select('direccion').eq('id', cot.sucursal_id).maybeSingle() : null;
+    const lineas = (p.data || []) as { cantidad: number; costo_unitario: number }[];
+    return {
+      ...cot, resultado: r, direccion: (sitio?.data as { direccion: string | null } | null)?.direccion || cot.clientes?.direccion || null,
+      presupuesto: lineas.length ? Math.round(lineas.reduce((s, l) => s + Number(l.cantidad) * Number(l.costo_unitario), 0)) : null,
+    };
+  },
   /** `sinAnticipo`: por qué se parte sin el anticipo pagado (fase 15). */
   async cambiarEstado(id: string, estado: EstadoTrabajo, sinAnticipo?: string) {
     const { error } = await supabase.from('cotizaciones')
@@ -89,11 +113,6 @@ export const trabajosService = {
     const { data, error } = await supabase.from('cotizacion_resultado').select('*').eq('cotizacion_id', cotId).maybeSingle();
     if (error) return null;
     return data as ResultadoTrabajo | null;
-  },
-  async cobros(cotId: string): Promise<PorFacturar[]> {
-    const { data, error } = await supabase.from('por_facturar').select('*').eq('cotizacion_id', cotId).order('created_at');
-    if (error) return [];
-    return (data || []) as PorFacturar[];
   },
   /** Materiales del trabajo; la primera vez se crean desde las líneas de material de la cotización. */
   async materiales(cotId: string): Promise<MaterialTrabajo[]> {

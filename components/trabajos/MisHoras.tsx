@@ -10,13 +10,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Clock, Loader2, Trash2 } from 'lucide-react';
 import NumeroInput from '@/components/NumeroInput';
+import { Bloque } from '@/components/Piezas';
 import { anteproyectoService, type LineaAsignable } from '@/services/anteproyecto';
 import { manoObraService, type RegistroManoObra, type TrabajadorElegible } from '@/services/manoObra';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatDate } from '@/utils';
 import { confirmar } from '@/components/Dialogos';
 
-const fila: React.CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.84rem', padding: '0.35rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' };
+const fila: React.CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', padding: '0.35rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' };
 const horasTxt = (r: RegistroManoObra) => (r.horas !== null ? `${String(Number(r.horas)).replace('.', ',')} h` : `${String(Number(r.jornadas)).replace('.', ',')} días`);
 
 export default function MisHoras({ cotId }: { cotId: string }) {
@@ -72,8 +73,7 @@ export default function MisHoras({ cotId }: { cotId: string }) {
   };
 
   return (
-    <div>
-      <p className="label-muted" style={{ margin: '0 0 6px' }}><Clock size={12} /> Mis horas en este trabajo</p>
+    <Bloque titulo="Mis horas" relleno>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 8, alignItems: 'end', padding: '0.6rem', background: 'var(--bg3)', borderRadius: 8 }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span className="label-muted">Fecha</span>
           <input className="input" type="date" value={fecha} max={fechaLocal()} onChange={e => setFecha(e.target.value)} /></label>
@@ -88,7 +88,7 @@ export default function MisHoras({ cotId }: { cotId: string }) {
           <NumeroInput className="input" value={horas} decimales={2} sufijo="h" ariaLabel="Horas" onChange={setHoras} /></label>
         <button className="btn btn-primary btn-sm" onClick={guardar} disabled={guardando}>{guardando ? <Loader2 size={13} className="iv-spin" /> : <Clock size={13} />} Registrar</button>
       </div>
-      {mios.length === 0 ? <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: 'var(--muted)' }}>Aún no registras horas en este trabajo.</p>
+      {mios.length === 0 ? <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Aún no registras horas en este trabajo.</p>
         : mios.map(r => (
           <div key={r.id} style={fila}>
             <span style={{ flex: 1 }}>{formatDate(r.fecha)} · {horasTxt(r)}
@@ -96,6 +96,6 @@ export default function MisHoras({ cotId }: { cotId: string }) {
             {!r.pagado && <button className="btn btn-ghost btn-xs" onClick={() => quitar(r)} aria-label="Quitar"><Trash2 size={12} /></button>}
           </div>
         ))}
-    </div>
+    </Bloque>
   );
 }

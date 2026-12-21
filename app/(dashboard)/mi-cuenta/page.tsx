@@ -60,7 +60,7 @@ export default function MiCuentaPage() {
 
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Mi cuenta" title={perfil?.nombre || 'Mi cuenta'} subtitle={(perfil as { email?: string } | null)?.email || ''} />
+      <PageHeader title={perfil?.nombre || 'Mi cuenta'} subtitle={(perfil as { email?: string } | null)?.email || ''} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 12 }}>
         <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <p className="section-label" style={{ margin: 0 }}><UserRound size={15} /> Mis datos</p>
@@ -68,7 +68,7 @@ export default function MiCuentaPage() {
           <label><span className="label-muted">Teléfono (sale en tus cotizaciones)</span><input className="input" value={datos.telefono} onChange={e => setDatos({ ...datos, telefono: e.target.value })} placeholder="+56 9 …" /></label>
           <label><span className="label-muted">Cargo</span><input className="input" value={datos.cargo} onChange={e => setDatos({ ...datos, cargo: e.target.value })} /></label>
           <button className="btn btn-primary" style={{ alignSelf: 'flex-end' }} onClick={guardar} disabled={guardando}>{guardando ? <Loader2 size={14} className="iv-spin" /> : <Save size={14} />} Guardar</button>
-          <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted)' }}>Mis roles: {roles.length ? roles.join(', ') : 'ninguno'}. El correo y los roles los cambia quien administra usuarios.</p>
+          <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Mis roles: {roles.length ? roles.join(', ') : 'ninguno'}. El correo y los roles los cambia quien administra usuarios.</p>
         </div>
         <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <p className="section-label" style={{ margin: 0 }}><KeyRound size={15} /> Cambiar mi contraseña</p>
@@ -83,10 +83,10 @@ export default function MiCuentaPage() {
         <AvisosCelular />
         {encendido('personas') && <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <p className="section-label" style={{ margin: 0 }}><Award size={15} /> Mis competencias</p>
-          {mias.length === 0 ? <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>Sin competencias anotadas.</p> : mias.map(m => (
-            <div key={m.id} style={{ display: 'flex', gap: 8, fontSize: '0.86rem', color: 'var(--text)' }}>
+          {mias.length === 0 ? <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>Sin competencias anotadas.</p> : mias.map(m => (
+            <div key={m.id} style={{ display: 'flex', gap: 8, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
               <span style={{ flex: 1 }}>{m.c?.nombre}{m.nivel ? ` · ${'★'.repeat(m.nivel)}` : ''}</span>
-              {m.vence && <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>vence {formatDate(m.vence)}</span>}
+              {m.vence && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>vence {formatDate(m.vence)}</span>}
             </div>
           ))}
         </div>}

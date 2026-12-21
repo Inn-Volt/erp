@@ -1,13 +1,14 @@
 /* eslint-disable jsx-a11y/alt-text -- <Image> de @react-pdf no admite alt */
 /**
  * El PDF de la cotización con el orden de TecApp, en el estilo de InnVolt:
- *   1. Hoja 1: empresa, tarjeta con N°/revisión/fechas, «PREPARADO PARA» y el título
+ *   1. Hoja 1: logo, tarjeta con N°/revisión/fechas, quién la emite y para quién, y el título
  *      (o la portada, si la primera sección es una portada).
- *   2. INTRODUCCIÓN y las secciones de la presentación.
+ *   2. INTRODUCCIÓN y las secciones de la presentación, cada una entera en una hoja.
  *   3. VALORIZACIÓN, a continuación y entera en una hoja (si no cabe donde va, pasa completa
  *      a la siguiente): resumen por partida, inversión total, forma de pago e «Importante».
  *   4. DETALLE DE LA COTIZACIÓN (hoja nueva) según «Qué ve el cliente». Cada partida va entera
- *      (si no cabe, pasa completa a la hoja siguiente); el cuadro de totales va con lo último.
+ *      (si no cabe, pasa completa a la hoja siguiente; una más larga que una hoja repite su nombre y
+ *      los títulos de las columnas en cada hoja); el cuadro de totales va con lo último.
  *   5. Cierre, en UN bloque que no se corta: aclaraciones y garantías, «Cómo aceptar», datos
  *      para transferir y firmas. Si cabe, sigue a los totales; si no, pasa entero a la hoja
  *      siguiente. Con aclaraciones largas, la letra baja lo justo (hasta 6,6 pt) para que todo quepa en
@@ -18,8 +19,10 @@
  */
 
 import React from 'react';
-import { aDoc, esLista, esTituloDeAntes, tituloRepiteIntro, type Lista, type NodoTexto } from '@/lib/textoFormato';
-import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
+import { tituloRepiteIntro } from '@/lib/textoFormato';
+import { Document, Page, View, StyleSheet, Image } from '@react-pdf/renderer';
+import { Text } from '@/components/pdf/base';
+import TextoFormato, { altoTexto } from '@/components/pdf/TextoFormato';
 import type { Cliente, Vendedor } from '@/types';
 import type { EmpresaInfo } from '@/types';
 import type { CotizacionDoc, Linea, PartidaCot, Seccion } from '@/lib/cotizador/tipos';
@@ -36,10 +39,15 @@ const INK = '#1a1813', DARK = '#1a1813', SPARK = '#f6c21c', WHITE = '#ffffff', M
 const s = StyleSheet.create({
   page: { backgroundColor: WHITE, color: INK, fontFamily: 'Helvetica', fontSize: 8.5, paddingTop: 26, paddingBottom: 46, paddingHorizontal: 32 },
   barra: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, flexDirection: 'row' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', borderBottomWidth: 1, borderBottomColor: LINE, paddingBottom: 12, marginBottom: 12 },
-  logo: { width: 170, objectFit: 'contain', marginBottom: 6 },
-  empresa: { fontSize: 11.5, fontFamily: 'Helvetica-Bold', marginBottom: 2 },
-  linea: { fontSize: 7.5, color: MUTED, marginBottom: 1.2 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  logo: { width: 235, objectFit: 'contain' },
+  /* Quién cotiza y para quién: dos fichas iguales, lado a lado, con los datos en el mismo orden. */
+  fichas: { flexDirection: 'row', marginBottom: 12 },
+  ficha: { flex: 1, backgroundColor: TINT, borderRadius: 6, borderTopWidth: 3, padding: '8 12 6' },
+  fichaNombre: { fontSize: 11, fontFamily: 'Helvetica-Bold', lineHeight: 1.2, marginBottom: 4 },
+  fichaFila: { flexDirection: 'row', marginBottom: 1.6 },
+  fichaK: { width: 58, fontSize: 8.2, lineHeight: 1.2, color: MUTED },
+  fichaV: { flex: 1, fontSize: 8.2, lineHeight: 1.2 },
   folio: { backgroundColor: DARK, borderRadius: 6, padding: '10 16', minWidth: 160, alignItems: 'center' },
   folioLbl: { fontSize: 7, fontFamily: 'Helvetica-Bold', color: SPARK, letterSpacing: 2.5, marginBottom: 3 },
   folioNum: { fontSize: 20, fontFamily: 'Helvetica-Bold', color: WHITE },
@@ -85,94 +93,6 @@ const s = StyleSheet.create({
   foto: { width: '100%', height: 185, objectFit: 'cover', borderRadius: 4 },
 });
 
-/** Texto con formato (lib/textoFormato): negrita, cursiva, subrayado, tachado, títulos y listas. */
-function TextoFormato({ texto, estilo = s.texto, antes, despues }: {
-  texto?: string | null; estilo?: typeof s.texto;
-  /** Título del bloque: va pegado al primer párrafo (no queda solo al pie de una hoja). */
-  antes?: React.ReactNode;
-  /** Lo que sigue al texto (el cierre con las firmas): va pegado a sus dos últimos párrafos. */
-  despues?: React.ReactNode;
-}) {
-  if (!(texto || '').trim()) return null;
-  const linea = (nodos: NodoTexto[] | undefined) => (nodos || []).map((n, i) => {
-    const ms = (n.marks || []).map(m => m.type);
-    const negrita = ms.includes('bold');
-    const cursiva = ms.includes('italic');
-    const deco = [ms.includes('underline') ? 'underline' : '', ms.includes('strike') ? 'line-through' : ''].filter(Boolean).join(' ');
-    const fuente = negrita && cursiva ? 'Helvetica-BoldOblique' : negrita ? 'Helvetica-Bold' : cursiva ? 'Helvetica-Oblique' : undefined;
-    return <Text key={i} style={{ ...(fuente ? { fontFamily: fuente } : {}), ...(deco ? { textDecoration: deco as 'underline' } : {}) }}>{n.text}</Text>;
-  });
-  const lista = (l: Lista, nivel: number, k: number): React.ReactNode => {
-    let n = l.attrs?.start ?? 1;
-    return (
-      <View key={k} style={{ marginLeft: nivel ? 12 : 0 }}>
-        {(l.content || []).map((it, j) => {
-          const marca = l.type === 'orderedList' ? `${n++}.` : nivel % 2 ? '–' : '•';
-          return (
-            <View key={j} style={{ flexDirection: 'row', marginBottom: 1.5 }}>
-              <Text style={[estilo, { width: 13, color: MUTED }]}>{marca}</Text>
-              <View style={{ flex: 1 }}>
-                {(it.content || []).map((b, i) => (esLista(b) ? lista(b, nivel + 1, i)
-                  : <Text key={i} style={estilo}>{linea((b as { content?: NodoTexto[] }).content)}</Text>))}
-              </View>
-            </View>
-          );
-        })}
-      </View>
-    );
-  };
-  const tam = (estilo as { fontSize?: number }).fontSize || 9;
-  const bloques = aDoc(texto).content;
-  const bloque = (b: (typeof bloques)[number], i: number): React.ReactNode => {
-    if (b.type === 'heading') {
-      return <Text key={i} style={[estilo, { fontFamily: 'Helvetica-Bold', fontSize: b.attrs.level === 1 ? tam + 2.5 : tam + 1, color: INK, marginTop: i ? 6 : 0, marginBottom: 2 }]}>{linea(b.content)}</Text>;
-    }
-    if (esLista(b)) return lista(b, 0, i);
-    if (!(b.content || []).length) return <View key={i} style={{ height: 5 }} />;
-    // «1) Cobertura»: un título de las aclaraciones de antes, en negrita.
-    if (esTituloDeAntes(b)) return <Text key={i} style={[estilo, { fontFamily: 'Helvetica-Bold', marginTop: i ? 5 : 0 }]}>{b.content[0].text.trim()}</Text>;
-    return <Text key={i} style={estilo}>{linea(b.content)}</Text>;
-  };
-  const esTitulo = (b: (typeof bloques)[number] | undefined) => !!b && (b.type === 'heading' || (!esLista(b) && esTituloDeAntes(b)));
-  const largo = (b: unknown) => JSON.stringify(b).length;
-  const out: React.ReactNode[] = [];
-  for (let i = 0; i < bloques.length; i++) {
-    const b = bloques[i], sig = bloques[i + 1];
-    // Un título no queda solo al pie de una hoja: va pegado a lo que sigue (si no es muy largo).
-    if (esTitulo(b) && sig && !esTitulo(sig) && largo(sig) < 2500) {
-      out.push(<View key={`t${i}`} wrap={false}>{bloque(b, i)}{bloque(sig, i + 1)}</View>);
-      i++;
-    } else out.push(bloque(b, i));
-  }
-  if (antes) out[0] = <View key="antes" wrap={false}>{antes}{out[0]}</View>;
-  if (despues) {
-    const cola = out.splice(Math.max(0, out.length - 2));
-    out.push(<View key="despues" wrap={false}>{cola}{despues}</View>);
-  }
-  return <View>{out}</View>;
-}
-
-/**
- * Alto aproximado (en puntos) de un texto con formato a ese tamaño de letra, en el ancho útil
- * de la hoja. Es una cota hacia arriba: medido en el PDF, el texto promedia 0,445 em por letra; se usa 0,48.
- */
-function altoTexto(texto: string | null | undefined, tam: number, interlinea: number, ancho = 531): number {
-  if (!(texto || '').trim()) return 0;
-  const linea = tam * interlinea;
-  const filas = (t: string, w: number) => Math.max(1, Math.ceil(t.length / Math.max(20, Math.floor(w / (tam * 0.48)))));
-  const plano = (b: unknown) => ((b as { content?: { text?: string }[] }).content || []).map(n => n.text || '').join('');
-  const lista = (l: Lista, w: number): number => (l.content || []).reduce((suma, it) => suma + 1.5 + (it.content || [])
-    .reduce((a, b) => a + (esLista(b) ? lista(b, w - 12) : filas(plano(b), w - 13) * linea), 0), 0);
-  let alto = 0;
-  aDoc(texto).content.forEach((b, i) => {
-    if (b.type === 'heading') alto += (tam + 2.5) * interlinea + (i ? 6 : 0) + 2;
-    else if (esLista(b)) alto += lista(b, ancho);
-    else if (!(b.content || []).length) alto += 5;
-    else alto += filas(plano(b), ancho) * linea + (esTituloDeAntes(b) && i ? 5 : 0);
-  });
-  return alto;
-}
-
 /** Alto útil de una hoja A4 (842 pt menos los márgenes de arriba y abajo), con un poco de holgura. */
 const ALTO_UTIL = 842 - 26 - 46 - 20;
 
@@ -195,7 +115,7 @@ export interface DisenoPDF {
   color?: string; titulo?: string; pie?: string;
   /** Nombres de las dos columnas del detalle de una partida de instalación (vacío: los de siempre). */
   col_materiales?: string; col_mano_obra?: string;
-  /** Qué datos salen en el encabezado («Preparado para» y la referencia junto al N°). Sin marcar: todos. */
+  /** Qué datos salen en el encabezado («Preparada para» y la referencia junto al N°). Sin marcar: todos. */
   encabezado?: Partial<Record<DatoEncabezado, boolean>>;
   mostrar_forma_pago?: boolean; mostrar_importante?: boolean; mostrar_como_aceptar?: boolean; mostrar_banco?: boolean; mostrar_firmas?: boolean;
 }
@@ -275,23 +195,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
 
   const Encabezado = () => (
     <View style={s.header}>
-      <View style={{ flex: 1, paddingRight: 14 }}>
-        {logo ? <Image src={logo} style={s.logo} /> : <Text style={[s.empresa, { fontSize: 18 }]}>{empresa.nombre.toUpperCase()}</Text>}
-        <Text style={s.empresa}>{empresa.nombre}</Text>
-        {empresa.rut ? <Text style={s.linea}>RUT: {empresa.rut}</Text> : null}
-        {empresa.giro ? <Text style={s.linea}>Giro: {empresa.giro}</Text> : null}
-        {empresa.direccion ? <Text style={s.linea}>{empresa.direccion}</Text> : null}
-        {/* La empresa: solo correo y web. El teléfono va una vez, con el responsable (el de la
-            empresa si el responsable no tiene uno). */}
-        {empresa.email || empresa.website ? <Text style={s.linea}>{[empresa.email, empresa.website].filter(Boolean).join('  ·  ')}</Text> : null}
-        {p.vendedor?.nombre ? <>
-          <Text style={[s.linea, { color: INK, marginTop: 3 }]}>Responsable: <Text style={{ fontFamily: 'Helvetica-Bold' }}>{p.vendedor.nombre}</Text>{p.vendedor.cargo ? `  ·  ${p.vendedor.cargo}` : ''}</Text>
-          {(() => {
-            const datos = [p.vendedor.telefono || empresa.telefono, p.vendedor.email && p.vendedor.email !== empresa.email ? p.vendedor.email : null].filter(Boolean);
-            return datos.length ? <Text style={[s.linea, { color: INK }]}>{datos.join('  ·  ')}</Text> : null;
-          })()}
-        </> : empresa.telefono ? <Text style={s.linea}>{empresa.telefono}</Text> : null}
-      </View>
+      {logo ? <Image src={logo} style={s.logo} /> : <Text style={{ flex: 1, fontSize: 22, fontFamily: 'Helvetica-Bold', paddingRight: 24 }}>{empresa.nombre.toUpperCase()}</Text>}
       <View style={s.folio}>
         <Text style={[s.folioLbl, { color: acento }]}>{tituloDoc}</Text>
         <Text style={s.folioNum}>{folio}</Text>
@@ -303,27 +207,61 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
     </View>
   );
 
-  const PreparadoPara = () => (
-    <View style={[s.card, { borderLeftColor: acento }]}>
-      <Text style={s.rotulo}>PREPARADO PARA</Text>
-      <Text style={{ fontSize: 9.5, fontFamily: 'Helvetica-Bold', marginBottom: 4 }}>{cliente?.empresa || cliente?.nombre_cliente || 'Cliente'}</Text>
-      {enc('contacto') && (p.contacto?.nombre || (cliente?.empresa && cliente?.nombre_cliente)) ? <View style={s.fila}><Text style={s.k}>Contacto</Text><Text style={s.v}>{p.contacto?.nombre || cliente?.nombre_cliente}</Text></View> : null}
-      {enc('rut') && cliente?.rut ? <View style={s.fila}><Text style={s.k}>RUT</Text><Text style={s.v}>{cliente.rut}</Text></View> : null}
-      {enc('telefono') && (p.contacto?.telefono || cliente?.telefono) ? <View style={s.fila}><Text style={s.k}>Teléfono</Text><Text style={s.v}>{p.contacto?.telefono || cliente?.telefono}</Text></View> : null}
-      {enc('correo') && (p.contacto?.email || cliente?.email) ? <View style={s.fila}><Text style={s.k}>Correo</Text><Text style={s.v}>{p.contacto?.email || cliente?.email}</Text></View> : null}
-      {!enc('direccion') ? null : p.sucursal ? <View style={s.fila}><Text style={s.k}>Lugar</Text><Text style={s.v}>{p.sucursal.nombre}{p.sucursal.direccion ? ` · ${p.sucursal.direccion}${p.sucursal.comuna ? ', ' + p.sucursal.comuna : ''}` : ''}</Text></View>
-        : cliente?.direccion ? <View style={s.fila}><Text style={s.k}>Dirección</Text><Text style={s.v}>{cliente.direccion}</Text></View> : null}
+  const Ficha = ({ rotulo, nombre, color, filas, estilo }: {
+    rotulo: string; nombre: string; color: string; filas: [string, string | null | undefined | false][]; estilo?: { marginRight: number };
+  }) => (
+    <View style={[s.ficha, { borderTopColor: color }, estilo || {}]}>
+      <Text style={s.rotulo}>{rotulo}</Text>
+      <Text style={s.fichaNombre}>{nombre}</Text>
+      {filas.filter(f => f[1]).map(([k, v]) => (
+        <View key={k} style={s.fichaFila}><Text style={s.fichaK}>{k}</Text><Text style={s.fichaV}>{v}</Text></View>
+      ))}
     </View>
   );
 
+  const DeYPara = () => {
+    const v = p.vendedor;
+    // El correo es el de la empresa; el del responsable, solo si también es de la empresa.
+    const dominio = (e?: string | null) => e?.split('@')[1]?.toLowerCase();
+    const correo = v?.email && (!empresa.email || dominio(v.email) === dominio(empresa.email)) ? v.email : empresa.email;
+    const nombre = cliente?.empresa || cliente?.nombre_cliente || 'Cliente';
+    const contacto = p.contacto?.nombre || cliente?.nombre_cliente;
+    const lugar = p.sucursal ? [p.sucursal.nombre, [p.sucursal.direccion, p.sucursal.comuna].filter(Boolean).join(', ')].filter(Boolean).join(' · ') : null;
+    return (
+      <View style={s.fichas}>
+        <Ficha rotulo="EMITIDA POR" nombre={empresa.nombre} color={INK} estilo={{ marginRight: 12 }} filas={[
+          ['RUT', empresa.rut],
+          ['Giro', empresa.giro],
+          ['Responsable', v?.nombre && [v.nombre, v.cargo].filter(Boolean).join(' · ')],
+          ['Teléfono', v?.telefono || empresa.telefono],
+          ['Correo', correo],
+          ['Web', empresa.website?.replace(/^https?:\/\//, '')],
+          ['Dirección', empresa.direccion],
+        ]} />
+        <Ficha rotulo="PREPARADA PARA" nombre={nombre} color={acento} filas={[
+          ['RUT', enc('rut') && cliente?.rut],
+          // Si el contacto es el mismo cliente, no se repite su nombre.
+          ['Contacto', enc('contacto') && contacto?.trim() !== nombre.trim() && contacto],
+          ['Teléfono', enc('telefono') && (p.contacto?.telefono || cliente?.telefono)],
+          ['Correo', enc('correo') && (p.contacto?.email || cliente?.email)],
+          [lugar ? 'Lugar' : 'Dirección', enc('direccion') && (lugar || cliente?.direccion)],
+        ]} />
+      </View>
+    );
+  };
+
+  // Cada texto va entero en una hoja. El primero comparte la hoja con el encabezado: si no cabe ahí,
+  // empieza igual en ella y sigue en la otra (para no dejar una hoja con puro encabezado).
+  const seCorta = (texto: string | null | undefined, primero: boolean) =>
+    altoTexto(texto, s.texto.fontSize, s.texto.lineHeight, 531) + 40 > (primero && !portada ? 450 : ALTO_UTIL);
   const Presentacion = () => (
     <View>
-      {hayIntro && <View wrap>
-        <TextoFormato texto={doc.descripcion_general} antes={<Text style={[s.rotulo, { marginTop: 4 }]}>INTRODUCCIÓN</Text>} />
+      {hayIntro && <View wrap={seCorta(doc.descripcion_general, true)}>
+        <TextoFormato estilo={s.texto} texto={doc.descripcion_general} antes={<Text style={[s.rotulo, { marginTop: 4 }]}>INTRODUCCIÓN</Text>} />
       </View>}
-      {textos.map(x => (
-        <View key={x.clave} break={!!x.hoja_nueva}>
-          {(x.texto || '').trim() ? <TextoFormato texto={x.texto} antes={x.titulo || x.subtitulo ? <>
+      {textos.map((x, i) => (
+        <View key={x.clave} break={!!x.hoja_nueva} wrap={seCorta(x.texto, i === 0 && !hayIntro && !x.hoja_nueva)}>
+          {(x.texto || '').trim() ? <TextoFormato estilo={s.texto} texto={x.texto} antes={x.titulo || x.subtitulo ? <>
             {x.titulo ? <Text style={s.seccionTitulo}>{x.titulo}</Text> : null}
             {x.subtitulo ? <Text style={[s.texto, { color: MUTED, marginBottom: 4 }]}>{x.subtitulo}</Text> : null}
           </> : undefined} /> : <>
@@ -336,7 +274,11 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   );
 
   // La valorización va entera en una hoja; solo si tiene demasiadas partidas se deja cortar.
-  const valorizacionCabe = partidas.length + (sueltas.length ? 1 : 0) <= 24;
+  const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  const importante = (p.importante || empresa.texto_importante || '').trim() ||
+    `Todos los gastos o valores extraordinarios por factores externos a ${empresa.nombre} serán de responsabilidad de quien contrate los servicios; ${empresa.nombre} hará una cotización aparte por ellos.`;
+  const valorizacionCabe = 48 + suma(partidas.map(pt => 8.5 + 10 * Math.ceil(((pt.nombre || '').length || 1) / 95))) + (sueltas.length ? 18.5 : 0)
+    + 106 + (planActivo(p.planCobro) ? 52 : 0) + (ver('mostrar_importante') ? 34 + altoTexto(importante, 7.6, 1.55, 505) : 0) <= 842 - 26 - 46;
   const Valorizacion = () => (
     <View wrap={!valorizacionCabe}>
       {algoAntes && <Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>{tituloVal}</Text>}
@@ -375,22 +317,21 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
       ) : null}
       {ver('mostrar_importante') && <View style={s.importante} wrap={false}>
         <Text style={s.rotulo}>IMPORTANTE</Text>
-        <TextoFormato estilo={{ ...s.texto, fontSize: 7.6, color: MUTED }} texto={(p.importante || empresa.texto_importante || '').trim() ||
-          `Todos los gastos o valores extraordinarios por factores externos a ${empresa.nombre} serán de responsabilidad de quien contrate los servicios; ${empresa.nombre} hará una cotización aparte por ellos.`} />
+        <TextoFormato estilo={{ ...s.texto, fontSize: 7.6, color: MUTED }} texto={importante} />
       </View>}
     </View>
   );
 
-  const ColsVenta = () => (
-    <View style={s.thRow}>
+  const ColsVenta = ({ fixed }: { fixed?: boolean }) => (
+    <View style={s.thRow} fixed={fixed || undefined}>
       <Text style={[s.th, { width: 40 }]}>CANT.</Text><Text style={[s.th, { flex: 1 }]}>DESCRIPCIÓN</Text>
       <Text style={[s.th, { width: 74, textAlign: 'right' }]}>VALOR UNIT.</Text>
       {conDescLineas && <Text style={[s.th, { width: 40, textAlign: 'right' }]}>DESC.</Text>}
       <Text style={[s.th, { width: 80, textAlign: 'right' }]}>TOTAL</Text>
     </View>
   );
-  const ColsInstalacion = () => (
-    <View style={s.thRow}>
+  const ColsInstalacion = ({ fixed }: { fixed?: boolean }) => (
+    <View style={s.thRow} fixed={fixed || undefined}>
       <Text style={[s.th, { width: 40 }]}>CANT.</Text><Text style={[s.th, { flex: 1 }]}>DESCRIPCIÓN</Text>
       <Text style={[s.th, { width: 76, textAlign: 'right' }]} hyphenationCallback={sinCortar}>{enDosLineas(colMateriales.toUpperCase())}</Text>
       <Text style={[s.th, { width: 76, textAlign: 'right' }]} hyphenationCallback={sinCortar}>{enDosLineas(colManoObra.toUpperCase())}</Text>
@@ -399,13 +340,11 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
     </View>
   );
 
-  /** Encabezado de columnas y filas de unas líneas (cada fila, un bloque que no se corta). */
-  const filasDe = (lineas: Linea[], pt?: PartidaCot): { cols: React.ReactNode; filas: React.ReactNode[] } => {
-    const instalacion = (pt?.tipo || 'instalacion') === 'instalacion';
-    if (instalacion) {
-      return {
-        cols: <ColsInstalacion />,
-        filas: filasDelCliente(lineas, r).map(f => (
+  /** Las filas de unas líneas (cada fila, un bloque que no se corta). */
+  const esInstalacion = (pt: Pick<PartidaCot, 'tipo'>) => (pt.tipo || 'instalacion') === 'instalacion';
+  const filasDe = (lineas: Linea[], pt: Pick<PartidaCot, 'tipo'>): React.ReactNode[] => {
+    if (esInstalacion(pt)) {
+      return filasDelCliente(lineas, r).map(f => (
           <View key={f.principal.id} style={s.tr} wrap={false}>
             <Text style={[s.td, { width: 40 }]}>{cantidadLegible(f.cantidad)} {f.unidad}</Text>
             <Text style={[s.td, { flex: 1, paddingRight: 6 }]}>{f.descripcion}</Text>
@@ -414,12 +353,9 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
             {conDescLineas && <Text style={[s.td, { width: 40, textAlign: 'right' }]}>{f.descuentoPct ? `${f.descuentoPct} %` : f.descuento ? fmt(f.descuento) : ''}</Text>}
             <Text style={[s.td, { width: 80, textAlign: 'right', fontFamily: 'Helvetica-Bold' }]}>{fmt(f.neto)}</Text>
           </View>
-        )),
-      };
+      ));
     }
-    return {
-      cols: <ColsVenta />,
-      filas: lineas.map(l => {
+    return lineas.map(l => {
         const c = r.lineas.get(l.id)!;
         return (
           <View key={l.id} style={s.tr} wrap={false}>
@@ -430,55 +366,64 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
             <Text style={[s.td, { width: 80, textAlign: 'right', fontFamily: 'Helvetica-Bold' }]}>{fmt(c.neto)}</Text>
           </View>
         );
-      }),
-    };
+    });
+  };
+
+  /** Alto aproximado (pt) de una fila del detalle: 8 pt, la descripción en su columna. */
+  const altoFila = (desc: string, ancho: number) => 11 + Math.max(1, Math.ceil((desc || '').length / Math.floor(ancho / (8 * 0.48)))) * 9.6;
+  /** Alto del cuadro de totales y del título del detalle (con su nota). */
+  const ALTO_TOTALES = 130, ALTO_TITULO = 62;
+
+  /** Filas que siguen en otra hoja: las dos últimas van con los totales, para que nunca queden solos. */
+  const conCierre = (filas: React.ReactNode[], altos: number[], ultima: boolean) => {
+    const juntas = suma(altos.slice(-2)) + ALTO_TOTALES <= ALTO_UTIL * 0.8 ? 2 : 1;
+    return <>
+      {filas.slice(0, -juntas)}
+      <View wrap={false}>{filas.slice(-juntas)}{ultima && <Totales />}</View>
+    </>;
   };
 
   /**
-   * El detalle como bloques hermanos que no se cortan: la cabecera de cada partida va con su
-   * primera fila (no queda sola al pie de una hoja).
+   * Una partida del detalle. Va ENTERA (la última, con los totales): si no cabe donde va, pasa completa
+   * a la hoja siguiente. Solo si no cabe en una hoja se divide: parte en hoja nueva y repite su nombre
+   * y los títulos de las columnas en cada una.
    */
-  /** Alto aproximado (pt) de una fila del detalle: 8 pt, la descripción en su columna. */
-  const altoFila = (desc: string, ancho: number) => 11 + Math.max(1, Math.ceil((desc || '').length / Math.floor(ancho / (8 * 0.48)))) * 9.6;
-  const bloquesDetalle = (): { nodo: React.ReactNode; alto: number }[] => {
-    const out: { nodo: React.ReactNode; alto: number }[] = [];
-    if (doc.que_ve_cliente === 'detalle') {
-      // Cada partida va ENTERA (no se corta entre hojas): si no cabe al final de una, pasa completa a
-      // la siguiente. Solo una partida de más de ¾ de hoja se divide: la cabecera con sus dos primeras
-      // filas y las dos últimas juntas, para que nunca quede una fila sola.
-      const grupo = (clave: string, cab: React.ReactNode, altoCab: number, lineas: Linea[], pt: PartidaCot) => {
-        const { cols, filas } = filasDe(lineas, pt);
-        const instal = (pt.tipo || 'instalacion') === 'instalacion';
-        const altos = (instal ? filasDelCliente(lineas, r).map(f => f.descripcion) : lineas.map(l => l.descripcion))
-          .map(d => altoFila(d, (instal ? 235 : 315) - (conDescLineas ? 40 : 0)));
-        const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-        const total = altoCab + 24 + suma(altos);
-        if (total <= ALTO_UTIL * 0.75 || filas.length <= 4) {
-          out.push({ nodo: <View key={clave} wrap={false}>{cab}{cols}{filas}</View>, alto: total });
-          return;
-        }
-        out.push({ nodo: <View key={`${clave}-cab`} wrap={false}>{cab}{cols}{filas.slice(0, 2)}</View>, alto: altoCab + 24 + suma(altos.slice(0, 2)) });
-        filas.slice(2, -2).forEach((f, j) => out.push({ nodo: f, alto: altos[j + 2] }));
-        out.push({ nodo: <View key={`${clave}-fin`} wrap={false}>{filas.slice(-2)}</View>, alto: suma(altos.slice(-2)) });
-      };
-      partidas.forEach((pt, i) => grupo(pt.id, <>
+  const partidaDetalle = (clave: string, i: number, ultima: boolean, cab: React.ReactNode, descripcion: string | null | undefined, lineas: Linea[], tipo: PartidaCot['tipo']) => {
+    const pt = { tipo };
+    const instal = esInstalacion(pt);
+    const Cols = instal ? ColsInstalacion : ColsVenta;
+    const filas = filasDe(lineas, pt);
+    const altos = (instal ? filasDelCliente(lineas, r).map(f => f.descripcion) : lineas.map(l => l.descripcion))
+      .map(d => altoFila(d, (instal ? 235 : 315) - (conDescLineas ? 40 : 0)));
+    const texto = descripcion ? <View style={{ padding: '4 8' }}><TextoFormato estilo={{ ...s.texto, fontSize: 7.8 }} texto={descripcion} /></View> : null;
+    const alto = 54 + (descripcion ? altoTexto(descripcion, 7.8, 1.55, 515) + 8 : 0) + suma(altos);
+    if (filas.length <= 2 || alto + (i === 0 ? ALTO_TITULO : 0) + (ultima ? ALTO_TOTALES : 0) <= ALTO_UTIL) {
+      return <View key={clave} wrap={false}>{cab}{texto}<Cols />{filas}{ultima && <Totales />}</View>;
+    }
+    return <View key={clave} break={i > 0}><View fixed>{cab}</View>{texto}<Cols fixed />{conCierre(filas, altos, ultima)}</View>;
+  };
+
+  const partidasDetalle = () => {
+    const n = partidas.length + (sueltas.length ? 1 : 0);
+    return <>
+      {partidas.map((pt, i) => partidaDetalle(pt.id, i, i === n - 1,
         <View style={[s.partidaCab, { borderLeftColor: acento }]}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 8.8, fontFamily: 'Helvetica-Bold' }}>{i + 1}. {pt.nombre || 'Partida'}</Text>
             {(r.partidas.get(pt.id)?.descuento || 0) > 0 ? <Text style={{ fontSize: 7, color: MUTED, marginTop: 1 }}>{notaDescuento(pt)}</Text> : null}
           </View>
           <Text style={{ fontSize: 8.8, fontFamily: 'Helvetica-Bold' }}>{fmt(r.partidas.get(pt.id)?.neto)}</Text>
-        </View>
-        {pt.descripcion ? <View style={{ padding: '4 8' }}><TextoFormato estilo={{ ...s.texto, fontSize: 7.8 }} texto={pt.descripcion} /></View> : null}
-      </>, 30 + (pt.descripcion ? altoTexto(pt.descripcion, 7.8, 1.55, 515) + 8 : 0), lineasDe(pt.id), pt));
-      if (sueltas.length > 0) {
-        grupo('sueltas', <View style={[s.partidaCab, { borderLeftColor: acento }]}><Text style={{ fontSize: 8.8, fontFamily: 'Helvetica-Bold' }}>Ítems adicionales</Text></View>,
-          30, sueltas, { id: '', nombre: '', cantidad: 1, unidad: 'global', tipo: 'venta' });
-      }
-      return out;
-    }
+        </View>, pt.descripcion, lineasDe(pt.id), pt.tipo))}
+      {sueltas.length > 0 && partidaDetalle('sueltas', n - 1, true,
+        <View style={[s.partidaCab, { borderLeftColor: acento }]}><Text style={{ fontSize: 8.8, fontFamily: 'Helvetica-Bold' }}>Ítems adicionales</Text></View>, null, sueltas, 'venta')}
+      {n === 0 && <Totales />}
+    </>;
+  };
+
+  /** Una fila por partida («Qué ve el cliente»: las partidas o solo el total). */
+  const tablaPartidas = () => {
     const cols = (
-          <View style={s.thRow}>
+          <View style={s.thRow} fixed>
             <Text style={[s.th, { width: 18 }]}>#</Text><Text style={[s.th, { flex: 1 }]}>SERVICIO O PRODUCTO</Text>
             {doc.que_ve_cliente === 'partidas' && <>
               <Text style={[s.th, { width: 56, textAlign: 'center' }]}>CANTIDAD</Text>
@@ -522,8 +467,8 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
             );
           }),
     ];
-    out.push({ nodo: <View key="cols" wrap={false}>{cols}{filas[0]}</View>, alto: 46 }, ...filas.slice(1).map(nodo => ({ nodo, alto: 24 })));
-    return out;
+    const altos = [...partidas.map(pt => 24 + (pt.descripcion ? altoTexto(pt.descripcion, 7.5, 1.55, 270) : 0)), ...sueltas.map(() => 24)];
+    return <View>{cols}{filas.length ? conCierre(filas, altos, true) : <Totales />}</View>;
   };
 
   const Totales = () => (
@@ -540,32 +485,20 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
       </View>
   );
 
-  // El cuadro de totales va con las dos últimas filas: nunca queda solo en una hoja.
-  // El cuadro de totales va con lo último del detalle (la última partida entera, o las dos últimas
-  // filas): nunca queda solo en una hoja.
   // Las columnas de materiales y mano de obra solo aparecen en el detalle de partidas de instalación.
   const conColumnas = doc.que_ve_cliente === 'detalle' && partidas.some(pt => (pt.tipo || 'instalacion') === 'instalacion' && lineasDe(pt.id).length > 0);
-  const Detalle = () => {
-    const bloques = bloquesDetalle();
-    const n = bloques.length;
-    const TOT = 130;
-    let cola = n ? 1 : 0;
-    if (n >= 2 && bloques[n - 1].alto < 60 && bloques[n - 1].alto + bloques[n - 2].alto + TOT <= ALTO_UTIL) cola = 2;
-    if (n && bloques[n - 1].alto + TOT > ALTO_UTIL) cola = 0;
-    return (
-      <View>
-        <Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>DETALLE DE LA COTIZACIÓN</Text>
-        {conColumnas && (
-          <Text style={{ fontSize: 7.2, color: MUTED, lineHeight: 1.45, marginTop: -3, marginBottom: 9 }}>
-            Valores por unidad. {colMateriales}: lo que se suministra (equipos, materiales y accesorios). {colManoObra}: la
-            instalación y los servicios de cada ítem. El total de la fila incluye ambos.
-          </Text>
-        )}
-        {bloques.slice(0, n - cola).map(b => b.nodo)}
-        <View wrap={false}>{bloques.slice(n - cola).map(b => b.nodo)}<Totales /></View>
-      </View>
-    );
-  };
+  const Detalle = () => (
+    <View>
+      <Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>DETALLE DE LA COTIZACIÓN</Text>
+      {conColumnas && (
+        <Text style={{ fontSize: 7.2, color: MUTED, lineHeight: 1.45, marginTop: -3, marginBottom: 9 }}>
+          Valores por unidad. {colMateriales}: lo que se suministra (equipos, materiales y accesorios). {colManoObra}: la
+          instalación y los servicios de cada ítem. El total de la fila incluye ambos.
+        </Text>
+      )}
+      {doc.que_ve_cliente === 'detalle' ? partidasDetalle() : tablaPartidas()}
+    </View>
+  );
 
   // El cierre (aclaraciones + cómo aceptar + transferencia + firmas) va en una sola hoja. Si las
   // aclaraciones son largas, con letra un poco menor; solo si ni así caben, se deja cortar.
@@ -579,7 +512,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
     for (let i = 0; i <= 11; i++) {
       const fontSize = Math.round((8.8 - i * 0.2) * 10) / 10;
       const l = { fontSize, lineHeight: Math.round((1.32 + ((fontSize - 6.6) / 2.2) * 0.18) * 100) / 100 };
-      if (fijoCierre + altoTexto(doc.aclaraciones, l.fontSize, l.lineHeight) <= ALTO_UTIL) return l;
+      if (fijoCierre + altoTexto(doc.aclaraciones, l.fontSize, l.lineHeight, 531) <= ALTO_UTIL) return l;
     }
     return null;
   })();
@@ -639,13 +572,13 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
       <Page size="A4" style={s.page}>
         <Barra /><Marca />
         <Encabezado />
-        <PreparadoPara />
+        <DeYPara />
         {portada ? (
           <View style={{ marginTop: 50, marginBottom: 40 }}>
             <View style={{ width: 60, height: 4, backgroundColor: acento, marginBottom: 16 }} />
             <Text style={{ fontSize: 26, fontFamily: 'Helvetica-Bold', lineHeight: 1.25, marginBottom: 10 }}>{portada.titulo?.trim() || doc.titulo}</Text>
             {portada.subtitulo ? <Text style={{ fontSize: 13, color: MUTED }}>{portada.subtitulo}</Text> : null}
-            {portada.texto?.trim() ? <View style={{ marginTop: 14 }}><TextoFormato texto={portada.texto} /></View> : null}
+            {portada.texto?.trim() ? <View style={{ marginTop: 14 }}><TextoFormato estilo={s.texto} texto={portada.texto} /></View> : null}
           </View>
         ) : (
           <>

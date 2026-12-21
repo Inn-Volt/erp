@@ -1,8 +1,8 @@
 /* Diálogos propios (Dialogos.tsx): chicos, centrados; en el celular, como hoja desde abajo (.modal-box). */
 .caja { max-width: 420px; width: 92%; padding: 1.15rem 1.25rem 1rem; display: flex; flex-direction: column; gap: 12px; }
-.titulo { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text); }
-.mensaje { margin: 0; font-size: 0.92rem; line-height: 1.5; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
-.titulo + .mensaje { color: var(--muted); font-size: 0.86rem; }
+.titulo { margin: 0; font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
+.mensaje { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.titulo + .mensaje { color: var(--muted); font-size: var(--fs-md); }
 .botones { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .peligro { background: var(--danger); border-color: var(--danger); color: #fff; }
 .peligro:hover:not(:disabled) { filter: brightness(0.92); }

@@ -140,7 +140,7 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
         </div>
         <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
           {gasto?.estado === 'observado' && gasto.motivo_rechazo && (
-            <p style={{ margin: 0, padding: '0.5rem 0.7rem', borderRadius: 8, background: 'rgba(220,38,38,.08)', color: 'var(--danger)', fontSize: '0.84rem' }}>
+            <p style={{ margin: 0, padding: '0.5rem 0.7rem', borderRadius: 8, background: 'rgba(220,38,38,.08)', color: 'var(--danger)', fontSize: 'var(--fs-md)' }}>
               Observado: {gasto.motivo_rechazo}</p>
           )}
           <div><label className="label-muted" style={lbl}>¿De qué trabajo o proyecto? *</label>
@@ -155,7 +155,7 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
                 </optgroup>
               ))}
             </select>
-            {destinos.length === 0 && <p style={{ margin: '4px 0 0', fontSize: '0.76rem', color: 'var(--muted)' }}>Aún no hay trabajos aprobados ni proyectos.</p>}</div>
+            {destinos.length === 0 && <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Aún no hay trabajos aprobados ni proyectos.</p>}</div>
           {fase20 && <SelectorPartida partidas={partidas} value={f.partida_id} onChange={v => setF({ ...f, partida_id: v })} />}
           {f.destino.startsWith('cot:') && f.monto > 0 && (
             <LineasDocumento cotId={f.destino.slice(4)} partidas={partidas} partidaPorOmision={f.partida_id || null} lineas={lineas} onChange={setLineas}
@@ -175,19 +175,19 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
               <label className="label-muted" style={lbl}>¿Con qué pagaste?</label>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {opciones.map(o => (
-                  <label key={o.valor} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.88rem', color: 'var(--text)', cursor: 'pointer' }}>
+                  <label key={o.valor} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer' }}>
                     <input type="radio" name="pagado_con" checked={f.pagado_con === o.valor} onChange={() => setF({ ...f, pagado_con: o.valor })} style={{ accentColor: 'var(--y-brand)' }} /> {o.texto}
                   </label>
                 ))}
               </div>
               {f.monto > 0 && f.pagado_con === 'fondo' && disponible !== null && (
-                <p style={{ margin: '6px 0 0', fontSize: '0.8rem', color: 'var(--text)', background: 'var(--bg3)', borderRadius: 8, padding: '0.45rem 0.7rem' }}>
+                <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--text)', background: 'var(--bg3)', borderRadius: 8, padding: '0.45rem 0.7rem' }}>
                   {reparto.como === 'fondo' ? <>Sale <b>{formatCLP(reparto.delFondo)}</b> de tu fondo (te quedan {formatCLP((disponible ?? 0) - reparto.delFondo)}).</>
                     : reparto.como === 'mixto' ? <>Sale <b>{formatCLP(reparto.delFondo)}</b> de tu fondo y te devolvemos <b>{formatCLP(reparto.propio)}</b> que pusiste.</>
                     : <>No tienes fondo: te devolvemos <b>{formatCLP(reparto.propio)}</b>.</>}
                 </p>
               )}
-              {f.pagado_con === 'empresa' && <p style={{ margin: '6px 0 0', fontSize: '0.78rem', color: 'var(--muted)' }}>No sale de ningún fondo ni se le debe a nadie: suma al costo del trabajo.</p>}
+              {f.pagado_con === 'empresa' && <p style={{ margin: '6px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>No sale de ningún fondo ni se le debe a nadie: suma al costo del trabajo.</p>}
             </div>
           ) : vigentes.length > 0 && !gasto && (
             <div><label className="label-muted" style={lbl}>Rendir contra el anticipo</label>
@@ -203,14 +203,14 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
               <input type="file" accept="image/*" capture="environment" hidden onChange={e => { setBoleta(e.target.files?.[0] || null); setF(x => ({ ...x, sin_boleta: false })); }} />
             </label>
             {fondos && !tieneBoleta && (
-              <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.8rem', color: 'var(--muted)', cursor: 'pointer' }}>
+              <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)', cursor: 'pointer' }}>
                 <input type="checkbox" checked={f.sin_boleta} onChange={e => setF({ ...f, sin_boleta: e.target.checked })} style={{ accentColor: 'var(--y-brand)' }} />
                 No me entregaron boleta ni voucher</label>
             )}
             <LeerDocumentoIA archivo={boleta} onLeido={aplicarIA} />
           </div>
           {deIA.size > 0 && (
-            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text)', background: 'var(--y-soft)', borderRadius: 8, padding: '0.45rem 0.7rem' }}>
+            <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--text)', background: 'var(--y-soft)', borderRadius: 8, padding: '0.45rem 0.7rem' }}>
               La IA prellenó lo marcado en amarillo: revísalo antes de rendir.
               {avisosIA.map(a => <span key={a} style={{ display: 'block', color: 'var(--danger)', marginTop: 2 }}>{a}</span>)}
             </p>

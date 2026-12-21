@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Mi empresa → Roles y permisos (portado de TecApp).
+ * Configuración → Roles y permisos (portado de TecApp).
  * Lista de roles a la izquierda; a la derecha, sus permisos por área y módulo.
  *  · Administrador: todos los permisos; no se cambia.
  *  · Roles base: se renombran y se les suman permisos, pero lo de su plantilla (🔒)
@@ -118,7 +118,7 @@ export default function RolesPage() {
 
   return (
     <div className="anim-in">
-      <PageHeader eyebrow="Mi empresa" title="Roles y permisos"
+      <PageHeader title="Roles y permisos"
         subtitle="Qué puede hacer cada rol. Los roles base vienen con el sistema; los propios los armas tú."
         actions={puedeCambiar ? <button className="btn btn-primary" onClick={() => nuevo()}><Plus size={14} /> Nuevo rol</button> : null} />
 
@@ -133,12 +133,12 @@ export default function RolesPage() {
                   <button onClick={() => abrir(r)} style={{ width: '100%', textAlign: 'left', padding: '0.7rem 0.9rem', borderRadius: 12, cursor: 'pointer',
                     border: `1px solid ${sel ? 'var(--y-brand)' : 'var(--border2)'}`, background: sel ? 'var(--y-soft)' : 'var(--bg2)' }}>
                     <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                      <span style={{ fontWeight: 600, fontSize: 'var(--fs-md)', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                         {r.protegido && <ShieldCheck size={14} color="var(--y)" />}<span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.nombre}</span>
                       </span>
                       <span className="badge" style={{ background: e.b, color: e.c, flexShrink: 0 }}>{e.t}</span>
                     </span>
-                    <span style={{ display: 'block', fontSize: '0.76rem', color: 'var(--muted)', marginTop: 2 }}>
+                    <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 2 }}>
                       {personas(r)} {personas(r) === 1 ? 'persona' : 'personas'} · {r.protegido ? 'todos los permisos' : `${r.permisos.length} permisos`}
                     </span>
                   </button>
@@ -149,7 +149,7 @@ export default function RolesPage() {
 
           <section className="panel" style={{ padding: '1.25rem', minWidth: 0 }}>
             {elegido === null ? (
-              <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>Elige un rol para ver o cambiar sus permisos.</p>
+              <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-md)' }}>Elige un rol para ver o cambiar sus permisos.</p>
             ) : (
               <>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
@@ -171,7 +171,7 @@ export default function RolesPage() {
                   )}
                 </div>
 
-                <p style={{ marginTop: 12, fontSize: '0.82rem', color: 'var(--muted)', lineHeight: 1.5 }}>
+                <p style={{ marginTop: 12, fontSize: 'var(--fs-sm)', color: 'var(--muted)', lineHeight: 1.5 }}>
                   {rol?.protegido ? 'El Administrador tiene todos los permisos y no se puede cambiar. Siempre debe quedar al menos una persona con este rol.'
                     : rol?.clave ? 'Rol base: puedes cambiarle el nombre y sumarle permisos; los que trae (🔒) no se quitan. Para uno con menos permisos, duplícalo. Si no lo usas, desactívalo.'
                     : 'Rol propio: marca lo que puede hacer quien lo tenga. Haz clic en el nombre de un módulo para marcarlo o desmarcarlo entero.'}
@@ -180,7 +180,7 @@ export default function RolesPage() {
                 <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 18 }}>
                   {CATALOGO.map(area => (
                     <div key={area.area}>
-                      <h3 style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--y)', marginBottom: 6 }}>{area.area}</h3>
+                      <h3 style={{ fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--y)', marginBottom: 6 }}>{area.area}</h3>
                       <div style={{ border: '1px solid var(--border2)', borderRadius: 12, overflow: 'hidden' }}>
                         {area.modulos.map((m, i) => {
                           const claves = m.permisos.map(p => p.clave);
@@ -188,7 +188,7 @@ export default function RolesPage() {
                             <div key={m.modulo} className="roles-fila" style={{ borderTop: i ? '1px solid var(--border2)' : 'none' }}>
                               <button type="button" onClick={() => alternarModulo(claves)} disabled={!editable}
                                 title={editable ? 'Marcar o desmarcar todo el módulo' : undefined}
-                                style={{ background: 'none', border: 'none', textAlign: 'left', padding: 0, fontSize: '0.88rem', fontWeight: 600, color: 'var(--text)', cursor: editable ? 'pointer' : 'default' }}>
+                                style={{ background: 'none', border: 'none', textAlign: 'left', padding: 0, fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text)', cursor: editable ? 'pointer' : 'default' }}>
                                 {m.nombre}
                               </button>
                               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem 1rem' }}>
@@ -197,7 +197,7 @@ export default function RolesPage() {
                                   const on = rol?.protegido || marcados.has(p.clave);
                                   return (
                                     <label key={p.clave} title={fijo ? 'Lo trae este rol base: no se quita' : p.ayuda || p.clave}
-                                      style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem', color: editable && !fijo ? 'var(--text)' : 'var(--muted)', cursor: editable && !fijo ? 'pointer' : 'default' }}>
+                                      style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-md)', color: editable && !fijo ? 'var(--text)' : 'var(--muted)', cursor: editable && !fijo ? 'pointer' : 'default' }}>
                                       <input type="checkbox" checked={!!on} disabled={!editable || fijo} onChange={() => alternar(p.clave)} style={{ width: 16, height: 16, accentColor: 'var(--y-brand)' }} />
                                       {p.nombre}{fijo && <Lock size={11} aria-label="fijo" />}
                                     </label>

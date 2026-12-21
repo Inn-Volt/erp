@@ -363,19 +363,6 @@ export interface ToastMessage {
   message: string;
 }
 
-export const ESTADO_COLORS: Record<EstadoCotizacion, { color: string; bg: string }> = {
-  Borrador:  { color: 'var(--muted)',   bg: 'var(--bg3)'          },
-  Enviada:   { color: 'var(--info)',    bg: 'var(--info-soft)'    },
-  Aprobada:  { color: 'var(--success)', bg: 'var(--success-soft)' },
-  Rechazada: { color: 'var(--danger)',  bg: 'var(--danger-soft)'  },
-  Anulada:   { color: 'var(--muted)',   bg: 'var(--bg3)'          },
-  Pendiente: { color: 'var(--y)',       bg: 'var(--y-soft)'       },
-  Aceptado:  { color: 'var(--success)', bg: 'var(--success-soft)' },
-  Realizado: { color: 'var(--success)', bg: 'var(--success-soft)' },
-  Rechazado: { color: 'var(--danger)',  bg: 'var(--danger-soft)'  },
-  Entregado: { color: 'var(--success)', bg: 'var(--success-soft)' },
-};
-
 export const CATEGORIA_LABELS: Record<CategoriaItem, string> = {
   material:   'Material',
   mano_obra:  'Mano de Obra',
@@ -403,7 +390,7 @@ export const UNIDADES = ['un', 'ml', 'gl', 'm', 'm²', 'kg', 'hr', 'día', 'mes'
 export const INNVOLT_INFO = {
   nombre: 'INNVOLT SpA',
   rut: '78.577.032-3',
-  giro: 'Servicios eléctricos, energías renovables y soluciones tecnológicas',
+  giro: 'Asesorías e instalaciones eléctricas',
   direccion: 'Puente Alto, Región Metropolitana',
   telefono: '+56 9 2013 2193',
   email: 'innvolt@innvolt.cl',

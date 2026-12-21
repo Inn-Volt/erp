@@ -29,7 +29,7 @@ export default function InformesServicioDe({ de, base, onCargados }: {
   return (
     <div className="flex flex-col gap-2">
       {lista.length > 0 && <div className="overflow-hidden rounded-xl border border-line"><ListaInformes lista={lista} onBorrado={puede('informes.crear') ? cargar : undefined} /></div>}
-      {puede('informes.crear') && <button type="button" className="btn btn-primary h-12 rounded-xl" onClick={() => setNuevo(true)}><FileText size={16} /> Hacer informe para el cliente</button>}
+      {puede('informes.crear') && <button type="button" className="btn btn-primary h-12 rounded-xl md:self-start" onClick={() => setNuevo(true)}><FileText size={16} /> Hacer informe para el cliente</button>}
       {nuevo && <NuevoInforme base={{ ...base, ...de }} onCerrar={() => setNuevo(false)} />}
     </div>
   );

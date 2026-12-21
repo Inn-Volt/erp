@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarPlus, Check, Loader2, Plus, X } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import { visitasService, type Visita } from '@/services/fase5';
 import { agendaService } from '@/services/agenda';
 import { folioOT, type OrdenTrabajo } from '@/services/operacion';
@@ -61,20 +62,20 @@ export default function VisitasOT({ ot, equipo, puedeProgramar, puedeEjecutar, u
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {visitas === null ? <Loader2 size={16} className="iv-spin" /> : visitas.length === 0 && !nueva && (
-        <p style={{ margin: 0, color: 'var(--muted)', fontSize: '0.86rem' }}>Sin visitas programadas.</p>
+        <p style={{ margin: 0, color: 'var(--muted)', fontSize: 'var(--fs-md)' }}>Sin visitas programadas.</p>
       )}
       {visitas?.map(v => {
         const mia = !!uid && v.tecnicos.includes(uid);
         return (
           <div key={v.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '0.5rem 0.6rem', border: '1px solid var(--border2)', borderRadius: 8,
-            opacity: v.estado === 'cancelada' ? 0.5 : 1, borderLeft: `3px solid ${v.estado === 'realizada' ? 'var(--success)' : v.estado === 'cancelada' ? 'var(--muted)' : v.fecha < hoy ? '#d97706' : 'var(--y-brand)'}` }}>
-            <span style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text)', minWidth: 120 }}>
+            opacity: v.estado === 'cancelada' ? 0.5 : 1, borderLeft: `3px solid ${v.estado === 'realizada' ? 'var(--success)' : v.estado === 'cancelada' ? 'var(--muted)' : v.fecha < hoy ? 'var(--warning)' : 'var(--y-brand)'}` }}>
+            <span style={{ fontWeight: 700, fontSize: 'var(--fs-md)', color: 'var(--text)', minWidth: 120 }}>
               {formatDate(v.fecha)}{v.hora_inicio ? ` · ${v.hora_inicio.slice(0, 5)}` : ''}{v.hora_fin ? `–${v.hora_fin.slice(0, 5)}` : ''}
             </span>
-            <span style={{ flex: 1, minWidth: 140, fontSize: '0.82rem', color: 'var(--muted)' }}>
+            <span style={{ flex: 1, minWidth: 140, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
               {v.tecnicos.map(t => equipo[t]?.nombre?.split(' ')[0] || '…').join(', ') || 'Sin técnicos'}{v.nota ? ` · ${v.nota}` : ''}
             </span>
-            <span className="badge" style={{ fontSize: '0.7rem', background: 'var(--bg3)', color: v.estado === 'realizada' ? 'var(--success)' : 'var(--muted)' }}>{v.estado}</span>
+            <Chip color={v.estado === 'realizada' ? 'var(--success)' : 'var(--muted)'}>{v.estado[0].toUpperCase() + v.estado.slice(1)}</Chip>
             {v.estado === 'programada' && puedeProgramar && !v.agendamiento_id && <button className="btn btn-ghost btn-xs" onClick={() => agendar(v)} title="Crear la cita en la agenda"><CalendarPlus size={12} /></button>}
             {v.estado === 'programada' && (puedeProgramar || (mia && puedeEjecutar)) && <button className="btn btn-ghost btn-xs" onClick={() => cambiar(v, 'realizada')} title="Marcar realizada"><Check size={12} /></button>}
             {v.estado === 'programada' && puedeProgramar && <button className="btn btn-ghost btn-xs" onClick={() => cambiar(v, 'cancelada')} title="Cancelar visita"><X size={12} /></button>}

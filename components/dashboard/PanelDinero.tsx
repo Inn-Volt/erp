@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Panel de dinero del dashboard (fase 15): lo que pregunta el gerente.
+ * El dinero en Resultados (fase 15): lo que pregunta el gerente.
  * - Cobrado este mes, por cobrar y vencido (con su antigüedad). Con la cobranza de la fase 25, de
  *   los abonos: por cobrar = los saldos; vencido = lo que el plan de cobro ya esperaba.
  * - Costos del mes: gastos rendidos + compras a proveedores.
@@ -12,8 +12,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { Banknote, Scale, TrendingUp, Wallet } from 'lucide-react';
+import { Bloque, Cifra, Cifras } from '@/components/Piezas';
 import { supabase } from '@/lib/supabase';
 import { finDeMes, mesDe } from '@/lib/meses';
 import { cobroAbierto, saldoCobro as saldo } from '@/lib/cobros';
@@ -139,77 +138,51 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
   if (!d || (!verCobros && !verCostos)) return null;
   const equilibrio = d.gastosFijos > 0 && d.margenContribucion && d.margenContribucion > 0 ? d.gastosFijos / d.margenContribucion : null;
   const caja = d.sale30 === null ? null : d.entra30 - d.sale30;
-  const caja2: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, padding: '0.8rem 0.9rem', background: 'var(--bg3)', borderRadius: 'var(--r)', border: '1px solid var(--border2)', minWidth: 0 };
-  const titulo: React.CSSProperties = { fontSize: '0.7rem', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.08em', display: 'flex', alignItems: 'center', gap: 5 };
-  const valor: React.CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: '1.2rem', color: 'var(--text)', fontVariantNumeric: 'tabular-nums' };
-  const sub: React.CSSProperties = { fontSize: '0.74rem', color: 'var(--muted)' };
+  const falta = equilibrio ? Math.round(equilibrio - d.ventaNetaMes) : 0;
 
   return (
-    <div className="panel-y" style={{ padding: '1rem 1.25rem', marginBottom: '2px' }}>
-      <p className="section-label" style={{ marginBottom: '0.75rem' }}><Banknote size={12} /> Dinero</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: 6 }}>
+    <>
+      <h2 className="section-label">Dinero</h2>
+      <Cifras>
+        {verCobros && <Cifra href="/facturacion" titulo="Cobrado este mes" valor={formatCLP(d.cobradoMes)} />}
         {verCobros && (
-          <Link href="/facturacion" style={{ ...caja2, textDecoration: 'none' }}>
-            <span style={titulo}><Wallet size={12} /> Cobrado este mes</span>
-            <span style={{ ...valor, color: 'var(--success)' }}>{formatCLP(d.cobradoMes)}</span>
-            <span style={sub}>por cobrar {formatCLP(d.porCobrar)}{d.vencido > 0 ? <> · <b style={{ color: 'var(--danger)' }}>vencido {formatCLP(d.vencido)}</b></> : null}</span>
-            {d.porCobrar > 0 && (
-              <span style={{ display: 'flex', height: 6, borderRadius: 4, overflow: 'hidden', background: 'var(--bg2)', marginTop: 2 }}
-                title={`0-30 días ${formatCLP(d.tramos[0])} · 31-60 ${formatCLP(d.tramos[1])} · +60 ${formatCLP(d.tramos[2])}`}>
-                {d.tramos.map((t, i) => <span key={i} style={{ width: `${(t / d.porCobrar) * 100}%`, background: ['#2563eb', '#d97706', '#dc2626'][i] }} />)}
-              </span>
-            )}
-          </Link>
+          <Cifra href="/facturacion" titulo="Por cobrar" valor={formatCLP(d.porCobrar)}
+            title={`De 0 a 30 días ${formatCLP(d.tramos[0])} · de 31 a 60 ${formatCLP(d.tramos[1])} · más de 60 ${formatCLP(d.tramos[2])}`}
+            detalle={d.vencido > 0 ? <span style={{ color: 'var(--danger)' }}>{formatCLP(d.vencido)} atrasado</span> : 'Nada atrasado'} />
         )}
         {verCostos && (
-          <Link href={d.comprasMes !== null ? '/compras' : '/gastos'} style={{ ...caja2, textDecoration: 'none' }}>
-            <span style={titulo}><TrendingUp size={12} style={{ transform: 'scaleY(-1)' }} /> Costos del mes</span>
-            <span style={valor}>{formatCLP(d.gastosMes + (d.comprasMes || 0))}</span>
-            <span style={sub}>rendiciones {formatCLP(d.gastosMes)}{d.comprasMes !== null ? ` · compras ${formatCLP(d.comprasMes)}` : ''}</span>
-          </Link>
+          <Cifra href={d.comprasMes !== null ? '/compras' : '/gastos'} titulo="Costos del mes" valor={formatCLP(d.gastosMes + (d.comprasMes || 0))}
+            detalle={`rendiciones ${formatCLP(d.gastosMes)}${d.comprasMes !== null ? ` · compras ${formatCLP(d.comprasMes)}` : ''}`} />
         )}
         {verCobros && caja !== null && (
-          <div style={caja2} title="Lo por cobrar que ya se esperaba o vence en 30 días menos las compras impagas que vencen en 30 días y los gastos fijos del mes">
-            <span style={titulo}><Banknote size={12} /> Caja próximos 30 días</span>
-            <span style={{ ...valor, color: caja >= 0 ? 'var(--success)' : 'var(--danger)' }}>{caja >= 0 ? '+' : '−'}{formatCLP(Math.abs(caja))}</span>
-            <span style={sub}>entra {formatCLP(d.entra30)} · sale {formatCLP(d.sale30 || 0)}{d.gastosFijos ? ' (con gastos fijos)' : ''}</span>
-          </div>
+          <Cifra titulo="Caja, próximos 30 días" valor={`${caja >= 0 ? '+' : '−'}${formatCLP(Math.abs(caja))}`} color={caja >= 0 ? undefined : 'var(--danger)'}
+            title="Lo por cobrar que ya se esperaba o vence en 30 días menos las compras impagas que vencen en 30 días y los gastos fijos del mes"
+            detalle={`entra ${formatCLP(d.entra30)} · sale ${formatCLP(d.sale30 || 0)}${d.gastosFijos ? ' (con gastos fijos)' : ''}`} />
         )}
         {verCostos && d.margen && (
-          <Link href="/trabajos" style={{ ...caja2, textDecoration: 'none' }}>
-            <span style={titulo}><Scale size={12} /> Margen real (terminados)</span>
-            <span style={valor}>{pct(d.margenContribucion === null ? null : d.margenContribucion * 100)}</span>
-            <span style={sub}>{d.margen.trabajos} trabajo{d.margen.trabajos === 1 ? '' : 's'} con costos{d.margen.sinCostos ? <> · <span style={{ color: 'var(--y)' }}>{d.margen.sinCostos} sin costos cargados</span></> : ''}</span>
-          </Link>
+          <Cifra href="/trabajos" titulo="Margen real" valor={pct(d.margenContribucion === null ? null : d.margenContribucion * 100)}
+            detalle={`${d.margen.trabajos} terminado${d.margen.trabajos === 1 ? '' : 's'} con costos${d.margen.sinCostos ? ` · ${d.margen.sinCostos} sin costos` : ''}`} />
         )}
         {verCostos && (
-          <Link href="/cotizador/ajustes" style={{ ...caja2, textDecoration: 'none' }}>
-            <span style={titulo}><Scale size={12} /> Punto de equilibrio</span>
-            {equilibrio
-              ? <>
-                  <span style={valor}>{formatCLP(Math.round(equilibrio))}<span style={{ ...sub, fontWeight: 400 }}> /mes</span></span>
-                  <span style={sub}>{d.ventaNetaMes >= equilibrio ? <b style={{ color: 'var(--success)' }}>Cubierto este mes</b>
-                    : <>faltan <b style={{ color: 'var(--danger)' }}>{formatCLP(Math.round(equilibrio - d.ventaNetaMes))}</b> de venta neta este mes</>}</span>
-                </>
-              : <span style={sub}>{d.gastosFijos ? 'Falta el margen real de trabajos terminados.' : 'Carga tus gastos fijos en Ajustes del cotizador → calculadora de utilidad.'}</span>}
-          </Link>
+          <Cifra href="/costos-empresa" titulo="Punto de equilibrio al mes" valor={equilibrio ? formatCLP(Math.round(equilibrio)) : '—'}
+            detalle={equilibrio ? (falta <= 0 ? <span style={{ color: 'var(--success)' }}>Cubierto este mes</span> : `faltan ${formatCLP(falta)} de venta neta`)
+              : d.gastosFijos ? 'Falta el margen de trabajos terminados' : 'Anota tus gastos fijos'} />
         )}
-      </div>
+      </Cifras>
       {d.porCliente.length > 1 && (
-        <div style={{ marginTop: 10 }}>
-          <p style={{ ...titulo, marginBottom: 6 }}>Margen real por cliente (trabajos terminados)</p>
+        <div className="mb-4"><Bloque titulo="Margen real por cliente" relleno>
           {d.porCliente.map(c => {
             const m = c.venta > 0 ? ((c.venta - c.costo) / c.venta) * 100 : null;
             return (
-              <div key={c.cliente} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: '0.82rem', padding: '0.3rem 0', borderTop: '1px solid var(--border2)', color: 'var(--text)' }}>
-                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.cliente}</span>
-                <span style={{ color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(c.venta)}</span>
-                <b style={{ minWidth: 64, textAlign: 'right', color: m !== null && m < 20 ? 'var(--danger)' : 'var(--success)' }}>{pct(m)}</b>
+              <div key={c.cliente} className="flex items-center gap-3 border-t border-line py-2 text-sm first:border-t-0">
+                <span className="min-w-0 flex-1 truncate">{c.cliente}</span>
+                <span className="tabular-nums text-content-muted">{formatCLP(c.venta)}</span>
+                <b className="min-w-16 text-right tabular-nums" style={{ color: m !== null && m < 20 ? 'var(--danger)' : undefined }}>{pct(m)}</b>
               </div>
             );
           })}
-        </div>
+        </Bloque></div>
       )}
-    </div>
+    </>
   );
 }

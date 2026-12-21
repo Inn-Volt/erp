@@ -34,11 +34,11 @@ export default function PlantillasInforme({ onCerrar }: { onCerrar: () => void }
             {lista.map(p => (
               <button key={p.id} type="button" onClick={() => setSel({ ...p, checklist: [...p.checklist] })}
                 style={{ textAlign: 'left', border: '1px solid var(--border2)', borderRadius: 8, padding: '0.55rem 0.75rem', background: 'var(--bg2)', cursor: 'pointer', color: 'var(--text)' }}>
-                <b>{p.nombre}</b> <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{p.tipo_servicio ? `· ${TIPO_SERVICIO_OPCIONES.find(t => t.key === p.tipo_servicio)?.label || p.tipo_servicio} · ` : '· '}{p.checklist.length} verificaciones</span>
+                <b>{p.nombre}</b> <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{p.tipo_servicio ? `· ${TIPO_SERVICIO_OPCIONES.find(t => t.key === p.tipo_servicio)?.label || p.tipo_servicio} · ` : '· '}{p.checklist.length} verificaciones</span>
               </button>
             ))}
             <button className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setSel({ nombre: '', tipo_servicio: null, checklist: [{ texto: '' }], activa: true })}><Plus size={13} /> Nueva plantilla</button>
-            <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>Al crear un informe, la OT usa la plantilla de su tipo de servicio (o la que elijas).</p>
+            <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Al crear un informe, la OT usa la plantilla de su tipo de servicio (o la que elijas).</p>
           </>) : (<>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8 }}>
               <label><span className="label-muted">Nombre</span><input className="input" value={sel.nombre || ''} onChange={e => setSel({ ...sel, nombre: e.target.value })} /></label>

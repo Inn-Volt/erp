@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Comercial → Plantillas de cotización (TecApp): traen la introducción, qué ve el cliente,
+ * Configuración → Plantillas de cotización (TecApp): traen la introducción, qué ve el cliente,
  * el título de la valorización y las secciones de la presentación. Las aclaraciones y
  * garantías NO: son las mismas para todas y se editan en Cotizaciones → Ajustes. No traen partidas (para eso están las recetas). La versión sube solo si
  * cambia algo que se imprime. No se borran: se desactivan; «la de siempre» no.
@@ -11,7 +11,7 @@ import EditorFormato from '@/components/EditorFormato';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { pdf } from '@react-pdf/renderer';
-import { ArrowLeft, Copy, Eye, Loader2, Plus, Save, Star } from 'lucide-react';
+import { Copy, Eye, Loader2, Plus, Save, Star } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import CotizacionPDF from '@/components/pdf/CotizacionPDF';
@@ -85,13 +85,12 @@ export default function PlantillasPage() {
     window.open(URL.createObjectURL(blob), '_blank');
   };
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Comercial" title="Plantillas" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Plantillas" /><FaltaSQL /></div>;
   const editable = puede('cotizaciones.aprobar');
 
   return (
     <div className="anim-in">
-      <Link href="/cotizador/historial" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: '0.85rem', color: 'var(--muted)', marginBottom: 6 }}><ArrowLeft size={14} /> Cotizaciones</Link>
-      <PageHeader eyebrow="Comercial" title="Plantillas de cotización"
+      <PageHeader title="Plantillas de cotización"
         subtitle="Los textos con que parte cada cotización. No llevan partidas: para eso están las recetas."
         actions={editable ? <button className="btn btn-primary" onClick={() => setSel({ ...VACIA })}><Plus size={14} /> Nueva plantilla</button> : null} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 12, alignItems: 'start' }}>
@@ -101,9 +100,9 @@ export default function PlantillasPage() {
               style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.75rem 1rem', background: sel?.id === p.id ? 'var(--y-soft)' : 'none', border: 'none', borderBottom: '1px solid var(--border2)', cursor: 'pointer', opacity: p.activa ? 1 : 0.55 }}>
               <span style={{ display: 'flex', gap: 6, alignItems: 'center', fontWeight: 700, color: 'var(--text)' }}>
                 {p.es_la_de_siempre && <Star size={13} color="var(--y)" fill="var(--y)" />}{p.nombre}
-                <span style={{ marginLeft: 'auto', fontSize: '0.7rem', color: 'var(--muted)', fontWeight: 400 }}>v{p.version}{p.activa ? '' : ' · desactivada'}</span>
+                <span style={{ marginLeft: 'auto', fontSize: 'var(--fs-xs)', color: 'var(--muted)', fontWeight: 400 }}>v{p.version}{p.activa ? '' : ' · desactivada'}</span>
               </span>
-              {p.para_que && <span style={{ fontSize: '0.76rem', color: 'var(--muted)' }}>{p.para_que}</span>}
+              {p.para_que && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{p.para_que}</span>}
             </button>
           ))}
         </div>
@@ -118,7 +117,7 @@ export default function PlantillasPage() {
                 <EditorFormato valor={sel.descripcion || ''} editable={editable} alto={110} etiqueta="Introducción base" onCambiar={t => setSel(x => x && { ...x, descripcion: t })}
                   ia={{ tipo: 'introduccion', contexto: () => `Es la introducción base de la plantilla «${sel.nombre || 'sin nombre'}»: sirve para varias cotizaciones de ese tipo, sin nombres de cliente.` }} /></div>
               <div><span className="label-muted">Aclaraciones y garantías</span>
-                <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: 'var(--muted)', border: '1px dashed var(--border2)', borderRadius: 8, padding: '0.55rem 0.7rem' }}>
+                <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-md)', color: 'var(--muted)', border: '1px dashed var(--border2)', borderRadius: 8, padding: '0.55rem 0.7rem' }}>
                   Son las mismas para todas las cotizaciones, con o sin plantilla. Se editan en{' '}
                   <Link href="/cotizador/ajustes" style={{ color: 'var(--y)' }}>Cotizaciones → Ajustes</Link>.</p></div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 10 }}>
@@ -129,7 +128,7 @@ export default function PlantillasPage() {
               </div>
               {conPlan && (
                 <div>
-                  <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.86rem', color: 'var(--text)' }}>
+                  <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                     <input type="checkbox" checked={!!(sel.plan_cobro && sel.plan_cobro.length)} style={{ accentColor: 'var(--y-brand)' }}
                       onChange={e => setSel({ ...sel, plan_cobro: e.target.checked ? PLAN_COBRO_BASE.map(h => ({ ...h })) : null })} />
                     Forma de pago propia (si no, la de los ajustes)</label>

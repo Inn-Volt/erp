@@ -29,7 +29,7 @@ const ATAJOS: { nombre: string; plan: HitoCobro[] }[] = [
 /** El campo del monto según cómo se fija el cobro. */
 function Monto({ h, onCambiar }: { h: HitoCobro; onCambiar: (patch: Partial<HitoCobro>) => void }) {
   const t = tipoHito(h);
-  if (t === 'resto') return <span style={{ fontSize: '0.8rem', color: 'var(--muted)', alignSelf: 'center' }}>lo que falte</span>;
+  if (t === 'resto') return <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', alignSelf: 'center' }}>lo que falte</span>;
   if (t === 'pct') return <NumeroInput className="input" sufijo="%" min={0} max={100} mostrarCero value={h.porcentaje} ariaLabel="Porcentaje" onChange={v => onCambiar({ porcentaje: v })} />;
   return (
     <NumeroInput className="input" min={0} mostrarCero value={Number(h.valor) || 0} decimales={t === 'CLP' ? 0 : 2}
@@ -63,7 +63,7 @@ export default function PlanCobro({ plan, onCambiar, editable = true, total, val
   };
 
   if (!editable) {
-    return <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text)' }}>{planEnPalabras(plan) || 'Sin plan de cobro'}</p>;
+    return <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{planEnPalabras(plan) || 'Sin plan de cobro'}</p>;
   }
   const problema = revisarPlan(plan);
   const valores = { uf: hoy?.uf ?? (Number(valorUF) || null), usd: hoy?.usd ?? null };
@@ -103,12 +103,12 @@ export default function PlanCobro({ plan, onCambiar, editable = true, total, val
       ))}
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         {plan.length < 6 && <button type="button" className="btn btn-ghost btn-xs" onClick={agregar}><Plus size={12} /> Cobro</button>}
-        <span style={{ fontSize: '0.78rem', color: problema ? 'var(--danger)' : 'var(--muted)', fontWeight: problema ? 700 : 400 }}>
+        <span style={{ fontSize: 'var(--fs-sm)', color: problema ? 'var(--danger)' : 'var(--muted)', fontWeight: problema ? 700 : 400 }}>
           {problema ?? `El cliente lee: «${planEnPalabras(plan)}».`}
         </span>
       </div>
       {montos.length > 0 && (
-        <span style={{ fontSize: '0.78rem', color: pasaTotal ? 'var(--danger)' : 'var(--muted)' }}>
+        <span style={{ fontSize: 'var(--fs-sm)', color: pasaTotal ? 'var(--danger)' : 'var(--muted)' }}>
           {pasaTotal ? 'Los montos fijos pasan el total de la cotización. ' : 'Hoy son: '}
           {montos.filter(h => h.monto > 0 || tipoHito(h) === 'resto').map(h => `${h.nombre} ${formatCLP(h.monto)}`).join(' · ')}
           {faltaValor ? ' (falta el valor de la UF o del dólar de hoy para pasarlos a pesos)'

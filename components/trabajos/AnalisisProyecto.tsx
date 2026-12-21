@@ -2,7 +2,7 @@
 
 /**
  * Análisis de proyecto (fase 22): el control de costos de un trabajo en una sola pantalla, dentro
- * del panel del trabajo y solo para quien ve costos.
+ * de la ficha del trabajo («Costos») y solo para quien ve costos.
  *   · Arriba: para gastar (el presupuesto de ejecución), gastado, queda y margen proyectado.
  *   · Pestañas: Resumen (partidas × tipos de costo y «Para mirar») · Materiales (cotizado, comprado,
  *     pendiente; «Registrar compra (IA)») · Mano de obra (por día) · Servicios (por hora) ·
@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { BarChart3, Download, Loader2, Pencil, RotateCcw, Save, X } from 'lucide-react';
+import { Download, Loader2, Pencil, RotateCcw, Save, X } from 'lucide-react';
 import {
   control, cuadre, flujoSemanal, hojasControl, inicioPorDefecto, kpis, movimientos, nombreArchivoControl, normalizarPlan,
   opcionesDePartida, planPorDefecto, presupuesto, type FlujoPlan, type ManoObraCP, type TipoCosto,
@@ -52,6 +52,7 @@ import { indicadoresDelDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP } from '@/utils';
 import { confirmar, pedirTexto } from '@/components/Dialogos';
+import { Cifra, Cifras, Segmentos } from '@/components/Piezas';
 import { useAvisoSinGuardar } from '@/hooks/useSinGuardar';
 
 const FlujoCaja = dynamic(() => import('@/components/trabajos/FlujoCaja'), { ssr: false, loading: () => <div className="skeleton" style={{ height: 160 }} /> });
@@ -246,7 +247,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
     } catch (e) { toastError(mensaje(e)); }
   };
 
-  if (fallo) return <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--danger)' }}>Análisis de proyecto: {fallo}</p>;
+  if (fallo) return <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--danger)' }}>Análisis de proyecto: {fallo}</p>;
   if (!datos || !base || !a) return <div className="skeleton" style={{ height: 140 }} />;
 
   const registros = (clase: 'mano_obra' | 'servicio') => datos.manoObra.filter(r => (r.clase === 'servicio' ? 'servicio' : 'mano_obra') === clase);
@@ -283,14 +284,14 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <p className="section-label" style={{ margin: 0 }}><BarChart3 size={15} /> Análisis de proyecto</p>
+        <p className="section-label" style={{ margin: 0 }}>Presupuesto contra lo real</p>
         <span style={{ flex: 1 }} />
         {editaPresupuesto && !editando && <button className="btn btn-ghost btn-sm" onClick={empezar}><Pencil size={13} /> Editar presupuesto</button>}
         {fase29 && <button className="btn btn-ghost btn-sm" onClick={() => setVerCierre(true)}>{cierre ? 'Cierre del trabajo' : 'Cerrar el trabajo'}</button>}
         <button className="btn btn-ghost btn-sm" onClick={exportar}><Download size={13} /> Exportar</button>
       </div>
       {fase29 && !cierre && datos.cot.trabajo_estado === 'terminado' && (
-        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, background: 'var(--y-soft)', fontSize: '0.84rem', color: 'var(--text)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, background: 'var(--y-soft)', fontSize: 'var(--fs-md)', color: 'var(--text)', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ flex: 1 }}>El trabajo terminó: haz su cierre (lo cotizado contra lo real y lo aprendido para la próxima vez).</span>
           <button className="btn btn-primary btn-xs" onClick={() => setVerCierre(true)}>Cerrar el trabajo</button>
         </div>
@@ -304,15 +305,10 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
           })} />
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
-        {tarjetas.map(([t, v, sub]) => (
-          <div key={t} className="kpi-card"><p className="label-muted">{t}</p><p className="kpi-value" style={{ fontSize: '1.05rem' }}>{v}</p>
-            {sub && <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{sub}</span>}</div>
-        ))}
-      </div>
+      <Cifras>{tarjetas.map(([t, v, sub]) => <Cifra key={t} titulo={t} valor={v} detalle={sub} />)}</Cifras>
 
       {base.dif.length > 0 && (
-        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, background: 'var(--y-soft)', fontSize: '0.8rem', color: 'var(--text)' }}>
+        <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, background: 'var(--y-soft)', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
           <b>No cuadra al peso con el resultado guardado del trabajo:</b>
           <ul style={{ margin: '4px 0', paddingLeft: '1.1rem' }}>
             {base.dif.map(d => <li key={d.campo}>{d.nombre}: aquí {formatCLP(d.aqui)}, guardado {formatCLP(d.base)} (diferencia {formatCLP(d.diferencia)})</li>)}
@@ -323,12 +319,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
         </div>
       )}
 
-      <div role="tablist" aria-label="Vistas del análisis" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        {VISTAS.map(([v, t]) => (
-          <button key={v} role="tab" aria-selected={vista === v} className="btn btn-sm" onClick={() => setVista(v)}
-            style={{ background: vista === v ? 'var(--y-brand)' : 'var(--bg3)', color: vista === v ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
-        ))}
-      </div>
+      <Segmentos etiqueta="Vistas del análisis" valor={vista} onCambio={setVista} opciones={VISTAS.map(([clave, texto]) => ({ clave, texto }))} />
 
       {vista === 'resumen' && <Resumen a={a} />}
       {vista === 'materiales' && <Materiales {...props} cotId={cotId} onRegistrarCompra={() => setModal({ tipo: 'compra' })} />}
@@ -353,7 +344,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
           position: 'sticky', bottom: 0, zIndex: 5, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0.6rem 0.8rem',
           background: 'var(--bg2)', border: '1px solid var(--border2)', borderTop: '2px solid var(--y-brand)', borderRadius: 8, boxShadow: '0 -4px 12px rgba(0,0,0,0.08)',
         }}>
-          <span style={{ fontSize: '0.84rem', color: 'var(--text)' }}>
+          <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             Editando el presupuesto · para gastar <b>{formatCLP(Math.round(borrador!.reduce((s, l) => s + totalLinea(l), 0)))}</b> · queda <Queda v={a.queda} /></span>
           <span style={{ flex: 1 }} />
           <button className="btn btn-ghost btn-sm" onClick={restablecer} disabled={guardando}><RotateCcw size={13} /> Copiar de nuevo la cotización</button>

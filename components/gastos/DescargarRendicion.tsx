@@ -17,7 +17,6 @@ import { fondosService } from '@/services/fondos';
 import { archivosOT, CATEGORIAS_GASTO, gastosService } from '@/services/operacion';
 import { folioProyecto } from '@/services/fase5';
 import { libroDelFondo, type FilaLibro } from '@/lib/fondos';
-import { logoDocumento } from '@/lib/logoMarca';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal } from '@/utils';
@@ -65,7 +64,7 @@ export default function DescargarRendicion({ uid, nombre, onCerrar }: { uid: str
         boleta: g.boleta_path ? urls[g.boleta_path] || null : null,
       }));
       const blob = await pdf(
-        <RendicionPDF empresa={{ ...empresa, logo_url: logoDocumento(empresa, { absoluto: true }) }} datos={{
+        <RendicionPDF empresa={empresa} datos={{
           persona: nombre, desde, hasta, generada: hoy,
           fondoInicio: inicio.fondo, fondoFin: fin.fondo, deudaInicio: inicio.deuda, deudaFin: fin.deuda,
           movimientos: movs.filter(m => m.fecha >= desde && m.fecha <= hasta).reverse(), gastos: filas,
@@ -89,7 +88,7 @@ export default function DescargarRendicion({ uid, nombre, onCerrar }: { uid: str
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="label-muted">Hasta</span>
           <input className="input" type="date" value={hasta} onChange={e => setHasta(e.target.value)} /></label>
       </div>
-      <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--muted)' }}>
+      <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
         Trae el fondo al empezar y al terminar, lo entregado y devuelto, cada gasto con lo que salió del fondo y lo que puso, y una hoja por boleta.
       </p>
     </Modal>

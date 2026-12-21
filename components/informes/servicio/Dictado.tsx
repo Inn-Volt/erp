@@ -77,7 +77,7 @@ export function BotonDictar({ onTexto, className = '' }: { onTexto: (dictado: st
     } catch { toastError('No se pudo usar el micrófono: revisa el permiso del navegador, o usa el micrófono del teclado.'); }
   };
 
-  const base = `inline-flex h-11 items-center gap-2 rounded-full px-4 text-[0.9rem] font-semibold ${className}`;
+  const base = `inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold ${className}`;
   if (estado === 'grabando') {
     return (
       <button type="button" onClick={() => grabadora.current?.stop()} className={`${base} bg-red-600 text-white`} aria-label="Terminar el dictado">

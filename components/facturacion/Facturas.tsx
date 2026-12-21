@@ -10,11 +10,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Copy, Landmark, Loader2, Mail, MessageCircle, RefreshCw, Save, Search, Wallet, X } from 'lucide-react';
+import { CheckCircle2, Copy, Landmark, Loader2, Mail, MessageCircle, RefreshCw, Save, Wallet, X } from 'lucide-react';
+import { BarraLista, Chip, Cifra, Cifras, Fila, Vacio } from '@/components/Piezas';
 import Conciliacion from '@/components/facturacion/Conciliacion';
 import { EmitirDTE } from '@/components/facturacion/FacturaElectronica';
 import type { EmpresaInfo } from '@/types';
 import { supabase } from '@/lib/supabase';
+import { enlaceTrabajo } from '@/lib/enlaces';
 import { useFase } from '@/lib/fases';
 import { correoAutomatico, enviarCorreo } from '@/lib/correo';
 import FaltaSQL from '@/components/FaltaSQL';
@@ -30,16 +32,16 @@ const etapa = (e: EtapaCobro) => ETAPAS_COBRO.find(x => x.clave === e) || ETAPAS
 const vencida = (p: PorFacturar) => p.etapa === 'facturado' && saldo(p) > 0 && !!p.vencimiento && p.vencimiento < fechaLocal();
 /** Lo que muestra la lista: primero el pago (vencida, pagada, abonada) y si no, en qué va la factura. */
 const estadoFila = (p: PorFacturar): { nombre: string; color: string } =>
-  vencida(p) ? { nombre: 'Vencida', color: '#dc2626' }
-  : cobroPagado(p) ? { nombre: p.etapa === 'facturado' ? 'Pagada' : 'Pagada · sin factura', color: '#16a34a' }
+  vencida(p) ? { nombre: 'Vencida', color: 'var(--danger)' }
+  : cobroPagado(p) ? { nombre: p.etapa === 'facturado' ? 'Pagada' : 'Pagada · sin factura', color: 'var(--success)' }
   : cobroAbonado(p) ? { nombre: 'Pago parcial', color: '#0891b2' }
   : etapa(p.etapa);
 /** Días desde que se facturó (o desde que llegó, si no tiene fecha de factura). */
 const diasFactura = (p: PorFacturar) => Math.max(0, Math.floor((Date.parse(fechaLocal()) - Date.parse(p.fecha_factura || p.created_at.slice(0, 10))) / 864e5));
 const TRAMOS = [
-  { clave: '0-30', nombre: '0 a 30 días', color: '#2563eb', de: 0, a: 30 },
-  { clave: '31-60', nombre: '31 a 60 días', color: '#d97706', de: 31, a: 60 },
-  { clave: '60+', nombre: 'Más de 60 días', color: '#dc2626', de: 61, a: Infinity },
+  { clave: '0-30', nombre: '0 a 30 días', color: 'var(--info)', de: 0, a: 30 },
+  { clave: '31-60', nombre: '31 a 60 días', color: 'var(--warning)', de: 31, a: 60 },
+  { clave: '60+', nombre: 'Más de 60 días', color: 'var(--danger)', de: 61, a: Infinity },
 ] as const;
 type Tramo = typeof TRAMOS[number]['clave'];
 const tramoDe = (p: PorFacturar): Tramo => { const d = diasFactura(p); return d <= 30 ? '0-30' : d <= 60 ? '31-60' : '60+'; };
@@ -66,7 +68,7 @@ function Recordatorio({ p, empresa }: { p: PorFacturar; empresa: EmpresaInfo | n
   return (
     <div style={{ background: 'var(--bg3)', borderRadius: 8, padding: '0.7rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <span className="label-muted">Recordatorio de pago para el cliente</span>
-      <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text)', whiteSpace: 'pre-wrap' }}>{texto}</p>
+      <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--text)', whiteSpace: 'pre-wrap' }}>{texto}</p>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-ghost btn-sm" onClick={copiar}><Copy size={13} /> Copiar</button>
         {tel && <a className="btn btn-ghost btn-sm" href={`https://wa.me/${tel.length === 9 ? `56${tel}` : tel}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noreferrer"><MessageCircle size={13} /> WhatsApp</a>}
@@ -101,7 +103,7 @@ function EnMoneda({ d, puedeActualizar, onValor }: { d: PorFacturar; puedeActual
     onValor(v.valor, v.fecha);
   };
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: '0.82rem', color: 'var(--text)' }}>
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
       <span style={{ flex: 1, minWidth: 200 }}>
         Este cobro es de <b>{uf ? `${cantidad} UF` : `US$ ${cantidad}`}</b>
         {d.valor_moneda ? <span style={{ color: 'var(--muted)' }}> · en pesos con {uf ? 'la UF' : 'el dólar'} {d.fecha_valor ? `del ${formatDate(d.fecha_valor)}` : ''} ({valor(Number(d.valor_moneda))})</span> : null}
@@ -174,12 +176,12 @@ function Ficha({ p, puedeEditar, empresa, conAbonos, onClose, onGuardado }: {
               onValor={(valor, fecha) => set({ monto: Math.round(Number(d.monto_moneda) * valor), valor_moneda: valor, fecha_valor: fecha })} />
           )}
           {d.etapa !== 'sin_cobro' && conAbonos && (
-            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>Los pagos del cliente se anotan como abonos del trabajo, en la pestaña «Cobranza».</p>
+            <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Los pagos del cliente se anotan como abonos del trabajo, en la pestaña «Cobranza».</p>
           )}
           {d.etapa !== 'sin_cobro' && !conAbonos && (
             <div style={{ background: 'var(--bg3)', borderRadius: 8, padding: '0.7rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
               <span className="label-muted">Pago del cliente</span>
-              <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>
+              <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                 Anótalo apenas llegue, aunque todavía no haya factura (un anticipo, por ejemplo): con eso el cobro queda pagado.</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 10 }}>
                 <div><label className="label-muted" style={lbl}>Monto pagado</label>
@@ -188,7 +190,7 @@ function Ficha({ p, puedeEditar, empresa, conAbonos, onClose, onGuardado }: {
                 <div><label className="label-muted" style={lbl}>Fecha de pago</label><input className="input" type="date" value={d.fecha_pago || ''} onChange={e => set({ fecha_pago: e.target.value })} /></div>
               </div>
               {cobroPagado(d) ? (
-                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--success)', display: 'flex', gap: 6, alignItems: 'center' }}>
+                <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--success)', display: 'flex', gap: 6, alignItems: 'center' }}>
                   <CheckCircle2 size={14} aria-hidden /> Pagado.{d.etapa !== 'facturado' ? ' Falta la factura: cuando la emitas, anota su número y pásalo a «Facturado».' : ''}</p>
               ) : puedeEditar && (
                 <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }}
@@ -200,8 +202,8 @@ function Ficha({ p, puedeEditar, empresa, conAbonos, onClose, onGuardado }: {
           <EmitirDTE p={p} puedeEmitir={puedeEditar} onEmitida={onGuardado} />
           {!conAbonos && p.etapa === 'facturado' && saldo(p) > 0 && <Recordatorio p={p} empresa={empresa} />}
           <div><label className="label-muted" style={lbl}>Notas</label><textarea className="input" rows={2} value={d.notas || ''} onChange={e => set({ notas: e.target.value })} /></div>
-          {d.cotizacion_id && <Link href={`/cotizador?edit=${d.cotizacion_id}`} style={{ fontSize: '0.85rem' }}>Ver el trabajo {d.cotizaciones ? `IV-${String(d.cotizaciones.folio).padStart(4, '0')}` : ''}</Link>}
-          {d.ot_id && !d.cotizacion_id && <Link href={`/ordenes/${d.ot_id}`} style={{ fontSize: '0.85rem' }}>Ver {folioOT(d.ordenes_trabajo?.folio)}</Link>}
+          {d.cotizacion_id && <Link href={enlaceTrabajo(d.cotizacion_id, 'cobranza')} style={{ fontSize: 'var(--fs-md)' }}>Ver el trabajo {d.cotizaciones ? `IV-${String(d.cotizaciones.folio).padStart(4, '0')}` : ''}</Link>}
+          {d.ot_id && !d.cotizacion_id && <Link href={`/ordenes/${d.ot_id}`} style={{ fontSize: 'var(--fs-md)' }}>Ver {folioOT(d.ordenes_trabajo?.folio)}</Link>}
         </fieldset>
         {puedeEditar && (
           <div style={{ padding: '0.9rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -240,11 +242,11 @@ export default function Facturas({ conAbonos = false }: { conAbonos?: boolean })
 
   const total = (f: (p: PorFacturar) => boolean, v: (p: PorFacturar) => number = p => Number(p.monto)) => filas.filter(f).reduce((s, p) => s + v(p), 0);
   const kpis = [
-    { t: 'Por facturar', v: total(p => !['facturado', 'sin_cobro'].includes(p.etapa)), c: '#d97706', f: 'pendientes' as const },
+    { t: 'Por facturar', v: total(p => !['facturado', 'sin_cobro'].includes(p.etapa)), c: 'var(--warning)', f: 'pendientes' as const },
     // Con abonos lo pagado se sigue en Cobranza: aquí solo la factura.
-    ...(conAbonos ? [{ t: 'Facturado', v: total(p => p.etapa === 'facturado'), c: '#16a34a', f: 'facturado' as const }] : [
-      { t: 'Por cobrar', v: total(cobroAbierto, saldo), c: '#2563eb', f: 'por_cobrar' as const },
-      { t: 'Vencido', v: total(vencida, saldo), c: '#dc2626', f: 'por_cobrar' as const },
+    ...(conAbonos ? [{ t: 'Facturado', v: total(p => p.etapa === 'facturado'), c: 'var(--success)', f: 'facturado' as const }] : [
+      { t: 'Por cobrar', v: total(cobroAbierto, saldo), c: 'var(--info)', f: 'por_cobrar' as const },
+      { t: 'Vencido', v: total(vencida, saldo), c: 'var(--danger)', f: 'por_cobrar' as const },
     ]),
   ];
 
@@ -271,13 +273,9 @@ export default function Facturas({ conAbonos = false }: { conAbonos?: boolean })
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8, marginBottom: 12 }}>
-        {kpis.map(k => (
-          <button key={k.t} className="kpi-card" style={{ cursor: 'pointer', textAlign: 'left' }} onClick={() => { setFiltro(k.f); setTramo(''); }}>
-            <p className="label-muted">{k.t}</p><p className="kpi-value" style={{ color: k.c }}>{formatCLP(k.v)}</p>
-          </button>
-        ))}
-      </div>
+      <Cifras>
+        {kpis.map(k => <Cifra key={k.t} titulo={k.t} valor={formatCLP(k.v)} color={k.c} activa={filtro === k.f} onClick={() => { setFiltro(k.f); setTramo(''); }} />)}
+      </Cifras>
 
       {porCobrar.length > 0 && (
         <div className="panel-y" style={{ padding: '0.8rem 1rem', marginBottom: 12, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -289,7 +287,7 @@ export default function Facturas({ conAbonos = false }: { conAbonos?: boolean })
               <button key={t.clave} type="button" onClick={() => { setFiltro('por_cobrar'); setTramo(activo ? '' : t.clave); }}
                 style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, padding: '0.45rem 0.8rem', borderRadius: 8, cursor: 'pointer',
                   border: `1px solid ${activo ? t.color : 'var(--border2)'}`, background: activo ? `color-mix(in srgb, ${t.color} 8%, transparent)` : 'transparent' }}>
-                <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{t.nombre} · {enTramo.length}</span>
+                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{t.nombre} · {enTramo.length}</span>
                 <b style={{ color: enTramo.length ? t.color : 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(enTramo.reduce((s, p) => s + saldo(p), 0))}</b>
               </button>
             );
@@ -298,38 +296,28 @@ export default function Facturas({ conAbonos = false }: { conAbonos?: boolean })
       )}
 
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-            <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-            <input className="input" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar cliente, OT, factura u OC…" style={{ paddingLeft: '2.2rem' }} />
-          </div>
+        <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar cliente, OT, factura u OC…">
           <select className="input" style={{ maxWidth: 200 }} value={filtro} onChange={e => { setFiltro(e.target.value as typeof filtro); setTramo(''); }}>
             <option value="pendientes">Pendientes de facturar</option>
             {!conAbonos && <><option value="por_cobrar">Por cobrar (falta el pago)</option><option value="pagadas">Pagadas</option></>}
             <option value="todas">Todas</option>
             {ETAPAS_COBRO.map(e => <option key={e.clave} value={e.clave}>{e.nombre}</option>)}
           </select>
-        </div>
+        </BarraLista>
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 120 }} /></div>
-          : lista.length === 0 ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>Nada en esta vista.</p>
+          : lista.length === 0 ? <Vacio titulo={busca ? 'Nada coincide' : 'Nada en esta vista'} />
           : lista.map(p => { const e = conAbonos ? etapa(p.etapa) : estadoFila(p); return (
-            <button key={p.id} onClick={() => setAbierta(p)} style={{ display: 'flex', width: '100%', gap: 12, padding: '0.85rem 1rem', borderTop: '1px solid var(--border2)', background: 'none', border: 'none', borderTopStyle: 'solid', cursor: 'pointer', textAlign: 'left', alignItems: 'center' }}>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.descripcion || 'Cobro'}</span>
-                <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                  {p.clientes?.nombre_cliente || 'Sin cliente'}
-                  {p.numero_oc ? ` · OC ${p.numero_oc}` : ''}{p.numero_factura ? ` · Fact. ${p.numero_factura}` : ''}
-                  {p.vencimiento && p.etapa === 'facturado' ? ` · vence ${formatDate(p.vencimiento)}` : ''}
-                  {p.etapa === 'facturado' && saldo(p) > 0 ? ` · facturada hace ${diasFactura(p)} d` : ''}
-                  {!conAbonos && cobroAbonado(p) ? ` · pagado ${formatCLP(Number(p.monto_pagado))} de ${formatCLP(Number(p.monto))}` : ''}
-                </span>
-              </span>
-              <span style={{ textAlign: 'right' }}>
-                <span style={{ display: 'block', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(!conAbonos && cobroAbierto(p) ? saldo(p) : Number(p.monto))}</span>
-                <span className="badge" style={{ background: e.color, color: '#fff', fontSize: '0.7rem' }}>{e.nombre}</span>
-              </span>
-            </button>); })}
-        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.78rem' }}>{lista.length} registros</div>
+            <Fila key={p.id} onClick={() => setAbierta(p)} titulo={p.descripcion || 'Cobro'}
+              detalle={<>
+                {p.clientes?.nombre_cliente || 'Sin cliente'}
+                {p.numero_oc ? ` · OC ${p.numero_oc}` : ''}{p.numero_factura ? ` · Fact. ${p.numero_factura}` : ''}
+                {p.vencimiento && p.etapa === 'facturado' ? ` · vence ${formatDate(p.vencimiento)}` : ''}
+                {p.etapa === 'facturado' && saldo(p) > 0 ? ` · facturada hace ${diasFactura(p)} d` : ''}
+                {!conAbonos && cobroAbonado(p) ? ` · pagado ${formatCLP(Number(p.monto_pagado))} de ${formatCLP(Number(p.monto))}` : ''}
+              </>}
+              lado={<><b>{formatCLP(!conAbonos && cobroAbierto(p) ? saldo(p) : Number(p.monto))}</b><Chip color={e.color}>{e.nombre}</Chip></>} />
+          ); })}
+        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{lista.length} registros</div>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Comercial → Ajustes de cotización (TecApp): validez, aclaraciones y garantías (las mismas
+ * Configuración → Ajustes de cotización (TecApp): validez, aclaraciones y garantías (las mismas
  * para todas las cotizaciones, con o sin plantilla), «Importante», correo de «Cómo aceptar», mensajes de envío, presentación,
  * respuesta en línea y el próximo N° (con motivo; nunca baja). Los datos de la empresa
  * (nombre, RUT, logo, giro, banco) siguen en Configuración → Empresas.
@@ -12,8 +12,7 @@ import { revisarPlan } from '@/lib/cotizador/planCobro';
 import { PLAN_COBRO_BASE } from '@/lib/cotizador/tipos';
 import EditorFormato from '@/components/EditorFormato';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ArrowLeft, Loader2, Save } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import NumeroInput from '@/components/NumeroInput';
@@ -41,7 +40,7 @@ export default function AjustesCotPage() {
       .catch(e => { if (faltaFase4(e)) setFalta(true); else toastError(e instanceof Error ? e.message : 'No se pudo cargar'); });
   }, [toastError]);
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Comercial" title="Ajustes de cotización" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Ajustes de cotización" /><FaltaSQL /></div>;
   if (!a) return <div className="skeleton" style={{ height: 300 }} />;
 
   const guardar = async () => {
@@ -80,8 +79,7 @@ export default function AjustesCotPage() {
   const fila = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 } as const;
   return (
     <div className="anim-in">
-      <Link href="/cotizador/historial" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: '0.85rem', color: 'var(--muted)', marginBottom: 6 }}><ArrowLeft size={14} /> Cotizaciones</Link>
-      <PageHeader eyebrow="Comercial" title="Ajustes de cotización" subtitle="Valen para las cotizaciones nuevas. Los datos de la empresa (logo, RUT, giro, banco) están en Configuración."
+      <PageHeader title="Ajustes de cotización" subtitle="Valen para las cotizaciones nuevas. Los datos de la empresa (logo, RUT, giro, banco) están en Configuración."
         actions={<button className="btn btn-primary" onClick={guardar} disabled={guardando}>{guardando ? <Loader2 size={14} className="iv-spin" /> : <Save size={14} />} Guardar</button>} />
       <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={fila}>
@@ -108,18 +106,18 @@ export default function AjustesCotPage() {
           <div style={fila}>
             <label><span className="label-muted">Costo por hora general (sueldo + leyes ÷ horas)</span>
               <NumeroInput className="input" prefijo="$" value={a.costo_hora ?? 0} onChange={v => setA({ ...a, costo_hora: v })} placeholder="Ej.: 9.500" />
-              <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Para las horas de quien no tiene un costo propio, y el valor inicial de la cuadrilla y del traslado.</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Para las horas de quien no tiene un costo propio, y el valor inicial de la cuadrilla y del traslado.</span>
               {equilibrio !== null && equilibrio !== Number(a.costo_hora) && (
-                <span style={{ fontSize: '0.74rem', color: 'var(--text)', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text)', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                   Sugerido por Costos de la empresa: {formatCLP(equilibrio)} (tarifa de equilibrio)
                   <button type="button" className="btn btn-ghost btn-xs" onClick={() => setA({ ...a, costo_hora: equilibrio })}>Usar</button></span>
               )}</label>
             <label><span className="label-muted">Descuento máximo sin aprobación (%)</span>
               <NumeroInput className="input" sufijo="%" value={a.descuento_max ?? null} onChange={v => setA({ ...a, descuento_max: v })} onVacio={() => setA({ ...a, descuento_max: null })} placeholder="Sin límite" />
-              <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Sobre esto, el vendedor pide aprobación antes de enviar.</span></label>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Sobre esto, el vendedor pide aprobación antes de enviar.</span></label>
             <label><span className="label-muted">Utilidad mínima sin aprobación (%)</span>
               <NumeroInput className="input" sufijo="%" value={a.utilidad_min ?? null} onChange={v => setA({ ...a, utilidad_min: v })} onVacio={() => setA({ ...a, utilidad_min: null })} placeholder="Sin mínimo" />
-              <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Bajo esto, también se pide aprobación. Aprueba quien tiene el permiso «Autorizar descuentos y utilidad baja».</span></label>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Bajo esto, también se pide aprobación. Aprueba quien tiene el permiso «Autorizar descuentos y utilidad baja».</span></label>
           </div>
         </>}
         {'facturacion_activa' in a && <>
@@ -130,7 +128,7 @@ export default function AjustesCotPage() {
           <div style={fila}>
             <label><span className="label-muted">PPM (% de lo abonado sin IVA)</span>
               <NumeroInput className="input" sufijo="%" decimales={3} mostrarCero value={a.ppm_pct ?? 0} onChange={v => setA({ ...a, ppm_pct: v })} />
-              <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Pago provisional mensual del impuesto a la renta. El % lo define tu contador según tu régimen; en 0 no se descuenta. El IVA se descuenta solo, según lo que lleve cada cotización.</span></label>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Pago provisional mensual del impuesto a la renta. El % lo define tu contador según tu régimen; en 0 no se descuenta. El IVA se descuenta solo, según lo que lleve cada cotización.</span></label>
           </div>
         </>}
         <div style={fila}>
@@ -173,28 +171,28 @@ export default function AjustesCotPage() {
                 <span className="label-muted">Bloques que se muestran</span>
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 4 }}>
                   {bloques.map(([k, t]) => (
-                    <label key={k} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.86rem', color: 'var(--text)' }}>
+                    <label key={k} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                       <input type="checkbox" checked={dz[k] !== false} onChange={e => setDz({ [k]: e.target.checked })} style={{ accentColor: 'var(--y-brand)' }} /> {t}</label>
                   ))}
                 </div>
               </div>
               <div>
-                <span className="label-muted">Datos del encabezado («Preparado para» y junto al N°)</span>
+                <span className="label-muted">Datos del encabezado («Preparada para» y junto al N°)</span>
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 4 }}>
                   {DATOS_ENCABEZADO.map(x => (
-                    <label key={x.clave} title={x.ejemplo} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.86rem', color: 'var(--text)' }}>
+                    <label key={x.clave} title={x.ejemplo} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                       <input type="checkbox" checked={datoEncabezadoVisible(dz.encabezado, x.clave)} style={{ accentColor: 'var(--y-brand)' }}
                         onChange={e => setDz({ encabezado: { ...(dz.encabezado || {}), [x.clave]: e.target.checked } })} /> {x.nombre}</label>
                   ))}
                 </div>
-                <p style={{ margin: '4px 0 0', fontSize: '0.74rem', color: 'var(--muted)' }}>El nombre del cliente siempre sale. Lo que no tenga dato no se imprime aunque esté marcado.</p>
+                <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>El nombre del cliente siempre sale. Lo que no tenga dato no se imprime aunque esté marcado.</p>
               </div>
-              <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>Para ver cómo queda, abre una plantilla en Cotizaciones → Plantillas y usa «Vista previa».</p>
+              <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Para ver cómo queda, abre una plantilla en Cotizaciones → Plantillas y usa «Vista previa».</p>
             </div>
           );
         })()}
         <p className="section-label" style={{ margin: '6px 0 0' }}>Mensajes de envío</p>
-        <p style={{ fontSize: '0.76rem', color: 'var(--muted)', margin: 0 }}>Puedes usar {'{cliente} {numero} {titulo} {total} {enlace} {vendedor} {empresa}'}.</p>
+        <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: 0 }}>Puedes usar {'{cliente} {numero} {titulo} {total} {enlace} {vendedor} {empresa}'}.</p>
         <label><span className="label-muted">Asunto del correo</span><input className="input" value={a.asunto_correo || ''} onChange={e => setA({ ...a, asunto_correo: e.target.value })} /></label>
         <label><span className="label-muted">Mensaje del correo</span><textarea className="input" rows={5} value={a.mensaje_correo || ''} onChange={e => setA({ ...a, mensaje_correo: e.target.value })} /></label>
         <label><span className="label-muted">Mensaje de WhatsApp</span><textarea className="input" rows={3} value={a.mensaje_whatsapp || ''} onChange={e => setA({ ...a, mensaje_whatsapp: e.target.value })} /></label>

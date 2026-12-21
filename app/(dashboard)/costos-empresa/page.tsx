@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { Cifra, Cifras } from '@/components/Piezas';
 import FaltaSQL from '@/components/FaltaSQL';
 import NumeroInput from '@/components/NumeroInput';
 import { useFase } from '@/lib/fases';
@@ -78,7 +79,7 @@ export default function CostosEmpresaPage() {
   const uf = ufDia?.uf ?? PARAMETROS_VIGENTES.uf;
   const m = useMemo(() => modeloCostos({ personas: internos, gastos: par?.gastos || [], horasPorOmision: par?.horasFacturables, uf }), [internos, par, uf]);
 
-  if (!fase26) return <div className="anim-in"><PageHeader eyebrow="Finanzas" title="Costos de la empresa" /><FaltaSQL archivo="supabase_fase26_costos_empresa.sql" /></div>;
+  if (!fase26) return <div className="anim-in"><PageHeader title="Costos de la empresa" /><FaltaSQL archivo="supabase_fase26_costos_empresa.sql" /></div>;
   if (!equipo || !par) return <div className={`skeleton ${s.cargando}`} />;
 
   const guardarPersona = async (t: Trabajador, patch: Partial<Trabajador>) => {
@@ -107,7 +108,7 @@ export default function CostosEmpresaPage() {
 
   return (
     <div className={`anim-in ${s.pagina}`}>
-      <PageHeader eyebrow="Finanzas" title="Costos de la empresa"
+      <PageHeader title="Costos de la empresa"
         subtitle="Lo que cuesta mantener InnVolt cada mes y lo mínimo que tiene que valer una hora propia para no perder." />
 
       <div className={s.explica}>
@@ -118,15 +119,12 @@ export default function CostosEmpresaPage() {
 
       {m.avisos.map(a => <div key={a} className={s.aviso}><AlertTriangle size={15} aria-hidden /> <span>{a}</span></div>)}
 
-      <div className={s.kpis}>
-        <div className="kpi-card"><p className="label-muted">Meta del mes</p><p className="kpi-value">{formatCLP(m.metaMes)}</p>
-          <span className={s.kpiSub}>equipo {formatCLP(m.costoEquipo)} + fijos {formatCLP(m.gastosFijos)}</span></div>
-        <div className="kpi-card"><p className="label-muted">Tarifa de equilibrio</p>
-          <p className="kpi-value">{m.tarifaEquilibrio ? `${formatCLP(m.tarifaEquilibrio)}/h` : '—'}</p>
-          <span className={s.kpiSub}>{m.tarifaEquilibrio ? `${formatCLP(m.tarifaEquilibrio * HORAS_DIA_COTIZAR)} por día de ${HORAS_DIA_COTIZAR} h` : 'marca quién es facturable'}</span></div>
-        <div className="kpi-card"><p className="label-muted">Horas facturables del mes</p><p className="kpi-value">{m.horasFacturables} h</p>
-          <span className={s.kpiSub}>{m.porPersona.length} {m.porPersona.length === 1 ? 'persona' : 'personas'} facturables</span></div>
-      </div>
+      <Cifras>
+        <Cifra titulo="Meta del mes" valor={formatCLP(m.metaMes)} detalle={`equipo ${formatCLP(m.costoEquipo)} + fijos ${formatCLP(m.gastosFijos)}`} />
+        <Cifra titulo="Tarifa de equilibrio" valor={m.tarifaEquilibrio ? `${formatCLP(m.tarifaEquilibrio)}/h` : '—'}
+          detalle={m.tarifaEquilibrio ? `${formatCLP(m.tarifaEquilibrio * HORAS_DIA_COTIZAR)} por día de ${HORAS_DIA_COTIZAR} h` : 'marca quién es facturable'} />
+        <Cifra titulo="Horas facturables del mes" valor={`${m.horasFacturables} h`} detalle={`${m.porPersona.length} ${m.porPersona.length === 1 ? 'persona facturable' : 'personas facturables'}`} />
+      </Cifras>
 
       <section className={`panel-y ${s.bloque}`}>
         <div className={s.bloqueCabeza}><h2>Personas facturables</h2><Link className="btn btn-ghost btn-sm" href="/equipo">Mano de obra</Link></div>
@@ -178,9 +176,8 @@ export default function CostosEmpresaPage() {
           <label className={s.campo}><span className="label-muted">Utilidad (de lo que paga el cliente)</span>
             <NumeroInput className="input" sufijo="%" min={0} max={90} mostrarCero value={utilidad} onChange={v => setUtilidad(v || 0)} />
             <span className={s.ayuda}>Solo para ver: no se guarda. La utilidad de verdad se pone en cada cotización, por partida o por ítem.</span></label>
-          <div className="kpi-card"><p className="label-muted">Hora propia con {utilidad} % de utilidad</p>
-            <p className="kpi-value">{conUtilidad ? `${formatCLP(conUtilidad)}/h` : '—'}</p>
-            <span className={s.kpiSub}>{conUtilidad ? `${formatCLP(conUtilidad * HORAS_DIA_COTIZAR)} por día de ${HORAS_DIA_COTIZAR} h · equilibrio ÷ (1 − ${utilidad} %)` : ''}</span></div>
+          <Cifra titulo={`Hora propia con ${utilidad} % de utilidad`} valor={conUtilidad ? `${formatCLP(conUtilidad)}/h` : '—'}
+            detalle={conUtilidad ? `${formatCLP(conUtilidad * HORAS_DIA_COTIZAR)} por día de ${HORAS_DIA_COTIZAR} h · equilibrio ÷ (1 − ${utilidad} %)` : ''} />
         </div>
       </section>
     </div>

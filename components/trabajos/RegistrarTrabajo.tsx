@@ -177,14 +177,14 @@ export default function RegistrarTrabajo({ cotId, clase, lineas, partidas, equip
                     <NumeroInput className="input" value={f.cantidad} decimales={2} sufijo={porDia ? 'd' : 'h'} ariaLabel={porDia ? 'Días' : 'Horas'} onChange={v => cambiar(f.clave, { cantidad: v })} /></label>
                   {f.modalidad !== 'interno' && <label style={lbl}><span className="label-muted">{f.modalidad === 'externo' ? 'Líquido' : 'Monto'} por {porDia ? 'día' : 'hora'}</span>
                     <NumeroInput className="input" prefijo="$" value={f.valor} ariaLabel="Valor" onChange={v => cambiar(f.clave, { valor: v })} /></label>}
-                  {f.modalidad === 'externo' && <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.8rem', color: 'var(--text)', cursor: 'pointer', paddingBottom: 8 }}>
+                  {f.modalidad === 'externo' && <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--text)', cursor: 'pointer', paddingBottom: 8 }}>
                     <input type="checkbox" checked={f.honorarios} onChange={e => cambiar(f.clave, { honorarios: e.target.checked })} style={{ accentColor: 'var(--y-brand)' }} /> Boleta de honorarios</label>}
                   {f.modalidad === 'externo' && f.honorarios && f.pagado && <label style={lbl}><span className="label-muted">N° de la boleta</span>
                     <input className="input" value={f.documento} onChange={e => cambiar(f.clave, { documento: e.target.value })} placeholder="Opcional" /></label>}
-                  {f.modalidad !== 'interno' && <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.8rem', color: 'var(--text)', cursor: 'pointer', paddingBottom: 8 }}>
+                  {f.modalidad !== 'interno' && <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--text)', cursor: 'pointer', paddingBottom: 8 }}>
                     <input type="checkbox" checked={f.pagado} onChange={e => cambiar(f.clave, { pagado: e.target.checked })} style={{ accentColor: 'var(--y-brand)' }} /> Ya se pagó</label>}
                   <span style={{ display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8 }}>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}
+                    <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}
                       title={f.modalidad === 'externo' && f.honorarios ? `Incluye la retención de ${String(retencion).replace('.', ',')} % que se paga al SII` : undefined}>
                       {f.modalidad === 'interno' && ficha?.costo_dia === null ? 'costo de su ficha' : `costo ${formatCLP(costo(f))}`}</span>
                     {!registro && filas.length > 1 && <button className="btn btn-ghost btn-xs" aria-label="Quitar" onClick={() => setFilas(x => x.filter(y => y.clave !== f.clave))}><X size={12} /></button>}
@@ -196,7 +196,7 @@ export default function RegistrarTrabajo({ cotId, clase, lineas, partidas, equip
           </div>
         </div>
         <div style={{ padding: '0.9rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.86rem', color: 'var(--text)' }}>Cuesta <b>{formatCLP(total)}</b></span>
+          <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>Cuesta <b>{formatCLP(total)}</b></span>
           <span style={{ flex: 1 }} />
           <button className="btn btn-ghost" onClick={onCerrar}>Cancelar</button>
           <button className="btn btn-primary" onClick={guardar} disabled={guardando}>{guardando ? <Loader2 size={14} className="iv-spin" /> : <HardHat size={14} />} {registro ? 'Guardar' : 'Registrar'}</button>

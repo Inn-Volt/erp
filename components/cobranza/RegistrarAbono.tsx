@@ -67,7 +67,7 @@ export default function RegistrarAbono({ cotId, folio, abono, saldo, atrasado, i
         <NumeroInput className="input" prefijo="$" decimales={0} value={monto} onChange={v => setMonto(Math.max(0, Math.round(v)))} ariaLabel="Monto del abono" autoFocus />
         {monto > 0 && apartarParaSii(monto, ivaRatio, ppmPct).total > 0 && (() => {
           const ap = apartarParaSii(monto, ivaRatio, ppmPct);
-          return <span style={{ display: 'block', marginTop: 4, fontSize: '0.76rem', color: 'var(--muted)' }}>
+          return <span style={{ display: 'block', marginTop: 4, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
             De este abono, aparta <b style={{ color: 'var(--text)' }}>{formatCLP(ap.total)}</b> para el SII (IVA {formatCLP(ap.iva)}{ap.ppm ? ` + PPM ${formatCLP(ap.ppm)}` : ''}).</span>;
         })()}
         {!abono && atajos.length > 0 && (
@@ -96,7 +96,7 @@ export default function RegistrarAbono({ cotId, folio, abono, saldo, atrasado, i
           <input type="file" hidden accept="image/*,application/pdf" onChange={e => setArchivo(e.target.files?.[0] || null)} />
         </label>
         {(archivo || abono?.comprobante_path) && (
-          <span style={{ fontSize: '0.8rem', color: 'var(--muted)', alignSelf: 'center', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
+          <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', alignSelf: 'center', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
             {archivo ? archivo.name : 'Ya tiene comprobante'}</span>
         )}
       </div>

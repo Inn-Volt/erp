@@ -6,13 +6,15 @@
  * OT y tareas. Se le unen cotizaciones u OT existentes, o se crean nuevas.
  */
 
-import { ChipTrabajo } from '@/components/trabajos/TrabajoPanel';
+import { Chip, Cifra, Cifras } from '@/components/Piezas';
+import { ChipTrabajo } from '@/components/trabajos/ChipEstado';
 import { encendido } from '@/lib/modulos';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, ClipboardList, Edit3, FileText, ListTodo, Plus, Receipt } from 'lucide-react';
+import { ClipboardList, Edit3, FileText, ListTodo, Plus, Receipt } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { enlaceCotizacion } from '@/lib/enlaces';
 import ChipEstadoOT from '@/components/ChipEstadoOT';
 import NuevoProyecto from '@/components/proyectos/NuevoProyecto';
 import { EstadoPill } from '@/components/cotizador/ui';
@@ -87,15 +89,14 @@ export default function DetalleProyectoPage() {
   const avance = conTrabajos ? (r?.trabajos ? Math.round((Number(r.trabajos_terminados) / Number(r.trabajos)) * 100) : 0)
     : r && r.ots ? Math.round((r.ots_terminadas / r.ots) * 100) : 0;
   const verCostos = puede('cotizaciones.ver_costos');
-  const fila: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '0.55rem 1rem', borderTop: '1px solid var(--border2)', fontSize: '0.86rem' };
+  const fila: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '0.55rem 1rem', borderTop: '1px solid var(--border2)', fontSize: 'var(--fs-md)' };
 
   return (
     <div className="anim-in">
       {editar && <NuevoProyecto inicial={p} onCerrar={() => setEditar(false)} onListo={() => { setEditar(false); cargar(); }} />}
-      <Link href="/proyectos" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: '0.85rem', color: 'var(--muted)', marginBottom: 6 }}><ArrowLeft size={14} /> Proyectos</Link>
-      <PageHeader eyebrow={folioProyecto(p.folio)} title={p.nombre}
+      <PageHeader volver={{ href: '/proyectos', label: 'Proyectos' }} eyebrow={folioProyecto(p.folio)} title={p.nombre}
         subtitle={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="badge" style={{ background: e.color, color: '#fff' }}>{e.nombre}</span>
+          <Chip color={e.color}>{e.nombre}</Chip>
           {p.clientes?.nombre_cliente || 'Sin cliente'}{p.responsable_id ? ` · responsable ${equipo[p.responsable_id]?.nombre || ''}` : ''}
           {p.fecha_inicio ? ` · ${formatDate(p.fecha_inicio)}` : ''}{p.fecha_fin ? ` → ${formatDate(p.fecha_fin)}` : ''}</span>}
         actions={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -104,22 +105,21 @@ export default function DetalleProyectoPage() {
         </div>} />
       {p.descripcion && <p style={{ color: 'var(--muted)', marginTop: -6 }}>{p.descripcion}</p>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 8, marginBottom: 12 }}>
-        <div className="kpi-card"><p className="label-muted">Vendido (aprobado)</p><p className="kpi-value">{formatCLP(Number(r?.venta || 0))}</p></div>
-        <div className="kpi-card"><p className="label-muted">Esperando al cliente</p><p className="kpi-value" style={{ color: 'var(--info)' }}>{formatCLP(Number(r?.por_aprobar || 0))}</p></div>
-        {verCostos && conTrabajos && <div className="kpi-card"><p className="label-muted">Costo cotizado</p><p className="kpi-value">{formatCLP(Number(r?.costo_cotizado || 0))}</p></div>}
-        {verCostos && <div className="kpi-card"><p className="label-muted">{conTrabajos ? 'Gastos reales' : 'Costo (materiales + gastos)'}</p><p className="kpi-value">{formatCLP(costo)}</p>
-          {p.presupuesto ? <p style={{ fontSize: '0.74rem', margin: 0, color: costo > Number(p.presupuesto) ? 'var(--danger)' : 'var(--muted)' }}>de {formatCLP(Number(p.presupuesto))} presupuestado</p> : null}</div>}
-        {conTrabajos && <div className="kpi-card"><p className="label-muted">Cobrado</p><p className="kpi-value" style={{ color: 'var(--success)' }}>{formatCLP(Number(r?.cobrado || 0))}</p></div>}
-        {verCostos && <div className="kpi-card"><p className="label-muted">Margen real (venta neta − gastos)</p><p className="kpi-value" style={{ color: ventaNeta - costo >= 0 ? 'var(--success)' : 'var(--danger)' }}>{formatCLP(ventaNeta - costo)}</p></div>}
-        <div className="kpi-card"><p className="label-muted">Avance</p><p className="kpi-value">{avance} %</p><p style={{ fontSize: '0.74rem', margin: 0, color: 'var(--muted)' }}>{conTrabajos ? `${r?.trabajos_terminados || 0} de ${r?.trabajos || 0} trabajos terminados` : `${r?.ots_terminadas || 0} de ${r?.ots || 0} OT terminadas`}</p></div>
-      </div>
+      <Cifras>
+        <Cifra titulo="Vendido" valor={formatCLP(Number(r?.venta || 0))} detalle={Number(r?.por_aprobar || 0) > 0 ? `${formatCLP(Number(r?.por_aprobar))} espera respuesta` : 'Lo aprobado'} />
+        {conTrabajos && <Cifra titulo="Cobrado" valor={formatCLP(Number(r?.cobrado || 0))} />}
+        {verCostos && conTrabajos && <Cifra titulo="Costo cotizado" valor={formatCLP(Number(r?.costo_cotizado || 0))} />}
+        {verCostos && <Cifra titulo={conTrabajos ? 'Gastos reales' : 'Costo (materiales + gastos)'} valor={formatCLP(costo)}
+          detalle={p.presupuesto ? <span style={{ color: costo > Number(p.presupuesto) ? 'var(--danger)' : undefined }}>de {formatCLP(Number(p.presupuesto))} presupuestado</span> : undefined} />}
+        {verCostos && <Cifra titulo="Margen real" valor={formatCLP(ventaNeta - costo)} color={ventaNeta - costo >= 0 ? 'var(--success)' : 'var(--danger)'} detalle="Venta neta − gastos" />}
+        <Cifra titulo="Avance" valor={`${avance} %`} detalle={conTrabajos ? `${r?.trabajos_terminados || 0} de ${r?.trabajos || 0} trabajos terminados` : `${r?.ots_terminadas || 0} de ${r?.ots || 0} OT terminadas`} />
+      </Cifras>
 
       <div className="panel-y" style={{ marginBottom: 12 }}>
         <p className="section-label" style={{ margin: 0, padding: '0.8rem 1rem' }}><FileText size={15} /> Cotizaciones ({cots.length})</p>
         {cots.map(c => (
           <div key={c.id} style={fila}>
-            <Link href={`/cotizador?edit=${c.id}`} style={{ fontWeight: 700 }}>IV-{String(c.folio).padStart(4, '0')}</Link>
+            <Link href={enlaceCotizacion(c)} style={{ fontWeight: 700 }}>IV-{String(c.folio).padStart(4, '0')}</Link>
             <span style={{ flex: 1, color: 'var(--text)' }}>{c.titulo || 'Cotización'}</span>
             <EstadoPill estado={normalizarEstado(c.estado, !!c.enviada_at)} />
             {c.estado === 'Aprobada' && c.trabajo_estado && <ChipTrabajo estado={c.trabajo_estado} />}
@@ -142,7 +142,7 @@ export default function DetalleProyectoPage() {
           <p className="section-label" style={{ margin: 0, flex: 1 }}><Receipt size={15} /> Gastos del proyecto · {formatCLP(Number(r?.gastos || 0))}</p>
           {puede('gastos.crear') && <Link className="btn btn-ghost btn-sm" href={`/gastos?proyecto=${p.id}`}><Plus size={13} /> Rendir gasto</Link>}
         </div>
-        <p style={{ margin: 0, padding: '0 1rem 0.8rem', fontSize: '0.8rem', color: 'var(--muted)' }}>
+        <p style={{ margin: 0, padding: '0 1rem 0.8rem', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           Suma lo rendido en cada trabajo del proyecto y lo rendido directo en el proyecto (visitas, trámites, lo que es de toda la obra).</p>
       </div>
 
@@ -152,7 +152,7 @@ export default function DetalleProyectoPage() {
           <div key={o.id} style={fila}>
             <Link href={`/ordenes/${o.id}`} style={{ fontWeight: 700 }}>{folioOT(o.folio)}</Link>
             <span style={{ flex: 1, color: 'var(--text)' }}>{o.titulo}</span>
-            {o.fecha_programada && <span style={{ color: 'var(--muted)', fontSize: '0.78rem' }}>{formatDate(o.fecha_programada)}</span>}
+            {o.fecha_programada && <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{formatDate(o.fecha_programada)}</span>}
             <ChipEstadoOT estado={o.estado} />
             {gestiona && <button className="btn btn-ghost btn-xs" onClick={() => unir('ordenes_trabajo', o.id, null)}>Quitar</button>}
           </div>
@@ -165,7 +165,7 @@ export default function DetalleProyectoPage() {
             </select>
           </div>
         )}
-        <p style={{ margin: 0, padding: '0.5rem 1rem', fontSize: '0.74rem', color: 'var(--muted)', borderTop: '1px solid var(--border2)' }}>Las OT que nacen de una cotización del proyecto entran solas.</p>
+        <p style={{ margin: 0, padding: '0.5rem 1rem', fontSize: 'var(--fs-xs)', color: 'var(--muted)', borderTop: '1px solid var(--border2)' }}>Las OT que nacen de una cotización del proyecto entran solas.</p>
       </div>}
 
       <div className="panel-y">
@@ -176,7 +176,7 @@ export default function DetalleProyectoPage() {
         {tareas.map(t => (
           <div key={t.id} style={{ ...fila, opacity: t.estado === 'hecha' ? 0.55 : 1 }}>
             <span style={{ flex: 1, color: 'var(--text)', textDecoration: t.estado === 'hecha' ? 'line-through' : 'none' }}>{t.titulo}</span>
-            <span style={{ color: 'var(--muted)', fontSize: '0.78rem' }}>{t.asignado_id ? equipo[t.asignado_id]?.nombre : ''}{t.fecha_limite ? ` · ${formatDate(t.fecha_limite)}` : ''}</span>
+            <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{t.asignado_id ? equipo[t.asignado_id]?.nombre : ''}{t.fecha_limite ? ` · ${formatDate(t.fecha_limite)}` : ''}</span>
           </div>
         ))}
       </div>

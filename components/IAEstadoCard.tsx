@@ -7,6 +7,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { Sparkles, Loader2, CheckCircle2, XCircle, Circle } from 'lucide-react';
+import { Bloque } from '@/components/Piezas';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 
 type P = 'groq' | 'gemini' | 'anthropic';
@@ -49,15 +50,12 @@ export default function IAEstadoCard() {
   };
 
   return (
-    <div style={{ background: 'var(--bg2)', border: '1px solid var(--border2)', borderTop: '2px solid var(--y-brand)', padding: '1.5rem', gridColumn: '1 / -1' }}>
-      <p style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '0.78rem', color: 'var(--y)', marginBottom: '0.5rem' }}>
-        <Sparkles size={13} /> Inteligencia artificial
-      </p>
-      <p style={{ fontSize: '0.78rem', color: 'var(--muted)', marginBottom: '1rem', lineHeight: 1.5 }}>
+    <Bloque relleno titulo="Inteligencia artificial">
+      <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginBottom: '1rem', lineHeight: 1.5 }}>
         La app prueba los proveedores en orden y salta al siguiente si uno se agota. Con Groq + Gemini tienes ~1.500 consultas gratis al día.
         Las keys se configuran en <b>Netlify → Site configuration → Environment variables</b> (y en <code>.env.local</code> para desarrollo).
       </p>
-      {error && <p style={{ color: 'var(--danger)', fontSize: '0.8rem' }}>{error}</p>}
+      {error && <p style={{ color: 'var(--danger)', fontSize: 'var(--fs-sm)' }}>{error}</p>}
       {!estado && !error && <Loader2 size={18} className="iv-spin" style={{ color: 'var(--y)' }} />}
       {estado && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '8px' }}>
@@ -72,31 +70,31 @@ export default function IAEstadoCard() {
                     {on ? <CheckCircle2 size={14} color="var(--success)" /> : <Circle size={14} color="var(--faint)" />}
                     {INFO[p].nombre}
                   </span>
-                  {on && <span style={{ fontSize: '0.7rem', color: 'var(--y)', fontWeight: 700 }}>{pos + 1}º en usarse</span>}
+                  {on && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--y)', fontWeight: 700 }}>{pos + 1}º en usarse</span>}
                 </div>
-                <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>{INFO[p].costo}</span>
+                <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{INFO[p].costo}</span>
                 {on ? (
                   <>
-                    <span style={{ fontSize: '0.7rem', color: 'var(--faint)', fontFamily: 'monospace' }}>{estado.modelos[p]}</span>
+                    <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--faint)', fontFamily: 'monospace' }}>{estado.modelos[p]}</span>
                     {p === 'groq' && estado.vision?.groq && (
-                      <span style={{ fontSize: '0.7rem', color: 'var(--faint)' }}>
+                      <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--faint)' }}>
                         Boletas y facturas (fotos): <span style={{ fontFamily: 'monospace' }}>{estado.vision.groq}</span></span>
                     )}
                     <button onClick={() => probar(p)} disabled={probando !== null} className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start', marginTop: 4 }}>
                       {probando === p ? <Loader2 size={12} className="iv-spin" /> : <Sparkles size={12} />} Probar
                     </button>
                     {r && (
-                      <span style={{ fontSize: '0.72rem', display: 'inline-flex', alignItems: 'center', gap: 5, color: r.ok ? 'var(--success)' : 'var(--danger)' }}>
+                      <span style={{ fontSize: 'var(--fs-xs)', display: 'inline-flex', alignItems: 'center', gap: 5, color: r.ok ? 'var(--success)' : 'var(--danger)' }}>
                         {r.ok ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
                         {r.ok ? `Funciona (${(r.ms / 1000).toFixed(1)} s)` : r.detalle}
                       </span>
                     )}
                   </>
                 ) : (
-                  <span style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>
+                  <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
                     No configurado. Crea la key en{' '}
                     <a href={INFO[p].link} target="_blank" rel="noreferrer" style={{ color: 'var(--y)' }}>{INFO[p].linkTxt}</a>{' '}
-                    y agrégala como <code style={{ fontSize: '0.7rem' }}>{INFO[p].env}</code>.
+                    y agrégala como <code style={{ fontSize: 'var(--fs-xs)' }}>{INFO[p].env}</code>.
                   </span>
                 )}
               </div>
@@ -104,6 +102,6 @@ export default function IAEstadoCard() {
           })}
         </div>
       )}
-    </div>
+    </Bloque>
   );
 }

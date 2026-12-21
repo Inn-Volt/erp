@@ -1,0 +1,25 @@
+.fecha::first-letter { text-transform: uppercase; }
+.fecha { display: inline-block; }
+.cargando { display: flex; flex-direction: column; gap: 0.75rem; }
+.lista { margin: 0.75rem 0 1rem; }
+.pendiente { display: flex; align-items: center; gap: 0.85rem; padding: 0.75rem 1rem; border-top: 1px solid rgb(var(--line-soft)); color: rgb(var(--content)); text-decoration: none; }
+.pendiente:first-child { border-top: none; }
+.pendiente:hover { background: var(--hover-bg); }
+.icono { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: var(--r-md); color: var(--tono); background: color-mix(in srgb, var(--tono) 11%, transparent); }
+.texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.texto > b { font-size: var(--fs-md); font-weight: 600; }
+.texto > span { font-size: var(--fs-sm); color: rgb(var(--content-muted)); }
+.monto { flex-shrink: 0; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.accion { flex-shrink: 0; min-width: 118px; }
+.mas { width: 100%; height: 42px; border: none; border-top: 1px solid rgb(var(--line-soft)); background: none; color: var(--y); font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.mas:hover { background: var(--hover-bg); }
+.dos { display: grid; align-items: start; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.cobrado { display: flex; flex-direction: column; gap: 3px; width: 104px; font-size: var(--fs-xs); color: rgb(var(--content-muted)); }
+.dia { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; width: 40px; font-size: var(--fs-xs); line-height: 1.25; color: rgb(var(--content-muted)); }
+.dia > b { font-size: var(--fs-lg); color: rgb(var(--content)); }
+/* En el celular toda la fila es el botón: el rótulo de la acción sobra. */
+@media (max-width: 640px) {
+  .accion { display: none; }
+  .pendiente { align-items: flex-start; }
+  .texto > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}

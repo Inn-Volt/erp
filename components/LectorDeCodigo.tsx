@@ -273,7 +273,7 @@ export default function LectorDeCodigo({ titulo = 'Escanear código o QR', onLei
 
         <div style={{ padding: '1rem 1.25rem' }}>
           {error ? (
-            <p style={{ background: 'var(--danger-soft)', color: 'var(--danger)', borderRadius: 10, padding: '0.75rem', fontSize: '0.88rem', lineHeight: 1.45 }}>{error}</p>
+            <p style={{ background: 'var(--danger-soft)', color: 'var(--danger)', borderRadius: 10, padding: '0.75rem', fontSize: 'var(--fs-md)', lineHeight: 1.45 }}>{error}</p>
           ) : (
             <>
               <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 12, background: '#000' }}>
@@ -283,7 +283,7 @@ export default function LectorDeCodigo({ titulo = 'Escanear código o QR', onLei
                   <div style={{ height: 96, width: '85%', borderRadius: 10, border: '2px solid var(--y-brand)', boxShadow: '0 0 0 9999px rgba(0,0,0,0.25)' }} />
                 </div>
                 {preparando && (
-                  <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#fff', fontSize: '0.85rem' }}>
+                  <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#fff', fontSize: 'var(--fs-md)' }}>
                     <Loader2 size={16} className="iv-spin" /> Abriendo cámara…
                   </div>
                 )}
@@ -305,11 +305,11 @@ export default function LectorDeCodigo({ titulo = 'Escanear código o QR', onLei
 
               <div style={{ minHeight: 44, marginTop: '0.75rem' }}>
                 {aviso ? (
-                  <p style={{ fontSize: '0.9rem', fontWeight: 500, color: aviso.ok ? 'var(--success)' : 'var(--text)' }}>{aviso.mensaje}</p>
+                  <p style={{ fontSize: 'var(--fs-md)', fontWeight: 500, color: aviso.ok ? 'var(--success)' : 'var(--text)' }}>{aviso.mensaje}</p>
                 ) : confirmando ? (
-                  <p style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Confirmando lectura… {confirmando.veces}/{confirmando.de}</p>
+                  <p style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>Confirmando lectura… {confirmando.veces}/{confirmando.de}</p>
                 ) : (
-                  <p style={{ fontSize: '0.85rem', color: 'var(--muted)', lineHeight: 1.45 }}>
+                  <p style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)', lineHeight: 1.45 }}>
                     Apunta al código de barras o QR del material. Puedes leer varios seguidos sin cerrar; para sumar otra unidad del mismo, retíralo de la vista y vuelve a apuntar. Si no enfoca, aléjate unos 15 cm.
                   </p>
                 )}
@@ -319,7 +319,7 @@ export default function LectorDeCodigo({ titulo = 'Escanear código o QR', onLei
         </div>
 
         <div style={{ padding: '0.85rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>{aceptados > 0 ? `${aceptados} ${aceptados === 1 ? 'lectura agregada' : 'lecturas agregadas'}` : ''}</span>
+          <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{aceptados > 0 ? `${aceptados} ${aceptados === 1 ? 'lectura agregada' : 'lecturas agregadas'}` : ''}</span>
           <button onClick={onCerrar} className="btn btn-primary">Listo</button>
         </div>
       </div>

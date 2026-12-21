@@ -17,7 +17,7 @@ import { formatCLP } from '@/utils';
 
 const lbl = { display: 'block', marginBottom: 5 } as const;
 const grilla = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 10 } as const;
-const titulo = { margin: '4px 0 0', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--muted)' } as const;
+const titulo = { margin: '4px 0 0', fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--muted)' } as const;
 const CONTRATOS: [Contrato, string][] = [['indefinido', 'Indefinido'], ['plazo_fijo', 'Plazo fijo'], ['indefinido_11', 'Indefinido, 11 años o más']];
 
 export default function ValoresLegales({ inicial, onCerrar, onGuardar }: {
@@ -48,7 +48,7 @@ export default function ValoresLegales({ inicial, onCerrar, onGuardar }: {
       <button className="btn btn-ghost" onClick={onCerrar}>Cancelar</button>
       <button className="btn btn-primary" onClick={guardar} disabled={guardando}>{guardando ? <Loader2 size={14} className="iv-spin" /> : <Check size={14} />} Guardar y recalcular</button>
     </>}>
-      <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--muted)' }}>
+      <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
         Revísalos cada mes en <a href="https://www.previred.com/indicadores-previsionales/" target="_blank" rel="noreferrer">Previred</a> (UF, topes, AFP, cesantía,
         asignación familiar) y en el <a href="https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026.htm" target="_blank" rel="noreferrer">SII</a> (UTM).
         Al guardar se vuelve a calcular el costo de las fichas que usan la calculadora.
@@ -80,7 +80,7 @@ export default function ValoresLegales({ inicial, onCerrar, onGuardar }: {
         <span /><span className="label-muted">Trabajador</span><span className="label-muted">Empleador</span>
         {CONTRATOS.map(([c, t]) => (
           <span key={c} style={{ display: 'contents' }}>
-            <span style={{ fontSize: '0.84rem', color: 'var(--text)' }}>{t}</span>
+            <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{t}</span>
             <NumeroInput className="input" sufijo="%" mostrarCero value={p.cesantia[c].trabajador} ariaLabel={`${t}: trabajador`}
               onChange={v => set({ cesantia: { ...p.cesantia, [c]: { ...p.cesantia[c], trabajador: v ?? 0 } } })} />
             <NumeroInput className="input" sufijo="%" mostrarCero value={p.cesantia[c].empleador} ariaLabel={`${t}: empleador`}
@@ -118,7 +118,7 @@ export default function ValoresLegales({ inicial, onCerrar, onGuardar }: {
       </div>
 
       <p style={titulo}>Impuesto único (tabla mensual, en UTM)</p>
-      <div style={{ fontSize: '0.8rem', color: 'var(--text)', display: 'grid', gridTemplateColumns: 'auto auto auto', gap: '2px 16px', justifyContent: 'start' }}>
+      <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--text)', display: 'grid', gridTemplateColumns: 'auto auto auto', gap: '2px 16px', justifyContent: 'start' }}>
         <b>Hasta</b><b>Factor</b><b>Rebaja</b>
         {p.impuesto.map((t, i) => (
           <span key={i} style={{ display: 'contents' }}>
@@ -128,7 +128,7 @@ export default function ValoresLegales({ inicial, onCerrar, onGuardar }: {
           </span>
         ))}
       </div>
-      <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--muted)' }}>Los tramos en UTM solo cambian por ley; en pesos se mueven con la UTM de cada mes.</p>
+      <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Los tramos en UTM solo cambian por ley; en pesos se mueven con la UTM de cada mes.</p>
     </Modal>
   );
 }

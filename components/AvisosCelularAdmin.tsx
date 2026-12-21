@@ -27,7 +27,7 @@ const ESTADO_AVISO: Record<string, { texto: string; color: string }> = {
   enviado: { texto: 'Llegó', color: 'var(--success)' },
   enviando: { texto: 'Enviando…', color: 'var(--muted)' },
   sin_equipos: { texto: 'Sin equipos', color: 'var(--muted)' },
-  sin_config: { texto: 'Sin configurar', color: '#d97706' },
+  sin_config: { texto: 'Sin configurar', color: 'var(--warning)' },
   leida: { texto: 'Ya lo vio en la app', color: 'var(--muted)' },
   error: { texto: 'Falló', color: 'var(--danger)' },
 };
@@ -41,9 +41,9 @@ const fecha = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('es-C
 
 function Punto({ ok, texto, ayuda }: { ok: boolean; texto: string; ayuda?: string }) {
   return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: '0.85rem', padding: '0.2rem 0' }}>
-      {ok ? <CheckCircle2 size={16} color="var(--success)" style={{ flexShrink: 0, marginTop: 1 }} /> : <CircleAlert size={16} color="#d97706" style={{ flexShrink: 0, marginTop: 1 }} />}
-      <span style={{ color: 'var(--text)' }}>{texto}{!ok && ayuda ? <span style={{ display: 'block', fontSize: '0.76rem', color: 'var(--muted)' }}>{ayuda}</span> : null}</span>
+    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 'var(--fs-md)', padding: '0.2rem 0' }}>
+      {ok ? <CheckCircle2 size={16} color="var(--success)" style={{ flexShrink: 0, marginTop: 1 }} /> : <CircleAlert size={16} color="var(--warning)" style={{ flexShrink: 0, marginTop: 1 }} />}
+      <span style={{ color: 'var(--text)' }}>{texto}{!ok && ayuda ? <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{ayuda}</span> : null}</span>
     </div>
   );
 }
@@ -93,7 +93,7 @@ export default function AvisosCelularAdmin() {
         <button type="button" className="btn btn-ghost btn-sm" onClick={leer} disabled={cargando} aria-label="Revisar de nuevo">
           {cargando ? <Loader2 size={13} className="iv-spin" /> : <RefreshCw size={13} />} Revisar</button>
       </div>
-      <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--muted)' }}>
+      <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
         Todo aviso de la campana (visitas, cotizaciones, OT, tareas, pedidos, gastos, pagos, solicitudes…) llega también a los equipos de la persona, aunque la app esté cerrada. Si un envío falla, la base lo reintenta sola.
       </p>
 
@@ -119,10 +119,10 @@ export default function AvisosCelularAdmin() {
 
       {e?.equipos && (
         <details>
-          <summary style={{ cursor: 'pointer', fontSize: '0.84rem', color: 'var(--text)' }}>Equipos con avisos activos ({e.equipos.length})</summary>
-          {e.equipos.length === 0 ? <p style={{ fontSize: '0.8rem', color: 'var(--muted)', margin: '6px 0' }}>Nadie los ha activado todavía. Cada persona los activa en su equipo desde Inicio o Mi cuenta.</p> : (
+          <summary style={{ cursor: 'pointer', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>Equipos con avisos activos ({e.equipos.length})</summary>
+          {e.equipos.length === 0 ? <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', margin: '6px 0' }}>Nadie los ha activado todavía. Cada persona los activa en su equipo desde Inicio o Mi cuenta.</p> : (
             <TablaAdaptable corte="chico">
-              <table style={{ width: '100%', fontSize: '0.8rem', borderCollapse: 'collapse', marginTop: 6 }}>
+              <table style={{ width: '100%', fontSize: 'var(--fs-sm)', borderCollapse: 'collapse', marginTop: 6 }}>
                 <thead><tr style={{ color: 'var(--muted)', textAlign: 'left' }}><th style={{ padding: 4 }}>Persona</th><th style={{ padding: 4 }}>Equipo</th><th style={{ padding: 4 }}>Último recibido</th><th style={{ padding: 4 }}>Fallos</th></tr></thead>
                 <tbody>
                   {e.equipos.map((q, i) => (
@@ -142,12 +142,12 @@ export default function AvisosCelularAdmin() {
 
       {e?.avisos && (
         <details>
-          <summary style={{ cursor: 'pointer', fontSize: '0.84rem', color: 'var(--text)' }}>
+          <summary style={{ cursor: 'pointer', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             Últimos avisos{resumen.length ? ` · 24 h: ${resumen.map(([k, n]) => `${n} ${EN_RESUMEN[k]?.[n === 1 ? 0 : 1] || k}`).join(', ')}` : ''}
           </summary>
-          {e.avisos.length === 0 ? <p style={{ fontSize: '0.8rem', color: 'var(--muted)', margin: '6px 0' }}>Todavía no hay avisos con envío al celular.</p> : (
+          {e.avisos.length === 0 ? <p style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', margin: '6px 0' }}>Todavía no hay avisos con envío al celular.</p> : (
             <TablaAdaptable corte="chico">
-              <table style={{ width: '100%', fontSize: '0.8rem', borderCollapse: 'collapse', marginTop: 6 }}>
+              <table style={{ width: '100%', fontSize: 'var(--fs-sm)', borderCollapse: 'collapse', marginTop: 6 }}>
                 <thead><tr style={{ color: 'var(--muted)', textAlign: 'left' }}><th style={{ padding: 4 }}>Cuándo</th><th style={{ padding: 4 }}>Para</th><th style={{ padding: 4 }}>Aviso</th><th style={{ padding: 4 }}>Celular</th></tr></thead>
                 <tbody>
                   {e.avisos.map((a, i) => {
@@ -159,7 +159,7 @@ export default function AvisosCelularAdmin() {
                         <td style={{ padding: 4 }}>{a.titulo}</td>
                         <td style={{ padding: 4, color: est.color, whiteSpace: 'nowrap' }} title={a.push_detalle || ''}>
                           {est.texto}{a.push_intentos > 1 ? ` (${a.push_intentos} intentos)` : ''}
-                          {a.push_estado === 'error' && a.push_detalle ? <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--muted)', whiteSpace: 'normal' }}>{a.push_detalle}</span> : null}
+                          {a.push_estado === 'error' && a.push_detalle ? <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)', whiteSpace: 'normal' }}>{a.push_detalle}</span> : null}
                         </td>
                       </tr>
                     );

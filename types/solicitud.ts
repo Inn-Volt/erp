@@ -84,24 +84,21 @@ export const TIPO_SERVICIO_OPCIONES: { key: TipoServicio; label: string }[] = [
 export const TIPO_SERVICIO_LABEL: Record<TipoServicio, string> =
   Object.fromEntries(TIPO_SERVICIO_OPCIONES.map(o => [o.key, o.label])) as Record<TipoServicio, string>;
 
-export const PRIORIDAD_META: Record<PrioridadSolicitud, { color: string; bg: string }> = {
-  Baja:    { color: 'var(--muted)',   bg: 'var(--hover-bg)' },
-  Media:   { color: 'var(--info)',    bg: 'var(--info-soft)' },
-  Alta:    { color: 'var(--y)',       bg: 'var(--y-soft)' },
-  Urgente: { color: 'var(--danger)',  bg: 'rgba(220,38,38,0.08)' },
+export const PRIORIDAD_COLOR: Record<PrioridadSolicitud, string> = {
+  Baja: 'var(--muted)', Media: 'var(--info)', Alta: 'var(--y)', Urgente: 'var(--danger)',
 };
 
-export const ESTADO_SOLICITUD_META: Record<EstadoSolicitud, { label: string; color: string; bg: string }> = {
-  NUEVA:               { label: 'Nueva',                color: 'var(--info)',    bg: 'var(--info-soft)' },
-  EN_REVISION:         { label: 'En revisión',          color: 'var(--y)',       bg: 'var(--y-soft)' },
-  ANALIZADA_IA:        { label: 'Analizada por IA',      color: 'var(--y)',       bg: 'var(--y-soft)' },
-  PENDIENTE_INFO:      { label: 'Pendiente de info',     color: 'var(--danger)',  bg: 'rgba(220,38,38,0.08)' },
-  VISITA_AGENDADA:     { label: 'Visita agendada',       color: 'var(--info)',    bg: 'var(--info-soft)' },
-  LISTA_COTIZAR:       { label: 'Lista para cotizar',    color: 'var(--success)', bg: 'var(--success-soft)' },
-  COTIZACION_GENERADA: { label: 'Cotización generada',   color: 'var(--success)', bg: 'var(--success-soft)' },
-  CERRADA:             { label: 'Cerrada',               color: 'var(--muted)',   bg: 'var(--hover-bg)' },
-  CANCELADA:           { label: 'Cancelada',             color: 'var(--muted)',   bg: 'var(--hover-bg)' },
-  NO_VIABLE:           { label: 'No viable',             color: 'var(--danger)',  bg: 'rgba(220,38,38,0.08)' },
+export const ESTADO_SOLICITUD_META: Record<EstadoSolicitud, { label: string; color: string }> = {
+  NUEVA:               { label: 'Nueva',                color: 'var(--info)' },
+  EN_REVISION:         { label: 'En revisión',          color: 'var(--y)' },
+  ANALIZADA_IA:        { label: 'Analizada por IA',      color: 'var(--y)' },
+  PENDIENTE_INFO:      { label: 'Pendiente de info',     color: 'var(--danger)' },
+  VISITA_AGENDADA:     { label: 'Visita agendada',       color: 'var(--info)' },
+  LISTA_COTIZAR:       { label: 'Lista para cotizar',    color: 'var(--success)' },
+  COTIZACION_GENERADA: { label: 'Cotización generada',   color: 'var(--success)' },
+  CERRADA:             { label: 'Cerrada',               color: 'var(--muted)' },
+  CANCELADA:           { label: 'Cancelada',             color: 'var(--muted)' },
+  NO_VIABLE:           { label: 'No viable',             color: 'var(--danger)' },
 };
 
 /** Orden de estados para el selector (flujo natural). */

@@ -30,10 +30,11 @@ async function pedirIA<T>(cuerpo: object): Promise<T> {
 }
 
 export const informesServicio = {
-  async listar(de: { agendamiento_id?: string; cotizacion_id?: string } = {}): Promise<InformeResumen[]> {
+  async listar(de: { agendamiento_id?: string; cotizacion_id?: string; cliente_id?: string } = {}): Promise<InformeResumen[]> {
     let q = supabase.from('informes_servicio').select(SEL_LISTA).order('fecha', { ascending: false }).order('folio', { ascending: false }).limit(300);
     if (de.agendamiento_id) q = q.eq('agendamiento_id', de.agendamiento_id);
     if (de.cotizacion_id) q = q.eq('cotizacion_id', de.cotizacion_id);
+    if (de.cliente_id) q = q.eq('cliente_id', de.cliente_id);
     const { data, error } = await q;
     if (error) throw error;
     return (data || []) as InformeResumen[];

@@ -8,10 +8,10 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ClipboardList, Plus, Search, Loader2, X, CalendarDays, User, MapPin } from 'lucide-react';
+import { ClipboardList, Plus, Loader2, X } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { BarraLista, Cifra, Cifras, Fila, Vacio } from '@/components/Piezas';
 import FaltaSQL from '@/components/FaltaSQL';
 import ChipEstadoOT from '@/components/ChipEstadoOT';
 import PlantillasInforme from '@/components/ot/PlantillasInforme';
@@ -153,63 +153,43 @@ export default function OrdenesPage() {
 
   const cuenta = (e: EstadoOT) => ots.filter(o => o.estado === e).length;
 
-  if (falta) return <div className="anim-in"><PageHeader eyebrow="Operación" title="Órdenes de trabajo" /><FaltaSQL /></div>;
+  if (falta) return <div className="anim-in"><PageHeader title="Órdenes de trabajo" /><FaltaSQL /></div>;
 
   return (
     <div className="anim-in">
       {nueva && <NuevaOT clientes={clientes} equipo={Object.values(equipo)} inicial={inicial} onClose={() => { setNueva(false); setInicial(null); }} onCreada={id => router.push(`/ordenes/${id}`)} />}
-      <PageHeader eyebrow="Operación" title="Órdenes de trabajo"
+      <PageHeader title="Órdenes de trabajo"
         subtitle="Lo que hay que ejecutar. Cada cotización aceptada crea su OT sola."
         actions={puede('ot.crear') ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="btn btn-ghost" onClick={() => setPlantillas(true)}>Plantillas de informe</button>
           <button className="btn btn-primary" onClick={() => setNueva(true)}><Plus size={14} /> Nueva OT</button></div> : null} />
       {plantillas && <PlantillasInforme onCerrar={() => setPlantillas(false)} />}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 8, marginBottom: 12 }}>
+      <Cifras>
         {ESTADOS_OT.filter(e => ABIERTAS.includes(e.clave)).map(e => (
-          <button key={e.clave} onClick={() => setFiltro(filtro === e.clave ? 'abiertas' : e.clave)} className="kpi-card"
-            style={{ cursor: 'pointer', textAlign: 'left', border: filtro === e.clave ? `1px solid ${e.color}` : undefined }}>
-            <p className="label-muted">{e.nombre}</p>
-            <p className="kpi-value" style={{ color: e.color }}>{cuenta(e.clave)}</p>
-          </button>
+          <Cifra key={e.clave} titulo={e.nombre} valor={cuenta(e.clave)} activa={filtro === e.clave} onClick={() => setFiltro(filtro === e.clave ? 'abiertas' : e.clave)} />
         ))}
-      </div>
+      </Cifras>
 
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-            <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-            <input className="input" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar OT, cliente o dirección…" style={{ paddingLeft: '2.2rem' }} />
-          </div>
+        <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar OT, cliente o dirección…">
           <select className="input" style={{ maxWidth: 190 }} value={filtro} onChange={e => setFiltro(e.target.value as typeof filtro)}>
             <option value="abiertas">Abiertas</option><option value="todas">Todas</option>
             {ESTADOS_OT.map(e => <option key={e.clave} value={e.clave}>{e.nombre}</option>)}
           </select>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.86rem', color: 'var(--text)', cursor: 'pointer' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer' }}>
             <input type="checkbox" checked={mias} onChange={e => setMias(e.target.checked)} style={{ accentColor: 'var(--y-brand)' }} /> Solo las mías
           </label>
-        </div>
+        </BarraLista>
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 120 }} /></div>
-          : lista.length === 0 ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>No hay órdenes en esta vista.</p>
+          : lista.length === 0 ? <Vacio icono={ClipboardList} titulo="No hay órdenes en esta vista" />
           : lista.map(o => (
-            <Link key={o.id} href={`/ordenes/${o.id}`} style={{ display: 'flex', gap: 12, padding: '0.85rem 1rem', borderTop: '1px solid var(--border2)', textDecoration: 'none', alignItems: 'flex-start' }}>
-              <span style={{ fontWeight: 700, color: 'var(--y)', fontSize: '0.86rem', minWidth: 64, fontVariantNumeric: 'tabular-nums' }}>{folioOT(o.folio)}</span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.titulo}</span>
-                <span style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.8rem', fontSize: '0.78rem', color: 'var(--muted)', marginTop: 3 }}>
-                  {o.clientes?.nombre_cliente && <span><User size={11} style={{ verticalAlign: -1 }} /> {o.clientes.nombre_cliente}</span>}
-                  {o.direccion && <span style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><MapPin size={11} style={{ verticalAlign: -1 }} /> {o.direccion}</span>}
-                  {o.fecha_programada && <span><CalendarDays size={11} style={{ verticalAlign: -1 }} /> {formatDate(o.fecha_programada)}</span>}
-                  {o.tecnicos.length > 0 && <span>{o.tecnicos.map(t => equipo[t]?.nombre?.split(' ')[0] || '…').join(', ')}</span>}
-                </span>
-              </span>
-              <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                <ChipEstadoOT estado={o.estado} />
-                {o.prioridad !== 'Media' && <span style={{ fontSize: '0.72rem', color: o.prioridad === 'Urgente' || o.prioridad === 'Alta' ? 'var(--danger)' : 'var(--muted)' }}>{o.prioridad}</span>}
-              </span>
-            </Link>
+            <Fila key={o.id} href={`/ordenes/${o.id}`} folio={folioOT(o.folio)} titulo={o.titulo}
+              detalle={[o.clientes?.nombre_cliente, o.direccion, o.fecha_programada && formatDate(o.fecha_programada), o.tecnicos.map(t => equipo[t]?.nombre?.split(' ')[0] || '…').join(', ')].filter(Boolean).join(' · ')}
+              lado={<><ChipEstadoOT estado={o.estado} />
+                {o.prioridad !== 'Media' && <small style={{ color: o.prioridad === 'Urgente' || o.prioridad === 'Alta' ? 'var(--danger)' : 'var(--muted)' }}>Prioridad {o.prioridad.toLowerCase()}</small>}</>} />
           ))}
-        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: '0.78rem' }}>{lista.length} órdenes</div>
+        <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{lista.length} órdenes</div>
       </div>
     </div>
   );

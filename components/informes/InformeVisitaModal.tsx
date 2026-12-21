@@ -133,13 +133,13 @@ export default function InformeVisitaModal({ informe: inicial, editable, onCerra
         <button className="btn btn-ghost btn-sm" onClick={cerrar} aria-label="Cerrar" style={{ flexShrink: 0 }}><X size={16} /></button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ margin: 0, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.plantilla_nombre || 'Informe de visita'}</p>
-          <p style={{ margin: 0, fontSize: '0.72rem', color: estadoGuardado === 'sin_red' ? 'var(--danger)' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <p style={{ margin: 0, fontSize: 'var(--fs-xs)', color: estadoGuardado === 'sin_red' ? 'var(--danger)' : 'var(--muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {estadoGuardado === 'sin_red' && <WifiOff size={11} style={{ verticalAlign: -1, marginRight: 3 }} />}
             {folioInforme(d.folio)}{d.plantilla_version ? ` · v${d.plantilla_version}` : ''} · {estadoTexto}
           </p>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={() => onPDF(d)} title="Descargar el PDF de este informe" style={{ flexShrink: 0 }}><Download size={14} /><span className="hide-mobile"> PDF</span></button>
-        {completado && editable && <button className="btn btn-ghost btn-sm" onClick={reabrir} title="Reabrir para corregir" style={{ flexShrink: 0 }}><RotateCcw size={13} /><span className="hide-mobile"> Reabrir</span></button>}
+        <button className="btn btn-ghost btn-sm" onClick={() => onPDF(d)} title="Descargar el PDF de este informe" style={{ flexShrink: 0 }}><Download size={14} /><span className="max-sm:hidden"> PDF</span></button>
+        {completado && editable && <button className="btn btn-ghost btn-sm" onClick={reabrir} title="Reabrir para corregir" style={{ flexShrink: 0 }}><RotateCcw size={13} /><span className="max-sm:hidden"> Reabrir</span></button>}
       </div>
 
       {total > 1 && (
@@ -148,7 +148,7 @@ export default function InformeVisitaModal({ informe: inicial, editable, onCerra
             const on = i === pasoSeguro; const n = faltanEn(i);
             return (
               <button key={i} id={`paso-informe-${i}`} type="button" onClick={() => setPaso(i)}
-                style={{ flexShrink: 0, cursor: 'pointer', fontSize: '0.78rem', padding: '0.35rem 0.75rem', borderRadius: 999, whiteSpace: 'nowrap',
+                style={{ flexShrink: 0, cursor: 'pointer', fontSize: 'var(--fs-sm)', padding: '0.35rem 0.75rem', borderRadius: 999, whiteSpace: 'nowrap',
                   border: `1px solid ${on ? 'var(--y-brand)' : n ? 'var(--danger)' : 'var(--border2)'}`, background: on ? 'var(--y-soft)' : 'transparent', color: 'var(--text)', fontWeight: on ? 600 : 400 }}>
                 {i + 1}. {t}{n ? ` (${n})` : ''}
               </button>
@@ -161,7 +161,7 @@ export default function InformeVisitaModal({ informe: inicial, editable, onCerra
         <div style={{ maxWidth: 820, margin: '0 auto', minWidth: 0 }}>
           {total > 1 && <p className="section-label" style={{ marginTop: 0 }}>{pasoSeguro + 1} de {total} · {titulos[pasoSeguro]}</p>}
           {pasoSeguro === 0 && !enChecklist && (d.objetivo?.trim() || d.instrucciones?.trim() || d.intro?.trim()) && (
-            <div style={{ border: '1px solid var(--border2)', background: 'var(--bg3)', borderRadius: 10, padding: '0.6rem 0.75rem', marginBottom: 14, fontSize: '0.84rem', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ border: '1px solid var(--border2)', background: 'var(--bg3)', borderRadius: 10, padding: '0.6rem 0.75rem', marginBottom: 14, fontSize: 'var(--fs-md)', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: 6 }}>
               {d.objetivo?.trim() && <span><b>Objetivo:</b> {d.objetivo}</span>}
               {d.instrucciones?.trim() && <span style={{ display: 'flex', gap: 6 }}><Info size={14} color="var(--y)" style={{ flexShrink: 0, marginTop: 2 }} /><span>{d.instrucciones}</span></span>}
               {!d.objetivo?.trim() && !d.instrucciones?.trim() && d.intro?.trim() && <TextoFormato texto={d.intro} style={{ color: 'var(--muted)' }} />}

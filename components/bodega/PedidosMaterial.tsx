@@ -5,6 +5,7 @@
  * despacha a su bodega (camioneta) o directo a la OT. Despachar mueve el stock solo.
  */
 
+import { Chip } from '@/components/Piezas';
 import NumeroInput from '@/components/NumeroInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -18,7 +19,7 @@ import { formatDate } from '@/utils';
 import type { CatalogoItem, Vendedor } from '@/types';
 import { pedirTexto } from '@/components/Dialogos';
 
-const COLOR: Record<Pedido['estado'], string> = { pendiente: '#d97706', parcial: '#2563eb', despachado: '#16a34a', rechazado: '#dc2626', cancelado: '#78716c' };
+const COLOR: Record<Pedido['estado'], string> = { pendiente: 'var(--warning)', parcial: 'var(--info)', despachado: 'var(--success)', rechazado: 'var(--danger)', cancelado: 'var(--faint)' };
 
 export function PedirMaterial({ otId, onCerrar, onListo }: { otId?: string | null; onCerrar: () => void; onListo: () => void }) {
   const { perfil } = usePermisos();
@@ -77,7 +78,7 @@ export function PedirMaterial({ otId, onCerrar, onListo }: { otId?: string | nul
               <div style={{ position: 'absolute', zIndex: 5, left: 0, right: 0, marginTop: 4, background: 'var(--bg2)', border: '1px solid var(--border2)', borderRadius: 8, overflow: 'hidden' }}>
                 {sugeridos.map(c => (
                   <button key={c.id} type="button" onClick={() => { setLineas(ls => ls.some(l => l.articulo.id === c.id) ? ls : [...ls, { articulo: c, cantidad: 1 }]); setBusca(''); }}
-                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.7rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', color: 'var(--text)', cursor: 'pointer', fontSize: '0.85rem' }}>
+                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.7rem', background: 'none', border: 'none', borderBottom: '1px solid var(--border2)', color: 'var(--text)', cursor: 'pointer', fontSize: 'var(--fs-md)' }}>
                     {c.codigo ? <span style={{ color: 'var(--muted)' }}>{c.codigo} · </span> : null}{c.descripcion}</button>
                 ))}
               </div>
@@ -85,10 +86,10 @@ export function PedirMaterial({ otId, onCerrar, onListo }: { otId?: string | nul
           </div>
           {lineas.map((l, i) => (
             <div key={l.articulo.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span style={{ flex: 1, fontSize: '0.86rem', color: 'var(--text)' }}>{l.articulo.descripcion}</span>
+              <span style={{ flex: 1, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{l.articulo.descripcion}</span>
               <NumeroInput className="input" min={0} decimales={3} value={l.cantidad} envoltura={{ width: 90 }}
                 onChange={v => setLineas(ls => ls.map((x, j) => (j === i ? { ...x, cantidad: v } : x)))} />
-              <span style={{ fontSize: '0.74rem', color: 'var(--muted)', width: 30 }}>{l.articulo.unidad}</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', width: 30 }}>{l.articulo.unidad}</span>
               <button type="button" className="btn btn-ghost btn-xs" onClick={() => setLineas(ls => ls.filter((_, j) => j !== i))}><Trash2 size={12} /></button>
             </div>
           ))}
@@ -135,8 +136,8 @@ function Despachar({ pedido, bodegas, stock, onCerrar, onListo }: { pedido: Pedi
         <label><span className="label-muted">Sale de</span>
           <select className="input" value={origen} onChange={e => setOrigen(e.target.value)}>{bodegas.map(b => <option key={b.id} value={b.id}>{b.nombre}</option>)}</select></label>
         {(pedido.pedido_lineas || []).map(l => (
-          <div key={l.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.85rem' }}>
-            <span style={{ flex: 1, color: 'var(--text)' }}>{l.catalogo_items?.descripcion}<span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--muted)' }}>
+          <div key={l.id} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)' }}>
+            <span style={{ flex: 1, color: 'var(--text)' }}>{l.catalogo_items?.descripcion}<span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
               pidió {Number(l.cantidad)} · despachado {Number(l.despachada)} · hay {hay(l.articulo_id)}</span></span>
             <NumeroInput className="input" min={0} decimales={3} envoltura={{ width: 90 }} value={cant[l.id] ?? 0} onChange={v => setCant({ ...cant, [l.id]: v })} />
           </div>
@@ -177,17 +178,17 @@ export default function PedidosMaterial({ otId, soloMios, equipo }: { otId?: str
       {despachando && <Despachar pedido={despachando} bodegas={bodegas} stock={stock} onCerrar={() => setDespachando(null)} onListo={() => { setDespachando(null); cargar(); }} />}
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button className="btn btn-ghost btn-sm" onClick={() => setPedir(true)}><Plus size={13} /> Pedir material</button>
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.8rem', color: 'var(--muted)', marginLeft: 'auto' }}>
+        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginLeft: 'auto' }}>
           <input type="checkbox" checked={verCerrados} onChange={e => setVerCerrados(e.target.checked)} style={{ accentColor: 'var(--y-brand)' }} /> Ver despachados y cerrados
         </label>
       </div>
-      {pedidos === null ? <Loader2 size={16} className="iv-spin" /> : lista.length === 0 ? <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--muted)' }}>Sin pedidos {verCerrados ? '' : 'abiertos'}.</p> : lista.map(p => (
-        <div key={p.id} style={{ border: '1px solid var(--border2)', borderLeft: `3px solid ${COLOR[p.estado]}`, borderRadius: 8, padding: '0.55rem 0.7rem', fontSize: '0.84rem' }}>
+      {pedidos === null ? <Loader2 size={16} className="iv-spin" /> : lista.length === 0 ? <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>Sin pedidos {verCerrados ? '' : 'abiertos'}.</p> : lista.map(p => (
+        <div key={p.id} style={{ border: '1px solid var(--border2)', borderLeft: `3px solid ${COLOR[p.estado]}`, borderRadius: 8, padding: '0.55rem 0.7rem', fontSize: 'var(--fs-md)' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <b style={{ color: 'var(--text)' }}>{folioPedido(p.folio)}</b>
-            <span className="badge" style={{ background: COLOR[p.estado], color: '#fff', fontSize: '0.7rem' }}>{p.estado}</span>
+            <Chip color={COLOR[p.estado]}>{p.estado[0].toUpperCase() + p.estado.slice(1)}</Chip>
             {!otId && p.ot_id && p.ordenes_trabajo && <Link href={`/ordenes/${p.ot_id}`}>{folioOT(p.ordenes_trabajo.folio)}</Link>}
-            <span style={{ color: 'var(--muted)', fontSize: '0.76rem' }}>
+            <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
               {p.pedido_por ? equipo[p.pedido_por]?.nombre?.split(' ')[0] : ''} · {formatDate(p.created_at)}{p.para_fecha ? ` · para el ${formatDate(p.para_fecha)}` : ''}
               {p.bodega_destino_id ? ` · a ${nombreBodega(p.bodega_destino_id) || 'su bodega'}` : ''}
             </span>
@@ -201,7 +202,7 @@ export default function PedidosMaterial({ otId, soloMios, equipo }: { otId?: str
               try { await pedidosService.actualizar(p.id, { estado: 'cancelado' }); success('Pedido cancelado'); cargar(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }
             }}>Cancelar</button>}
           </div>
-          <div style={{ marginTop: 4, color: 'var(--muted)', fontSize: '0.78rem' }}>
+          <div style={{ marginTop: 4, color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>
             {(p.pedido_lineas || []).map(l => `${Number(l.cantidad)} ${l.catalogo_items?.unidad || ''} ${l.catalogo_items?.descripcion || ''}${Number(l.despachada) ? ` (${Number(l.despachada)} desp.)` : ''}`).join(' · ')}
             {p.nota ? ` — ${p.nota}` : ''}{p.motivo_rechazo ? ` — Rechazado: ${p.motivo_rechazo}` : ''}
           </div>

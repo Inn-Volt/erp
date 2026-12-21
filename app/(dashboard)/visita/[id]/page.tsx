@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Calendar, CheckCircle2, Clock, Loader2, Mail, MapPin, Pencil, Phone, User } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { Chip } from '@/components/Piezas';
 import LinksMapa from '@/components/LinksMapa';
 import InformesDeVisita from '@/components/informes/InformesDeVisita';
 import InformesServicioDe from '@/components/informes/servicio/InformesServicioDe';
@@ -66,7 +67,7 @@ export default function VisitaPage() {
   if (!v) {
     return (
       <div className="anim-in">
-        <PageHeader eyebrow="Visita" title="Visita no encontrada" subtitle="No existe o no tienes acceso a ella." />
+        <PageHeader title="Visita no encontrada" subtitle="No existe o no tienes acceso a ella." />
         <Link href="/inicio" className="btn btn-ghost"><ArrowLeft size={14} /> Volver a Inicio</Link>
       </div>
     );
@@ -79,7 +80,6 @@ export default function VisitaPage() {
   const fecha = new Date(`${v.fecha}T00:00:00`);
   const hora = [v.hora_inicio?.slice(0, 5), v.hora_fin?.slice(0, 5)].filter(Boolean).join(' a ');
   const direccion = v.direccion || cli?.direccion || '';
-  const meta = ESTADO_AGENDA_META[v.estado];
   const tel = cli?.telefono?.replace(/[^\d+]/g, '');
   const telSitio = v.telefono_sitio?.replace(/[^\d+]/g, '');
   const cerrada = v.estado === 'Realizada' || v.estado === 'Cancelada';
@@ -104,23 +104,23 @@ export default function VisitaPage() {
     finally { setCerrando(false); }
   };
 
-  const fila: React.CSSProperties = { display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: '0.92rem', color: 'var(--text)' };
+  const fila: React.CSSProperties = { display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 'var(--fs-md)', color: 'var(--text)' };
   const icono: React.CSSProperties = { flexShrink: 0, marginTop: 2, color: 'var(--y)' };
-  const sub: React.CSSProperties = { display: 'block', fontSize: '0.78rem', color: 'var(--muted)' };
+  const sub: React.CSSProperties = { display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)' };
 
   return (
     <div className="anim-in" style={{ maxWidth: 860 }}>
-      <PageHeader eyebrow={`Visita VT-${String(v.folio).padStart(4, '0')}`} title={v.titulo}
+      <PageHeader volver={gestiona ? { href: '/agenda', label: 'Agenda' } : { href: '/inicio', label: 'Inicio' }} eyebrow={`Visita VT-${String(v.folio).padStart(4, '0')}`} title={v.titulo}
         subtitle={cli?.nombre_cliente || 'Sin cliente'}
         actions={gestiona ? <Link href={`/agenda?cita=${v.id}`} className="btn btn-ghost btn-sm"><Pencil size={13} /> Editar en la agenda</Link> : null} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 12 }}>
         <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: 99, color: meta.color, background: meta.bg }}>{v.estado}</span>
+            <Chip color={ESTADO_AGENDA_META[v.estado].color}>{v.estado}</Chip>
             {v.tecnico?.nombre || v.tecnico?.email
-              ? <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>Encargado: {v.tecnico.nombre || v.tecnico.email}{soyTecnico ? ' (tú)' : ''}</span>
-              : <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>{RESPONSABLE_LABEL[v.responsable]}</span>}
+              ? <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Encargado: {v.tecnico.nombre || v.tecnico.email}{soyTecnico ? ' (tú)' : ''}</span>
+              : <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{RESPONSABLE_LABEL[v.responsable]}</span>}
           </div>
           <div style={fila}><Calendar size={16} style={icono} />
             <span>{DIAS[fecha.getDay()]} {formatDate(v.fecha)}{hora ? <span style={sub}><Clock size={11} /> {hora}</span> : null}</span></div>
@@ -151,7 +151,7 @@ export default function VisitaPage() {
           )}
           {v.tipos_servicio?.length > 0 && (
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {v.tipos_servicio.map(t => <span key={t} style={{ fontSize: '0.74rem', padding: '0.2rem 0.6rem', borderRadius: 99, border: '1px solid var(--border2)', color: 'var(--muted)' }}>{TIPO_SERVICIO_OPCIONES.find(x => x.key === t)?.label || t}</span>)}
+              {v.tipos_servicio.map(t => <span key={t} style={{ fontSize: 'var(--fs-xs)', padding: '0.2rem 0.6rem', borderRadius: 99, border: '1px solid var(--border2)', color: 'var(--muted)' }}>{TIPO_SERVICIO_OPCIONES.find(x => x.key === t)?.label || t}</span>)}
             </div>
           )}
         </div>
@@ -159,12 +159,12 @@ export default function VisitaPage() {
         <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 12 }}>
           {v.solicitudes?.descripcion && (
             <div><span className="label-muted">Qué pidió el cliente (SOL-{String(v.solicitudes.folio).padStart(4, '0')})</span>
-              <p style={{ margin: '4px 0 0', fontSize: '0.9rem', color: 'var(--text)', whiteSpace: 'pre-wrap' }}>{v.solicitudes.descripcion}</p></div>
+              <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-md)', color: 'var(--text)', whiteSpace: 'pre-wrap' }}>{v.solicitudes.descripcion}</p></div>
           )}
           <div><span className="label-muted">Notas de coordinación</span>
-            <p style={{ margin: '4px 0 0', fontSize: '0.9rem', color: v.notas ? 'var(--text)' : 'var(--muted)', whiteSpace: 'pre-wrap' }}>{v.notas || 'Sin notas.'}</p></div>
+            <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-md)', color: v.notas ? 'var(--text)' : 'var(--muted)', whiteSpace: 'pre-wrap' }}>{v.notas || 'Sin notas.'}</p></div>
           {cli?.notas && <div><span className="label-muted">Sobre el cliente</span>
-            <p style={{ margin: '4px 0 0', fontSize: '0.9rem', color: 'var(--text)', whiteSpace: 'pre-wrap' }}>{cli.notas}</p></div>}
+            <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-md)', color: 'var(--text)', whiteSpace: 'pre-wrap' }}>{cli.notas}</p></div>}
         </div>
       </div>
 
@@ -175,7 +175,7 @@ export default function VisitaPage() {
           contacto: v.contacto_sitio || cli?.contacto_nombre || null, servicios: v.tipos_servicio || [], motivo: v.solicitudes?.descripcion?.trim() || v.notas?.trim() || null,
           fecha: v.fecha, hora_inicio: v.hora_inicio, ...(v.tecnico_id ? { tecnico_id: v.tecnico_id } : {}),
         }} />
-        <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>O llena una planilla (levantamiento, checklist…) por pasos, para cotizar con esos datos.</p>
+        <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>O llena una planilla (levantamiento, checklist…) por pasos, para cotizar con esos datos.</p>
         <InformesDeVisita agendaId={v.id} editable={puedeTrabajar} tiposServicio={v.tipos_servicio}
           datos={() => ({ fecha: v.fecha, titulo: v.titulo, responsable: v.tecnico?.nombre || v.tecnico?.email || RESPONSABLE_LABEL[v.responsable],
             hora: v.hora_inicio?.slice(0, 5) || null, contacto: v.contacto_sitio || cli?.contacto_nombre || null, telefono: v.telefono_sitio || cli?.telefono,

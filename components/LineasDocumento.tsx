@@ -96,14 +96,14 @@ export default function LineasDocumento({ cotId, partidas, partidaPorOmision, li
           </span>
         </div>
       ))}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: '0.8rem' }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 'var(--fs-sm)' }}>
         <button type="button" className="btn btn-ghost btn-xs" onClick={() => onChange([...lineas, nuevaLineaDocumento({ partida_id: partidaPorOmision, presupuesto_linea_id: null })])}>
           <Plus size={12} /> Línea</button>
         <span style={{ flex: 1 }} />
         <span style={{ color: q.cuadra ? 'var(--success)' : 'var(--y)' }}>
           Las líneas suman {formatCLP(q.suma)}{q.cuadra ? ' ✓' : ` · el documento: ${formatCLP(costo)}${total !== costo ? ` (con IVA ${formatCLP(total)})` : ''}`}</span>
       </div>
-      {!q.cuadra && <span style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>Igual se puede guardar: el costo del documento se reparte entre las líneas en proporción a sus montos.</span>}
+      {!q.cuadra && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Igual se puede guardar: el costo del documento se reparte entre las líneas en proporción a sus montos.</span>}
     </div>
   );
 }

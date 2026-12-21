@@ -24,7 +24,7 @@ export const usarPunto = (inf: Pick<InformeAbierto, 'cambiar'>) => (id: string, 
 
 export function PuntoPrioridad({ valor }: { valor: string }) {
   const p = prioridad(valor);
-  return p ? <span className="shrink-0 rounded-full px-2.5 py-0.5 text-[0.74rem] font-semibold" style={{ color: p.color, background: `color-mix(in srgb, ${p.color} 12%, rgb(var(--surface)))` }}>{p.nombre}</span> : null;
+  return p ? <span className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ color: p.color, background: `color-mix(in srgb, ${p.color} 12%, rgb(var(--surface)))` }}>{p.nombre}</span> : null;
 }
 
 export default function PasoPuntos({ inf }: { inf: InformeAbierto }) {
@@ -69,8 +69,8 @@ export default function PasoPuntos({ inf }: { inf: InformeAbierto }) {
       {d.puntos.length === 0 && (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line px-5 py-10 text-center">
           <Camera size={30} className="text-accent" />
-          <p className="m-0 text-[1.05rem] font-bold text-content">Saca la primera foto</p>
-          <p className="m-0 max-w-sm text-[0.9rem] text-content-muted">Después dicta o escribe qué pasa ahí, como te salga. Repite por cada {def.punto.toLowerCase()}: la IA lo ordena y redacta al final.</p>
+          <p className="m-0 text-base font-bold text-content">Saca la primera foto</p>
+          <p className="m-0 max-w-sm text-sm text-content-muted">Después dicta o escribe qué pasa ahí, como te salga. Repite por cada {def.punto.toLowerCase()}: la IA lo ordena y redacta al final.</p>
         </div>
       )}
 
@@ -79,10 +79,10 @@ export default function PasoPuntos({ inf }: { inf: InformeAbierto }) {
         return (
           <section key={p.id} id={`punto-${p.id}`} className={`scroll-mt-3 rounded-2xl border bg-surface ${on ? 'border-[var(--y-brand)]' : 'border-line'}`}>
             <button type="button" aria-expanded={on} onClick={() => setAbierto(on ? null : p.id)} className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--y-soft)] text-[0.85rem] font-bold text-content">{i + 1}</span>
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--y-soft)] text-sm font-bold text-content">{i + 1}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[0.95rem] font-semibold text-content">{tituloPunto(p, i + 1, def)}</span>
-                {!on && p.fotos.length > 0 && <span className="text-[0.78rem] text-content-muted">{p.fotos.length} {p.fotos.length === 1 ? 'foto' : 'fotos'}</span>}
+                <span className="block truncate text-base font-semibold text-content">{tituloPunto(p, i + 1, def)}</span>
+                {!on && p.fotos.length > 0 && <span className="text-[13px] text-content-muted">{p.fotos.length} {p.fotos.length === 1 ? 'foto' : 'fotos'}</span>}
               </span>
               {!on && <PuntoPrioridad valor={p.prioridad} />}
               <ChevronDown size={18} className={`shrink-0 text-content-muted transition-transform ${on ? 'rotate-180' : ''}`} />
