@@ -24,6 +24,7 @@ import { textoPlano, tituloCorto } from '@/lib/textoFormato';
 import { gananciaDesdeUtilidad } from '@/lib/cotizador/utilidad';
 import { aplicarUtilidadDelProyecto, conUtilidadDelProyecto, TIPOS_TRABAJO, utilidadesDelProyecto } from '@/lib/cotizador/margenes';
 import UtilidadProyecto from './UtilidadProyecto';
+import CuadroInterno from './CuadroInterno';
 import PanelRentabilidad from './PanelRentabilidad';
 import CotizacionRapida from './CotizacionRapida';
 import { rentabilidad } from '@/lib/cotizador/rentabilidad';
@@ -80,7 +81,7 @@ import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { marcarSinGuardar } from '@/hooks/useSinGuardar';
 import { linkPublico } from '@/services/cotizaciones';
-import { CATEGORIA_COLORS, CATEGORIA_LABELS, type CatalogoItem, type Cliente, type PartidaIAResuelta, type Vendedor } from '@/types';
+import { type CatalogoItem, type Cliente, type PartidaIAResuelta, type Vendedor } from '@/types';
 import { fechaLocal, formatDate, sumarDias, borradorDesdeAnalisis, mejorMatchCatalogo } from '@/utils';
 import { confirmar } from '@/components/Dialogos';
 
@@ -1047,24 +1048,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
         {d.moneda === 'UF' && <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: '6px 0 0' }}>
           {calc.totales.totalClp !== null ? <>En pesos: {formatMonto(calc.totales.totalClp, 'CLP')} (UF {Number(d.valor_uf).toLocaleString('es-CL')})</> : 'Falta el valor de la UF.'}</p>}
       </div>
-      {puedeCostos && verCostos && (
-        <div className="panel-y" style={{ padding: '1rem' }}>
-          <p className="section-label" style={{ marginTop: 0 }}>Interno (no sale en el PDF)</p>
-          {calc.internos.porCategoria.map(c => (
-            <div key={c.categoria} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--fs-sm)', padding: '0.15rem 0', color: 'var(--text)' }}>
-              <span style={{ color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: CATEGORIA_COLORS[c.categoria] }} />{CATEGORIA_LABELS[c.categoria]}</span>
-              <span>{formatMonto(c.costoConImprevistos, d.moneda)} → {formatMonto(c.utilidad, d.moneda)}</span>
-            </div>
-          ))}
-          <div style={{ borderTop: '1px solid var(--border2)', marginTop: 6, paddingTop: 6, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Costo</span><b>{formatMonto(calc.internos.costoConImprevistos, d.moneda)}</b></div>
-            {calc.internos.imprevistos > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)' }}><span>de eso, imprevistos</span><span>{formatMonto(calc.internos.imprevistos, d.moneda)}</span></div>}
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Utilidad</span>
-              <b style={{ color: calc.internos.utilidad < 0 ? 'var(--danger)' : 'var(--success)' }}>{formatMonto(calc.internos.utilidad, d.moneda)} ({porcentaje(calc.internos.margen)})</b></div>
-          </div>
-        </div>
-      )}
+      {puedeCostos && verCostos && <CuadroInterno internos={calc.internos} moneda={d.moneda} />}
       {puedeCostos && verCostos && fase27 && (
         <PanelRentabilidad conModelo={!!modeloCostos?.tarifaEquilibrio} equilibrio={modeloCostos?.tarifaEquilibrio ?? null} tipoTrabajo={d.tipo_trabajo}
           r={rentabilidad({ resultado: calc, lineas: d.items, partidas: d.partidas, modelo: modeloCostos, utilidades: utilProyecto,
