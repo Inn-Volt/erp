@@ -1,0 +1,12 @@
+/* Costo y utilidad por categoría: cada monto en su propia línea, a la derecha, para que nada se corte
+   en la columna angosta del resumen. */
+.panel { padding: 1rem; }
+.titulo { margin: 0; }
+.columna { margin: 0 0 4px; text-align: right; font-size: var(--fs-xs); color: var(--muted); }
+.categoria { padding: 5px 0; }
+.fila { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: var(--fs-md); color: var(--text); }
+.fila > :last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nombre { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.color { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.sub { padding-left: 16px; font-size: var(--fs-sm); color: var(--muted); }
+.total { border-top: 1px solid var(--border2); margin-top: 5px; padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }

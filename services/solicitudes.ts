@@ -7,6 +7,14 @@ function nuevaEntrada(texto: string): HistorialEntry {
   return { fecha: new Date().toISOString(), texto };
 }
 
+/** El análisis de la IA con sus listas siempre presentes (el modelo a veces omite la que queda vacía). */
+const analisisCompleto = (a: AnalisisIA): AnalisisIA => ({
+  ...a, necesidades: a.necesidades || [], items_sugeridos: a.items_sugeridos || [], informacion_faltante: a.informacion_faltante || [],
+});
+const completa = (s: Solicitud): Solicitud => ({
+  ...s, tipos_servicio: s.tipos_servicio || [], historial: s.historial || [], analisis_ia: s.analisis_ia ? analisisCompleto(s.analisis_ia) : null,
+});
+
 export const solicitudesService = {
   async getAll(): Promise<Solicitud[]> {
     const { data, error } = await supabase
@@ -14,7 +22,7 @@ export const solicitudesService = {
       .select(SELECT)
       .order('folio', { ascending: false });
     if (error) throw error;
-    return (data || []) as Solicitud[];
+    return ((data || []) as Solicitud[]).map(completa);
   },
 
   async getById(id: string): Promise<Solicitud | null> {
@@ -24,7 +32,7 @@ export const solicitudesService = {
       .eq('id', id)
       .single();
     if (error) return null;
-    return data as Solicitud;
+    return completa(data as Solicitud);
   },
 
   async create(
@@ -36,7 +44,7 @@ export const solicitudesService = {
       .select(SELECT)
       .single();
     if (error) throw error;
-    return data as Solicitud;
+    return completa(data as Solicitud);
   },
 
   async update(id: string, patch: Partial<Solicitud>): Promise<Solicitud> {
@@ -47,7 +55,7 @@ export const solicitudesService = {
       .select(SELECT)
       .single();
     if (error) throw error;
-    return data as Solicitud;
+    return completa(data as Solicitud);
   },
 
   async delete(id: string): Promise<void> {
@@ -70,7 +78,8 @@ export const solicitudesService = {
   },
 
   /** Guarda el resultado del análisis de IA y marca la solicitud como analizada. */
-  async guardarAnalisis(id: string, analisis: AnalisisIA, historialActual: HistorialEntry[], reanalisis: boolean): Promise<Solicitud> {
+  async guardarAnalisis(id: string, recibido: AnalisisIA, historialActual: HistorialEntry[], reanalisis: boolean): Promise<Solicitud> {
+    const analisis = analisisCompleto(recibido);
     const faltaInfo = analisis.informacion_faltante.length > 0;
     const historial = [...(historialActual || []), nuevaEntrada(reanalisis ? 'IA reanalizó la solicitud.' : 'IA analizó la solicitud.')];
     return this.update(id, {
