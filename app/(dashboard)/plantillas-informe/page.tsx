@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Archive, ArrowDown, ArrowUp, ClipboardCheck, Copy, Eye, FileDown, Loader2, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { BarraLista, Pestanas, Segmentos, Vacio } from '@/components/Piezas';
 import FaltaSQL from '@/components/FaltaSQL';
 import EditorFormato from '@/components/EditorFormato';
 import FormularioInforme from '@/components/informes/FormularioInforme';
@@ -169,22 +170,11 @@ export default function PlantillasInformePage() {
         actions={edita && !sel ? <button className="btn btn-primary" onClick={() => abrir(nueva(tipo))}><Plus size={14} /> Nueva plantilla</button> : null} />
 
       {!sel && <>
-        <div style={{ display: 'flex', gap: 4, marginBottom: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {(Object.keys(NOMBRE_TIPO) as TipoPlantillaInforme[]).map(t => (
-            <button key={t} className="btn btn-sm" onClick={() => setTipo(t)}
-              style={{ background: tipo === t ? 'var(--y-brand)' : 'var(--bg3)', color: tipo === t ? 'var(--on-accent)' : 'var(--muted)' }}>{NOMBRE_TIPO[t].nombre}</button>
-          ))}
-          <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginLeft: 6 }}>{NOMBRE_TIPO[tipo].ayuda}</span>
-        </div>
-        <div style={{ display: 'flex', gap: 4, marginBottom: 12, flexWrap: 'wrap' }}>
-          {ESTADOS.map(e => (
-            <button key={e.clave} className="btn btn-ghost btn-xs" onClick={() => setEstado(e.clave)}
-              style={{ borderColor: estado === e.clave ? 'var(--y-brand)' : undefined, fontWeight: estado === e.clave ? 700 : 400 }}>
-              {e.nombre} ({deTipo.filter(p => (p.estado || 'activa') === e.clave).length})</button>
-          ))}
-        </div>
+        <Pestanas etiqueta="Tipo de plantilla" valor={tipo} onCambio={setTipo} opciones={(Object.keys(NOMBRE_TIPO) as TipoPlantillaInforme[]).map(t => ({ clave: t, texto: NOMBRE_TIPO[t].nombre }))} />
+        <p style={{ margin: '0 0 0.75rem', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{NOMBRE_TIPO[tipo].ayuda}</p>
         <div className="panel-y">
-          {visibles.length === 0 ? <p style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--muted)', margin: 0 }}>No hay plantillas acá.</p>
+          <BarraLista><Segmentos valor={estado} onCambio={setEstado} opciones={ESTADOS.map(e => ({ clave: e.clave, texto: e.nombre, cuenta: deTipo.filter(p => (p.estado || 'activa') === e.clave).length }))} /></BarraLista>
+          {visibles.length === 0 ? <Vacio icono={ClipboardCheck} titulo="No hay plantillas en esta vista" />
             : visibles.map(p => (
               <div key={p.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', flexWrap: 'wrap' }}>
                 <ClipboardCheck size={16} color="var(--y)" style={{ flexShrink: 0 }} />

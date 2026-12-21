@@ -17,11 +17,15 @@ export interface ModuloDef { modulo: string; nombre: string; permisos: PermisoDe
 export interface AreaDef { area: string; modulos: ModuloDef[] }
 
 const TODO: AreaDef[] = [
-  { area: 'Comercial', modulos: [
+  { area: 'Ventas', modulos: [
     { modulo: 'solicitudes', nombre: 'Solicitudes', permisos: [
       { clave: 'solicitudes.ver', nombre: 'Ver' },
       { clave: 'solicitudes.crear', nombre: 'Crear y editar' },
       { clave: 'solicitudes.anular', nombre: 'Eliminar' },
+    ] },
+    { modulo: 'agenda', nombre: 'Agenda', permisos: [
+      { clave: 'agenda.ver', nombre: 'Ver' },
+      { clave: 'agenda.gestionar', nombre: 'Agendar, editar y eliminar' },
     ] },
     { modulo: 'cotizaciones', nombre: 'Cotizaciones', permisos: [
       { clave: 'cotizaciones.ver', nombre: 'Ver' },
@@ -39,19 +43,15 @@ const TODO: AreaDef[] = [
     { modulo: 'plantillas', nombre: 'Plantillas de cotización', permisos: [
       { clave: 'plantillas.gestionar', nombre: 'Crear, editar y eliminar' },
     ] },
-    { modulo: 'proyectos', nombre: 'Proyectos', permisos: [
-      { clave: 'proyectos.ver', nombre: 'Ver' },
-      { clave: 'proyectos.gestionar', nombre: 'Crear y editar' },
-    ] },
     { modulo: 'hh', nombre: 'Calculadora HH', permisos: [
       { clave: 'hh.ver', nombre: 'Usar la calculadora', ayuda: 'Calcular, guardar cálculos y elegir sus propios cargos HH (sin cambiar su tarifa)' },
       { clave: 'hh.configurar', nombre: 'Configurar cargos y tarifas', ayuda: 'Cargos, tarifas, parámetros, trabajos tipo, multiplicadores y los cargos HH de cada persona' },
     ] },
   ] },
-  { area: 'Operación', modulos: [
-    { modulo: 'agenda', nombre: 'Agenda', permisos: [
-      { clave: 'agenda.ver', nombre: 'Ver' },
-      { clave: 'agenda.gestionar', nombre: 'Agendar, editar y eliminar' },
+  { area: 'Trabajos', modulos: [
+    { modulo: 'proyectos', nombre: 'Proyectos', permisos: [
+      { clave: 'proyectos.ver', nombre: 'Ver' },
+      { clave: 'proyectos.gestionar', nombre: 'Crear y editar' },
     ] },
     { modulo: 'ot', nombre: 'Órdenes de trabajo', permisos: [
       { clave: 'ot.ver', nombre: 'Ver todas' },
@@ -88,8 +88,8 @@ const TODO: AreaDef[] = [
       { clave: 'compras.gestionar', nombre: 'Registrar facturas de proveedores' },
     ] },
   ] },
-  { area: 'Mi empresa', modulos: [
-    { modulo: 'dashboard', nombre: 'Panel comercial', permisos: [
+  { area: 'Configuración', modulos: [
+    { modulo: 'dashboard', nombre: 'Resultados', permisos: [
       { clave: 'dashboard.ver', nombre: 'Ver ventas e indicadores' },
     ] },
     { modulo: 'biblioteca', nombre: 'Biblioteca de precios', permisos: [

@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
-  Plus, Search, Trash2, Edit3, X, Loader2, Package, Layers, Save,
-  FileUp, FileDown, ExternalLink, RefreshCw, Percent,
-} from 'lucide-react';
+  Plus, Trash2, Edit3, X, Loader2, Package, Layers, Save,
+  FileUp, FileDown, ExternalLink, RefreshCw } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { catalogoService, recetasService } from '@/services/catalogo';
 import NumeroInput from '@/components/NumeroInput';
@@ -28,6 +27,7 @@ const gan = (u: number) => Math.round(gananciaDesdeUtilidad(u) * 100) / 100;
 import type { ArticuloCatalogo, Familia } from '@/lib/cotizador/tipos';
 import type { RecetaCompleta } from '@/lib/cotizador/recetas';
 import PageHeader from '@/components/PageHeader';
+import { BarraLista, Pestanas, Vacio } from '@/components/Piezas';
 import { usePermisos } from '@/hooks/usePermisos';
 import { confirmar, pedirTexto } from '@/components/Dialogos';
 
@@ -571,21 +571,6 @@ export default function BibliotecaPage() {
     return recetas.filter(r => !q || r.nombre.toLowerCase().includes(q));
   }, [recetas, search]);
 
-  const tabBtn = (activo: boolean): React.CSSProperties => ({
-    padding: '0.5rem 1rem', background: activo ? 'var(--y-brand)' : 'var(--bg2)',
-    color: activo ? 'var(--on-accent)' : 'var(--muted)', border: '1px solid var(--border2)',
-    cursor: 'pointer', fontFamily: 'var(--font-display)', fontWeight: 700,
-    fontSize: 'var(--fs-sm)',
-    borderRadius: 'var(--r-sm)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-  });
-
-  const catChip = (activo: boolean): React.CSSProperties => ({
-    padding: '0.28rem 0.6rem', background: activo ? 'var(--y-soft)' : 'var(--bg3)',
-    color: activo ? 'var(--y)' : 'var(--muted)', border: `1px solid ${activo ? 'var(--y)' : 'var(--border2)'}`,
-    cursor: 'pointer', fontSize: 'var(--fs-xs)', fontWeight: 600, whiteSpace: 'nowrap',
-    borderRadius: 'var(--r-sm)',
-  });
-
   return (
     <div className="anim-in">
       {itemModal.open && (
@@ -627,25 +612,20 @@ export default function BibliotecaPage() {
         </>}
       />
 
-      {/* Tabs + búsqueda */}
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-        <button style={tabBtn(tab === 'items')} onClick={() => setTab('items')}><Package size={13} /> Ítems ({items.length})</button>
-        <button style={tabBtn(tab === 'recetas')} onClick={() => setTab('recetas')}><Layers size={13} /> Recetas ({recetas.length})</button>
-        {conFase4 && <button style={tabBtn(tab === 'familias')} onClick={() => setTab('familias')}><Percent size={13} /> Familias de precio ({familiasPrecio.length})</button>}
-        <div style={{ position: 'relative', flex: 1, minWidth: 200, marginLeft: 'auto' }}>
-          <Search size={14} style={{ position: 'absolute', left: '0.7rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-          <input className="input" value={search} onChange={e => setSearch(e.target.value)} placeholder={tab === 'items' ? 'Buscar en todo el catálogo…' : 'Buscar receta…'} style={{ paddingLeft: '2.1rem' }} />
-        </div>
-      </div>
+      <Pestanas etiqueta="Partes de la biblioteca" valor={tab} onCambio={setTab} opciones={[{ clave: 'items', texto: 'Ítems', cuenta: items.length }, { clave: 'recetas', texto: 'Recetas', cuenta: recetas.length },
+        ...(conFase4 ? [{ clave: 'familias' as const, texto: 'Familias de precio', cuenta: familiasPrecio.length }] : [])]} />
 
-      {/* Chips de categoría (familias del Sheet). Al buscar, se busca en todo. */}
-      {tab === 'items' && familias.length > 0 && (
-        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '1rem', alignItems: 'center' }}>
-          <button style={catChip(familiaSel === '__todas__')} onClick={() => setFamiliaSel('__todas__')}>Todas ({items.length})</button>
-          {familias.map(([f, n]) => (
-            <button key={f} style={catChip(familiaSel === f)} onClick={() => setFamiliaSel(f)}>{f} ({n})</button>
-          ))}
-          {search.trim() && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--y)', marginLeft: '0.3rem' }}>· buscando en todo el catálogo</span>}
+      {tab !== 'familias' && (
+        <div className="panel-y" style={{ marginBottom: '0.75rem' }}>
+          <BarraLista busca={search} onBusca={setSearch} placeholder={tab === 'items' ? 'Buscar en todo el catálogo…' : 'Buscar receta…'}>
+            {/* Las familias del catálogo. Al buscar, se busca en todas. */}
+            {tab === 'items' && familias.length > 0 && !search.trim() && (
+              <select className="input" style={{ maxWidth: 260 }} value={familiaSel} onChange={e => setFamiliaSel(e.target.value)} aria-label="Familia">
+                <option value="__todas__">Todas las familias ({items.length})</option>
+                {familias.map(([f, n]) => <option key={f} value={f}>{f} ({n})</option>)}
+              </select>
+            )}
+          </BarraLista>
         </div>
       )}
 
@@ -659,10 +639,7 @@ export default function BibliotecaPage() {
         /* ── ÍTEMS ── */
         <div className="panel-y">
           {itemsFiltrados.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--muted)' }}>
-              <Package size={36} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
-              <p style={{ fontSize: 'var(--fs-md)' }}>{search ? 'Sin resultados' : 'Catálogo vacío — agrega tu primer ítem'}</p>
-            </div>
+            <Vacio icono={Package} titulo={search ? 'Ningún ítem coincide' : 'El catálogo está vacío'}>{!search && 'Agrega el primer ítem para usarlo en las cotizaciones.'}</Vacio>
           ) : (
             <div>
               {itemsMostrados.map(it => (

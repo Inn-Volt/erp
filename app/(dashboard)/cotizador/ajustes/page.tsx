@@ -12,8 +12,7 @@ import { revisarPlan } from '@/lib/cotizador/planCobro';
 import { PLAN_COBRO_BASE } from '@/lib/cotizador/tipos';
 import EditorFormato from '@/components/EditorFormato';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ArrowLeft, Loader2, Save } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import NumeroInput from '@/components/NumeroInput';
@@ -80,7 +79,6 @@ export default function AjustesCotPage() {
   const fila = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 } as const;
   return (
     <div className="anim-in">
-      <Link href="/cotizador/historial" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--muted)', marginBottom: 6 }}><ArrowLeft size={14} /> Cotizaciones</Link>
       <PageHeader title="Ajustes de cotización" subtitle="Valen para las cotizaciones nuevas. Los datos de la empresa (logo, RUT, giro, banco) están en Configuración."
         actions={<button className="btn btn-primary" onClick={guardar} disabled={guardando}>{guardando ? <Loader2 size={14} className="iv-spin" /> : <Save size={14} />} Guardar</button>} />
       <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 14 }}>

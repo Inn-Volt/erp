@@ -10,8 +10,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Copy, Landmark, Loader2, Mail, MessageCircle, RefreshCw, Save, Search, Wallet, X } from 'lucide-react';
-import { Chip } from '@/components/Piezas';
+import { CheckCircle2, Copy, Landmark, Loader2, Mail, MessageCircle, RefreshCw, Save, Wallet, X } from 'lucide-react';
+import { BarraLista, Chip, Cifra, Cifras, Fila, Vacio } from '@/components/Piezas';
 import Conciliacion from '@/components/facturacion/Conciliacion';
 import { EmitirDTE } from '@/components/facturacion/FacturaElectronica';
 import type { EmpresaInfo } from '@/types';
@@ -273,13 +273,9 @@ export default function Facturas({ conAbonos = false }: { conAbonos?: boolean })
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8, marginBottom: 12 }}>
-        {kpis.map(k => (
-          <button key={k.t} className="kpi-card" style={{ cursor: 'pointer', textAlign: 'left' }} onClick={() => { setFiltro(k.f); setTramo(''); }}>
-            <p className="label-muted">{k.t}</p><p className="kpi-value" style={{ color: k.c }}>{formatCLP(k.v)}</p>
-          </button>
-        ))}
-      </div>
+      <Cifras>
+        {kpis.map(k => <Cifra key={k.t} titulo={k.t} valor={formatCLP(k.v)} color={k.c} activa={filtro === k.f} onClick={() => { setFiltro(k.f); setTramo(''); }} />)}
+      </Cifras>
 
       {porCobrar.length > 0 && (
         <div className="panel-y" style={{ padding: '0.8rem 1rem', marginBottom: 12, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -300,37 +296,27 @@ export default function Facturas({ conAbonos = false }: { conAbonos?: boolean })
       )}
 
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-            <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-            <input className="input" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar cliente, OT, factura u OC…" style={{ paddingLeft: '2.2rem' }} />
-          </div>
+        <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar cliente, OT, factura u OC…">
           <select className="input" style={{ maxWidth: 200 }} value={filtro} onChange={e => { setFiltro(e.target.value as typeof filtro); setTramo(''); }}>
             <option value="pendientes">Pendientes de facturar</option>
             {!conAbonos && <><option value="por_cobrar">Por cobrar (falta el pago)</option><option value="pagadas">Pagadas</option></>}
             <option value="todas">Todas</option>
             {ETAPAS_COBRO.map(e => <option key={e.clave} value={e.clave}>{e.nombre}</option>)}
           </select>
-        </div>
+        </BarraLista>
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 120 }} /></div>
-          : lista.length === 0 ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>Nada en esta vista.</p>
+          : lista.length === 0 ? <Vacio titulo={busca ? 'Nada coincide' : 'Nada en esta vista'} />
           : lista.map(p => { const e = conAbonos ? etapa(p.etapa) : estadoFila(p); return (
-            <button key={p.id} onClick={() => setAbierta(p)} style={{ display: 'flex', width: '100%', gap: 12, padding: '0.85rem 1rem', borderTop: '1px solid var(--border2)', background: 'none', border: 'none', borderTopStyle: 'solid', cursor: 'pointer', textAlign: 'left', alignItems: 'center' }}>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: 'var(--fs-md)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.descripcion || 'Cobro'}</span>
-                <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
-                  {p.clientes?.nombre_cliente || 'Sin cliente'}
-                  {p.numero_oc ? ` · OC ${p.numero_oc}` : ''}{p.numero_factura ? ` · Fact. ${p.numero_factura}` : ''}
-                  {p.vencimiento && p.etapa === 'facturado' ? ` · vence ${formatDate(p.vencimiento)}` : ''}
-                  {p.etapa === 'facturado' && saldo(p) > 0 ? ` · facturada hace ${diasFactura(p)} d` : ''}
-                  {!conAbonos && cobroAbonado(p) ? ` · pagado ${formatCLP(Number(p.monto_pagado))} de ${formatCLP(Number(p.monto))}` : ''}
-                </span>
-              </span>
-              <span style={{ textAlign: 'right' }}>
-                <span style={{ display: 'block', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(!conAbonos && cobroAbierto(p) ? saldo(p) : Number(p.monto))}</span>
-                <Chip color={e.color}>{e.nombre}</Chip>
-              </span>
-            </button>); })}
+            <Fila key={p.id} onClick={() => setAbierta(p)} titulo={p.descripcion || 'Cobro'}
+              detalle={<>
+                {p.clientes?.nombre_cliente || 'Sin cliente'}
+                {p.numero_oc ? ` · OC ${p.numero_oc}` : ''}{p.numero_factura ? ` · Fact. ${p.numero_factura}` : ''}
+                {p.vencimiento && p.etapa === 'facturado' ? ` · vence ${formatDate(p.vencimiento)}` : ''}
+                {p.etapa === 'facturado' && saldo(p) > 0 ? ` · facturada hace ${diasFactura(p)} d` : ''}
+                {!conAbonos && cobroAbonado(p) ? ` · pagado ${formatCLP(Number(p.monto_pagado))} de ${formatCLP(Number(p.monto))}` : ''}
+              </>}
+              lado={<><b>{formatCLP(!conAbonos && cobroAbierto(p) ? saldo(p) : Number(p.monto))}</b><Chip color={e.color}>{e.nombre}</Chip></>} />
+          ); })}
         <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{lista.length} registros</div>
       </div>
     </div>

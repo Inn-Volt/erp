@@ -146,7 +146,7 @@ export default function MetaDelMes({ ventaMesKpi, tasaCierre }: {
         <>
           <p className={`section-label ${s.subtitulo}`}><Trophy size={12} /> Trabajos terminados</p>
           <div className={s.rankings}>
-            <Ranking titulo="Por valor de la hora propia" vacio="Sin cierres con horas propias (se cierran en el Análisis de proyecto)."
+            <Ranking titulo="Por valor de la hora propia" vacio="Sin cierres con horas propias (se cierran en los costos del trabajo)."
               filas={rank.porValorHora.map(t => ({ clave: t.id, nombre: `${formatFolio(t.folio)} ${t.titulo || ''}`, valor: `${formatCLP(t.valorHora || 0)}/h` }))} />
             <Ranking titulo="Por margen real" vacio="Sin trabajos terminados con costos cargados."
               filas={rank.porMargen.map(t => ({ clave: t.id, nombre: `${formatFolio(t.folio)} ${t.titulo || ''}`, valor: pct(t.margen) }))} />

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Circle, ListTodo, Loader2, Plus, X } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { BarraLista, Cifra, Cifras, Segmentos, Vacio } from '@/components/Piezas';
 import FaltaSQL from '@/components/FaltaSQL';
 import { faltaFase2, folioOT, otService, tareasService, type OrdenTrabajo, type Tarea } from '@/services/operacion';
 import { vendedoresService } from '@/services/vendedores';
@@ -115,6 +116,7 @@ export default function TareasPage() {
 
   if (falta) return <div className="anim-in"><PageHeader title="Tareas" /><FaltaSQL /></div>;
   const pendientesMias = tareas.filter(t => t.asignado_id === perfil?.id && ['pendiente', 'en_progreso'].includes(t.estado));
+  const atrasadas = pendientesMias.filter(t => t.fecha_limite && t.fecha_limite < hoy).length;
 
   return (
     <div className="anim-in">
@@ -123,25 +125,21 @@ export default function TareasPage() {
       <PageHeader title="Tareas" subtitle="Pendientes del equipo, con responsable y fecha."
         actions={<button className="btn btn-primary" onClick={() => setNueva(true)}><Plus size={14} /> Nueva tarea</button>} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 8, marginBottom: 12 }}>
-        <div className="kpi-card"><p className="label-muted">Mis pendientes</p><p className="kpi-value">{pendientesMias.length}</p></div>
-        <div className="kpi-card"><p className="label-muted">Atrasadas</p><p className="kpi-value" style={{ color: 'var(--danger)' }}>{pendientesMias.filter(t => t.fecha_limite && t.fecha_limite < hoy).length}</p></div>
-        <div className="kpi-card"><p className="label-muted">Para hoy</p><p className="kpi-value" style={{ color: 'var(--warning)' }}>{pendientesMias.filter(t => t.fecha_limite === hoy).length}</p></div>
-      </div>
+      <Cifras>
+        <Cifra titulo="Mis pendientes" valor={pendientesMias.length} />
+        <Cifra titulo="Atrasadas" valor={atrasadas} color={atrasadas ? 'var(--danger)' : undefined} />
+        <Cifra titulo="Para hoy" valor={pendientesMias.filter(t => t.fecha_limite === hoy).length} />
+      </Cifras>
 
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: 4 }}>
-            {([['mias', 'Mías'], ['asignadas', 'Que asigné'], ...(puede('tareas.ver') ? [['todas', 'Todas']] : [])] as [typeof vista, string][]).map(([k, t]) => (
-              <button key={k} className="btn btn-sm" onClick={() => setVista(k)} style={{ background: vista === k ? 'var(--y-brand)' : 'var(--bg3)', color: vista === k ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
-            ))}
-          </div>
+        <BarraLista>
+          <Segmentos valor={vista} onCambio={setVista} opciones={[{ clave: 'mias', texto: 'Mías' }, { clave: 'asignadas', texto: 'Que asigné' }, ...(puede('tareas.ver') ? [{ clave: 'todas' as const, texto: 'Todas' }] : [])]} />
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: 'pointer', marginLeft: 'auto' }}>
             <input type="checkbox" checked={verHechas} onChange={e => setVerHechas(e.target.checked)} style={{ accentColor: 'var(--y-brand)' }} /> Ver terminadas
           </label>
-        </div>
+        </BarraLista>
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 120 }} /></div>
-          : lista.length === 0 ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>Nada pendiente por aquí. 🎉</p>
+          : lista.length === 0 ? <Vacio icono={ListTodo} titulo="Nada pendiente por aquí" />
           : lista.map(t => {
             const hecha = t.estado === 'hecha';
             const atrasada = !hecha && !!t.fecha_limite && t.fecha_limite < hoy;

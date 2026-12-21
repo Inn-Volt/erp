@@ -7,8 +7,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Award, GitBranch, Plus, Trash2, Users, X } from 'lucide-react';
+import { Award, Plus, Trash2, X } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { Pestanas } from '@/components/Piezas';
 import FaltaSQL from '@/components/FaltaSQL';
 import { faltaFase5, personasService, type Competencia, type UsuarioCompetencia } from '@/services/fase5';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -89,11 +90,7 @@ export default function PersonasPage() {
           {porVencer.map(a => `${perfiles.find(p => p.id === a.usuario_id)?.nombre || ''} (${compDe.get(a.competencia_id)?.nombre}, ${formatDate(a.vence)})`).join(' · ')}
         </div>
       )}
-      <div style={{ display: 'flex', gap: 4, marginBottom: 12 }}>
-        {([['personas', 'Personas', Users], ['organigrama', 'Organigrama', GitBranch], ['catalogo', 'Competencias', Award]] as const).map(([k, t, I]) => (
-          <button key={k} className="btn btn-sm" onClick={() => setTab(k)} style={{ background: tab === k ? 'var(--y-brand)' : 'var(--bg3)', color: tab === k ? 'var(--on-accent)' : 'var(--muted)' }}><I size={13} /> {t}</button>
-        ))}
-      </div>
+      <Pestanas etiqueta="Partes de Personas" valor={tab} onCambio={setTab} opciones={[{ clave: 'personas', texto: 'Personas' }, { clave: 'organigrama', texto: 'Organigrama' }, { clave: 'catalogo', texto: 'Competencias' }]} />
 
       {cargando ? <div className="skeleton" style={{ height: 200 }} /> : tab === 'personas' ? (
         <div className="panel-y">

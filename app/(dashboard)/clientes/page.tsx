@@ -28,7 +28,7 @@ export default function ClientesPage() {
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState<'todos' | 'curso' | 'deben'>('todos');
   const [nuevo, setNuevo] = useState(false);
-  const crea = puede('clientes.crear'), verTrabajos = puede('cotizaciones.ver');
+  const crea = puede('clientes.crear'), verTrabajos = puede('cotizaciones.ver'), verDeuda = puede('facturacion.ver');
 
   useEffect(() => {
     clientesService.getAll().then(setClientes, () => { setClientes([]); toastError('No se pudieron cargar los clientes'); });
@@ -66,13 +66,13 @@ export default function ClientesPage() {
   return (
     <div className="anim-in">
       {nuevo && <FormularioCliente cliente={null} onCerrar={() => setNuevo(false)} onListo={c => router.push(enlaceCliente(c.id))} />}
-      <PageHeader title="Clientes" subtitle="La ficha de cada uno: lo cotizado, sus trabajos, lo que debe y cómo ubicarlo." actions={botonNuevo} />
+      <PageHeader title="Clientes" subtitle="La ficha de cada uno: lo cotizado, sus trabajos y cómo ubicarlo." actions={botonNuevo} />
       <section className="panel-y">
         <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar por nombre, empresa, RUT, teléfono o correo…">
           {verTrabajos && <Segmentos valor={filtro} onCambio={setFiltro} opciones={[
             { clave: 'todos', texto: 'Todos', cuenta: clientes?.length },
             { clave: 'curso', texto: 'Con trabajos en curso', cuenta: con('enCurso') },
-            { clave: 'deben', texto: 'Deben', cuenta: con('debe') },
+            ...(verDeuda ? [{ clave: 'deben' as const, texto: 'Deben', cuenta: con('debe') }] : []),
           ]} />}
         </BarraLista>
         {!clientes ? <div style={{ padding: '1rem' }}><div className="skeleton" style={{ height: 220 }} /></div>
@@ -83,7 +83,7 @@ export default function ClientesPage() {
             return <Fila key={c.id} href={enlaceCliente(c.id)} titulo={c.nombre_cliente}
               detalle={[c.empresa, c.rut, c.contacto_nombre, c.telefono].filter(Boolean).join(' · ') || 'Sin datos de contacto'}
               lado={<>
-                {x.debe > 0 && <span>Debe <b>{formatCLP(x.debe)}</b></span>}
+                {verDeuda && x.debe > 0 && <span>Debe <b>{formatCLP(x.debe)}</b></span>}
                 {c.estado_pago === 'bloqueado' ? <Chip color="var(--danger)">Bloqueado</Chip> : c.estado_pago === 'atrasado' ? <Chip color="var(--warning)">Paga atrasado</Chip>
                   : x.enCurso > 0 && <Chip color="var(--info)">{x.enCurso === 1 ? '1 trabajo en curso' : `${x.enCurso} trabajos en curso`}</Chip>}
               </>} />;

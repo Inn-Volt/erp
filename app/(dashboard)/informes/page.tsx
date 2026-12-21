@@ -7,8 +7,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Plus, Search } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { BarraLista, Segmentos, Vacio } from '@/components/Piezas';
 import FaltaSQL from '@/components/FaltaSQL';
 import ListaInformes from '@/components/informes/servicio/ListaInformes';
 import NuevoInforme from '@/components/informes/servicio/NuevoInforme';
@@ -18,7 +19,7 @@ import { folioServicio } from '@/lib/informeServicio';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 
-const FILTROS = [['todos', 'Todos'], ['borrador', 'Borradores'], ['terminado', 'Terminados']] as const;
+const FILTROS = [{ clave: 'todos', texto: 'Todos' }, { clave: 'borrador', texto: 'Borradores' }, { clave: 'terminado', texto: 'Terminados' }] as const;
 const sinAcentos = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export default function InformesPage() {
@@ -28,7 +29,7 @@ export default function InformesPage() {
   const { error: toastError } = useToast();
   const [lista, setLista] = useState<InformeResumen[] | null>(null);
   const [falta, setFalta] = useState(false);
-  const [filtro, setFiltro] = useState<(typeof FILTROS)[number][0]>('todos');
+  const [filtro, setFiltro] = useState<(typeof FILTROS)[number]['clave']>('todos');
   const [busca, setBusca] = useState('');
   const [nuevo, setNuevo] = useState(false);
   const [nombres, setNombres] = useState<Record<string, string>>({});
@@ -59,28 +60,17 @@ export default function InformesPage() {
   return (
     <div className="anim-in">
       <PageHeader title="Informes de servicio" subtitle="Saca fotos y dicta en terreno: la IA lo deja redactado para el cliente."
-        actions={crea ? <button className="btn btn-primary h-11" onClick={() => setNuevo(true)}><Plus size={16} /> Nuevo informe</button> : null} />
+        actions={crea ? <button className="btn btn-primary" onClick={() => setNuevo(true)}><Plus size={14} /> Nuevo informe</button> : null} />
       {falta ? <FaltaSQL archivo="supabase_fase34_informes_servicio.sql" /> : <>
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[220px] flex-1">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-content-muted" />
-            <input className="input h-11" style={{ paddingLeft: '2.3rem' }} aria-label="Buscar informes" placeholder="Buscar por cliente, título o folio" value={busca} onChange={e => setBusca(e.target.value)} />
-          </div>
-          <div className="flex gap-1.5">
-            {FILTROS.map(([k, t]) => (
-              <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}
-                className={`h-11 rounded-full border px-3.5 text-sm ${filtro === k ? 'border-[var(--y-brand)] bg-[var(--y-soft)] font-semibold text-content' : 'border-line bg-surface text-content-muted'}`}>{t}</button>
-            ))}
-          </div>
-        </div>
-        {lista === null ? <div className="skeleton" style={{ height: 220, borderRadius: 12 }} />
-          : vistos.length > 0 ? <div className="panel"><ListaInformes lista={vistos} nombres={nombres} conCliente onBorrado={crea ? cargar : undefined} /></div>
-          : (
-            <div className="panel flex flex-col items-center gap-2 px-5 py-12 text-center">
-              <p className="m-0 font-semibold text-content">{lista.length ? 'Ningún informe calza con la búsqueda' : 'Todavía no hay informes'}</p>
-              {!lista.length && crea && <button className="btn btn-primary mt-2 h-12" onClick={() => setNuevo(true)}><Plus size={16} /> Hacer el primero</button>}
-            </div>
-          )}
+        <section className="panel-y">
+          <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar por cliente, título o folio">
+            <Segmentos valor={filtro} onCambio={setFiltro} opciones={FILTROS.map(f => ({ ...f, cuenta: lista?.filter(i => f.clave === 'todos' || i.estado === f.clave).length }))} />
+          </BarraLista>
+          {lista === null ? <div style={{ padding: '1rem' }}><div className="skeleton" style={{ height: 220 }} /></div>
+            : vistos.length > 0 ? <ListaInformes lista={vistos} nombres={nombres} conCliente onBorrado={crea ? cargar : undefined} />
+            : <Vacio icono={FileText} titulo={lista.length ? 'Ningún informe coincide' : 'Todavía no hay informes'}
+                accion={!lista.length && crea && <button className="btn btn-primary" onClick={() => setNuevo(true)}><Plus size={14} /> Hacer el primero</button>} />}
+        </section>
       </>}
       {nuevo && crea && <NuevoInforme onCerrar={() => setNuevo(false)} />}
     </div>

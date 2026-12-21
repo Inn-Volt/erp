@@ -128,27 +128,6 @@ export const cotizacionesService = {
     if (error) throw errColumna(error);
   },
 
-  /** Marca la cotización como enviada al cliente (solo la primera vez). */
-  async marcarEnviada(id: string): Promise<void> {
-    const { error } = await supabase
-      .from('cotizaciones')
-      .update({ enviada_at: new Date().toISOString() })
-      .eq('id', id)
-      .is('enviada_at', null);
-    if (error) throw errColumna(error);
-  },
-
-  /** Cotizaciones pendientes (para la lista "Por seguir"). */
-  async getPendientes(): Promise<Cotizacion[]> {
-    const { data, error } = await supabase
-      .from('cotizaciones')
-      .select('*, clientes(*)')
-      .in('estado', ESTADOS_ESPERA)
-      .order('created_at', { ascending: true });
-    if (error) throw error;
-    return data || [];
-  },
-
   /** Conteo de motivos de pérdida. {} si aún no existe la columna. */
   async getMotivosPerdida(): Promise<Record<string, number>> {
     const { data, error } = await supabase
@@ -221,13 +200,4 @@ export const cotizacionesService = {
     };
   },
 
-  async getRecientes(limit = 5): Promise<Cotizacion[]> {
-    const { data, error } = await supabase
-      .from('cotizaciones')
-      .select('*, clientes(*)')
-      .order('created_at', { ascending: false })
-      .limit(limit);
-    if (error) throw error;
-    return data || [];
-  },
 };

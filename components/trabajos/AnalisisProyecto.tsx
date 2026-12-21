@@ -2,7 +2,7 @@
 
 /**
  * Análisis de proyecto (fase 22): el control de costos de un trabajo en una sola pantalla, dentro
- * del panel del trabajo y solo para quien ve costos.
+ * de la ficha del trabajo («Costos») y solo para quien ve costos.
  *   · Arriba: para gastar (el presupuesto de ejecución), gastado, queda y margen proyectado.
  *   · Pestañas: Resumen (partidas × tipos de costo y «Para mirar») · Materiales (cotizado, comprado,
  *     pendiente; «Registrar compra (IA)») · Mano de obra (por día) · Servicios (por hora) ·

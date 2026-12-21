@@ -26,7 +26,7 @@ import type { TipoServicio } from '@/types/solicitud';
 import { googleCalendarUrl, descargarICS, type EventoCalendario } from '@/lib/calendario';
 import { fechaLocal } from '@/utils';
 import PageHeader from '@/components/PageHeader';
-import { Chip } from '@/components/Piezas';
+import { BarraLista, Chip, Segmentos, Vacio } from '@/components/Piezas';
 import LinksMapa from '@/components/LinksMapa';
 import { tipoDia } from '@/lib/feriados';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -558,16 +558,8 @@ function AgendaContent() {
       />
 
       <div className="panel-y">
-        {/* Filtros */}
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: 2, background: 'var(--bg3)', borderRadius: 8, padding: 2 }}>
-            {([['proximas', 'Próximas'], ['hoy', 'Hoy'], ['semana', 'Semana'], ['todas', 'Todas']] as const).map(([k, label]) => (
-              <button key={k} onClick={() => setRango(k)}
-                style={{ fontSize: 'var(--fs-xs)', padding: '0.35rem 0.7rem', borderRadius: 6, border: 'none', cursor: 'pointer', background: rango === k ? 'var(--y-brand)' : 'transparent', color: rango === k ? 'var(--on-accent)' : 'var(--muted)', fontWeight: rango === k ? 700 : 400 }}>
-                {label}
-              </button>
-            ))}
-          </div>
+        <BarraLista>
+          <Segmentos valor={rango} onCambio={setRango} opciones={[{ clave: 'proximas', texto: 'Próximas' }, { clave: 'hoy', texto: 'Hoy' }, { clave: 'semana', texto: 'Semana' }, { clave: 'todas', texto: 'Todas' }]} />
           <select className="input" value={fResp} onChange={e => setFResp(e.target.value)} style={{ maxWidth: 190 }} aria-label="Filtrar por técnico">
             <option value="">Todos los técnicos</option>
             {conTecnico.map(([id, nombre]) => <option key={id} value={`u:${id}`}>{nombre}</option>)}
@@ -578,18 +570,15 @@ function AgendaContent() {
             <option value="">Todos los estados</option>
             {ESTADOS_AGENDA.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
-        </div>
+        </BarraLista>
 
         {loading ? (
           <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: 2 }}>
             {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 64 }} />)}
           </div>
         ) : grupos.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--muted)' }}>
-            <Calendar size={36} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
-            <p style={{ fontSize: 'var(--fs-md)' }}>No hay citas {rango === 'todas' ? '' : 'en este rango'}</p>
-            {puedeAgendar && <button onClick={() => setModal({ open: true, cita: null })} className="btn btn-ghost" style={{ marginTop: '1rem' }}><Plus size={13} /> Agendar {rango === 'todas' ? 'la primera' : 'una cita'}</button>}
-          </div>
+          <Vacio icono={Calendar} titulo={rango === 'todas' ? 'No hay citas' : 'No hay citas en estas fechas'}
+            accion={puedeAgendar && <button onClick={() => setModal({ open: true, cita: null })} className="btn btn-ghost"><Plus size={13} /> Agendar una visita</button>} />
         ) : (
           <div style={{ padding: '0.5rem 0' }}>
             {grupos.map(g => (

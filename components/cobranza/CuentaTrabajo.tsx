@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileText, MessageCircle, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Chip } from '@/components/Piezas';
+import { Avance, Chip } from '@/components/Piezas';
 import { cuentaTrabajo, MEDIOS_ABONO, NOMBRE_ESTADO_CUENTA, recordatorioSaldo, type Cuenta, type EstadoCuenta } from '@/lib/cobranza';
 import { CUANDO_COBRO } from '@/lib/cotizador/tipos';
 import { enMonedaExtranjera } from '@/lib/cotizador/planCobro';
@@ -32,14 +32,6 @@ export function useCuenta(t: TrabajoCobranza | null, aj: AjustesCobranza | null,
   return useMemo(() => (t && aj ? cuentaTrabajo({
     total: totalPesos(t), ivaRatio: ivaRatio(t), plan, valores, abonos, terminado: t.trabajo_estado === 'terminado', ppmPct: aj.ppmPct,
   }) : null), [t, aj, plan, valores, abonos]);
-}
-
-export function Barra({ pct, color }: { pct: number; color: string }) {
-  return (
-    <span style={{ display: 'block', height: 6, borderRadius: 4, background: 'var(--bg3)', overflow: 'hidden' }} aria-hidden>
-      <span style={{ display: 'block', height: '100%', width: `${Math.min(Math.max(pct, 0), 100)}%`, background: color }} />
-    </span>
-  );
 }
 
 export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, empresa, onCambio }: {
@@ -106,7 +98,7 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
             {c.deMas > 0 ? <>Pagó de más <b>{formatCLP(c.deMas)}</b></> : <>Saldo <b style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(c.saldo)}</b></>}
           </span>
         </div>
-        <Barra pct={c.pct} color={COLOR_ESTADO[c.estado]} />
+        <Avance pct={c.pct} color={COLOR_ESTADO[c.estado]} />
         {c.atrasado > 0 && (
           <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--y)', display: 'flex', gap: 6, alignItems: 'center' }}>
             <AlertTriangle size={13} aria-hidden /> Según el plan ya debería haber entrado {formatCLP(c.atrasado)} más.

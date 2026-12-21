@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { History, Loader2, ChevronDown, Settings2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { Vacio } from '@/components/Piezas';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 
@@ -184,10 +185,7 @@ export default function AuditoriaPage() {
         {cargando && eventos.length === 0 ? (
           <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: 6 }}>{[0, 1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 48 }} />)}</div>
         ) : eventos.length === 0 ? (
-          <div style={{ padding: '3rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>
-            <History size={34} style={{ margin: '0 auto 0.75rem', opacity: 0.35 }} />
-            <p style={{ fontSize: 'var(--fs-md)' }}>Sin movimientos con estos filtros.</p>
-          </div>
+          <Vacio icono={History} titulo="Sin movimientos con estos filtros" />
         ) : grupos.map(g => (
           <div key={g.dia}>
             <div style={{ padding: '0.6rem 1rem 0.4rem', background: 'var(--bg2)', position: 'sticky', top: 0, zIndex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-md)', color: 'var(--text)', textTransform: 'capitalize' }}>{g.dia}</div>

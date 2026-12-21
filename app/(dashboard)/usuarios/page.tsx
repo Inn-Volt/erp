@@ -8,8 +8,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { UserPlus, Loader2, Search, Link2, Copy, MessageCircle, X, ShieldCheck, UserX, UserCheck, ChevronDown } from 'lucide-react';
-import { Chip } from '@/components/Piezas';
+import { UserPlus, Loader2, Link2, Copy, MessageCircle, X, ShieldCheck, UserX, UserCheck, ChevronDown } from 'lucide-react';
+import { BarraLista, Chip, Vacio } from '@/components/Piezas';
 import PageHeader from '@/components/PageHeader';
 import { usuariosService, type Usuario, type Rol, type UsuarioRol, type EnlaceDeAcceso, type EmpresaBreve } from '@/services/usuarios';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -297,16 +297,11 @@ export default function UsuariosPage() {
         actions={puedeGestionar ? <button className="btn btn-primary" onClick={() => setInvitando(true)}><UserPlus size={14} /> Invitar usuario</button> : null} />
 
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)' }}>
-          <div style={{ position: 'relative', maxWidth: 420 }}>
-            <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-            <input className="input" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por nombre, correo o cargo…" style={{ paddingLeft: '2.2rem' }} />
-          </div>
-        </div>
+        <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar por nombre, correo o cargo…" />
         {cargando ? (
           <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: 6 }}>{[0, 1, 2].map(i => <div key={i} className="skeleton" style={{ height: 60 }} />)}</div>
         ) : filtrados.length === 0 ? (
-          <p style={{ padding: '2rem', textAlign: 'center', color: 'var(--muted)' }}>Sin usuarios que coincidan.</p>
+          <Vacio titulo="Nadie coincide con la búsqueda" />
         ) : filtrados.map(u => {
           const esYo = u.id === perfil?.id;
           const rs = rolesDe(u);

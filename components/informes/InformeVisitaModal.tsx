@@ -138,8 +138,8 @@ export default function InformeVisitaModal({ informe: inicial, editable, onCerra
             {folioInforme(d.folio)}{d.plantilla_version ? ` · v${d.plantilla_version}` : ''} · {estadoTexto}
           </p>
         </div>
-        <button className="btn btn-ghost btn-sm" onClick={() => onPDF(d)} title="Descargar el PDF de este informe" style={{ flexShrink: 0 }}><Download size={14} /><span className="hide-mobile"> PDF</span></button>
-        {completado && editable && <button className="btn btn-ghost btn-sm" onClick={reabrir} title="Reabrir para corregir" style={{ flexShrink: 0 }}><RotateCcw size={13} /><span className="hide-mobile"> Reabrir</span></button>}
+        <button className="btn btn-ghost btn-sm" onClick={() => onPDF(d)} title="Descargar el PDF de este informe" style={{ flexShrink: 0 }}><Download size={14} /><span className="max-sm:hidden"> PDF</span></button>
+        {completado && editable && <button className="btn btn-ghost btn-sm" onClick={reabrir} title="Reabrir para corregir" style={{ flexShrink: 0 }}><RotateCcw size={13} /><span className="max-sm:hidden"> Reabrir</span></button>}
       </div>
 
       {total > 1 && (

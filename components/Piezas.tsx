@@ -4,7 +4,7 @@
  * Las piezas con que se arman las pantallas, para que todas se vean y se usen igual:
  *   Chip        el estado de algo (color + palabra; nunca solo el color)
  *   Cifras      los números de arriba (si filtran la lista, son botones)
- *   BarraLista  el buscador de una lista y, al lado, sus filtros
+ *   BarraLista  los filtros de una lista y su buscador (si lo tiene)
  *   Segmentos   filtros de una lista, con cuántos hay en cada uno
  *   Pestanas    las partes de una ficha (un trabajo, un cliente)
  *   Bloque      una tarjeta con título y su acción
@@ -39,15 +39,17 @@ export function Cifra({ titulo, valor, detalle, color, href, onClick, activa, ti
 }
 
 export function BarraLista({ busca, onBusca, placeholder = 'Buscar…', children }: {
-  busca: string; onBusca: (v: string) => void; placeholder?: string; children?: React.ReactNode;
+  busca?: string; onBusca?: (v: string) => void; placeholder?: string; children?: React.ReactNode;
 }) {
   return (
     <div className={s.barra}>
       {children}
-      <div className={s.busca}>
-        <Search size={15} aria-hidden />
-        <input className="input" type="search" value={busca} onChange={e => onBusca(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
-      </div>
+      {onBusca && (
+        <div className={s.busca}>
+          <Search size={15} aria-hidden />
+          <input className="input" type="search" value={busca} onChange={e => onBusca(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+        </div>
+      )}
     </div>
   );
 }

@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Calculator, Check, HardHat, Landmark, Loader2, Pencil, Plus, UserRound } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { BarraLista, Segmentos, Vacio } from '@/components/Piezas';
 import FaltaSQL from '@/components/FaltaSQL';
 import NumeroInput from '@/components/NumeroInput';
 import { Modal } from '@/components/cotizador/ui';
@@ -248,12 +249,8 @@ export default function EquipoPage() {
       )}
 
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {([['interno', 'Personal interno'], ['externo', 'Externos y subcontratos']] as const).map(([v, t]) => (
-            <button key={v} className="btn btn-sm" onClick={() => setVista(v)}
-              style={{ background: vista === v ? 'var(--y-brand)' : 'var(--bg3)', color: vista === v ? 'var(--on-accent)' : 'var(--muted)' }}>
-              {t} · {lista.filter(x => x.tipo === v && x.activo).length}</button>
-          ))}
+        <BarraLista>
+          <Segmentos valor={vista} onCambio={setVista} opciones={([['interno', 'Personal interno'], ['externo', 'Externos y subcontratos']] as const).map(([clave, texto]) => ({ clave, texto, cuenta: lista.filter(x => x.tipo === clave && x.activo).length }))} />
           <span style={{ flex: 1 }} />
           {vista === 'externo' && (
             <span style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
@@ -262,13 +259,13 @@ export default function EquipoPage() {
               {retencion !== retGuardada && <button className="btn btn-ghost btn-sm" onClick={guardarRetencion}><Check size={13} /> Guardar</button>}
             </span>
           )}
-        </div>
+        </BarraLista>
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 120 }} /></div>
           : visibles.length === 0 ? (
-            <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>
-              {vista === 'interno' ? 'Agrega al personal contratado: con su sueldo y jornada, cada hora registrada en un trabajo suma su costo real.'
-                : 'Agrega a los externos y subcontratos que trabajan por jornada: al registrarlos en un trabajo, su pago suma al costo real.'}
-              <br /><button className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={() => setFicha(fichaVacia(vista))}><Plus size={13} /> Agregar</button></p>
+            <Vacio icono={HardHat} titulo={vista === 'interno' ? 'Agrega al personal contratado' : 'Agrega a los externos y subcontratos'}
+              accion={<button className="btn btn-ghost" onClick={() => setFicha(fichaVacia(vista))}><Plus size={13} /> Agregar</button>}>
+              {vista === 'interno' ? 'Con su sueldo y jornada, cada hora registrada en un trabajo suma su costo real.' : 'Los que trabajan por jornada: al registrarlos en un trabajo, su pago suma al costo real.'}
+            </Vacio>
           ) : visibles.map(t => (
             <div key={t.id} style={{ display: 'flex', gap: 12, padding: '0.8rem 1rem', borderTop: '1px solid var(--border2)', alignItems: 'center', flexWrap: 'wrap', opacity: t.activo ? 1 : 0.55 }}>
               <span style={{ flex: '1 1 220px', minWidth: 0 }}>

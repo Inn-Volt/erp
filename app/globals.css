@@ -543,36 +543,6 @@ aside.sidebar-desktop { border-right-color: rgb(var(--line)) !important; }
 .chip-boton { display: inline-flex; padding: 0.2rem 0; border: none; background: none; cursor: pointer; }
 .chip-boton:disabled { cursor: default; }
 
-/* ── KPI card ───────────────────────────────────────────── */
-.kpi-card {
-  background: rgb(var(--surface));
-  border: 1px solid var(--borde-marca);
-  padding: 0.9rem 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
-}
-.kpi-icon {
-  width: 32px; height: 32px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--kpi-accent, var(--y-brand)) 14%, transparent);
-}
-.kpi-value {
-  font-family: var(--font-display);
-  font-stretch: 108%;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  font-size: var(--fs-xl);
-  color: rgb(var(--content));
-  line-height: 1.2;
-}
-
 /* ── Skeleton loader ────────────────────────────────────── */
 @keyframes shimmer {
   from { background-position: -200% 0; }
@@ -676,46 +646,6 @@ aside.sidebar-desktop { border-right-color: rgb(var(--line)) !important; }
   margin-bottom: 0.75rem;
 }
 
-/* ── Responsive helpers ─────────────────────────────────── */
-.hide-mobile { display: block; }
-.show-mobile { display: none; }
-@media (max-width: 640px) {
-  .hide-mobile { display: none !important; }
-  .show-mobile { display: block !important; }
-}
-
-/* ── Clientes table responsive ──────────────────────────── */
-.clientes-list-header { display: none; }
-.clientes-list-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.75rem 1rem;
-  cursor: pointer;
-  border-bottom: 1px solid rgb(var(--line));
-  transition: background 0.1s;
-}
-.clientes-list-row:hover { background: rgb(var(--surface-3)); }
-.clientes-list-row.active { background: rgb(var(--surface-3)); }
-
-@media (min-width: 769px) {
-  .clientes-list-header {
-    display: grid;
-    grid-template-columns: 1fr 160px 140px 120px 80px;
-    padding: 0.4rem 1rem;
-    border-bottom: 1px solid rgb(var(--line));
-  }
-  .clientes-list-row {
-    display: grid;
-    grid-template-columns: 1fr 160px 140px 120px 80px;
-    flex-direction: unset;
-    padding: 0.65rem 1rem;
-    align-items: center;
-    gap: 0;
-  }
-  .clientes-list-row .mobile-meta { display: none; }
-}
-
 /* Paneles que entran desde la derecha. */
 @keyframes slideInRight { from { transform: translateX(100%); } to { transform: none; } }
 
@@ -725,17 +655,6 @@ aside.sidebar-desktop { border-right-color: rgb(var(--line)) !important; }
   .historial-kpis { grid-template-columns: 1fr 1fr !important; }
   .historial-table-wrap table { min-width: 640px; }
   .col-descripcion { display: none; }
-}
-
-/* ── Dashboard responsive ───────────────────────────────── */
-.dashboard-main-grid {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) 280px;
-  gap: 2px;
-  margin-top: 2px;
-}
-@media (max-width: 900px) {
-  .dashboard-main-grid { grid-template-columns: 1fr !important; }
 }
 
 /* ── Dropdown ───────────────────────────────────────────── */

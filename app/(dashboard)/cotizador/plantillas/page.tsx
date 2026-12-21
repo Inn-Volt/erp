@@ -11,7 +11,7 @@ import EditorFormato from '@/components/EditorFormato';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { pdf } from '@react-pdf/renderer';
-import { ArrowLeft, Copy, Eye, Loader2, Plus, Save, Star } from 'lucide-react';
+import { Copy, Eye, Loader2, Plus, Save, Star } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import CotizacionPDF from '@/components/pdf/CotizacionPDF';
@@ -90,7 +90,6 @@ export default function PlantillasPage() {
 
   return (
     <div className="anim-in">
-      <Link href="/cotizador/historial" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--muted)', marginBottom: 6 }}><ArrowLeft size={14} /> Cotizaciones</Link>
       <PageHeader title="Plantillas de cotización"
         subtitle="Los textos con que parte cada cotización. No llevan partidas: para eso están las recetas."
         actions={editable ? <button className="btn btn-primary" onClick={() => setSel({ ...VACIA })}><Plus size={14} /> Nueva plantilla</button> : null} />

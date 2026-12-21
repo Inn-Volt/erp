@@ -1,24 +1,23 @@
 'use client';
 
-import { Chip } from '@/components/Piezas';
-import { filaClicable } from '@/lib/a11y';
+import { BarraLista, Chip, Fila, Segmentos, Vacio } from '@/components/Piezas';
 import { encendido } from '@/lib/modulos';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Inbox, Plus, Search, X, Loader2, Sparkles, Wand2, CalendarPlus,
-  FileText, ExternalLink, Edit3, Trash2, ChevronRight, ClipboardList, HelpCircle, UserPlus, Phone, Mail, MapPin, MessageCircle,
+  FileText, ExternalLink, Edit3, Trash2, ClipboardList, HelpCircle, UserPlus, Phone, Mail, MapPin, MessageCircle,
 } from 'lucide-react';
 import { solicitudesService } from '@/services/solicitudes';
 import { clientesService } from '@/services/clientes';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
-import { formatDate } from '@/utils';
+import { formatDate, formatFolio } from '@/utils';
 import { CATEGORIA_LABELS, CATEGORIA_COLORS } from '@/types';
 import type { Cliente } from '@/types';
 import type { Solicitud, EstadoSolicitud, PrioridadSolicitud, TipoServicio, AnalisisIA } from '@/types/solicitud';
 import {
-  TIPO_SERVICIO_OPCIONES, TIPO_SERVICIO_LABEL, PRIORIDAD_META,
+  TIPO_SERVICIO_OPCIONES, TIPO_SERVICIO_LABEL, PRIORIDAD_COLOR,
   ESTADO_SOLICITUD_META, ESTADOS_SOLICITUD, ORIGENES,
 } from '@/types/solicitud';
 import { useFase } from '@/lib/fases';
@@ -392,9 +391,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
           {/* Cabecera */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <EstadoBadge estado={sol.estado} />
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.2rem 0.55rem', borderRadius: 6, background: PRIORIDAD_META[sol.prioridad].bg, color: PRIORIDAD_META[sol.prioridad].color, fontSize: 'var(--fs-xs)', fontWeight: 700 }}>
-              {sol.prioridad}
-            </span>
+            <Chip color={PRIORIDAD_COLOR[sol.prioridad]}>{sol.prioridad}</Chip>
           </div>
 
           <div>
@@ -570,6 +567,14 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
+const CERRADAS: EstadoSolicitud[] = ['CERRADA', 'CANCELADA', 'NO_VIABLE'];
+const VISTAS = [
+  { clave: 'abiertas', texto: 'Por atender', pasa: (e: EstadoSolicitud) => e !== 'COTIZACION_GENERADA' && !CERRADAS.includes(e) },
+  { clave: 'cotizadas', texto: 'Cotizadas', pasa: (e: EstadoSolicitud) => e === 'COTIZACION_GENERADA' },
+  { clave: 'cerradas', texto: 'Cerradas', pasa: (e: EstadoSolicitud) => CERRADAS.includes(e) },
+  { clave: 'todas', texto: 'Todas', pasa: () => true },
+] as const;
+
 export default function SolicitudesPage() {
   const { puede: puedeSol } = usePermisos();
   const { user, userName } = useAuth(true);
@@ -578,7 +583,7 @@ export default function SolicitudesPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState<EstadoSolicitud | ''>('');
+  const [vista, setVista] = useState<(typeof VISTAS)[number]['clave']>('abiertas');
   const [modal, setModal] = useState<{ open: boolean; sol: Solicitud | null }>({ open: false, sol: null });
   const [detalle, setDetalle] = useState<Solicitud | null>(null);
 
@@ -627,7 +632,7 @@ export default function SolicitudesPage() {
   };
 
   const filtered = solicitudes.filter(s => {
-    if (filtroEstado && s.estado !== filtroEstado) return false;
+    if (!VISTAS.find(v => v.clave === vista)!.pasa(s.estado)) return false;
     if (!search) return true;
     const q = search.toLowerCase();
     return s.descripcion.toLowerCase().includes(q)
@@ -663,54 +668,29 @@ export default function SolicitudesPage() {
         title="Solicitudes"
         subtitle="Requerimientos de clientes por cotizar"
         actions={<>
-{puedeSol('solicitudes.crear') &&           <button onClick={() => setModal({ open: true, sol: null })} className="btn btn-primary"><Plus size={14} /> Nueva solicitud</button>}
+          {puedeSol('solicitudes.crear') && <button onClick={() => setModal({ open: true, sol: null })} className="btn btn-primary"><Plus size={14} /> Nueva solicitud</button>}
         </>}
       />
 
       <div className={`sol-layout${detalle ? ' split' : ''}`}>
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-          <div style={{ position: 'relative', flex: 1, minWidth: 180 }}>
-            <Search size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-            <input className="input" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por cliente, requerimiento o folio…" style={{ paddingLeft: '2.25rem' }} />
-          </div>
-          <select className="input" value={filtroEstado} onChange={e => setFiltroEstado(e.target.value as EstadoSolicitud | '')} style={{ maxWidth: 200 }}>
-            <option value="">Todos los estados</option>
-            {ESTADOS_SOLICITUD.map(s => <option key={s} value={s}>{ESTADO_SOLICITUD_META[s].label}</option>)}
-          </select>
-        </div>
+        <BarraLista busca={search} onBusca={setSearch} placeholder="Buscar por cliente, requerimiento o folio…">
+          <Segmentos valor={vista} onCambio={setVista} opciones={VISTAS.map(v => ({ clave: v.clave, texto: v.texto, cuenta: solicitudes.filter(s => v.pasa(s.estado)).length }))} />
+        </BarraLista>
 
         {loading ? (
           <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: 2 }}>
             {Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 58 }} />)}
           </div>
         ) : filtered.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--muted)' }}>
-            <ClipboardList size={36} style={{ margin: '0 auto 1rem', opacity: 0.3 }} />
-            <p style={{ fontSize: 'var(--fs-md)' }}>{search || filtroEstado ? 'Sin resultados' : 'No hay solicitudes registradas'}</p>
-            {!search && !filtroEstado && <button onClick={() => setModal({ open: true, sol: null })} className="btn btn-ghost" style={{ marginTop: '1rem' }}><Plus size={13} /> Crear la primera</button>}
-          </div>
-        ) : (
-          <div>
-            {filtered.map(s => (
-              <div key={s.id} {...filaClicable} onClick={() => setDetalle(s)} className="clientes-list-row" style={{ cursor: 'pointer', gridTemplateColumns: '1fr auto auto auto', gap: '1rem' }}>
-                <div style={{ minWidth: 0 }}>
-                  <p style={{ fontWeight: 500, fontSize: 'var(--fs-md)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    <span style={{ fontFamily: 'monospace', color: 'var(--muted)', marginRight: 6 }}>{folioSol(s)}</span>
-                    {s.descripcion}
-                  </p>
-                  <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
-                    {s.clientes?.nombre_cliente || 'Sin cliente'} · {formatDate(s.created_at)}
-                    {s.cotizacion_id && s.cotizaciones?.folio ? <span style={{ color: 'var(--success)' }}> · COT #{String(s.cotizaciones.folio).padStart(4, '0')}</span> : null}
-                  </p>
-                </div>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.2rem 0.5rem', borderRadius: 6, background: PRIORIDAD_META[s.prioridad].bg, color: PRIORIDAD_META[s.prioridad].color, fontSize: 'var(--fs-sm)', fontWeight: 700, whiteSpace: 'nowrap' }} className="hide-mobile">{s.prioridad}</span>
-                <EstadoBadge estado={s.estado} />
-                <ChevronRight size={13} color="var(--muted)" />
-              </div>
-            ))}
-          </div>
-        )}
+          <Vacio icono={ClipboardList} titulo={search ? 'Ninguna solicitud coincide' : vista === 'abiertas' ? 'No hay solicitudes por atender' : 'Nada en esta vista'}
+            accion={!search && puedeSol('solicitudes.crear') && <button onClick={() => setModal({ open: true, sol: null })} className="btn btn-ghost"><Plus size={13} /> Anotar una solicitud</button>} />
+        ) : filtered.map(s => (
+          <Fila key={s.id} onClick={() => setDetalle(s)} folio={folioSol(s)} titulo={s.descripcion}
+            detalle={<>{s.clientes?.nombre_cliente || 'Sin cliente'} · {formatDate(s.created_at)}{s.cotizacion_id && s.cotizaciones?.folio ? ` · ${formatFolio(s.cotizaciones.folio)}` : ''}</>}
+            lado={<><EstadoBadge estado={s.estado} />
+              {(s.prioridad === 'Urgente' || s.prioridad === 'Alta') && <small style={{ color: 'var(--danger)' }}>Prioridad {s.prioridad.toLowerCase()}</small>}</>} />
+        ))}
         <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
           {filtered.length} solicitud{filtered.length !== 1 ? 'es' : ''}
         </div>

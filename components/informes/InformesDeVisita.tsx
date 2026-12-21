@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ClipboardList, Download, Loader2, Plus, Trash2 } from 'lucide-react';
 import type { EmpresaInfo } from '@/types';
 import InformeVisitaModal from '@/components/informes/InformeVisitaModal';
+import { Chip } from '@/components/Piezas';
 import { supabase } from '@/lib/supabase';
 import { fotosService } from '@/services/fotos';
 import {
@@ -105,9 +106,9 @@ export default function InformesDeVisita({ agendaId, editable, datos, tiposServi
           <ClipboardList size={15} color="var(--y)" style={{ flexShrink: 0 }} />
           <button type="button" onClick={() => setAbierto(i)} style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
             <span style={{ display: 'block', fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{i.plantilla_nombre || 'Informe'}</span>
-            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{folioInforme(i.folio)} · </span>
-            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, color: i.estado === 'completado' ? 'var(--success)' : 'var(--y)' }}>{i.estado === 'completado' ? 'Completado' : 'Borrador'}</span>
+            <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{folioInforme(i.folio)}</span>
           </button>
+          <Chip color={i.estado === 'completado' ? 'var(--success)' : 'var(--warning)'}>{i.estado === 'completado' ? 'Completado' : 'Borrador'}</Chip>
           <button type="button" className="btn btn-ghost btn-xs" onClick={() => pdf(i)} title="PDF" aria-label="PDF del informe">
             {ocupado === i.id ? <Loader2 size={12} className="iv-spin" /> : <Download size={12} />}</button>
           {editable && <button type="button" className="btn btn-ghost btn-xs" onClick={() => eliminar(i)} aria-label="Eliminar informe"><Trash2 size={12} /></button>}

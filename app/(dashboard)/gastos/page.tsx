@@ -12,9 +12,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Chip } from '@/components/Piezas';
+import { BarraLista, Chip, Cifra, Cifras, Segmentos, Vacio } from '@/components/Piezas';
 import { useFase } from '@/lib/fases';
-import { Camera, Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Camera, Check, Pencil, Plus, Receipt, Trash2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { enlaceTrabajo } from '@/lib/enlaces';
 import FaltaSQL from '@/components/FaltaSQL';
@@ -170,17 +170,17 @@ export default function GastosPage() {
           ¿Es una <b>factura</b> de un proveedor (no una boleta)? Ingrésala en <Link href="/compras">Compras a proveedores</Link>: así se recupera el IVA y queda en el libro de compras.</p>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 8, marginBottom: 12 }}>
-        <div className="kpi-card"><p className="label-muted">Rendí este mes</p><p className="kpi-value">{formatCLP(suma(mios.filter(g => g.fecha.startsWith(mes))))}</p></div>
+      <Cifras>
+        <Cifra titulo="Rendí este mes" valor={formatCLP(suma(mios.filter(g => g.fecha.startsWith(mes))))} />
         {fondos && misCuentas ? <>
-          <div className="kpi-card"><p className="label-muted">En mi fondo</p><p className="kpi-value">{formatCLP(misCuentas.disponible)}</p></div>
-          <div className="kpi-card"><p className="label-muted">Me deben</p><p className="kpi-value" style={{ color: 'var(--info)' }}>{formatCLP(misCuentas.debemos)}</p></div>
-          {verTodos && <div className="kpi-card"><p className="label-muted">Por pagar a todos</p><p className="kpi-value">{formatCLP(equipoFondos.reduce((t, f) => t + f.debemos, 0))}</p></div>}
+          <Cifra titulo="En mi fondo" valor={formatCLP(misCuentas.disponible)} />
+          <Cifra titulo="Me deben" valor={formatCLP(misCuentas.debemos)} />
+          {verTodos && <Cifra titulo="Por pagar a todos" valor={formatCLP(equipoFondos.reduce((t, f) => t + f.debemos, 0))} />}
         </> : <>
-          <div className="kpi-card"><p className="label-muted">Me deben</p><p className="kpi-value" style={{ color: 'var(--info)' }}>{formatCLP(suma(mios.filter(porPagar)))}</p></div>
-          {paga && <div className="kpi-card"><p className="label-muted">Por pagar a todos</p><p className="kpi-value">{formatCLP(rendicion.reduce((s, [, m]) => s + m, 0))}</p></div>}
+          <Cifra titulo="Me deben" valor={formatCLP(suma(mios.filter(porPagar)))} />
+          {paga && <Cifra titulo="Por pagar a todos" valor={formatCLP(rendicion.reduce((s, [, m]) => s + m, 0))} />}
         </>}
-      </div>
+      </Cifras>
 
       {fondos ? <>
         {perfil && misCuentas && (puede('gastos.crear') || misCuentas.disponible > 0 || misCuentas.debemos > 0) && (
@@ -207,12 +207,8 @@ export default function GastosPage() {
       )}
 
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {verTodos && <div style={{ display: 'flex', gap: 4 }}>
-            {([['mios', 'Mis rendiciones'], ['todos', 'Todas']] as [typeof vista, string][]).map(([k, t]) => (
-              <button key={k} className="btn btn-sm" onClick={() => setVista(k)} style={{ background: vista === k ? 'var(--y-brand)' : 'var(--bg3)', color: vista === k ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
-            ))}
-          </div>}
+        <BarraLista>
+          {verTodos && <Segmentos valor={vista} onCambio={setVista} opciones={[{ clave: 'mios', texto: 'Mis rendiciones' }, { clave: 'todos', texto: 'Todas' }]} />}
           {verTodos && vista !== 'mios' && (
             <select className="input" style={{ maxWidth: 200 }} value={persona} onChange={e => setPersona(e.target.value)}>
               <option value="">Todas las personas</option>{Object.values(equipo).map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
@@ -221,9 +217,9 @@ export default function GastosPage() {
           <select className="input" style={{ maxWidth: 300 }} value={destinoFiltro} onChange={e => setDestinoFiltro(e.target.value)}>
             <option value="">Todos los trabajos y proyectos</option>{destinos.map(d => <option key={d.valor} value={d.valor}>{d.etiqueta}</option>)}
           </select>
-        </div>
+        </BarraLista>
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 120 }} /></div>
-          : lista.length === 0 ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>No hay rendiciones en esta vista.</p>
+          : lista.length === 0 ? <Vacio icono={Receipt} titulo="No hay rendiciones en esta vista" />
           : lista.map(g => (
             <div key={g.id} style={{ display: 'flex', gap: 10, padding: '0.8rem 1rem', borderTop: '1px solid var(--border2)', alignItems: 'center', flexWrap: 'wrap' }}>
               <span style={{ flex: 1, minWidth: 200 }}>

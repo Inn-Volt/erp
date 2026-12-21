@@ -38,7 +38,7 @@ export default function TrabajosPage() {
   const [falta, setFalta] = useState(false);
   const [filtro, setFiltro] = useState<'activos' | EstadoTrabajo | 'todos' | 'alertas'>('activos');
   const [busca, setBusca] = useState('');
-  const verCostos = puede('cotizaciones.ver_costos');
+  const verCostos = puede('cotizaciones.ver_costos'), verDeuda = puede('facturacion.ver');
   // Fase 29: el valor de la hora propia de los trabajos cerrados, contra la tarifa de equilibrio.
   const fase29 = useFase(29);
   const [horaPropia, setHoraPropia] = useState<Map<string, number>>(new Map());
@@ -84,8 +84,8 @@ export default function TrabajosPage() {
     <div className="anim-in">
       <PageHeader title="Trabajos" subtitle="Cada cotización aprobada es un trabajo: síguelo hasta terminarlo y cobrarlo." />
 
-      <Cifras>
-        <Cifra titulo="Por cobrar" valor={formatCLP(porCobrar)} detalle="De todos los trabajos" href={puede('facturacion.ver') ? '/facturacion' : undefined} />
+      {(verDeuda || verCostos) && <Cifras>
+        {verDeuda && <Cifra titulo="Por cobrar" valor={formatCLP(porCobrar)} detalle="De todos los trabajos" href="/facturacion" />}
         {verCostos && <>
           <Cifra titulo="Gastado en los activos" valor={formatCLP(realAct)} color={presupuestoAct > 0 && realAct > presupuestoAct ? 'var(--danger)' : undefined}
             detalle={presupuestoAct > 0 ? `${pct((realAct / presupuestoAct) * 100)} de ${formatCLP(presupuestoAct)} presupuestado` : 'Sin presupuesto'} />
@@ -93,7 +93,7 @@ export default function TrabajosPage() {
             detalle={`${formatCLP(ventaAct - proyectadoAct)} de los activos`} title="Venta neta menos lo mayor entre lo presupuestado y lo ya gastado de cada trabajo" />
           <Cifra titulo="Margen real" valor={pct(margenReal)} detalle={`${conCostos.length} ${conCostos.length === 1 ? 'trabajo' : 'trabajos'} con costos`} title="Solo los trabajos con gastos, compras o mano de obra cargados" />
         </>}
-      </Cifras>
+      </Cifras>}
 
       <div className="panel-y">
         <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar por N°, título o cliente…">
@@ -119,8 +119,8 @@ export default function TrabajosPage() {
                   <b>{t.titulo || 'Trabajo'}</b>
                   <span>{t.clientes?.nombre_cliente || 'Sin cliente'} · {t.trabajo_termino ? `terminó ${formatDate(t.trabajo_termino)}` : t.trabajo_inicio ? `inició ${formatDate(t.trabajo_inicio)}` : t.aceptada_at ? `aprobado ${formatDate(t.aceptada_at)}` : ''}</span>
                 </span>
-                <span className={s.medida}><b>{formatCLP(total)}</b><Avance pct={total > 0 ? (cobrado / total) * 100 : 0} />
-                  <span>{total > 0 && cobrado >= total ? 'Todo cobrado' : `Cobrado ${formatCLP(cobrado)}`}</span></span>
+                <span className={s.medida}><b>{formatCLP(total)}</b>{verDeuda && <><Avance pct={total > 0 ? (cobrado / total) * 100 : 0} />
+                  <span>{total > 0 && cobrado >= total ? 'Todo cobrado' : `Cobrado ${formatCLP(cobrado)}`}</span></>}</span>
                 {verCostos && (
                   <span className={s.medida} title={`Costo real = gastos ${formatCLP(Number(r?.gastos || 0))} + compras ${formatCLP(Number(r?.compras || 0))} + mano de obra ${formatCLP(Number(r?.mano_obra || 0) + Number(r?.costo_horas || 0))}`}>
                     <b>{real > 0 ? `Margen ${pct(margenPct(venta, real))}` : 'Sin costos cargados'}</b>

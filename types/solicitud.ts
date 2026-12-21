@@ -84,11 +84,8 @@ export const TIPO_SERVICIO_OPCIONES: { key: TipoServicio; label: string }[] = [
 export const TIPO_SERVICIO_LABEL: Record<TipoServicio, string> =
   Object.fromEntries(TIPO_SERVICIO_OPCIONES.map(o => [o.key, o.label])) as Record<TipoServicio, string>;
 
-export const PRIORIDAD_META: Record<PrioridadSolicitud, { color: string; bg: string }> = {
-  Baja:    { color: 'var(--muted)',   bg: 'var(--hover-bg)' },
-  Media:   { color: 'var(--info)',    bg: 'var(--info-soft)' },
-  Alta:    { color: 'var(--y)',       bg: 'var(--y-soft)' },
-  Urgente: { color: 'var(--danger)',  bg: 'rgba(220,38,38,0.08)' },
+export const PRIORIDAD_COLOR: Record<PrioridadSolicitud, string> = {
+  Baja: 'var(--muted)', Media: 'var(--info)', Alta: 'var(--y)', Urgente: 'var(--danger)',
 };
 
 export const ESTADO_SOLICITUD_META: Record<EstadoSolicitud, { label: string; color: string }> = {

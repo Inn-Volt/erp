@@ -110,7 +110,7 @@ export default function VisitaPage() {
 
   return (
     <div className="anim-in" style={{ maxWidth: 860 }}>
-      <PageHeader eyebrow={`Visita VT-${String(v.folio).padStart(4, '0')}`} title={v.titulo}
+      <PageHeader volver={gestiona ? { href: '/agenda', label: 'Agenda' } : { href: '/inicio', label: 'Inicio' }} eyebrow={`Visita VT-${String(v.folio).padStart(4, '0')}`} title={v.titulo}
         subtitle={cli?.nombre_cliente || 'Sin cliente'}
         actions={gestiona ? <Link href={`/agenda?cita=${v.id}`} className="btn btn-ghost btn-sm"><Pencil size={13} /> Editar en la agenda</Link> : null} />
 

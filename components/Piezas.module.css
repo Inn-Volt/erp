@@ -21,6 +21,8 @@ a.cifra:hover, button.cifra:hover { border-color: rgb(var(--content-faint)); }
   font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
 .cifraDetalle { font-size: var(--fs-xs); color: rgb(var(--content-muted)); }
+/* Seis números: tres y tres, sin dejar uno solo en la segunda fila. */
+@media (min-width: 641px) { .cifras:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 1fr); } }
 /* En el celular van de a dos: con una por fila, la lista quedaba bajo tres pantallas de números. */
 @media (max-width: 640px) {
   .cifras { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
@@ -33,6 +35,8 @@ a.cifra:hover, button.cifra:hover { border-color: rgb(var(--content-faint)); }
 .busca { position: relative; flex: 1 1 220px; min-width: 0; }
 .busca > svg { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); color: rgb(var(--content-muted)); pointer-events: none; }
 .busca > input { padding-left: 2.1rem; }
+
+@media (max-width: 640px) { .barra > select { flex: 1 1 130px; max-width: none !important; } }
 
 .segmentos { display: flex; align-self: flex-start; gap: 2px; padding: 3px; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: rgb(var(--surface-3)); border-radius: var(--r-md); }
 .segmentos::-webkit-scrollbar { display: none; }
@@ -72,7 +76,13 @@ a.fila:hover, button.fila:hover { background: var(--hover-bg); }
 .filaDetalle { display: block; margin-top: 1px; font-size: var(--fs-sm); color: rgb(var(--content-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filaLado { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .folio { flex-shrink: 0; min-width: 62px; font-size: var(--fs-sm); font-weight: 600; color: rgb(var(--content-muted)); font-variant-numeric: tabular-nums; }
-@media (max-width: 640px) { .filaTitulo { white-space: normal; } }
+/* En el celular el folio va arriba, para dejarle el ancho al título. */
+@media (max-width: 640px) {
+  .fila { flex-wrap: wrap; row-gap: 0.1rem; }
+  .folio { flex-basis: 100%; font-size: var(--fs-xs); }
+  .filaTexto { flex-basis: 0; }
+  .filaTitulo, .filaDetalle { white-space: normal; }
+}
 
 .vacio { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 2.5rem 1.25rem; text-align: center; }
 .vacio > svg { margin-bottom: 0.35rem; color: rgb(var(--content-faint)); }

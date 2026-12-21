@@ -6,13 +6,13 @@
  * OT y tareas. Se le unen cotizaciones u OT existentes, o se crean nuevas.
  */
 
-import { Chip } from '@/components/Piezas';
+import { Chip, Cifra, Cifras } from '@/components/Piezas';
 import { ChipTrabajo } from '@/components/trabajos/ChipEstado';
 import { encendido } from '@/lib/modulos';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, ClipboardList, Edit3, FileText, ListTodo, Plus, Receipt } from 'lucide-react';
+import { ClipboardList, Edit3, FileText, ListTodo, Plus, Receipt } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { enlaceCotizacion } from '@/lib/enlaces';
 import ChipEstadoOT from '@/components/ChipEstadoOT';
@@ -94,8 +94,7 @@ export default function DetalleProyectoPage() {
   return (
     <div className="anim-in">
       {editar && <NuevoProyecto inicial={p} onCerrar={() => setEditar(false)} onListo={() => { setEditar(false); cargar(); }} />}
-      <Link href="/proyectos" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--muted)', marginBottom: 6 }}><ArrowLeft size={14} /> Proyectos</Link>
-      <PageHeader eyebrow={folioProyecto(p.folio)} title={p.nombre}
+      <PageHeader volver={{ href: '/proyectos', label: 'Proyectos' }} eyebrow={folioProyecto(p.folio)} title={p.nombre}
         subtitle={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <Chip color={e.color}>{e.nombre}</Chip>
           {p.clientes?.nombre_cliente || 'Sin cliente'}{p.responsable_id ? ` · responsable ${equipo[p.responsable_id]?.nombre || ''}` : ''}
@@ -106,16 +105,15 @@ export default function DetalleProyectoPage() {
         </div>} />
       {p.descripcion && <p style={{ color: 'var(--muted)', marginTop: -6 }}>{p.descripcion}</p>}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 8, marginBottom: 12 }}>
-        <div className="kpi-card"><p className="label-muted">Vendido (aprobado)</p><p className="kpi-value">{formatCLP(Number(r?.venta || 0))}</p></div>
-        <div className="kpi-card"><p className="label-muted">Esperando al cliente</p><p className="kpi-value" style={{ color: 'var(--info)' }}>{formatCLP(Number(r?.por_aprobar || 0))}</p></div>
-        {verCostos && conTrabajos && <div className="kpi-card"><p className="label-muted">Costo cotizado</p><p className="kpi-value">{formatCLP(Number(r?.costo_cotizado || 0))}</p></div>}
-        {verCostos && <div className="kpi-card"><p className="label-muted">{conTrabajos ? 'Gastos reales' : 'Costo (materiales + gastos)'}</p><p className="kpi-value">{formatCLP(costo)}</p>
-          {p.presupuesto ? <p style={{ fontSize: 'var(--fs-xs)', margin: 0, color: costo > Number(p.presupuesto) ? 'var(--danger)' : 'var(--muted)' }}>de {formatCLP(Number(p.presupuesto))} presupuestado</p> : null}</div>}
-        {conTrabajos && <div className="kpi-card"><p className="label-muted">Cobrado</p><p className="kpi-value" style={{ color: 'var(--success)' }}>{formatCLP(Number(r?.cobrado || 0))}</p></div>}
-        {verCostos && <div className="kpi-card"><p className="label-muted">Margen real (venta neta − gastos)</p><p className="kpi-value" style={{ color: ventaNeta - costo >= 0 ? 'var(--success)' : 'var(--danger)' }}>{formatCLP(ventaNeta - costo)}</p></div>}
-        <div className="kpi-card"><p className="label-muted">Avance</p><p className="kpi-value">{avance} %</p><p style={{ fontSize: 'var(--fs-xs)', margin: 0, color: 'var(--muted)' }}>{conTrabajos ? `${r?.trabajos_terminados || 0} de ${r?.trabajos || 0} trabajos terminados` : `${r?.ots_terminadas || 0} de ${r?.ots || 0} OT terminadas`}</p></div>
-      </div>
+      <Cifras>
+        <Cifra titulo="Vendido" valor={formatCLP(Number(r?.venta || 0))} detalle={Number(r?.por_aprobar || 0) > 0 ? `${formatCLP(Number(r?.por_aprobar))} espera respuesta` : 'Lo aprobado'} />
+        {conTrabajos && <Cifra titulo="Cobrado" valor={formatCLP(Number(r?.cobrado || 0))} />}
+        {verCostos && conTrabajos && <Cifra titulo="Costo cotizado" valor={formatCLP(Number(r?.costo_cotizado || 0))} />}
+        {verCostos && <Cifra titulo={conTrabajos ? 'Gastos reales' : 'Costo (materiales + gastos)'} valor={formatCLP(costo)}
+          detalle={p.presupuesto ? <span style={{ color: costo > Number(p.presupuesto) ? 'var(--danger)' : undefined }}>de {formatCLP(Number(p.presupuesto))} presupuestado</span> : undefined} />}
+        {verCostos && <Cifra titulo="Margen real" valor={formatCLP(ventaNeta - costo)} color={ventaNeta - costo >= 0 ? 'var(--success)' : 'var(--danger)'} detalle="Venta neta − gastos" />}
+        <Cifra titulo="Avance" valor={`${avance} %`} detalle={conTrabajos ? `${r?.trabajos_terminados || 0} de ${r?.trabajos || 0} trabajos terminados` : `${r?.ots_terminadas || 0} de ${r?.ots || 0} OT terminadas`} />
+      </Cifras>
 
       <div className="panel-y" style={{ marginBottom: 12 }}>
         <p className="section-label" style={{ margin: 0, padding: '0.8rem 1rem' }}><FileText size={15} /> Cotizaciones ({cots.length})</p>

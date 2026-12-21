@@ -7,8 +7,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeftRight, Loader2, Minus, Package, Plus, ScanLine, Search, SlidersHorizontal, Warehouse, X } from 'lucide-react';
+import { ArrowLeftRight, Loader2, Minus, Package, Plus, ScanLine, SlidersHorizontal, Warehouse, X } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { BarraLista, Cifra, Cifras, Pestanas, Vacio } from '@/components/Piezas';
 import FaltaSQL from '@/components/FaltaSQL';
 import NumeroInput from '@/components/NumeroInput';
 import LectorDeCodigo from '@/components/LectorDeCodigo';
@@ -220,36 +221,30 @@ export default function BodegaPage() {
           {puede('bodega.mover') && <button className="btn btn-primary" onClick={() => setRegistrar('entrada')}><Plus size={14} /> Entrada</button>}
         </div>} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 8, marginBottom: 12 }}>
-        <div className="kpi-card"><p className="label-muted">Artículos con stock</p><p className="kpi-value">{filasStock.length}</p></div>
-        {puede('cotizaciones.ver_costos') && <div className="kpi-card"><p className="label-muted">Valorizado (costo)</p><p className="kpi-value">{formatCLP(valorizado)}</p></div>}
-        <div className="kpi-card"><p className="label-muted">Bodegas</p><p className="kpi-value">{bodegas.filter(b => b.activo).length}</p></div>
-      </div>
+      <Pestanas etiqueta="Partes de la bodega" valor={tab} onCambio={setTab} opciones={[{ clave: 'stock', texto: 'Stock' }, { clave: 'movimientos', texto: 'Movimientos' }, { clave: 'series', texto: 'Series' },
+        { clave: 'pedidos', texto: 'Pedidos' }, { clave: 'catastro', texto: 'Catastro' }, ...(puede('bodega.ajustar') ? [{ clave: 'bodegas' as const, texto: 'Bodegas' }] : [])]} />
+
+      {tab === 'stock' && (
+        <Cifras>
+          <Cifra titulo="Artículos con stock" valor={filasStock.length} />
+          {puede('cotizaciones.ver_costos') && <Cifra titulo="Valorizado (costo)" valor={formatCLP(valorizado)} />}
+          <Cifra titulo="Bodegas" valor={bodegas.filter(b => b.activo).length} />
+        </Cifras>
+      )}
 
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: 4 }}>
-            {([['stock', 'Stock'], ['movimientos', 'Movimientos'], ['series', 'Series'], ['pedidos', 'Pedidos'], ['catastro', 'Catastro'],
-              ...(puede('bodega.ajustar') ? [['bodegas', 'Bodegas']] : [])] as [typeof tab, string][]).map(([t, nombre]) => (
-              <button key={t} className="btn btn-sm" onClick={() => setTab(t)} style={{ background: tab === t ? 'var(--y-brand)' : 'var(--bg3)', color: tab === t ? 'var(--on-accent)' : 'var(--muted)' }}>
-                {nombre}</button>
-            ))}
-          </div>
-          <div style={{ position: 'relative', flex: 1, minWidth: 180 }}>
-            <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-            <input className="input" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar artículo o serie…" style={{ paddingLeft: '2.2rem' }} />
-          </div>
+        <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar artículo o serie…">
           <select className="input" style={{ maxWidth: 190 }} value={bodegaFiltro} onChange={e => setBodegaFiltro(e.target.value)}>
             <option value="">Todas las bodegas</option>
             {bodegas.some(b => b.responsable_id === perfil?.id) && <option value={bodegas.find(b => b.responsable_id === perfil?.id)!.id}>Mi bodega</option>}
             {bodegas.map(b => <option key={b.id} value={b.id}>{b.nombre}{b.responsable_id ? ` · ${equipo[b.responsable_id]?.nombre?.split(' ')[0] || ''}` : ''}</option>)}
           </select>
-        </div>
+        </BarraLista>
 
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 120 }} /></div> : (
           <div style={{ overflowX: 'auto' }}>
             {tab === 'stock' && (filasStock.length === 0
-              ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>Sin stock. Registra una entrada para empezar.</p>
+              ? <Vacio icono={Package} titulo="Sin stock">Registra una entrada para empezar.</Vacio>
               : <TablaAdaptable corte="chico"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead><tr><th style={th}>Artículo</th>{!bodegaFiltro && bodegas.map(b => <th key={b.id} style={{ ...th, textAlign: 'right' }}>{b.nombre}</th>)}<th style={{ ...th, textAlign: 'right' }}>Total</th></tr></thead>
                 <tbody>{filasStock.map(f => (
@@ -278,7 +273,7 @@ export default function BodegaPage() {
               </table></TablaAdaptable>)}
 
             {tab === 'series' && (series.length === 0
-              ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>Aún no hay equipos con número de serie.</p>
+              ? <Vacio icono={Package} titulo="Aún no hay equipos con número de serie" />
               : <TablaAdaptable corte="chico"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead><tr><th style={th}>Serie</th><th style={th}>Artículo</th><th style={th}>Dónde está</th><th style={th}>Bodega / OT</th></tr></thead>
                 <tbody>{series.filter(s => (!bodegaFiltro || s.bodega_id === bodegaFiltro) && coincide(s.articulo_id, s.serie)).map(s => (
@@ -293,7 +288,7 @@ export default function BodegaPage() {
             {tab === 'pedidos' && <div style={{ padding: '1rem' }}><PedidosMaterial equipo={equipo} /></div>}
 
             {tab === 'catastro' && (catastro === null ? <div style={{ padding: '1.5rem' }}><Loader2 className="iv-spin" /></div> : catastro.length === 0
-              ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>Aún no hay equipos instalados con serie. Se anotan solos al sacar un equipo con su serie para una OT.</p>
+              ? <Vacio icono={Package} titulo="Aún no hay equipos instalados con serie">Se anotan solos al sacar un equipo con su serie para una OT.</Vacio>
               : <TablaAdaptable corte="chico"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead><tr><th style={th}>Cliente / lugar</th><th style={th}>Equipo</th><th style={th}>Serie</th><th style={th}>Instalado</th><th style={th}>OT</th></tr></thead>
                 <tbody>{catastro.filter(c => !q || `${c.nombre_cliente || ''} ${c.sucursal_nombre || ''} ${c.descripcion} ${c.serie} ${c.marca || ''} ${c.modelo || ''}`.toLowerCase().includes(q)).map(c => (

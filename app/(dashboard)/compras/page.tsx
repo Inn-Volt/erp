@@ -9,10 +9,10 @@
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Chip } from '@/components/Piezas';
+import { BarraLista, Chip, Cifra, Cifras, Segmentos, Vacio } from '@/components/Piezas';
 import { cobranzaService } from '@/services/cobranza';
 import { useSearchParams } from 'next/navigation';
-import { Check, Download, FileText, Loader2, Paperclip, Pencil, Plus, Search, ShoppingCart, Trash2, X } from 'lucide-react';
+import { Check, Download, FileText, Loader2, Paperclip, Pencil, Plus, ShoppingCart, Trash2, X } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import NumeroInput from '@/components/NumeroInput';
@@ -322,21 +322,16 @@ function ComprasContent() {
           {gestiona && <button className="btn btn-primary" onClick={() => setForm({ compra: null })}><Plus size={14} /> Nueva compra</button>}
         </>} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8, marginBottom: 12 }}>
-        <div className="kpi-card"><p className="label-muted">Costo {mes ? `de ${nombreMes(mes)}` : 'total'} (neto)</p><p className="kpi-value">{formatCLP(netoMes)}</p></div>
-        <div className="kpi-card" title="IVA de las facturas de compra: se descuenta del IVA de las ventas"><p className="label-muted">IVA crédito {mes ? 'del mes' : ''}</p><p className="kpi-value" style={{ color: 'var(--success)' }}>{formatCLP(ivaMes)}</p></div>
-        <button className="kpi-card" style={{ textAlign: 'left', cursor: 'pointer', borderColor: vista === 'por_pagar' ? 'var(--warning)' : undefined }} onClick={() => setVista(v => (v === 'por_pagar' ? 'mes' : 'por_pagar'))}>
-          <p className="label-muted">Por pagar a proveedores · {porPagar.length}</p><p className="kpi-value" style={{ color: 'var(--warning)' }}>{formatCLP(deudaTotal)}</p>
-          {vencidas.length > 0 && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--danger)' }}>{vencidas.length} vencida{vencidas.length === 1 ? '' : 's'}</span>}
-        </button>
-      </div>
+      <Cifras>
+        <Cifra titulo={`Costo ${mes ? `de ${nombreMes(mes)}` : 'total'} (neto)`} valor={formatCLP(netoMes)} />
+        <Cifra titulo={mes ? 'IVA crédito del mes' : 'IVA crédito'} valor={formatCLP(ivaMes)} title="IVA de las facturas de compra: se descuenta del IVA de las ventas" detalle="Se descuenta del IVA de las ventas" />
+        <Cifra titulo="Por pagar a proveedores" valor={formatCLP(deudaTotal)} activa={vista === 'por_pagar'} onClick={() => setVista(v => (v === 'por_pagar' ? 'mes' : 'por_pagar'))}
+          detalle={vencidas.length ? <span style={{ color: 'var(--danger)' }}>{vencidas.length} vencida{vencidas.length === 1 ? '' : 's'}</span> : porPagar.length === 1 ? '1 compra' : `${porPagar.length} compras`} />
+      </Cifras>
 
       <div className="panel-y">
-        <div style={{ padding: '1rem', borderBottom: '1px solid var(--border2)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: 4 }}>
-            <button className="btn btn-sm" onClick={() => setVista('mes')} style={{ background: vista === 'mes' ? 'var(--y-brand)' : 'var(--bg3)', color: vista === 'mes' ? 'var(--on-accent)' : 'var(--muted)' }}>Por mes</button>
-            <button className="btn btn-sm" onClick={() => setVista('por_pagar')} style={{ background: vista === 'por_pagar' ? 'var(--y-brand)' : 'var(--bg3)', color: vista === 'por_pagar' ? 'var(--on-accent)' : 'var(--muted)' }}>Por pagar</button>
-          </div>
+        <BarraLista busca={busca} onBusca={setBusca} placeholder="Proveedor, RUT, N° o detalle…">
+          <Segmentos valor={vista} onCambio={setVista} opciones={[{ clave: 'mes', texto: 'Por mes' }, { clave: 'por_pagar', texto: 'Por pagar', cuenta: porPagar.length }]} />
           {vista === 'mes' && (
             <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
               <input className="input" type="month" value={mes} onChange={e => setMes(e.target.value)} style={{ width: 160 }} aria-label="Mes" />
@@ -348,16 +343,11 @@ function ComprasContent() {
             <option value="general">Gasto general</option>
             {destinos.map(d => <option key={d.valor} value={d.valor}>{d.etiqueta}</option>)}
           </select>
-          <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }} />
-            <input className="input" style={{ paddingLeft: '2rem' }} value={busca} onChange={e => setBusca(e.target.value)} placeholder="Proveedor, RUT, N° o detalle…" />
-          </div>
-        </div>
+        </BarraLista>
 
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 140 }} /></div>
-          : filtradas.length === 0 ? <p style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--muted)' }}>
-              {vista === 'por_pagar' ? 'No hay compras por pagar.' : 'No hay compras en esta vista.'}
-              {gestiona && vista === 'mes' && <><br /><button className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={() => setForm({ compra: null })}><Plus size={13} /> Ingresar una compra</button></>}</p>
+          : filtradas.length === 0 ? <Vacio icono={ShoppingCart} titulo={vista === 'por_pagar' ? 'No hay compras por pagar' : 'No hay compras en esta vista'}
+              accion={gestiona && vista === 'mes' && <button className="btn btn-ghost" onClick={() => setForm({ compra: null })}><Plus size={13} /> Ingresar una compra</button>} />
           : filtradas.map(c => {
             const t = tipoDoc(c.tipo_doc);
             const vencida = !c.pagada && c.vencimiento && c.vencimiento < fechaLocal();

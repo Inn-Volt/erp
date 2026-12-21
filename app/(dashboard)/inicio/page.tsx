@@ -85,7 +85,7 @@ export default function InicioPage() {
         <Cifras>
           {d.cobranza && <Cifra href="/facturacion" titulo="Por cobrar" valor={formatCLP(d.cobranza.porCobrar)}
             detalle={d.cobranza.aparta > 0 ? `Este mes aparta ${formatCLP(d.cobranza.aparta)} para el SII` : 'De todos los trabajos'} />}
-          {d.esperando && <Cifra href="/cotizador/historial" titulo="Esperan respuesta" valor={d.esperando.cuantas} detalle={d.esperando.cuantas ? formatCLP(d.esperando.monto) : 'Ninguna cotización enviada'} />}
+          {d.esperando && <Cifra href="/cotizador/historial?ver=Enviada" titulo="Esperan respuesta" valor={d.esperando.cuantas} detalle={d.esperando.cuantas ? formatCLP(d.esperando.monto) : 'Ninguna cotización enviada'} />}
           {puede('cotizaciones.ver') && <Cifra href="/trabajos" titulo="Trabajos en curso" valor={d.trabajos.length}
             detalle={(n => (n ? `${n} por iniciar` : 'Todos iniciados'))(d.trabajos.filter(t => t.trabajo_estado !== 'en_ejecucion').length)} />}
           {d.meta && <Cifra href="/dashboard" titulo="Meta del mes" valor={`${String(d.meta.cumplido).replace('.', ',')} %`} detalle={d.meta.falta > 0 ? `Faltan ${formatCLP(d.meta.falta)}` : 'Cumplida'} />}

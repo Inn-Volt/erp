@@ -88,7 +88,7 @@ function Ficha() {
         {puede('cotizaciones.ver') && (
           <Cifras>
             <Cifra titulo="Vendido" valor={formatCLP(f.vendido)} detalle="Todo lo aprobado" />
-            <Cifra titulo="Por cobrar" valor={formatCLP(f.porCobrar)} detalle={f.porCobrar ? 'De sus trabajos' : 'No debe nada'} />
+            {puede('facturacion.ver') && <Cifra titulo="Por cobrar" valor={formatCLP(f.porCobrar)} detalle={f.porCobrar ? 'De sus trabajos' : 'No debe nada'} />}
             <Cifra titulo="Esperan respuesta" valor={f.esperando.cuantas} detalle={f.esperando.cuantas ? formatCLP(f.esperando.monto) : 'Ninguna cotización enviada'} />
             <Cifra titulo="Trabajos en curso" valor={f.enCurso} />
           </Cifras>

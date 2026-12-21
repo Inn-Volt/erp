@@ -6,14 +6,14 @@
  * bodega, rendiciones, resultado (venta, costo cotizado y costo real) y bitácora.
  */
 
-import { Chip } from '@/components/Piezas';
+import { Chip, Cifra, Cifras } from '@/components/Piezas';
 import { encendido } from '@/lib/modulos';
 import NumeroInput from '@/components/NumeroInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  ArrowLeft, CalendarPlus, Check, ChevronRight, FileDown, FileText, Loader2, MessageSquare, Package, Pause, Play, Plus,
+  CalendarPlus, Check, ChevronRight, FileDown, FileText, Loader2, MessageSquare, Package, Pause, Play, Plus,
   Receipt, RotateCcw, Save, Send, TrendingUp, X, XCircle,
 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
@@ -288,8 +288,7 @@ export default function DetalleOTPage() {
         </div>
       )}
 
-      <Link href="/ordenes" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--muted)', fontSize: 'var(--fs-md)', marginBottom: 8, textDecoration: 'none' }}><ArrowLeft size={14} /> Órdenes de trabajo</Link>
-      <PageHeader eyebrow={folioOT(ot.folio)} title={ot.titulo}
+      <PageHeader volver={{ href: '/ordenes', label: 'Órdenes de trabajo' }} eyebrow={folioOT(ot.folio)} title={ot.titulo}
         subtitle={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><ChipEstadoOT estado={ot.estado} /> Prioridad {ot.prioridad} · creada {formatDate(ot.created_at)}</span>}
         actions={acciones.length ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{acciones}</div> : null} />
 
@@ -452,7 +451,7 @@ export default function DetalleOTPage() {
 
       {verCostos && (ot.cotizaciones || cotizaciones.some(c => c.estado === 'Aprobada') || renta.gastos > 0 || renta.materiales > 0) && (
         <Seccion icono={<TrendingUp size={15} />} titulo="Resultado de la OT (neto)">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 8 }}>
+          <Cifras>
             {[
               ['Venta neta', renta.venta, 'var(--text)'],
               ...(renta.cotizado !== null ? [['Costo cotizado', -renta.cotizado, 'var(--muted)']] : []),
@@ -460,9 +459,9 @@ export default function DetalleOTPage() {
               ['Gastos', -renta.gastos, 'var(--muted)'],
               ['Margen real', renta.margen, renta.margen >= 0 ? 'var(--success)' : 'var(--danger)'],
             ].map(([t, v, c]) => (
-              <div key={t as string} className="kpi-card"><p className="label-muted">{t as string}</p><p className="kpi-value" style={{ color: c as string, fontSize: 'var(--fs-lg)' }}>{formatCLP(v as number)}</p></div>
+              <Cifra key={t as string} titulo={t as string} valor={formatCLP(v as number)} color={c as string} />
             ))}
-          </div>
+          </Cifras>
           <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-sm)', margin: 0 }}>
             Margen real {(renta.pct * 100).toFixed(1).replace('.', ',')} % sobre la venta neta (venta − materiales de bodega − rendiciones).
             {renta.cotizado !== null && renta.venta > 0 ? ` Cotizado: ${(((renta.venta - renta.cotizado) / renta.venta) * 100).toFixed(1).replace('.', ',')} %.` : ''} No incluye las horas del equipo propio.</p>
