@@ -13,7 +13,8 @@
 import { fotosDeInforme, resumenInforme, type InformeLleno } from '@/services/informes';
 import DesdeLevantamiento, { type TextosLevantamiento } from '@/components/cotizador/DesdeLevantamiento';
 import ImportarPlanilla, { type TextosPlanilla } from '@/components/cotizador/ImportarPlanilla';
-import TrabajoPanel from '@/components/trabajos/TrabajoPanel';
+import { ChipTrabajo } from '@/components/trabajos/ChipEstado';
+import { enlaceTrabajo } from '@/lib/enlaces';
 import { BannerAprobacion, PedirAprobacion, aprobacionRequerida, revisarAprobacion } from '@/components/cotizador/AprobacionGerente';
 import { useFase } from '@/lib/fases';
 import { correoAutomatico, enviarCorreo } from '@/lib/correo';
@@ -36,7 +37,7 @@ import { useRouter } from 'next/navigation';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
 import {
-  Copy, Eye, FileDown, History, Link2, Loader2, Plus, RotateCcw, Save, Search, Send, Sparkles, XCircle, ClipboardList, CheckCircle2, FileSpreadsheet, Zap,
+  ArrowRight, ChevronLeft, Copy, Eye, FileDown, History, Link2, Loader2, Plus, RotateCcw, Save, Search, Send, Sparkles, XCircle, ClipboardList, CheckCircle2, FileSpreadsheet, Zap,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import FaltaSQL from '@/components/FaltaSQL';
@@ -56,7 +57,7 @@ import { proyectosService, folioProyecto, type Proyecto } from '@/services/fase5
 import { BloquePlegable, EstadoPill, MenuAcciones, opcionMenu, PedirMotivo, etiqueta } from './ui';
 import { AprobarModal, HistorialModal, RechazarModal, RevisarYEnviar, type Canal } from './Modales';
 import {
-  IVA, PLAN_COBRO_BASE, QUE_VE, UNIDADES_ITEM, VERSION_COTIZADOR, TITULO_VALORIZACION, datoEncabezadoVisible,
+  IVA, PLAN_COBRO_BASE, QUE_VE, UNIDADES_ITEM, TITULO_VALORIZACION, datoEncabezadoVisible,
   type AjustesCot, type ArticuloCatalogo, type CargoPorcentaje, type CotizacionDoc, type EnvioCot, type Linea, type Moneda, type PartidaCot,
   type HitoCobro, type Plantilla, type Seccion, type TipoPartida,
 } from '@/lib/cotizador/tipos';
@@ -1143,7 +1144,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {/* Encabezado: N°, estado y los botones del estado. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
         <div style={{ minWidth: 0 }}>
-          <p className="pg-eyebrow"><Link href="/cotizador/historial">Comercial · Cotizaciones</Link> <span style={{ color: 'var(--muted)' }}>· Cotizador {VERSION_COTIZADOR}</span></p>
+          <p className="pg-eyebrow"><Link href="/cotizador/historial" className="pg-volver"><ChevronLeft size={14} aria-hidden /> Cotizaciones</Link></p>
           <h1 className="pg-title" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             {cot ? `Cotización ${folioDe(cot.folio)}` : 'Nueva cotización'}
             {cot && <EstadoPill estado={d.estado} vencida={vencida} />}
@@ -1180,10 +1181,11 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       </div>
 
       {cot && d.estado === 'Aprobada' && 'trabajo_estado' in cot && (
-        <TrabajoPanel cot={{ id: cot.id, folio: cot.folio, titulo: d.titulo, total: Number(cot.total_clp ?? cot.total ?? 0), trabajo_estado: cot.trabajo_estado,
-          trabajo_inicio: cot.trabajo_inicio, trabajo_termino: cot.trabajo_termino, inicio_sin_anticipo: cot.inicio_sin_anticipo }} plan={planDe(cot)} onCambio={() => cargarDoc(cot.id)}
-          cliente={(() => { const c = clientes.find(x => x.id === cot.cliente_id) || cot.clientes; return c ? { id: cot.cliente_id || undefined, nombre: c.nombre_cliente, rut: c.rut, direccion: sitios.find(s => s.id === cot.sucursal_id)?.direccion || c.direccion } : undefined; })()}
-          responsable={vendedor?.nombre || null} />
+        <div className="panel-y" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '0.8rem 1rem', marginBottom: 14 }}>
+          <ChipTrabajo estado={cot.trabajo_estado} />
+          <span style={{ flex: '1 1 240px', fontSize: 'var(--fs-md)' }}>Esta cotización ya es un trabajo: su avance, costos, cobranza y documentos están en su ficha.</span>
+          <Link className="btn btn-primary" href={enlaceTrabajo(cot.id)}>Abrir el trabajo <ArrowRight size={14} aria-hidden /></Link>
+        </div>
       )}
       {cot && fase15 && <BannerAprobacion cot={cot} autoriza={autoriza} onCambio={() => cargarDoc(cot.id)} />}
       {pedirAprobacion && cot && <PedirAprobacion cotId={cot.id} folio={folioDe(cot.folio)} motivo={pedirAprobacion}

@@ -1,15 +1,14 @@
-/** El estado de un trabajo contra su presupuesto (OK, ALERTA, SOBRE PRESUPUESTO…), con texto: nunca solo el color. */
+/** Los estados de un trabajo: en qué va, y cómo va contra su presupuesto. */
 
+import { Chip } from '@/components/Piezas';
 import { NOMBRE_ESTADO, type EstadoControl } from '@/lib/controlProyecto';
+import { estadoTrabajo } from '@/lib/cotizador/tipos';
 
-const COLOR: Record<EstadoControl, { fondo: string; texto: string }> = {
-  ok: { fondo: 'var(--success-soft)', texto: 'var(--success)' },
-  alerta: { fondo: 'var(--y-soft)', texto: 'var(--y)' },
-  sobre: { fondo: 'var(--danger-soft)', texto: 'var(--danger)' },
-  sin_presupuesto: { fondo: 'var(--danger-soft)', texto: 'var(--danger)' },
-};
+const COLOR: Record<EstadoControl, string> = { ok: 'var(--success)', alerta: 'var(--warning)', sobre: 'var(--danger)', sin_presupuesto: 'var(--danger)' };
 
-export function ChipEstado({ estado }: { estado: EstadoControl }) {
-  const c = COLOR[estado];
-  return <span className="badge" style={{ background: c.fondo, color: c.texto, fontWeight: 700, fontSize: 'var(--fs-xs)', whiteSpace: 'nowrap' }}>{NOMBRE_ESTADO[estado]}</span>;
+export const ChipEstado = ({ estado }: { estado: EstadoControl }) => <Chip color={COLOR[estado]}>{NOMBRE_ESTADO[estado]}</Chip>;
+
+export function ChipTrabajo({ estado }: { estado?: string | null }) {
+  const e = estadoTrabajo(estado);
+  return <Chip color={e.color}>{e.nombre}</Chip>;
 }

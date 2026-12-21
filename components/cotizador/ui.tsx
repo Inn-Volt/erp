@@ -5,14 +5,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronRight, Loader2, MoreHorizontal, X } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import { estadoCot } from '@/lib/cotizador/tipos';
 
 export function EstadoPill({ estado, vencida }: { estado: string; vencida?: boolean }) {
   const e = estadoCot(estado);
   return (
     <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-      <span className="badge" style={{ background: e.fondo, color: e.color, fontWeight: 700, fontSize: 'var(--fs-xs)' }} title={e.ayuda}>{e.clave}</span>
-      {vencida && <span className="badge" style={{ background: 'rgba(217,119,6,.15)', color: 'var(--warning)', fontWeight: 700, fontSize: 'var(--fs-xs)' }}>Vencida</span>}
+      <Chip color={e.color} title={e.ayuda}>{e.clave}</Chip>
+      {vencida && <Chip color="var(--warning)">Vencida</Chip>}
     </span>
   );
 }

@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CalendarClock, ChevronRight, MapPin, Phone, Search } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import ChipEstadoOT from '@/components/ChipEstadoOT';
@@ -151,9 +152,9 @@ function TarjetaOT({ o, fecha, hora, hoy }: { o: OrdenTrabajo; fecha: string | n
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs font-bold text-content-muted">{folioOT(o.folio)}</span>
             <ChipEstadoOT estado={o.estado} />
-            {o.prioridad === 'Urgente' || o.prioridad === 'Alta' ? <span className="badge" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>{o.prioridad}</span> : null}
-            {atrasada && <span className="badge" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>Atrasada</span>}
-            {esHoy && <span className="badge" style={{ background: 'var(--y-soft)', color: 'rgb(var(--content))' }}>Hoy</span>}
+            {o.prioridad === 'Urgente' || o.prioridad === 'Alta' ? <Chip color="var(--danger)">{o.prioridad}</Chip> : null}
+            {atrasada && <Chip color="var(--danger)">Atrasada</Chip>}
+            {esHoy && <Chip color="var(--warning)">Hoy</Chip>}
           </div>
           <p className="mt-1 font-display text-base font-bold leading-snug text-content">{o.titulo}</p>
           <p className="mt-0.5 text-sm text-content-muted">{o.clientes?.nombre_cliente || 'Sin cliente'}</p>

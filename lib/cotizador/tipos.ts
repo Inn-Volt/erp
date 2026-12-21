@@ -16,12 +16,12 @@ export type TipoPartida = 'instalacion' | 'venta' | 'cargo';
 export interface CargoPorcentaje { pct: number; base: 'total' | 'mano_obra' | string }
 export const CARGOS_RAPIDOS = ['Traslado', 'Logística', 'Viático', 'Estacionamiento', 'Movilización', 'Gasto operacional'];
 
-export const ESTADOS_COT: { clave: EstadoCot; color: string; fondo: string; ayuda: string }[] = [
-  { clave: 'Borrador', color: 'var(--muted)', fondo: 'rgba(100,116,139,.14)', ayuda: 'En preparación. Es el único estado que se edita.' },
-  { clave: 'Enviada', color: 'var(--info)', fondo: 'rgba(37,99,235,.14)', ayuda: 'El cliente ya la tiene. No se edita.' },
-  { clave: 'Aprobada', color: 'var(--success)', fondo: 'rgba(22,163,74,.14)', ayuda: 'El cliente aceptó. Nace su OT.' },
-  { clave: 'Rechazada', color: 'var(--danger)', fondo: 'rgba(220,38,38,.12)', ayuda: 'El cliente no aceptó. Es final.' },
-  { clave: 'Anulada', color: 'var(--faint)', fondo: 'rgba(120,113,108,.14)', ayuda: 'Ya no corresponde. Conserva su N°.' },
+export const ESTADOS_COT: { clave: EstadoCot; color: string; ayuda: string }[] = [
+  { clave: 'Borrador', color: 'var(--muted)', ayuda: 'En preparación. Es el único estado que se edita.' },
+  { clave: 'Enviada', color: 'var(--info)', ayuda: 'El cliente ya la tiene. No se edita.' },
+  { clave: 'Aprobada', color: 'var(--success)', ayuda: 'El cliente aceptó. Nace su OT.' },
+  { clave: 'Rechazada', color: 'var(--danger)', ayuda: 'El cliente no aceptó. Es final.' },
+  { clave: 'Anulada', color: 'var(--faint)', ayuda: 'Ya no corresponde. Conserva su N°.' },
 ];
 export const estadoCot = (e: string) => ESTADOS_COT.find(x => x.clave === e) || ESTADOS_COT[0];
 

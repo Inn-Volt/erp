@@ -67,6 +67,8 @@ export default function AppShell({ userName, userId, onLogout, children }: {
   const [plegado, setPlegado] = useState(false);       // menú plegado en escritorio
   // Dónde se está: la opción marcada en el menú y, dentro de Configuración, la ficha.
   const aqui = useMemo(() => ubicacionDe(pathname), [pathname]);
+  // «Trabajos / Trabajos» no dice nada: el grupo se muestra solo si se llama distinto.
+  const lugar = aqui && aqui.grupo !== aqui.opcion.label ? aqui.grupo : '';
 
   useEffect(() => { setAbierto(false); }, [pathname]);
   useEffect(() => {
@@ -233,8 +235,8 @@ export default function AppShell({ userName, userId, onLogout, children }: {
               <p className="hidden min-w-0 truncate text-sm md:block">
                 {aqui.ficha
                   ? <Link href={aqui.opcion.href} onClick={e => guardia(e, aqui.opcion.href)} className="text-content-muted hover:text-content">{aqui.opcion.label}</Link>
-                  : aqui.grupo && <span className="text-content-muted">{aqui.grupo}</span>}
-                {(aqui.ficha || aqui.grupo) && <span className="mx-2 text-content-muted">/</span>}
+                  : lugar && <span className="text-content-muted">{lugar}</span>}
+                {(aqui.ficha || lugar) && <span className="mx-2 text-content-muted">/</span>}
                 <span className="font-medium text-content">{(aqui.ficha || aqui.opcion).label}</span>
               </p>
             )}

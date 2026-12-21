@@ -8,6 +8,7 @@
 
 import { useState } from 'react';
 import { HandCoins, Loader2, Plus, X } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import NumeroInput from '@/components/NumeroInput';
 import { anticiposService, type Anticipo } from '@/services/fase5';
 import type { DestinoGasto } from '@/components/gastos/NuevoGasto';
@@ -75,7 +76,7 @@ export default function Anticipos({ anticipos, equipo, destinos, aprueba, yo, on
             <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{formatDate(a.fecha)} · entregado {formatCLP(Number(a.monto))} · rendido {formatCLP(a.rendido || 0)}{a.motivo_anulacion ? ` · anulado: ${a.motivo_anulacion}` : ''}</span>
           </span>
           <b style={{ fontVariantNumeric: 'tabular-nums', color: (a.saldo || 0) < 0 ? 'var(--danger)' : 'var(--text)' }}>{formatCLP(a.saldo ?? 0)}</b>
-          <span className="badge" style={{ background: COLOR[a.estado], color: '#fff', fontSize: 'var(--fs-xs)' }}>{a.estado === 'entregado' ? 'por rendir' : a.estado}</span>
+          <Chip color={COLOR[a.estado]}>{a.estado === 'entregado' ? 'Por rendir' : a.estado === 'rendido' ? 'Rendido' : 'Anulado'}</Chip>
           {aprueba && a.estado !== 'anulado' && <button className="btn btn-ghost btn-xs" onClick={async () => {
             const m = (await pedirTexto({ mensaje: '¿Por qué se anula el anticipo?', largo: true })); if (!m?.trim()) return;
             try { await anticiposService.anular(a.id, m.trim()); success('Anticipo anulado'); onCambio(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); }

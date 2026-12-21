@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { UserPlus, Loader2, Search, Link2, Copy, MessageCircle, X, ShieldCheck, UserX, UserCheck, ChevronDown } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import PageHeader from '@/components/PageHeader';
 import { usuariosService, type Usuario, type Rol, type UsuarioRol, type EnlaceDeAcceso, type EmpresaBreve } from '@/services/usuarios';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -215,7 +216,7 @@ function FichaUsuario({ u, roles, asignaciones, empresas, esYo, puedeGestionar, 
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-md)', fontWeight: 600, color: 'var(--text)' }}>
                     {r.protegido && <ShieldCheck size={14} color="var(--y)" />} {r.nombre}
-                    {!r.activo && <span className="badge" style={{ background: 'var(--bg3)', color: 'var(--muted)' }}>Rol desactivado</span>}
+                    {!r.activo && <Chip>Rol desactivado</Chip>}
                   </span>
                   {r.descripcion && <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{r.descripcion}</span>}
                 </span>
@@ -319,12 +320,12 @@ export default function UsuariosPage() {
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <span style={{ fontWeight: 600, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{u.nombre || u.email}</span>
                     {esYo && <span className="badge" style={{ background: 'var(--y-soft)', color: 'var(--y)' }}>Tú</span>}
-                    {!u.activo && <span className="badge" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>Desactivado</span>}
+                    {!u.activo && <Chip color="var(--danger)">Desactivado</Chip>}
                   </span>
                   <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.email}{u.cargo ? ` · ${u.cargo}` : ''}</span>
                   <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
                     {rs.length ? rs.map(r => <span key={r.id} className="badge" style={{ background: 'var(--bg3)', color: 'var(--text)' }}>{r.nombre}</span>)
-                      : <span className="badge" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>Sin rol: no ve nada</span>}
+                      : <Chip color="var(--danger)">Sin rol: no ve nada</Chip>}
                   </span>
                 </span>
                 <ChevronDown size={16} style={{ color: 'var(--muted)', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s', flexShrink: 0 }} />

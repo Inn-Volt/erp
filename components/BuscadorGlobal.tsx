@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, FileText, FolderKanban, Inbox, Loader2, Plus, Search, User, X } from 'lucide-react';
+import { enlaceCliente, enlaceCotizacion } from '@/lib/enlaces';
 import { CREAR } from '@/lib/menu';
 import { supabase } from '@/lib/supabase';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -83,8 +84,8 @@ export default function BuscadorGlobal({ paginas }: { paginas: PaginaBuscable[] 
             .filter(c => !vistas.has(c.id) && !!vistas.add(c.id)).slice(0, 8);
         }
         return [
-          ...cots.map(c => ({ clave: `c${c.id}`, tipo: 'cotizacion' as const, titulo: `IV-${String(c.folio).padStart(4, '0')} · ${c.titulo || 'Cotización'}`, detalle: [c.clientes?.nombre_cliente, c.estado].filter(Boolean).join(' · '), href: `/cotizador?edit=${c.id}` })),
-          ...clis.map(c => ({ clave: `k${c.id}`, tipo: 'cliente' as const, titulo: c.nombre_cliente, detalle: [c.empresa, c.rut, c.telefono].filter(Boolean).join(' · '), href: `/clientes?ver=${c.id}` })),
+          ...cots.map(c => ({ clave: `c${c.id}`, tipo: 'cotizacion' as const, titulo: `IV-${String(c.folio).padStart(4, '0')} · ${c.titulo || 'Cotización'}`, detalle: [c.clientes?.nombre_cliente, c.estado].filter(Boolean).join(' · '), href: enlaceCotizacion(c) })),
+          ...clis.map(c => ({ clave: `k${c.id}`, tipo: 'cliente' as const, titulo: c.nombre_cliente, detalle: [c.empresa, c.rut, c.telefono].filter(Boolean).join(' · '), href: enlaceCliente(c.id) })),
         ];
       })());
       if (puede('solicitudes.ver')) pedidos.push((async () => {

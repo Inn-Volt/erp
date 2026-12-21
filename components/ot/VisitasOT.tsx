@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarPlus, Check, Loader2, Plus, X } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import { visitasService, type Visita } from '@/services/fase5';
 import { agendaService } from '@/services/agenda';
 import { folioOT, type OrdenTrabajo } from '@/services/operacion';
@@ -74,7 +75,7 @@ export default function VisitasOT({ ot, equipo, puedeProgramar, puedeEjecutar, u
             <span style={{ flex: 1, minWidth: 140, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
               {v.tecnicos.map(t => equipo[t]?.nombre?.split(' ')[0] || '…').join(', ') || 'Sin técnicos'}{v.nota ? ` · ${v.nota}` : ''}
             </span>
-            <span className="badge" style={{ fontSize: 'var(--fs-xs)', background: 'var(--bg3)', color: v.estado === 'realizada' ? 'var(--success)' : 'var(--muted)' }}>{v.estado}</span>
+            <Chip color={v.estado === 'realizada' ? 'var(--success)' : 'var(--muted)'}>{v.estado[0].toUpperCase() + v.estado.slice(1)}</Chip>
             {v.estado === 'programada' && puedeProgramar && !v.agendamiento_id && <button className="btn btn-ghost btn-xs" onClick={() => agendar(v)} title="Crear la cita en la agenda"><CalendarPlus size={12} /></button>}
             {v.estado === 'programada' && (puedeProgramar || (mia && puedeEjecutar)) && <button className="btn btn-ghost btn-xs" onClick={() => cambiar(v, 'realizada')} title="Marcar realizada"><Check size={12} /></button>}
             {v.estado === 'programada' && puedeProgramar && <button className="btn btn-ghost btn-xs" onClick={() => cambiar(v, 'cancelada')} title="Cancelar visita"><X size={12} /></button>}

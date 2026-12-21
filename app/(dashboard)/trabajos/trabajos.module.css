@@ -1,0 +1,9 @@
+.trabajo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; padding: 0.85rem 1rem; border-top: 1px solid rgb(var(--line-soft)); color: rgb(var(--content)); text-decoration: none; }
+.trabajo:first-of-type { border-top: none; }
+.trabajo:hover { background: var(--hover-bg); }
+.quien { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); color: rgb(var(--content-muted)); }
+.quien > b { font-size: var(--fs-md); font-weight: 600; color: rgb(var(--content)); }
+.folio { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.medida { flex: 0 1 210px; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: rgb(var(--content-muted)); font-variant-numeric: tabular-nums; }
+.medida > b { font-weight: 600; color: rgb(var(--content)); }
+@media (max-width: 640px) { .medida { flex: 1 1 130px; font-size: var(--fs-xs); } }

@@ -10,6 +10,7 @@
  *   Bloque      una tarjeta con título y su acción
  *   Fila        una línea de una lista: folio, título, detalle y lo de la derecha
  *   Vacio       cuando no hay nada: qué va ahí y cómo partir
+ *   Datos       rótulo y valor, uno por línea (lo vacío no se muestra)
  *   Avance      barra de avance
  */
 
@@ -122,6 +123,10 @@ export function Vacio({ icono: Icono, titulo, children, accion }: { icono?: Luci
       {accion && <div>{accion}</div>}
     </div>
   );
+}
+
+export function Datos({ filas }: { filas: [string, React.ReactNode][] }) {
+  return <dl className={s.datos}>{filas.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
 export function Avance({ pct, color = 'var(--success)' }: { pct: number; color?: string }) {

@@ -14,6 +14,7 @@ import { empresaService, emisoraPrincipal, datosDe } from '@/services/empresa';
 import { ESTADO_COLORS } from '@/types';
 import { formatCLP, formatMoneda, formatFolio, formatDate, fechaLocal } from '@/utils';
 import PageHeader from '@/components/PageHeader';
+import { enlaceCotizacion } from '@/lib/enlaces';
 import PanelDinero from '@/components/PanelDinero';
 import MetaDelMes from '@/components/dashboard/MetaDelMes';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -245,7 +246,7 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={c.id}
-                    onClick={() => router.push(`/cotizador?edit=${c.id}`)}
+                    onClick={() => router.push(enlaceCotizacion(c))}
                     style={{
                       display: 'flex', alignItems: 'center', gap: '1rem',
                       padding: '0.75rem', background: 'var(--bg3)',

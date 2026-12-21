@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Clock, Loader2, Trash2 } from 'lucide-react';
 import NumeroInput from '@/components/NumeroInput';
+import { Bloque } from '@/components/Piezas';
 import { anteproyectoService, type LineaAsignable } from '@/services/anteproyecto';
 import { manoObraService, type RegistroManoObra, type TrabajadorElegible } from '@/services/manoObra';
 import { useToast } from '@/hooks/useToast';
@@ -72,8 +73,7 @@ export default function MisHoras({ cotId }: { cotId: string }) {
   };
 
   return (
-    <div>
-      <p className="label-muted" style={{ margin: '0 0 6px' }}><Clock size={12} /> Mis horas en este trabajo</p>
+    <Bloque titulo="Mis horas" relleno>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 8, alignItems: 'end', padding: '0.6rem', background: 'var(--bg3)', borderRadius: 8 }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span className="label-muted">Fecha</span>
           <input className="input" type="date" value={fecha} max={fechaLocal()} onChange={e => setFecha(e.target.value)} /></label>
@@ -96,6 +96,6 @@ export default function MisHoras({ cotId }: { cotId: string }) {
             {!r.pagado && <button className="btn btn-ghost btn-xs" onClick={() => quitar(r)} aria-label="Quitar"><Trash2 size={12} /></button>}
           </div>
         ))}
-    </div>
+    </Bloque>
   );
 }

@@ -26,6 +26,7 @@ import type { TipoServicio } from '@/types/solicitud';
 import { googleCalendarUrl, descargarICS, type EventoCalendario } from '@/lib/calendario';
 import { fechaLocal } from '@/utils';
 import PageHeader from '@/components/PageHeader';
+import { Chip } from '@/components/Piezas';
 import LinksMapa from '@/components/LinksMapa';
 import { tipoDia } from '@/lib/feriados';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -600,13 +601,12 @@ function AgendaContent() {
                   {(() => {
                     const d = tipoDia(g.fecha);
                     if (d.tipo !== 'feriado') return null;
-                    return <span className="badge" style={{ background: 'var(--y-soft)', color: 'var(--y)' }}>Feriado · {d.nombre}</span>;
+                    return <Chip color="var(--warning)">Feriado · {d.nombre}</Chip>;
                   })()}
                 </div>
                 {g.items.map(c => {
                   const rm = RESPONSABLE_META[c.responsable] || RESPONSABLE_META.Ambos;
                   const tecnico = c.tecnico_id ? tecnicos[c.tecnico_id] : null;
-                  const em = ESTADO_AGENDA_META[c.estado];
                   return (
                     // Quien gestiona la agenda edita la cita; el resto (el técnico) abre el panel de la visita.
                     <div key={c.id} {...filaClicable} onClick={() => { if (puedeAgendar) setModal({ open: true, cita: c }); else router.push(`/visita/${c.id}`); }}
@@ -626,7 +626,7 @@ function AgendaContent() {
                           {tecnico
                             ? <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: 999, background: 'var(--info-soft)', color: 'var(--info)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><User size={10} /> {tecnico}</span>
                             : <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: 999, background: rm.bg, color: rm.color }}>{c.responsable === 'Ambos' ? 'Sin técnico' : RESPONSABLE_LABEL[c.responsable]}</span>}
-                          <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: 999, background: em.bg, color: em.color }}>{c.estado}</span>
+                          <Chip color={ESTADO_AGENDA_META[c.estado].color}>{c.estado}</Chip>
                           {c.solicitudes?.folio && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--faint)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><Inbox size={10} /> SOL #{String(c.solicitudes.folio).padStart(4, '0')}</span>}
                           {c.direccion && c.estado !== 'Realizada' && c.estado !== 'Cancelada' && <LinksMapa direccion={c.direccion} compacto />}
                         </div>

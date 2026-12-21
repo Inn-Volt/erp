@@ -1,0 +1,4 @@
+.sub { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
+.dos { display: grid; align-items: start; gap: 1rem; margin-bottom: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+.mapa { margin-top: 1rem; }
+.aviso { display: block; font-size: var(--fs-sm); color: var(--danger); }

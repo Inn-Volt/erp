@@ -34,7 +34,7 @@ a.cifra:hover, button.cifra:hover { border-color: rgb(var(--content-faint)); }
 .busca > svg { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); color: rgb(var(--content-muted)); pointer-events: none; }
 .busca > input { padding-left: 2.1rem; }
 
-.segmentos { display: flex; gap: 2px; padding: 3px; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: rgb(var(--surface-3)); border-radius: var(--r-md); }
+.segmentos { display: flex; align-self: flex-start; gap: 2px; padding: 3px; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: rgb(var(--surface-3)); border-radius: var(--r-md); }
 .segmentos::-webkit-scrollbar { display: none; }
 .segmento {
   display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; height: 30px; padding: 0 0.7rem; border: none; border-radius: var(--r);
@@ -82,3 +82,8 @@ a.fila:hover, button.fila:hover { background: var(--hover-bg); }
 
 .avance { display: block; height: 5px; border-radius: 999px; background: rgb(var(--surface-3)); overflow: hidden; }
 .avance > span { display: block; height: 100%; border-radius: inherit; }
+
+.datos { display: flex; flex-direction: column; gap: 0.6rem; margin: 0; }
+.datos > div { display: flex; gap: 0.75rem; font-size: var(--fs-md); }
+.datos dt { flex: 0 0 92px; color: rgb(var(--content-muted)); }
+.datos dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }

@@ -58,6 +58,9 @@ export function estadoControl(presupuesto: number, real: number): EstadoControl 
 
 // ── Partidas de una cotización (para elegir al registrar) ───────────────────
 /** Clave de la fila «Sin partida» (lo que no dice partida o dice una que ya no está). */
+/** Margen sobre la venta neta, en % (null sin venta). */
+export const margenPct = (venta: number, costo: number) => (venta > 0 ? ((venta - costo) / venta) * 100 : null);
+
 export const SIN_PARTIDA = '';
 
 export interface PartidaOpcion { id: string; numero: number; nombre: string }

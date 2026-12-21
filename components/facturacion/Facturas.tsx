@@ -11,10 +11,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Copy, Landmark, Loader2, Mail, MessageCircle, RefreshCw, Save, Search, Wallet, X } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import Conciliacion from '@/components/facturacion/Conciliacion';
 import { EmitirDTE } from '@/components/facturacion/FacturaElectronica';
 import type { EmpresaInfo } from '@/types';
 import { supabase } from '@/lib/supabase';
+import { enlaceTrabajo } from '@/lib/enlaces';
 import { useFase } from '@/lib/fases';
 import { correoAutomatico, enviarCorreo } from '@/lib/correo';
 import FaltaSQL from '@/components/FaltaSQL';
@@ -200,7 +202,7 @@ function Ficha({ p, puedeEditar, empresa, conAbonos, onClose, onGuardado }: {
           <EmitirDTE p={p} puedeEmitir={puedeEditar} onEmitida={onGuardado} />
           {!conAbonos && p.etapa === 'facturado' && saldo(p) > 0 && <Recordatorio p={p} empresa={empresa} />}
           <div><label className="label-muted" style={lbl}>Notas</label><textarea className="input" rows={2} value={d.notas || ''} onChange={e => set({ notas: e.target.value })} /></div>
-          {d.cotizacion_id && <Link href={`/cotizador?edit=${d.cotizacion_id}`} style={{ fontSize: 'var(--fs-md)' }}>Ver el trabajo {d.cotizaciones ? `IV-${String(d.cotizaciones.folio).padStart(4, '0')}` : ''}</Link>}
+          {d.cotizacion_id && <Link href={enlaceTrabajo(d.cotizacion_id, 'cobranza')} style={{ fontSize: 'var(--fs-md)' }}>Ver el trabajo {d.cotizaciones ? `IV-${String(d.cotizaciones.folio).padStart(4, '0')}` : ''}</Link>}
           {d.ot_id && !d.cotizacion_id && <Link href={`/ordenes/${d.ot_id}`} style={{ fontSize: 'var(--fs-md)' }}>Ver {folioOT(d.ordenes_trabajo?.folio)}</Link>}
         </fieldset>
         {puedeEditar && (
@@ -326,7 +328,7 @@ export default function Facturas({ conAbonos = false }: { conAbonos?: boolean })
               </span>
               <span style={{ textAlign: 'right' }}>
                 <span style={{ display: 'block', fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(!conAbonos && cobroAbierto(p) ? saldo(p) : Number(p.monto))}</span>
-                <span className="badge" style={{ background: e.color, color: '#fff', fontSize: 'var(--fs-xs)' }}>{e.nombre}</span>
+                <Chip color={e.color}>{e.nombre}</Chip>
               </span>
             </button>); })}
         <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>{lista.length} registros</div>

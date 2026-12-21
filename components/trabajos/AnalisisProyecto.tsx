@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { BarChart3, Download, Loader2, Pencil, RotateCcw, Save, X } from 'lucide-react';
+import { Download, Loader2, Pencil, RotateCcw, Save, X } from 'lucide-react';
 import {
   control, cuadre, flujoSemanal, hojasControl, inicioPorDefecto, kpis, movimientos, nombreArchivoControl, normalizarPlan,
   opcionesDePartida, planPorDefecto, presupuesto, type FlujoPlan, type ManoObraCP, type TipoCosto,
@@ -52,6 +52,7 @@ import { indicadoresDelDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP } from '@/utils';
 import { confirmar, pedirTexto } from '@/components/Dialogos';
+import { Cifra, Cifras, Segmentos } from '@/components/Piezas';
 import { useAvisoSinGuardar } from '@/hooks/useSinGuardar';
 
 const FlujoCaja = dynamic(() => import('@/components/trabajos/FlujoCaja'), { ssr: false, loading: () => <div className="skeleton" style={{ height: 160 }} /> });
@@ -283,7 +284,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <p className="section-label" style={{ margin: 0 }}><BarChart3 size={15} /> Análisis de proyecto</p>
+        <p className="section-label" style={{ margin: 0 }}>Presupuesto contra lo real</p>
         <span style={{ flex: 1 }} />
         {editaPresupuesto && !editando && <button className="btn btn-ghost btn-sm" onClick={empezar}><Pencil size={13} /> Editar presupuesto</button>}
         {fase29 && <button className="btn btn-ghost btn-sm" onClick={() => setVerCierre(true)}>{cierre ? 'Cierre del trabajo' : 'Cerrar el trabajo'}</button>}
@@ -304,12 +305,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
           })} />
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
-        {tarjetas.map(([t, v, sub]) => (
-          <div key={t} className="kpi-card"><p className="label-muted">{t}</p><p className="kpi-value" style={{ fontSize: 'var(--fs-lg)' }}>{v}</p>
-            {sub && <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{sub}</span>}</div>
-        ))}
-      </div>
+      <Cifras>{tarjetas.map(([t, v, sub]) => <Cifra key={t} titulo={t} valor={v} detalle={sub} />)}</Cifras>
 
       {base.dif.length > 0 && (
         <div style={{ padding: '0.6rem 0.8rem', borderRadius: 8, background: 'var(--y-soft)', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
@@ -323,12 +319,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
         </div>
       )}
 
-      <div role="tablist" aria-label="Vistas del análisis" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        {VISTAS.map(([v, t]) => (
-          <button key={v} role="tab" aria-selected={vista === v} className="btn btn-sm" onClick={() => setVista(v)}
-            style={{ background: vista === v ? 'var(--y-brand)' : 'var(--bg3)', color: vista === v ? 'var(--on-accent)' : 'var(--muted)' }}>{t}</button>
-        ))}
-      </div>
+      <Segmentos etiqueta="Vistas del análisis" valor={vista} onCambio={setVista} opciones={VISTAS.map(([clave, texto]) => ({ clave, texto }))} />
 
       {vista === 'resumen' && <Resumen a={a} />}
       {vista === 'materiales' && <Materiales {...props} cotId={cotId} onRegistrarCompra={() => setModal({ tipo: 'compra' })} />}

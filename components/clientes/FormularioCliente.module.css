@@ -1,0 +1,8 @@
+.campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+.campos > label { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.campos > h3 { grid-column: 1 / -1; margin: 0.4rem 0 -0.2rem; font-size: var(--fs-md); font-weight: 700; color: rgb(var(--content)); }
+.campos > .ancho { grid-column: 1 / -1; }
+.campos > .confianza { flex-direction: row; align-items: center; align-self: end; gap: 0.5rem; padding-bottom: 0.5rem; font-size: var(--fs-md); cursor: pointer; }
+.confianza > input { width: 16px; height: 16px; accent-color: var(--y-brand); flex-shrink: 0; }
+.aviso { font-size: var(--fs-xs); color: var(--danger); }
+@media (max-width: 500px) { .campos { grid-template-columns: 1fr; } }

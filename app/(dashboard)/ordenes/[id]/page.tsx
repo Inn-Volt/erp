@@ -6,6 +6,7 @@
  * bodega, rendiciones, resultado (venta, costo cotizado y costo real) y bitácora.
  */
 
+import { Chip } from '@/components/Piezas';
 import { encendido } from '@/lib/modulos';
 import NumeroInput from '@/components/NumeroInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -16,6 +17,7 @@ import {
   Receipt, RotateCcw, Save, Send, TrendingUp, X, XCircle,
 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { enlaceCotizacion } from '@/lib/enlaces';
 import FaltaSQL from '@/components/FaltaSQL';
 import ChipEstadoOT from '@/components/ChipEstadoOT';
 import LinksMapa from '@/components/LinksMapa';
@@ -365,8 +367,8 @@ export default function DetalleOTPage() {
                   <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {RESULTADOS.find(r => r.clave === inf.resultado)?.nombre || 'Sin resultado'}{inf.trabajos ? ` · ${inf.trabajos}` : ''}{inf.fotos.length ? ` · ${inf.fotos.length} foto${inf.fotos.length === 1 ? '' : 's'}` : ''}</span>
                 </span>
-                <span className="badge" style={{ background: inf.estado === 'firmado' ? 'var(--success-soft)' : 'var(--y-soft)', color: inf.estado === 'firmado' ? 'var(--success)' : 'var(--text)' }}>
-                  {inf.estado === 'firmado' ? `Firmado ${formatDate(inf.firmado_at)}` : 'Borrador'}</span>
+                <Chip color={inf.estado === 'firmado' ? 'var(--success)' : 'var(--warning)'}>
+                  {inf.estado === 'firmado' ? `Firmado ${formatDate(inf.firmado_at)}` : 'Borrador'}</Chip>
                 <ChevronRight size={16} color="var(--muted)" />
               </button>
               {inf.estado === 'firmado' && empresa && (
@@ -383,7 +385,7 @@ export default function DetalleOTPage() {
         {cotizaciones.length === 0
           ? <p style={{ color: 'var(--muted)', margin: 0 }}>Sin cotizaciones. Después de la visita, cotiza desde aquí: lleva el cliente, lo que encontró el técnico y sus fotos. Al aprobarse, el trabajo sigue en esta misma OT.</p>
           : cotizaciones.map(c => (
-            <Link key={c.id} href={`/cotizador?edit=${c.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0.5rem 0.75rem', border: '1px solid var(--border2)', borderRadius: 10, textDecoration: 'none', color: 'var(--text)', flexWrap: 'wrap' }}>
+            <Link key={c.id} href={enlaceCotizacion(c)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0.5rem 0.75rem', border: '1px solid var(--border2)', borderRadius: 10, textDecoration: 'none', color: 'var(--text)', flexWrap: 'wrap' }}>
               <strong style={{ fontSize: 'var(--fs-md)' }}>{formatFolio(c.folio)}</strong>
               <span style={{ flex: 1, minWidth: 120, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>{c.titulo || 'Cotización'}</span>
               <EstadoPill estado={c.estado} />

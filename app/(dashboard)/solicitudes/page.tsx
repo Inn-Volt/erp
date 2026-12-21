@@ -1,5 +1,6 @@
 'use client';
 
+import { Chip } from '@/components/Piezas';
 import { filaClicable } from '@/lib/a11y';
 import { encendido } from '@/lib/modulos';
 import { useState, useEffect, useCallback } from 'react';
@@ -731,10 +732,5 @@ export default function SolicitudesPage() {
 
 function EstadoBadge({ estado }: { estado: EstadoSolicitud }) {
   const m = ESTADO_SOLICITUD_META[estado];
-  return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.6rem', borderRadius: 6, background: m.bg, color: m.color, fontSize: 'var(--fs-xs)', fontWeight: 700, fontFamily: 'var(--font-display)', whiteSpace: 'nowrap' }}>
-      <span style={{ width: 6, height: 6, borderRadius: '50%', background: m.color }} />
-      {m.label}
-    </span>
-  );
+  return <Chip color={m.color}>{m.label}</Chip>;
 }

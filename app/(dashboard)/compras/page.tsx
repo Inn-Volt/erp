@@ -9,6 +9,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Chip } from '@/components/Piezas';
 import { cobranzaService } from '@/services/cobranza';
 import { useSearchParams } from 'next/navigation';
 import { Check, Download, FileText, Loader2, Paperclip, Pencil, Plus, Search, ShoppingCart, Trash2, X } from 'lucide-react';
@@ -375,9 +376,8 @@ function ComprasContent() {
                 </span>
                 <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                   {c.tipo_doc !== 'nota_credito' && (
-                    <button className="badge" disabled={!gestiona} onClick={() => togglePagada(c)} title={gestiona ? 'Cambiar' : undefined}
-                      style={{ border: 'none', cursor: gestiona ? 'pointer' : 'default', background: c.pagada ? 'var(--success-soft)' : vencida ? 'rgba(220,38,38,0.1)' : 'var(--y-soft)', color: c.pagada ? 'var(--success)' : vencida ? 'var(--danger)' : 'var(--text)' }}>
-                      {c.pagada ? `Pagada${c.fecha_pago ? ` ${formatDate(c.fecha_pago)}` : ''}` : vencida ? `Vencida ${formatDate(c.vencimiento)}` : c.vencimiento ? `Vence ${formatDate(c.vencimiento)}` : 'Por pagar'}</button>
+                    <button type="button" className="chip-boton" disabled={!gestiona} onClick={() => togglePagada(c)} title={gestiona ? 'Cambiar' : undefined}><Chip color={c.pagada ? 'var(--success)' : vencida ? 'var(--danger)' : 'var(--warning)'}>
+                      {c.pagada ? `Pagada${c.fecha_pago ? ` ${formatDate(c.fecha_pago)}` : ''}` : vencida ? `Vencida ${formatDate(c.vencimiento)}` : c.vencimiento ? `Vence ${formatDate(c.vencimiento)}` : 'Por pagar'}</Chip></button>
                   )}
                   {c.archivo_path && <button className="btn btn-ghost btn-xs" aria-label="Ver respaldo" title="Ver respaldo"
                     onClick={async () => { const u = await comprasService.urlArchivo(c.archivo_path!); if (u) window.open(u, '_blank'); }}><FileText size={13} /></button>}

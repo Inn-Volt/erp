@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Plus, Search } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import NuevoProyecto from '@/components/proyectos/NuevoProyecto';
@@ -79,7 +80,7 @@ export default function ProyectosPage() {
                 </span>
                 <span style={{ textAlign: 'right', minWidth: 110 }}>
                   <b style={{ color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>{formatCLP(Number(r?.venta || 0))}</b>
-                  <span className="badge" style={{ display: 'block', marginTop: 2, background: e.color, color: '#fff', fontSize: 'var(--fs-xs)' }}>{e.nombre}</span>
+                  <Chip color={e.color}>{e.nombre}</Chip>
                 </span>
               </Link>
             );

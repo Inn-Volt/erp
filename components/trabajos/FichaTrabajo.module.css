@@ -1,0 +1,4 @@
+.sub { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
+.dos { display: grid; align-items: start; gap: 1rem; margin-bottom: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+.pila { display: flex; flex-direction: column; gap: 1rem; }
+.botones { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }

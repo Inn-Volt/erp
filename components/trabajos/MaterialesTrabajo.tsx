@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { Package } from 'lucide-react';
 import { ESTADOS_MATERIAL, trabajosService, type EstadoMaterial, type MaterialTrabajo } from '@/services/trabajos';
+import { Bloque, Chip } from '@/components/Piezas';
 import { useToast } from '@/hooks/useToast';
 
 const num = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
@@ -34,9 +35,7 @@ export default function MaterialesTrabajo({ cotId, editable }: { cotId: string; 
   const visibles = todos ? lista : lista.slice(0, 8);
 
   return (
-    <div>
-      <p className="label-muted" style={{ margin: '0 0 6px' }}>
-        Materiales · {instalados} de {lista.length} instalados{porComprar ? ` · ${porComprar} por comprar` : ''}</p>
+    <Bloque titulo="Materiales" relleno accion={lista.length > 0 && <span className="label-muted">{instalados} de {lista.length} instalados{porComprar ? ` · ${porComprar} por comprar` : ''}</span>}>
       {lista.length === 0
         ? <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>La cotización no tiene líneas de material.</p>
         : visibles.map(m => {
@@ -58,11 +57,11 @@ export default function MaterialesTrabajo({ cotId, editable }: { cotId: string; 
                     aria-label={`Estado de ${m.descripcion}`} style={{ width: 'auto', padding: '0.2rem 0.5rem', fontSize: 'var(--fs-sm)', color: e.color, fontWeight: 600 }}>
                     {ESTADOS_MATERIAL.map(x => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}
                   </select>
-                : <span className="badge" style={{ background: `color-mix(in srgb, ${e.color} 12%, transparent)`, color: e.color, fontSize: 'var(--fs-xs)' }}>{e.nombre}</span>}
+                : <Chip color={e.color}>{e.nombre}</Chip>}
             </div>
           );
         })}
       {lista.length > 8 && <button className="btn btn-ghost btn-xs" style={{ marginTop: 4 }} onClick={() => setTodos(x => !x)}>{todos ? 'Ver menos' : `Ver los ${lista.length}`}</button>}
-    </div>
+    </Bloque>
   );
 }

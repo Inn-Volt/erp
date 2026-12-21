@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Landmark, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { enlaceTrabajo } from '@/lib/enlaces';
 import { useFase } from '@/lib/fases';
 import { mesDe } from '@/lib/meses';
 import { cuentaTrabajo, diasEntre, NOMBRE_ESTADO_CUENTA, type Cuenta } from '@/lib/cobranza';
@@ -88,7 +89,7 @@ export default function Cobranza() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {abierto && (
         <Modal titulo={`${folioIV(abierto.folio)} · ${abierto.titulo || 'Trabajo'}`} onCerrar={() => setAbierto(null)} ancho={600}
-          pie={<Link className="btn btn-ghost" href={`/cotizador?edit=${abierto.id}`}>Ver el trabajo</Link>}>
+          pie={<Link className="btn btn-ghost" href={enlaceTrabajo(abierto.id)}>Ver el trabajo</Link>}>
           {abierto.clientes?.nombre_cliente && <span style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)' }}>{abierto.clientes.nombre_cliente}</span>}
           <CuentaTrabajo cotId={abierto.id} trabajo={abierto} ajustes={aj} puedeAnotar={puedeAnotar} empresa={empresa} onCambio={cargar} />
         </Modal>

@@ -16,16 +16,7 @@ import { useToast } from '@/hooks/useToast';
 import { formatMoneda, formatFolio, formatDate } from '@/utils';
 import type { Cotizacion, Moneda, Vendedor } from '@/types';
 import { firmaVendedor } from '@/services/vendedores';
-
-/** Normaliza un teléfono chileno para wa.me (solo dígitos, con 56). */
-function telefonoWhatsApp(tel?: string | null): string {
-  const d = (tel || '').replace(/\D/g, '');
-  if (!d) return '';
-  if (d.startsWith('56')) return d;
-  if (d.length === 9 && d.startsWith('9')) return `56${d}`;
-  if (d.length === 8) return `569${d}`;
-  return d;
-}
+import { telefonoWhatsApp } from '@/lib/telefono';
 
 export default function EnviarCotizacionModal({ cot, empresaNombre, vendedor, onClose, onCambio }: {
   cot: Cotizacion;

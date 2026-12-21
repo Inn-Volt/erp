@@ -1,0 +1,14 @@
+.pasos { list-style: none; margin: 0; padding: 0.5rem 1rem; }
+.paso { position: relative; display: flex; align-items: center; gap: 0.8rem; min-height: 50px; padding: 0.4rem 0; }
+/* La línea que une las marcas. */
+.paso:not(:last-child)::after { content: ''; position: absolute; left: 12px; top: calc(50% + 13px); height: calc(100% - 26px); width: 2px; background: rgb(var(--line)); }
+.paso[data-estado='hecho']:not(:last-child)::after { background: var(--success); }
+.marca {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+  border: 1.5px solid rgb(var(--line)); background: rgb(var(--surface)); color: rgb(var(--content-muted)); font-size: var(--fs-xs); font-weight: 700;
+}
+.paso[data-estado='hecho'] .marca { border-color: var(--success); background: var(--success); color: rgb(var(--surface)); }
+.paso[data-estado='ahora'] .marca { border-color: var(--y-brand); background: var(--y-brand); color: var(--on-accent); }
+.texto { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-sm); color: rgb(var(--content-muted)); }
+.texto > b { font-size: var(--fs-md); font-weight: 600; color: rgb(var(--content)); }
+.paso[data-estado='despues'] .texto > b { font-weight: 500; color: rgb(var(--content-muted)); }

@@ -5,6 +5,7 @@
  * despacha a su bodega (camioneta) o directo a la OT. Despachar mueve el stock solo.
  */
 
+import { Chip } from '@/components/Piezas';
 import NumeroInput from '@/components/NumeroInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -185,7 +186,7 @@ export default function PedidosMaterial({ otId, soloMios, equipo }: { otId?: str
         <div key={p.id} style={{ border: '1px solid var(--border2)', borderLeft: `3px solid ${COLOR[p.estado]}`, borderRadius: 8, padding: '0.55rem 0.7rem', fontSize: 'var(--fs-md)' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <b style={{ color: 'var(--text)' }}>{folioPedido(p.folio)}</b>
-            <span className="badge" style={{ background: COLOR[p.estado], color: '#fff', fontSize: 'var(--fs-xs)' }}>{p.estado}</span>
+            <Chip color={COLOR[p.estado]}>{p.estado[0].toUpperCase() + p.estado.slice(1)}</Chip>
             {!otId && p.ot_id && p.ordenes_trabajo && <Link href={`/ordenes/${p.ot_id}`}>{folioOT(p.ordenes_trabajo.folio)}</Link>}
             <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
               {p.pedido_por ? equipo[p.pedido_por]?.nombre?.split(' ')[0] : ''} · {formatDate(p.created_at)}{p.para_fecha ? ` · para el ${formatDate(p.para_fecha)}` : ''}

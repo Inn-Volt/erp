@@ -29,7 +29,7 @@ export default function PageHeader({ eyebrow, title, subtitle, actions, volver }
             {atras && <Link href={atras.href} className="pg-volver"><ChevronLeft size={14} aria-hidden /> {atras.label}</Link>}
             {eyebrow && <span>{eyebrow}</span>}
           </p>
-        ) : aqui?.grupo && <p className="pg-eyebrow md:hidden">{aqui.grupo}</p>}
+        ) : aqui?.grupo && aqui.grupo !== aqui.opcion.label && <p className="pg-eyebrow pg-lugar">{aqui.grupo}</p>}
         <h1 className="pg-title">{title}</h1>
         {subtitle && <div className="pg-subtitle">{subtitle}</div>}
       </div>

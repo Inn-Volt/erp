@@ -63,10 +63,10 @@ export const ESTADOS_AGENDA: EstadoAgenda[] = [
   'Agendada', 'Confirmada', 'Realizada', 'Reprogramada', 'Cancelada',
 ];
 
-export const ESTADO_AGENDA_META: Record<EstadoAgenda, { color: string; bg: string }> = {
-  Agendada:     { color: 'var(--y)',       bg: 'var(--y-soft)' },
-  Confirmada:   { color: 'var(--info)',    bg: 'var(--info-soft)' },
-  Realizada:    { color: 'var(--success)', bg: 'var(--success-soft)' },
-  Reprogramada: { color: 'var(--muted)',   bg: 'var(--hover-bg)' },
-  Cancelada:    { color: 'var(--danger)',  bg: 'rgba(220,38,38,0.08)' },
+export const ESTADO_AGENDA_META: Record<EstadoAgenda, { color: string }> = {
+  Agendada:     { color: 'var(--y)' },
+  Confirmada:   { color: 'var(--info)' },
+  Realizada:    { color: 'var(--success)' },
+  Reprogramada: { color: 'var(--muted)' },
+  Cancelada:    { color: 'var(--danger)' },
 };

@@ -12,6 +12,7 @@
 
 import { useState } from 'react';
 import { CalendarPlus, Copy, HardHat, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import NumeroInput from '@/components/NumeroInput';
 import { SIN_PARTIDA, type ManoObraCP, type ModalidadPago, type PartidaOpcion } from '@/lib/controlProyecto';
 import { diasDeLinea, HORAS_JORNADA, valorDeLinea, type Analisis, type LineaEntrada } from '@/lib/analisisProyecto';
@@ -203,9 +204,8 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
                         {linea ? ` · ${linea}` : ` · ${nombrePartida(partidas, r.partida_id || null)}`}</span></span>
                     <span style={{ ...num, color: 'var(--muted)' }}>{formatCLP(r.costo)}</span>
                     {r.tipo !== 'interno' && (
-                      <button className="badge" disabled={!registraOtros} onClick={() => onPagar(r)} title={registraOtros ? 'Cambiar' : undefined}
-                        style={{ border: 'none', cursor: registraOtros ? 'pointer' : 'default', fontSize: 'var(--fs-xs)', background: r.pagado ? 'var(--success-soft)' : 'var(--y-soft)', color: r.pagado ? 'var(--success)' : 'var(--text)' }}>
-                        {r.pagado ? `Pagado${r.documento ? ` · BH ${r.documento}` : ''}` : 'Por pagar'}</button>
+                      <button type="button" className="chip-boton" disabled={!registraOtros} onClick={() => onPagar(r)} title={registraOtros ? 'Cambiar' : undefined}>
+                        <Chip color={r.pagado ? 'var(--success)' : 'var(--warning)'}>{r.pagado ? `Pagado${r.documento ? ` · BH ${r.documento}` : ''}` : 'Por pagar'}</Chip></button>
                     )}
                     {registraOtros && <>
                       <button className="btn btn-ghost btn-xs" onClick={() => onCorregir(r)} aria-label={`Corregir ${r.nombre}`}><Pencil size={12} /></button>

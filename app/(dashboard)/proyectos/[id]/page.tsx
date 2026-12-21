@@ -6,13 +6,15 @@
  * OT y tareas. Se le unen cotizaciones u OT existentes, o se crean nuevas.
  */
 
-import { ChipTrabajo } from '@/components/trabajos/TrabajoPanel';
+import { Chip } from '@/components/Piezas';
+import { ChipTrabajo } from '@/components/trabajos/ChipEstado';
 import { encendido } from '@/lib/modulos';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, ClipboardList, Edit3, FileText, ListTodo, Plus, Receipt } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { enlaceCotizacion } from '@/lib/enlaces';
 import ChipEstadoOT from '@/components/ChipEstadoOT';
 import NuevoProyecto from '@/components/proyectos/NuevoProyecto';
 import { EstadoPill } from '@/components/cotizador/ui';
@@ -95,7 +97,7 @@ export default function DetalleProyectoPage() {
       <Link href="/proyectos" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--muted)', marginBottom: 6 }}><ArrowLeft size={14} /> Proyectos</Link>
       <PageHeader eyebrow={folioProyecto(p.folio)} title={p.nombre}
         subtitle={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="badge" style={{ background: e.color, color: '#fff' }}>{e.nombre}</span>
+          <Chip color={e.color}>{e.nombre}</Chip>
           {p.clientes?.nombre_cliente || 'Sin cliente'}{p.responsable_id ? ` · responsable ${equipo[p.responsable_id]?.nombre || ''}` : ''}
           {p.fecha_inicio ? ` · ${formatDate(p.fecha_inicio)}` : ''}{p.fecha_fin ? ` → ${formatDate(p.fecha_fin)}` : ''}</span>}
         actions={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -119,7 +121,7 @@ export default function DetalleProyectoPage() {
         <p className="section-label" style={{ margin: 0, padding: '0.8rem 1rem' }}><FileText size={15} /> Cotizaciones ({cots.length})</p>
         {cots.map(c => (
           <div key={c.id} style={fila}>
-            <Link href={`/cotizador?edit=${c.id}`} style={{ fontWeight: 700 }}>IV-{String(c.folio).padStart(4, '0')}</Link>
+            <Link href={enlaceCotizacion(c)} style={{ fontWeight: 700 }}>IV-{String(c.folio).padStart(4, '0')}</Link>
             <span style={{ flex: 1, color: 'var(--text)' }}>{c.titulo || 'Cotización'}</span>
             <EstadoPill estado={normalizarEstado(c.estado, !!c.enviada_at)} />
             {c.estado === 'Aprobada' && c.trabajo_estado && <ChipTrabajo estado={c.trabajo_estado} />}

@@ -4,6 +4,7 @@
 
 import Link from 'next/link';
 import { Trash2 } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import { folioServicio, tipoInforme } from '@/lib/informeServicio';
 import { informesServicio, type InformeResumen } from '@/services/informesServicio';
 import { useToast } from '@/hooks/useToast';
@@ -37,7 +38,7 @@ export default function ListaInformes({ lista, nombres = {}, conCliente, onBorra
                 {conCliente && <span className="block truncate text-sm text-content">{i.cliente_nombre || 'Sin cliente'}</span>}
                 <span className="block truncate text-[13px] text-content-muted">{detalle}</span>
               </span>
-              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${listo ? 'bg-[var(--success-soft)] text-[var(--success)]' : 'bg-[var(--y-soft)] text-content'}`}>{listo ? (i.firmado_at ? 'Firmado' : 'Terminado') : 'Borrador'}</span>
+              <Chip color={listo ? 'var(--success)' : 'var(--warning)'}>{listo ? (i.firmado_at ? 'Firmado' : 'Terminado') : 'Borrador'}</Chip>
             </Link>
             {onBorrado && !listo && <button type="button" className="btn btn-ghost btn-sm mr-2 shrink-0" onClick={() => eliminar(i)} aria-label={`Eliminar ${folioServicio(i.folio)}`}><Trash2 size={14} /></button>}
           </div>

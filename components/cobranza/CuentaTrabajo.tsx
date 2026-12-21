@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileText, MessageCircle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Chip } from '@/components/Piezas';
 import { cuentaTrabajo, MEDIOS_ABONO, NOMBRE_ESTADO_CUENTA, recordatorioSaldo, type Cuenta, type EstadoCuenta } from '@/lib/cobranza';
 import { CUANDO_COBRO } from '@/lib/cotizador/tipos';
 import { enMonedaExtranjera } from '@/lib/cotizador/planCobro';
@@ -99,7 +100,7 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
           <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             Abonado <b style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(c.abonado)}</b> de {formatCLP(c.total)}
           </span>
-          <span className="badge" style={{ background: 'var(--bg3)', color: COLOR_ESTADO[c.estado], fontSize: 'var(--fs-xs)' }}>{NOMBRE_ESTADO_CUENTA[c.estado]}</span>
+          <Chip color={COLOR_ESTADO[c.estado]}>{NOMBRE_ESTADO_CUENTA[c.estado]}</Chip>
           <span style={{ flex: 1 }} />
           <span style={{ fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
             {c.deMas > 0 ? <>Pagó de más <b>{formatCLP(c.deMas)}</b></> : <>Saldo <b style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCLP(c.saldo)}</b></>}

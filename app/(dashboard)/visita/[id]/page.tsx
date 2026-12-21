@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Calendar, CheckCircle2, Clock, Loader2, Mail, MapPin, Pencil, Phone, User } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { Chip } from '@/components/Piezas';
 import LinksMapa from '@/components/LinksMapa';
 import InformesDeVisita from '@/components/informes/InformesDeVisita';
 import InformesServicioDe from '@/components/informes/servicio/InformesServicioDe';
@@ -79,7 +80,6 @@ export default function VisitaPage() {
   const fecha = new Date(`${v.fecha}T00:00:00`);
   const hora = [v.hora_inicio?.slice(0, 5), v.hora_fin?.slice(0, 5)].filter(Boolean).join(' a ');
   const direccion = v.direccion || cli?.direccion || '';
-  const meta = ESTADO_AGENDA_META[v.estado];
   const tel = cli?.telefono?.replace(/[^\d+]/g, '');
   const telSitio = v.telefono_sitio?.replace(/[^\d+]/g, '');
   const cerrada = v.estado === 'Realizada' || v.estado === 'Cancelada';
@@ -117,7 +117,7 @@ export default function VisitaPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 12 }}>
         <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 'var(--fs-xs)', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: 99, color: meta.color, background: meta.bg }}>{v.estado}</span>
+            <Chip color={ESTADO_AGENDA_META[v.estado].color}>{v.estado}</Chip>
             {v.tecnico?.nombre || v.tecnico?.email
               ? <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Encargado: {v.tecnico.nombre || v.tecnico.email}{soyTecnico ? ' (tú)' : ''}</span>
               : <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>{RESPONSABLE_LABEL[v.responsable]}</span>}

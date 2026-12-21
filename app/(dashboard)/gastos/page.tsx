@@ -12,9 +12,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { Chip } from '@/components/Piezas';
 import { useFase } from '@/lib/fases';
 import { Camera, Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
+import { enlaceTrabajo } from '@/lib/enlaces';
 import FaltaSQL from '@/components/FaltaSQL';
 import NuevoGasto, { type DestinoGasto } from '@/components/gastos/NuevoGasto';
 import { trabajosService } from '@/services/trabajos';
@@ -228,7 +230,7 @@ export default function GastosPage() {
                 <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: 'var(--fs-md)' }}>{categoria(g.categoria)}{g.descripcion ? ` · ${g.descripcion}` : ''}</span>
                 <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                   {formatDate(g.fecha)}{g.usuario_id !== perfil?.id ? ` · ${equipo[g.usuario_id]?.nombre || ''}` : ''}
-                  {g.cotizacion_id ? <> · <Link href={`/cotizador?edit=${g.cotizacion_id}`}>IV-{String(g.cotizaciones?.folio ?? '').padStart(4, '0')}</Link></>
+                  {g.cotizacion_id ? <> · <Link href={enlaceTrabajo(g.cotizacion_id, 'costos')}>IV-{String(g.cotizaciones?.folio ?? '').padStart(4, '0')}</Link></>
                     : g.proyecto_id ? <> · <Link href={`/proyectos/${g.proyecto_id}`}>{folioProyecto(g.proyectos?.folio ?? 0)}</Link></>
                     : g.ot_id ? <> · {folioOT(g.ordenes_trabajo?.folio)}</> : ''}
                   {g.pagado_con === 'empresa' ? ' · tarjeta de la empresa'
@@ -241,7 +243,7 @@ export default function GastosPage() {
               </span>
               {g.boleta_path && <button className="btn btn-ghost btn-sm" onClick={() => verBoleta(g.boleta_path!)}><Camera size={13} /> Boleta</button>}
               <strong style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text)' }}>{formatCLP(Number(g.monto))}</strong>
-              <span className="badge" style={{ background: ESTADOS[g.estado].color, color: '#fff', fontSize: 'var(--fs-xs)' }}>{ESTADOS[g.estado].nombre}</span>
+              <Chip color={ESTADOS[g.estado].color}>{ESTADOS[g.estado].nombre}</Chip>
               {fondos && g.usuario_id === perfil?.id && ['rendido', 'observado'].includes(g.estado) && (
                 <button className={g.estado === 'observado' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'} onClick={() => setCorrigiendo(g)}
                   aria-label="Corregir"><Pencil size={13} />{g.estado === 'observado' ? ' Corregir' : ''}</button>
