@@ -1,7 +1,7 @@
 /* eslint-disable jsx-a11y/alt-text -- <Image> de @react-pdf no admite alt */
 /**
  * El PDF de la cotización con el orden de TecApp, en el estilo de InnVolt:
- *   1. Hoja 1: empresa, tarjeta con N°/revisión/fechas, «PREPARADO PARA» y el título
+ *   1. Hoja 1: logo, tarjeta con N°/revisión/fechas, quién la emite y para quién, y el título
  *      (o la portada, si la primera sección es una portada).
  *   2. INTRODUCCIÓN y las secciones de la presentación.
  *   3. VALORIZACIÓN, a continuación y entera en una hoja (si no cabe donde va, pasa completa
@@ -38,10 +38,16 @@ const INK = '#1a1813', DARK = '#1a1813', SPARK = '#f6c21c', WHITE = '#ffffff', M
 const s = StyleSheet.create({
   page: { backgroundColor: WHITE, color: INK, fontFamily: 'Helvetica', fontSize: 8.5, paddingTop: 26, paddingBottom: 46, paddingHorizontal: 32 },
   barra: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, flexDirection: 'row' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', borderBottomWidth: 1, borderBottomColor: LINE, paddingBottom: 12, marginBottom: 12 },
-  logo: { width: 170, objectFit: 'contain', marginBottom: 6 },
-  empresa: { fontSize: 11.5, fontFamily: 'Helvetica-Bold', marginBottom: 2 },
-  linea: { fontSize: 7.5, color: MUTED, marginBottom: 1.2 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  logo: { width: 205, objectFit: 'contain', marginBottom: 7 },
+  giro: { fontSize: 8, color: MUTED, lineHeight: 1.35 },
+  /* Quién cotiza y para quién: dos fichas iguales, lado a lado, con los datos en el mismo orden. */
+  fichas: { flexDirection: 'row', marginBottom: 14 },
+  ficha: { flex: 1, backgroundColor: TINT, borderRadius: 6, borderTopWidth: 3, padding: '9 12 8' },
+  fichaNombre: { fontSize: 11, fontFamily: 'Helvetica-Bold', lineHeight: 1.25, marginBottom: 6 },
+  fichaFila: { flexDirection: 'row', marginBottom: 2.6 },
+  fichaK: { width: 60, fontSize: 8.4, lineHeight: 1.25, color: MUTED },
+  fichaV: { flex: 1, fontSize: 8.4, lineHeight: 1.25 },
   folio: { backgroundColor: DARK, borderRadius: 6, padding: '10 16', minWidth: 160, alignItems: 'center' },
   folioLbl: { fontSize: 7, fontFamily: 'Helvetica-Bold', color: SPARK, letterSpacing: 2.5, marginBottom: 3 },
   folioNum: { fontSize: 20, fontFamily: 'Helvetica-Bold', color: WHITE },
@@ -109,7 +115,7 @@ export interface DisenoPDF {
   color?: string; titulo?: string; pie?: string;
   /** Nombres de las dos columnas del detalle de una partida de instalación (vacío: los de siempre). */
   col_materiales?: string; col_mano_obra?: string;
-  /** Qué datos salen en el encabezado («Preparado para» y la referencia junto al N°). Sin marcar: todos. */
+  /** Qué datos salen en el encabezado («Preparada para» y la referencia junto al N°). Sin marcar: todos. */
   encabezado?: Partial<Record<DatoEncabezado, boolean>>;
   mostrar_forma_pago?: boolean; mostrar_importante?: boolean; mostrar_como_aceptar?: boolean; mostrar_banco?: boolean; mostrar_firmas?: boolean;
 }
@@ -189,22 +195,10 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
 
   const Encabezado = () => (
     <View style={s.header}>
-      <View style={{ flex: 1, paddingRight: 14 }}>
-        {logo ? <Image src={logo} style={s.logo} /> : <Text style={[s.empresa, { fontSize: 18 }]}>{empresa.nombre.toUpperCase()}</Text>}
-        <Text style={s.empresa}>{empresa.nombre}</Text>
-        {empresa.rut ? <Text style={s.linea}>RUT: {empresa.rut}</Text> : null}
-        {empresa.giro ? <Text style={s.linea}>Giro: {empresa.giro}</Text> : null}
-        {empresa.direccion ? <Text style={s.linea}>{empresa.direccion}</Text> : null}
-        {/* La empresa: solo correo y web. El teléfono va una vez, con el responsable (el de la
-            empresa si el responsable no tiene uno). */}
-        {empresa.email || empresa.website ? <Text style={s.linea}>{[empresa.email, empresa.website].filter(Boolean).join('  ·  ')}</Text> : null}
-        {p.vendedor?.nombre ? <>
-          <Text style={[s.linea, { color: INK, marginTop: 3 }]}>Responsable: <Text style={{ fontFamily: 'Helvetica-Bold' }}>{p.vendedor.nombre}</Text>{p.vendedor.cargo ? `  ·  ${p.vendedor.cargo}` : ''}</Text>
-          {(() => {
-            const datos = [p.vendedor.telefono || empresa.telefono, p.vendedor.email && p.vendedor.email !== empresa.email ? p.vendedor.email : null].filter(Boolean);
-            return datos.length ? <Text style={[s.linea, { color: INK }]}>{datos.join('  ·  ')}</Text> : null;
-          })()}
-        </> : empresa.telefono ? <Text style={s.linea}>{empresa.telefono}</Text> : null}
+      <View style={{ flex: 1, paddingRight: 24 }}>
+        {logo ? <Image src={logo} style={s.logo} /> : <Text style={{ fontSize: 20, fontFamily: 'Helvetica-Bold', marginBottom: 4 }}>{empresa.nombre.toUpperCase()}</Text>}
+        {empresa.giro ? <Text style={s.giro}>{empresa.giro}</Text> : null}
+        {empresa.website ? <Text style={s.giro}>{empresa.website.replace(/^https?:\/\//, '')}</Text> : null}
       </View>
       <View style={s.folio}>
         <Text style={[s.folioLbl, { color: acento }]}>{tituloDoc}</Text>
@@ -217,18 +211,46 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
     </View>
   );
 
-  const PreparadoPara = () => (
-    <View style={[s.card, { borderLeftColor: acento }]}>
-      <Text style={s.rotulo}>PREPARADO PARA</Text>
-      <Text style={{ fontSize: 9.5, fontFamily: 'Helvetica-Bold', marginBottom: 4 }}>{cliente?.empresa || cliente?.nombre_cliente || 'Cliente'}</Text>
-      {enc('contacto') && (p.contacto?.nombre || (cliente?.empresa && cliente?.nombre_cliente)) ? <View style={s.fila}><Text style={s.k}>Contacto</Text><Text style={s.v}>{p.contacto?.nombre || cliente?.nombre_cliente}</Text></View> : null}
-      {enc('rut') && cliente?.rut ? <View style={s.fila}><Text style={s.k}>RUT</Text><Text style={s.v}>{cliente.rut}</Text></View> : null}
-      {enc('telefono') && (p.contacto?.telefono || cliente?.telefono) ? <View style={s.fila}><Text style={s.k}>Teléfono</Text><Text style={s.v}>{p.contacto?.telefono || cliente?.telefono}</Text></View> : null}
-      {enc('correo') && (p.contacto?.email || cliente?.email) ? <View style={s.fila}><Text style={s.k}>Correo</Text><Text style={s.v}>{p.contacto?.email || cliente?.email}</Text></View> : null}
-      {!enc('direccion') ? null : p.sucursal ? <View style={s.fila}><Text style={s.k}>Lugar</Text><Text style={s.v}>{p.sucursal.nombre}{p.sucursal.direccion ? ` · ${p.sucursal.direccion}${p.sucursal.comuna ? ', ' + p.sucursal.comuna : ''}` : ''}</Text></View>
-        : cliente?.direccion ? <View style={s.fila}><Text style={s.k}>Dirección</Text><Text style={s.v}>{cliente.direccion}</Text></View> : null}
+  const Ficha = ({ rotulo, nombre, color, filas, estilo }: {
+    rotulo: string; nombre: string; color: string; filas: [string, string | null | undefined | false][]; estilo?: { marginRight: number };
+  }) => (
+    <View style={[s.ficha, { borderTopColor: color }, estilo || {}]}>
+      <Text style={s.rotulo}>{rotulo}</Text>
+      <Text style={s.fichaNombre}>{nombre}</Text>
+      {filas.filter(f => f[1]).map(([k, v]) => (
+        <View key={k} style={s.fichaFila}><Text style={s.fichaK}>{k}</Text><Text style={s.fichaV}>{v}</Text></View>
+      ))}
     </View>
   );
+
+  const DeYPara = () => {
+    const v = p.vendedor;
+    // El correo es el de la empresa; el del responsable, solo si también es de la empresa.
+    const dominio = (e?: string | null) => e?.split('@')[1]?.toLowerCase();
+    const correo = v?.email && (!empresa.email || dominio(v.email) === dominio(empresa.email)) ? v.email : empresa.email;
+    const nombre = cliente?.empresa || cliente?.nombre_cliente || 'Cliente';
+    const contacto = p.contacto?.nombre || cliente?.nombre_cliente;
+    const lugar = p.sucursal ? [p.sucursal.nombre, [p.sucursal.direccion, p.sucursal.comuna].filter(Boolean).join(', ')].filter(Boolean).join(' · ') : null;
+    return (
+      <View style={s.fichas}>
+        <Ficha rotulo="EMITIDA POR" nombre={empresa.nombre} color={INK} estilo={{ marginRight: 12 }} filas={[
+          ['Responsable', v?.nombre && [v.nombre, v.cargo].filter(Boolean).join(' · ')],
+          ['RUT', empresa.rut],
+          ['Teléfono', v?.telefono || empresa.telefono],
+          ['Correo', correo],
+          ['Dirección', empresa.direccion],
+        ]} />
+        <Ficha rotulo="PREPARADA PARA" nombre={nombre} color={acento} filas={[
+          // Si el contacto es el mismo cliente, no se repite su nombre.
+          ['Contacto', enc('contacto') && contacto?.trim() !== nombre.trim() && contacto],
+          ['RUT', enc('rut') && cliente?.rut],
+          ['Teléfono', enc('telefono') && (p.contacto?.telefono || cliente?.telefono)],
+          ['Correo', enc('correo') && (p.contacto?.email || cliente?.email)],
+          [lugar ? 'Lugar' : 'Dirección', enc('direccion') && (lugar || cliente?.direccion)],
+        ]} />
+      </View>
+    );
+  };
 
   const Presentacion = () => (
     <View>
@@ -553,7 +575,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
       <Page size="A4" style={s.page}>
         <Barra /><Marca />
         <Encabezado />
-        <PreparadoPara />
+        <DeYPara />
         {portada ? (
           <View style={{ marginTop: 50, marginBottom: 40 }}>
             <View style={{ width: 60, height: 4, backgroundColor: acento, marginBottom: 16 }} />

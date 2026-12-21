@@ -177,7 +177,7 @@ export default function AjustesCotPage() {
                 </div>
               </div>
               <div>
-                <span className="label-muted">Datos del encabezado («Preparado para» y junto al N°)</span>
+                <span className="label-muted">Datos del encabezado («Preparada para» y junto al N°)</span>
                 <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 4 }}>
                   {DATOS_ENCABEZADO.map(x => (
                     <label key={x.clave} title={x.ejemplo} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
