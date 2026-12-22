@@ -8,6 +8,7 @@ import { puntosDe } from '@/lib/informeServicioDoc';
 import { formatDate } from '@/utils';
 import FotosPunto from './FotosPunto';
 import PDFInforme from './PDFInforme';
+import CotizarInforme from './CotizarInforme';
 import { PuntoPrioridad } from './PasoPuntos';
 
 export default function InformeLectura({ d, verFoto, onReabrir }: { d: InformeServicio; verFoto: (path: string) => string; onReabrir?: () => void }) {
@@ -26,6 +27,7 @@ export default function InformeLectura({ d, verFoto, onReabrir }: { d: InformeSe
           {onReabrir && <button type="button" className="btn btn-ghost h-11 rounded-full" onClick={onReabrir}><RotateCcw size={15} /> Corregir</button>}
         </div>
       )}
+      <CotizarInforme d={d} />
       <PDFInforme d={d} />
       <header>
         <p className="m-0 text-sm text-content-muted">{d.subtitulo?.trim() || def.nombre}</p>

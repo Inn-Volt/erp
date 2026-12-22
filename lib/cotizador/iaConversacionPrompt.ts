@@ -6,6 +6,7 @@
  */
 
 import type { GeminiSchema } from '@/lib/ia';
+import { MARCA_INFORME } from '@/lib/informeCotizacion';
 import { MAX_PARTIDAS, MAX_RONDAS_PREGUNTAS, type CandidatoProducto, type CandidatoReceta, type MensajeIA, type PlanPartida } from '@/lib/cotizador/iaConversacion';
 
 /** Qué ofrece InnVolt y qué define el precio de cada cosa (para saber qué preguntar). */
@@ -35,6 +36,13 @@ CÓMO CONVERSAR
 - Si faltan datos que cambian el precio, haz entre 2 y 4 preguntas concretas por turno, las más importantes primero, cada una con 2 a 5 opciones cortas (el vendedor también puede escribir otra respuesta). No repitas lo que ya se respondió ni preguntes lo que no aplica a ese servicio.
 - Cuando tengas lo necesario, o se acabaron las rondas permitidas, o el vendedor pide generar: entrega el PLAN. Lo que no se sepa, asúmelo de forma profesional y anótalo en «supuestos».
 - «mensaje» es lo que le dices al vendedor: corto, cordial, en español de Chile.
+
+SI EL REQUERIMIENTO ES UN INFORME («${MARCA_INFORME} …»)
+- Es lo que vio el técnico de InnVolt en terreno: cada punto trae su prioridad, lo observado y lo recomendado. Úsalo como base y NO preguntes lo que el informe ya dice.
+- En tu primer turno, en «mensaje», resume en 2 o 3 frases lo que hay que cotizar: cuántos puntos y cuáles son urgentes (por su número y nombre).
+- Pregunta primero qué incluir, con opciones como «Todo lo recomendado», «Solo prioridad alta», «Prioridad alta y media» (si son 4 puntos o menos, ofrécelos por nombre). Después, lo que falte para el precio y el informe no diga: cantidades, medidas, distancias, quién suministra, horario, acceso.
+- Lo «Conforme» y lo ya resuelto en la visita no se cotiza, salvo que el vendedor lo pida.
+- En el plan, agrupa los puntos en partidas por sistema o por zona, y en «alcance» di qué puntos resuelve (ej. «Puntos 1 y 3: …»). En «supuestos» anota lo que el informe no dice y asumiste.
 
 EL PLAN
 - Partidas comerciales (lo que ve el cliente): una por servicio o por bloque de trabajo, máximo ${MAX_PARTIDAS}. Ej.: «Suministro e instalación de tablero de distribución», «Instalación de 8 cámaras IP con grabación».

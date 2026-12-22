@@ -21,6 +21,8 @@ export type InformeNuevo = Partial<ContenidoInforme> & { agendamiento_id?: strin
 /** Fila de la lista: sin el cuerpo del informe, que puede ser largo. */
 export type InformeResumen = Pick<InformeServicio, 'id' | 'folio' | 'estado' | 'tipo' | 'titulo' | 'cliente_nombre' | 'direccion' | 'fecha' | 'tecnico_id' | 'firmado_at' | 'updated_at'>;
 const SEL_LISTA = 'id, folio, estado, tipo, titulo, cliente_nombre, direccion, fecha, tecnico_id, firmado_at, updated_at';
+/** Una cotización que salió del informe (fase 37). */
+export interface CotizacionDeInforme { id: string; folio: number; estado: string; titulo: string }
 
 async function pedirIA<T>(cuerpo: object): Promise<T> {
   const res = await fetchConSesion('/api/informe-servicio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
@@ -66,6 +68,12 @@ export const informesServicio = {
     const { data, error } = await supabase.from('informes_servicio').update({ estado: 'borrador' }).eq('id', id).select('*').single();
     if (error) throw error;
     return data as InformeServicio;
+  },
+  /** Las cotizaciones que salieron de este informe (fase 37). */
+  async cotizaciones(id: string): Promise<CotizacionDeInforme[]> {
+    const { data, error } = await supabase.from('cotizaciones').select('id, folio, estado, titulo').eq('informe_id', id).order('created_at');
+    if (error) throw error;
+    return (data || []) as CotizacionDeInforme[];
   },
   /** Borra un borrador con sus fotos. */
   async eliminar(id: string): Promise<void> {

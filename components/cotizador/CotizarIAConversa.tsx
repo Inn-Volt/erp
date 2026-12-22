@@ -9,10 +9,12 @@
  *   3. Resumen antes de agregar: total como quedaría la cotización, qué sale de la biblioteca
  *      (precio real o receta) y qué es nuevo (estimado por la IA); todo se puede corregir.
  * La conversación se guarda en este navegador: si se cierra sin querer, se retoma.
+ * Desde un informe de servicio (fase 37), la IA lo lee apenas se abre y pregunta solo lo que el
+ * informe no dice.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Bot, BookOpen, CheckCircle2, Library, Loader2, PackagePlus, RotateCcw, Send, Sparkles, Trash2, Wand2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Bot, BookOpen, CheckCircle2, FileText, Library, Loader2, PackagePlus, RotateCcw, Send, Sparkles, Trash2, Wand2, X } from 'lucide-react';
 import NumeroInput from '@/components/NumeroInput';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import { formatMonto } from '@/lib/cotizador/calculo';
@@ -26,7 +28,13 @@ import { CATEGORIA_COLORS, CATEGORIA_LABELS, type CategoriaItem, type Moneda, ty
 import { confirmar } from '@/components/Dialogos';
 
 export interface VistaPrevia { neto: number; iva: number; total: number; porPartida: number[] }
-interface Burbuja { rol: 'usuario' | 'asistente'; texto: string; preguntas?: PreguntaIA[] }
+interface Burbuja {
+  rol: 'usuario' | 'asistente'; texto: string; preguntas?: PreguntaIA[];
+  /** Un documento (el informe): en el chat se ve su nombre; la IA lee el texto. */
+  adjunto?: string;
+}
+/** El informe de donde se cotiza: lo que lee la IA, cómo se llama y si se parte con él al abrir. */
+export interface InformeEnChat { texto: string; etiqueta: string; empezar: boolean }
 interface Guardado { chat: Burbuja[]; partidas: PartidaRevisada[] | null; resumen: string; supuestos: string[] }
 
 const CLAVE = 'innvolt.cotizarIA.conversa.v2';
@@ -64,7 +72,7 @@ export function aResueltas(ps: PartidaRevisada[]): PartidaIAResuelta[] {
   })).filter(p => p.componentes.length);
 }
 
-export default function CotizarIAConversa({ moneda, catalogo, recetas, previsualizar, onInsertar, onClose, contexto = '', guardarComo = 'nueva' }: {
+export default function CotizarIAConversa({ moneda, catalogo, recetas, previsualizar, onInsertar, onClose, contexto = '', guardarComo = 'nueva', informe }: {
   moneda: Moneda; catalogo: ArticuloCatalogo[]; recetas: RecetaCompleta[];
   previsualizar: (p: PartidaIAResuelta[]) => VistaPrevia;
   onInsertar: (p: PartidaIAResuelta[], supuestos: string[]) => void; onClose: () => void;
@@ -72,6 +80,8 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
   contexto?: string;
   /** La conversación se guarda por cotización (su id, o «nueva»). */
   guardarComo?: string;
+  /** Cotizar desde un informe de servicio. */
+  informe?: InformeEnChat | null;
 }) {
   const previo = useRef<Guardado | null>(leer(guardarComo));
   const [chat, setChat] = useState<Burbuja[]>(previo.current?.chat || []);
@@ -79,7 +89,7 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
   const [resumen, setResumen] = useState(previo.current?.resumen || '');
   const [supuestos, setSupuestos] = useState<string[]>(previo.current?.supuestos || []);
   const [verResumen, setVerResumen] = useState(!!previo.current?.partidas);
-  const [texto, setTexto] = useState(previo.current ? '' : 'Requerimiento: ');
+  const [texto, setTexto] = useState(previo.current || informe ? '' : 'Requerimiento: ');
   const [respuestas, setRespuestas] = useState<Record<number, string>>({});
   const [otras, setOtras] = useState<Record<number, string>>({});
   const [cargando, setCargando] = useState(false);
@@ -107,8 +117,10 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
   };
 
   // ── Armar las partidas, una tras otra (en paralelo agotarían el cupo de la IA) ──
+  // El resumen y los supuestos primero: el contexto de cada partida se corta, y son lo más útil.
   const contextoDe = useCallback((c: Burbuja[], res: string, sup: string[]) =>
-    [c.map(b => `${b.rol === 'usuario' ? 'Vendedor' : 'IA'}: ${textoDe(b)}`).join('\n'), res && `Resumen: ${res}`, sup.length ? `Supuestos: ${sup.join('; ')}` : '']
+    [res && `Resumen: ${res}`, sup.length ? `Supuestos: ${sup.join('; ')}` : '',
+      c.map(b => `${b.rol === 'usuario' ? 'Vendedor' : 'IA'}: ${b.adjunto ? `${b.adjunto}\n${b.texto.slice(0, 1200)}` : textoDe(b)}`).join('\n')]
       .filter(Boolean).join('\n'), []);
   const setP = (id: string, patch: Partial<PartidaRevisada>) => setPartidas(ps => ps && ps.map(p => (p.id === id ? { ...p, ...patch } : p)));
 
@@ -161,6 +173,16 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
       if (vivo.current) setError({ msg: e instanceof Error ? e.message : 'Error de conexión', reintentar: () => conversar(null, generarYa) });
     } finally { if (vivo.current) setCargando(false); }
   }
+
+  // Desde un informe: la IA lo lee apenas se abre (una vez; si ya había una conversación, se retoma).
+  const conInforme = () => { if (informe) conversar({ rol: 'usuario', texto: informe.texto, adjunto: informe.etiqueta }); };
+  const arrancado = useRef(false);
+  useEffect(() => {
+    if (arrancado.current || previo.current || !informe?.empezar) return;
+    arrancado.current = true;
+    conInforme();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir
+  }, []);
 
   const empezar = (generarYa = false) => {
     const t = texto.trim();
@@ -234,6 +256,10 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
                   <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>
                     Escribe el requerimiento —de cualquier servicio: electricidad, iluminación, CCTV, redes, control de acceso, domótica, cargadores, fotovoltaico, mantención…— y te haré las preguntas necesarias para cotizar. Uso los productos y recetas de <b>tu biblioteca</b>; lo que no esté, lo estimo y te lo marco como <b>nuevo</b>. Antes de agregar nada verás un resumen.
                   </p>
+                  {informe && (
+                    <button className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start' }} onClick={conInforme}>
+                      <FileText size={13} /> Cotizar desde el informe ({informe.etiqueta})</button>
+                  )}
                   {contexto.trim() && (
                     <button className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start', borderColor: 'var(--y-brand)' }} onClick={() => setTexto(`Requerimiento: ${contexto.trim()}`)}>
                       <BookOpen size={13} /> Partir con lo que ya tiene esta cotización (visita / solicitud)</button>
@@ -247,7 +273,15 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
                 <div key={i} style={{ alignSelf: b.rol === 'usuario' ? 'flex-end' : 'flex-start', maxWidth: '88%', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                   {b.rol === 'asistente' && <Bot size={18} color="var(--y)" style={{ flexShrink: 0, marginTop: 6 }} />}
                   <div style={{ background: b.rol === 'usuario' ? 'var(--y-soft)' : 'var(--bg3)', border: '1px solid var(--border2)', borderRadius: 12, padding: '0.55rem 0.8rem', fontSize: 'var(--fs-md)', color: 'var(--text)', whiteSpace: 'pre-wrap', minWidth: 0, overflowWrap: 'anywhere' }}>
-                    {b.texto}
+                    {b.adjunto ? (
+                      <details>
+                        <summary style={{ cursor: 'pointer', fontWeight: 600, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 6px', listStyle: 'none' }}>
+                          <FileText size={15} style={{ flexShrink: 0 }} />{b.adjunto}
+                          <span style={{ fontWeight: 400, fontSize: 'var(--fs-xs)', color: 'var(--muted)', textDecoration: 'underline' }}>ver lo que lee la IA</span>
+                        </summary>
+                        <div style={{ marginTop: 6, fontSize: 'var(--fs-sm)', color: 'var(--muted)', maxHeight: 260, overflowY: 'auto' }}>{b.texto}</div>
+                      </details>
+                    ) : b.texto}
                     {b.preguntas?.length && !(i === chat.length - 1 && preguntasAbiertas) ? (
                       <ol style={{ margin: '0.4rem 0 0', paddingLeft: '1.1rem', listStyle: 'decimal' }}>{b.preguntas.map((q, j) => <li key={j}>{q.pregunta}</li>)}</ol>
                     ) : null}
