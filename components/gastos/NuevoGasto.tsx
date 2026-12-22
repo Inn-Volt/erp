@@ -133,7 +133,7 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
 
   return (
     <div className="modal-overlay" style={{ zIndex: 260 }}>
-      <div className="modal-box" style={{ maxWidth: 480, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
+      <div role="dialog" aria-modal="true" aria-label={gasto ? 'Corregir el gasto' : 'Rendir un gasto'} className="modal-box" style={{ maxWidth: 480, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0 }}><Receipt size={16} /> {gasto ? (gasto.estado === 'observado' ? 'Corregir el gasto observado' : 'Corregir el gasto') : 'Rendir un gasto'}</p>
           <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={17} /></button>
@@ -144,7 +144,7 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
               Observado: {gasto.motivo_rechazo}</p>
           )}
           <div><label className="label-muted" style={lbl}>¿De qué trabajo o proyecto? *</label>
-            <select className="input" value={f.destino} disabled={fijo} onChange={e => {
+            <select aria-label="¿De qué trabajo o proyecto?" className="input" value={f.destino} disabled={fijo} onChange={e => {
               setF({ ...f, destino: e.target.value, partida_id: '' });
               setLineas(ls => ls.map(l => ({ ...l, partida_id: undefined, presupuesto_linea_id: undefined })));
             }}>
@@ -162,13 +162,13 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
               costo={f.monto} total={f.monto} />
           )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div><label className="label-muted" style={lbl}>Monto *</label><NumeroInput className="input" prefijo="$" style={ia('monto')} value={f.monto} onChange={v => setF({ ...f, monto: v })} /></div>
-            <div><label className="label-muted" style={lbl}>Fecha</label><input className="input" type="date" style={ia('fecha')} value={f.fecha} onChange={e => setF({ ...f, fecha: e.target.value })} /></div>
+            <div><label className="label-muted" style={lbl}>Monto *</label><NumeroInput ariaLabel="Monto" className="input" prefijo="$" style={ia('monto')} value={f.monto} onChange={v => setF({ ...f, monto: v })} /></div>
+            <div><label className="label-muted" style={lbl}>Fecha</label><input aria-label="Fecha" className="input" type="date" style={ia('fecha')} value={f.fecha} onChange={e => setF({ ...f, fecha: e.target.value })} /></div>
           </div>
           <div><label className="label-muted" style={lbl}>Tipo</label>
-            <select className="input" value={f.categoria} onChange={e => setF({ ...f, categoria: e.target.value as CategoriaGasto })}>
+            <select aria-label="Tipo" className="input" value={f.categoria} onChange={e => setF({ ...f, categoria: e.target.value as CategoriaGasto })}>
               {CATEGORIAS_GASTO.map(c => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}</select></div>
-          <div><label className="label-muted" style={lbl}>Detalle</label><input className="input" style={ia('descripcion')} value={f.descripcion} onChange={e => setF({ ...f, descripcion: e.target.value })} placeholder="Bencina camioneta, peaje Ruta 68…" /></div>
+          <div><label className="label-muted" style={lbl}>Detalle</label><input aria-label="Detalle" className="input" style={ia('descripcion')} value={f.descripcion} onChange={e => setF({ ...f, descripcion: e.target.value })} placeholder="Bencina camioneta, peaje Ruta 68…" /></div>
 
           {fondos ? (
             <div>
@@ -191,7 +191,7 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
             </div>
           ) : vigentes.length > 0 && !gasto && (
             <div><label className="label-muted" style={lbl}>Rendir contra el anticipo</label>
-              <select className="input" value={f.anticipo_id} onChange={e => setF({ ...f, anticipo_id: e.target.value })}>
+              <select aria-label="Rendir contra el anticipo" className="input" value={f.anticipo_id} onChange={e => setF({ ...f, anticipo_id: e.target.value })}>
                 <option value="">No (lo pagué yo: me lo reembolsan)</option>
                 {vigentes.map(a => <option key={a.id} value={a.id}>AN-{String(a.folio).padStart(4, '0')} · saldo {formatCLP(a.saldo ?? a.monto)}{a.motivo ? ` · ${a.motivo}` : ''}</option>)}
               </select></div>

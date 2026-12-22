@@ -8,6 +8,7 @@
 
 import type { HitoCobro } from '@/lib/cotizador/tipos';
 import { montosHitos, type ValoresMoneda } from '@/lib/cotizador/planCobro';
+import { pesos } from '@/lib/pesos';
 
 const n = (v: unknown) => Number(v) || 0;
 
@@ -121,8 +122,6 @@ export function resumenCobranza(items: { cuenta: Cuenta; desde: string | null }[
   }
   return { porCobrar, atrasado, tramos };
 }
-
-const pesos = (v: number) => `$${new Intl.NumberFormat('es-CL').format(Math.round(v))}`;
 
 /** El recordatorio del saldo para el cliente (WhatsApp o correo): amable, con lo abonado y dónde pagar. */
 export function recordatorioSaldo(o: {

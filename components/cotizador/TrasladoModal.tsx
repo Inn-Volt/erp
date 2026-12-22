@@ -3,8 +3,7 @@
 /**
  * Agregar un traslado a la partida de cargos operacionales: km de ida × 2 × $/km + peajes + horas de
  * viaje del equipo. Entra como una línea de operación con ese valor por visita (se cobra tal cual).
- * Los valores se recuerdan en este navegador. (La lista de traslados por comuna se eliminó: el
- * traslado es un gasto de operación.)
+ * El valor del km y el de la hora vienen de Mano de obra y costos; aquí se cambian solo para este viaje.
  */
 
 import NumeroInput from '@/components/NumeroInput';
@@ -15,26 +14,22 @@ import { costoTrasladoKm, type TrasladoKm } from '@/lib/cotizador/herramientas';
 import { formatCLP } from '@/utils';
 
 export interface TrasladoElegido { descripcion: string; porVisita: number; visitas: number }
-const CLAVE_KM = 'innvolt.traslado-km.v1';
 
-export default function TrasladoModal({ costoHora, onCerrar, onAgregar }: {
-  /** Costo por hora general (Ajustes): las horas de viaje del equipo, la primera vez. */
-  costoHora?: number | null;
+export default function TrasladoModal({ valorKm, valorHora, onCerrar, onAgregar }: {
+  valorKm: number;
+  /** Lo que vale la hora promedio del equipo, para las horas de viaje. */
+  valorHora: number;
   onCerrar: () => void;
   onAgregar: (t: TrasladoElegido) => void;
 }) {
   const [visitas, setVisitas] = useState(1);
   const [destino, setDestino] = useState('');
-  const [km, setKm] = useState<TrasladoKm>(() => {
-    const b: TrasladoKm = { km: 30, valorKm: 350, peajes: 0, horas: 1, personas: 2, valorHora: Number(costoHora) || 8000 };
-    try { return { ...b, ...(JSON.parse(localStorage.getItem(CLAVE_KM) || 'null') || {}), km: b.km, peajes: 0 }; } catch { return b; }
-  });
+  const [km, setKm] = useState<TrasladoKm>({ km: 30, valorKm, peajes: 0, horas: 1, personas: 2, valorHora });
 
   const porKm = costoTrasladoKm(km);
   const setK = (patch: Partial<TrasladoKm>) => setKm(x => ({ ...x, ...patch }));
   const agregar = () => {
     if (!(porKm > 0)) return;
-    try { localStorage.setItem(CLAVE_KM, JSON.stringify({ valorKm: km.valorKm, horas: km.horas, personas: km.personas, valorHora: km.valorHora })); } catch { /* opcional */ }
     onAgregar({ descripcion: `Traslado${destino.trim() ? ` a ${destino.trim()}` : ''} (${String(km.km).replace('.', ',')} km)`, porVisita: porKm, visitas });
   };
 

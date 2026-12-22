@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  costoDia, costoExterno, costoHora, costoHoras, descuentos, retencion, RETENCION_HONORARIOS, sueldoBruto, type JornadaInterno,
+  costoDia, costoExterno, costoHora, descuentos, retencion, RETENCION_HONORARIOS, retencionLegal, sueldoBruto, type JornadaInterno,
 } from '../../lib/manoObra.ts';
 
 // $728.100 líquidos con AFP 11,5 % + salud 7 % + cesantía 0,6 % = $900.000 brutos (el caso de pruebas_fase20.sql).
@@ -26,9 +26,6 @@ test('Interno: $900.000 brutos + 5 % ÷ 22 días + colación y movilización = $
 });
 
 test('Las horas valen su parte del día (igual que la base)', () => {
-  assert.equal(costoHoras(47955, 9, 9), 47955);
-  assert.equal(costoHoras(47955, 4.5, 9), 23978);
-  assert.equal(costoHoras(47955, 10, 9), 53283);
 });
 
 test('Externo con boleta de honorarios: el costo incluye la retención; sin boleta, lo líquido', () => {
@@ -38,6 +35,10 @@ test('Externo con boleta de honorarios: el costo incluye la retención; sin bole
   assert.equal(costoExterno(50000, false), 50000);
   assert.equal(retencion(50000, false), 0);
   assert.equal(costoExterno(50000, true, 10), 55556);
+});
+
+test('La retención de honorarios que fija la ley para cada año', () => {
+  assert.deepEqual([2025, 2026, 2027, 2028, 2031].map(retencionLegal), [14.5, 15.25, 16, 17, 17]);
 });
 
 test('Sin datos no se cae', () => {

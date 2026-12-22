@@ -22,6 +22,10 @@ import { diasEfectivos } from '@/lib/remuneraciones';
 /** Retención de la boleta de honorarios por omisión (2026). La que vale está en los ajustes. */
 export const RETENCION_HONORARIOS = 15.25;
 
+/** La retención que fija la ley para cada año (Ley 21.133: sube hasta 17 % en 2028). */
+const RETENCION_POR_ANO: Record<number, number> = { 2025: 14.5, 2026: 15.25, 2027: 16 };
+export const retencionLegal = (ano: number) => RETENCION_POR_ANO[ano] ?? (ano >= 2028 ? 17 : RETENCION_HONORARIOS);
+
 export interface JornadaInterno {
   sueldo_liquido: number; afp_pct: number; salud_pct: number; cesantia_pct: number; otros_descuentos: number;
   aportes_pct: number; dias_mes: number; horas_dia: number; colacion_dia: number; movilizacion_dia: number; otros_dia: number;
@@ -60,9 +64,6 @@ export function costoDia(t: JornadaInterno): number {
 }
 
 export const costoHora = (t: JornadaInterno) => Math.round(costoDia(t) / (n(t.horas_dia) || 1));
-
-/** Lo que cuestan `horas` de un interno cuyo día cuesta `dia` y dura `horasDia`. */
-export const costoHoras = (dia: number, horas: number, horasDia: number) => Math.round((n(dia) * n(horas)) / (n(horasDia) || 1));
 
 /** Lo que cuesta pagarle `liquido` a un externo (con boleta de honorarios, lo bruto). */
 export function costoExterno(liquido: number, honorarios: boolean, retencionPct: number = RETENCION_HONORARIOS): number {

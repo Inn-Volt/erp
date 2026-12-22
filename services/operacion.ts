@@ -193,10 +193,6 @@ export const otService = {
   async actualizar(id: string, patch: Partial<OrdenTrabajo>) {
     const { error } = await supabase.from('ordenes_trabajo').update(patch).eq('id', id); lanzar(error);
   },
-  async deCotizacion(cotizacionId: string): Promise<OrdenTrabajo | null> {
-    const { data } = await supabase.from('ordenes_trabajo').select('id, folio, estado').eq('cotizacion_id', cotizacionId).maybeSingle();
-    return data as OrdenTrabajo | null;
-  },
   /** Venta, costo cotizado y costo real (materiales + gastos) de la OT (fase 6). */
   async resultado(otId: string): Promise<ResultadoOT | null> {
     const { data, error } = await supabase.from('ot_resultado').select('*').eq('ot_id', otId).maybeSingle();

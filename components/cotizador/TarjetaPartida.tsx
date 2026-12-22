@@ -40,8 +40,8 @@ export interface AccionesPartida {
   onTraslado?: () => void;
   /** Copia la partida con todas sus líneas, justo debajo (piso 1 → piso 2…). */
   onDuplicar?: () => void;
-  /** Calcular la mano de obra de una cuadrilla (técnicos, ayudantes y días). */
-  onCuadrilla?: () => void;
+  /** Elegir quiénes van y cuántos días. */
+  onManoObra?: () => void;
   /** Agregar un trabajo con las tarifas de la Calculadora HH. */
   onTrabajoHH?: () => void;
 }
@@ -167,7 +167,7 @@ export default function TarjetaPartida(props: {
             // De cargo a otra cosa (o al revés) solo con la partida vacía: sus líneas son de otra clase.
             const bloqueado = t !== tipoActual && (t === 'cargo' || esCargo) && lineas.length > 0;
             return (
-              <button key={t} type="button" disabled={!editable || bloqueado} aria-pressed={tipoActual === t}
+              <button key={t} type="button" className="toque" disabled={!editable || bloqueado} aria-pressed={tipoActual === t}
                 onClick={() => tipoActual !== t && acciones.onTipo(t)}
                 title={bloqueado ? 'Para cambiarla a este tipo, la partida tiene que estar vacía'
                   : t === 'instalacion' ? 'Cada producto trae su mano de obra, ligada a él'
@@ -192,7 +192,7 @@ export default function TarjetaPartida(props: {
               <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onAgregarDebajo('cargo'); }}>Agregar cargo operacional debajo</button>
               {acciones.onDuplicar && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onDuplicar!(); }}>Duplicar la partida (con sus líneas)</button>}
               {acciones.onTraslado && <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)' }} onClick={() => { cerrar(); acciones.onTraslado!(); }}>Agregar traslado (por km)</button>}
-              {acciones.onCuadrilla && !esCargo && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onCuadrilla!(); }}>Mano de obra por cuadrilla</button>}
+              {acciones.onManoObra && !esCargo && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onManoObra!(); }}>Mano de obra del equipo</button>}
               {acciones.onTrabajoHH && !esCargo && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onTrabajoHH!(); }}>Trabajo con tarifa HH</button>}
               <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)' }} disabled={indice === 0} onClick={() => { cerrar(); acciones.onMover(-1); }}>↑ Subir</button>
               <button type="button" style={opcionMenu} disabled={indice === total - 1} onClick={() => { cerrar(); acciones.onMover(1); }}>↓ Bajar</button>
@@ -214,7 +214,7 @@ export default function TarjetaPartida(props: {
               <NumeroInput className="input" style={campoChico} min={0} decimales={3} disabled={!editable} value={p.cantidad}
                 onChange={v => acciones.onCambiar({ cantidad: v })} /></label>
             <label><span className="label-muted" style={{ display: 'block', fontSize: 'var(--fs-xs)' }}>Unidad</span>
-              <input className="input" style={campoChico} list="unidades-de-partida" maxLength={20} disabled={!editable} value={p.unidad}
+              <input className="input" style={campoChico} list={`unidades-${p.id}`} maxLength={20} disabled={!editable} value={p.unidad}
                 onChange={e => acciones.onCambiar({ unidad: e.target.value })} /></label>
           </div>
           <div style={{ marginTop: 8 }}>
@@ -223,7 +223,7 @@ export default function TarjetaPartida(props: {
               ia={{ tipo: 'partida', contexto: () => [props.contextoIA?.(), `Partida: ${p.nombre || 'sin nombre'}${p.cantidad > 1 ? ` (${p.cantidad} ${p.unidad})` : ''}`,
                 lineas.length > 0 && `Incluye:\n${lineas.slice(0, 15).map(l => `· ${l.descripcion}${l.cantidad ? ` (${l.cantidad} ${l.unidad || ''})`.replace(' )', ')') : ''}`).join('\n')}`].filter(Boolean).join('\n') }} />
           </div>
-          <datalist id="unidades-de-partida">{UNIDADES_PARTIDA.map(u => <option key={u} value={u} />)}</datalist>
+          <datalist id={`unidades-${p.id}`}>{UNIDADES_PARTIDA.map(u => <option key={u} value={u} />)}</datalist>
         </details>
         {factor && (
           <div role="status" style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', background: 'var(--y-soft)', borderRadius: 8, padding: '0.45rem 0.7rem', fontSize: 'var(--fs-sm)', color: 'var(--text)' }}>
@@ -261,12 +261,12 @@ export default function TarjetaPartida(props: {
                 <option value="mano_obra">la mano de obra y servicios</option>
                 {bases.map(({ x, i }) => <option key={x.id} value={x.id}>la partida {i + 1}. {x.nombre?.trim() || 'sin nombre'}</option>)}
               </select>
-              <input className="input" list="cargos-rapidos" value={conceptoCargo} maxLength={120} onChange={e => setConceptoCargo(e.target.value)}
+              <input className="input" list={`cargos-${p.id}`} value={conceptoCargo} maxLength={120} onChange={e => setConceptoCargo(e.target.value)}
                 placeholder="Gasto operacional" aria-label="Nombre del cargo" style={{ ...campoChico, width: 170 }} />
               <button type="button" className="btn btn-ghost btn-xs" disabled={!(Number(pctCargo) > 0)}
                 title="Se calcula sobre el neto (con los descuentos, sin IVA) y se pone al día solo si cambia la base"
                 onClick={() => { acciones.onCargo?.(conceptoCargo.trim() || 'Gasto operacional', { pct: Number(pctCargo), base: baseCargo }); setPctCargo(null); setConceptoCargo(''); }}>Agregar</button>
-              <datalist id="cargos-rapidos">{CARGOS_RAPIDOS.map(c => <option key={c} value={c} />)}</datalist>
+              <datalist id={`cargos-${p.id}`}>{CARGOS_RAPIDOS.map(c => <option key={c} value={c} />)}</datalist>
             </div>
           </div>
         )}
@@ -286,9 +286,9 @@ export default function TarjetaPartida(props: {
                   {modo === 'producto' ? (<>
                     <BuscadorCatalogo catalogo={props.catalogo} moneda={moneda} valorUf={valorUf} autoFocus={modoElegido}
                       onElegir={acciones.onArticulo} onFuera={acciones.onFuera} onBuscarReceta={t => { setBuscaReceta(t); setModo('receta'); }} />
-                    {acciones.onCuadrilla && (
-                      <button type="button" className="btn btn-ghost btn-xs" onClick={acciones.onCuadrilla} style={{ marginTop: 6 }}
-                        title="Mano de obra por cuadrilla: técnicos y ayudantes por días de trabajo"><HardHat size={13} /> Mano de obra por cuadrilla</button>
+                    {acciones.onManoObra && (
+                      <button type="button" className="btn btn-ghost btn-xs" onClick={acciones.onManoObra} style={{ marginTop: 6 }}
+                        title="Quiénes van y cuántos días, cada uno con lo que vale su hora"><HardHat size={13} /> Mano de obra del equipo</button>
                     )}
                     {acciones.onTrabajoHH && (
                       <button type="button" className="btn btn-ghost btn-xs" onClick={acciones.onTrabajoHH} style={{ marginTop: 6, marginLeft: 6 }}
@@ -523,7 +523,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
           ) : <span>{cantidadLegible(l.porUnidad || 1)} por cada {producto?.unidad || 'unidad'}</span>)}
         </div>
         {conMano && (
-          <button type="button" onClick={onDesplegar} aria-expanded={desplegada}
+          <button type="button" className="toque" onClick={onDesplegar} aria-expanded={desplegada}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', fontSize: 'var(--fs-xs)', padding: '0.15rem 0.3rem', textAlign: 'left' }}>
             {desplegada ? '▾ Ocultar la instalación' : `▸ Incluye instalación: ${ligadas.map(m => m.descripcion).join(', ')}`}
           </button>
@@ -666,7 +666,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
         {editable && (
           <button type="button" onClick={() => acc.quitar(l.id)} aria-label={!esLigada && ligadas.length ? 'Quitar la línea con su instalación' : 'Quitar la línea'}
             title={!esLigada && ligadas.length ? 'Quitar (con su instalación)' : 'Quitar'}
-            className="cot-quitar-linea"
+            className="cot-quitar-linea toque"
             style={{ background: 'none', border: 'none', padding: 4, cursor: 'pointer', color: 'var(--muted)', lineHeight: 0, borderRadius: 6 }}>
             <Trash2 size={14} />
           </button>
@@ -702,12 +702,12 @@ function QuitarIva({ l, moneda, onCosto }: { l: Linea; moneda: Moneda; onCosto: 
   if (antes && antes.sin === costo) {
     return (
       <span style={nota}>era {formatMonto(antes.con, moneda, true)} con IVA ·{' '}
-        <button type="button" style={enlace} title="Volver al costo que escribiste" onClick={() => { onCosto({ costo: antes.con }); setAntes(null); }}>deshacer</button>
+        <button type="button" className="toque" style={enlace} title="Volver al costo que escribiste" onClick={() => { onCosto({ costo: antes.con }); setAntes(null); }}>deshacer</button>
       </span>
     );
   }
   return (
-    <button type="button" style={enlace} title={`¿El costo trae IVA (precio de mercado)? Lo deja en neto: ${formatMonto(costo, moneda, true)} ÷ 1,19 = ${formatMonto(sinIva(costo), moneda, true)}`}
+    <button type="button" className="toque" style={enlace} title={`¿El costo trae IVA (precio de mercado)? Lo deja en neto: ${formatMonto(costo, moneda, true)} ÷ 1,19 = ${formatMonto(sinIva(costo), moneda, true)}`}
       onClick={() => { const sin = sinIva(costo); setAntes({ con: costo, sin }); onCosto({ costo: sin }); }}>quitar IVA</button>
   );
 }

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cuadreDocumento, ejecucionDe, lineasDesdeCotizacion, palabras, resumenPresupuesto, sugerirLinea, totalLinea,
+  cuadreDocumento, ejecucionDe, enSuUnidad, lineasDesdeCotizacion, palabras, resumenPresupuesto, sugerirLinea, totalLinea,
 } from '../../lib/anteproyecto.ts';
 import {
   control, flujoSemanal, kpis, movimientos, planPorDefecto, presupuesto, repartoDocumento, SIN_PARTIDA,
@@ -105,4 +105,19 @@ test('Flujo: con anteproyecto, el egreso plan sale del presupuesto', () => {
   assert.equal(f.reduce((s, x) => s + x.egresoPlan, 0), COSTO_IV0080 - 100000);
   assert.equal(ejecucionDe([]), null);
   assert.equal(SIN_PARTIDA, '');
+});
+
+test('la mano de obra cotizada en horas entra al presupuesto en días, y los servicios en horas, con el mismo total', () => {
+  const horas = enSuUnidad({ tipo: 'mano_obra', unidad: 'hr', cantidad: 3, costo_unitario: 9000 });
+  assert.equal(horas.unidad, 'día');
+  assert.equal(horas.cantidad, 0.333);
+  assert.equal(Math.round(totalLinea(horas)), 27000);
+  const jornada = enSuUnidad({ tipo: 'mano_obra', unidad: 'HH', cantidad: 18, costo_unitario: 9000 });
+  assert.deepEqual([jornada.cantidad, jornada.costo_unitario], [2, 81000]);
+  const servicio = enSuUnidad({ tipo: 'servicio', unidad: 'día', cantidad: 2, costo_unitario: 90000 });
+  assert.deepEqual([servicio.unidad, servicio.cantidad, servicio.costo_unitario], ['hr', 18, 10000]);
+  for (const l of [{ tipo: 'mano_obra' as const, unidad: 'día' }, { tipo: 'mano_obra' as const, unidad: 'global' }, { tipo: 'material' as const, unidad: 'hr' }]) {
+    const igual = { ...l, cantidad: 3, costo_unitario: 10 };
+    assert.equal(enSuUnidad(igual), igual);
+  }
 });

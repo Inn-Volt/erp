@@ -20,9 +20,10 @@ import { calcular } from '@/lib/cotizador/calculo';
 import type { CotizacionDoc } from '@/lib/cotizador/tipos';
 import FirmaPad from '@/components/FirmaPad';
 import { logoDocumento } from '@/lib/logoMarca';
+import { avisoRut } from '@/lib/rut';
 
 const C = {
-  bg: '#f6f4ee', paper: '#ffffff', ink: '#1a1813', muted: '#5f5b50', faint: '#8a8578',
+  bg: '#f6f4ee', paper: '#ffffff', ink: '#1a1813', muted: '#5f5b50', faint: '#716c60',
   line: '#e3dfd4', dark: '#1a1813', spark: '#f6c21c', ok: '#15803d', okBg: '#ecfdf3', bad: '#b91c1c', badBg: '#fef2f2',
 };
 
@@ -34,7 +35,7 @@ function Texto({ texto }: { texto: string }) {
 function Tarjeta({ children, titulo }: { children: React.ReactNode; titulo?: string }) {
   return (
     <section style={{ background: C.paper, border: `1px solid ${C.line}`, borderRadius: 12, padding: '18px 18px', marginBottom: 12 }}>
-      {titulo && <p style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.6, textTransform: 'uppercase', color: C.ink, marginBottom: 10 }}>{titulo}</p>}
+      {titulo && <p style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.6, textTransform: 'uppercase', color: C.ink, marginBottom: 10 }}>{titulo}</p>}
       {children}
     </section>
   );
@@ -199,7 +200,7 @@ export default function CotizacionClientePage() {
 
         {/* Inversión total */}
         <section style={{ background: C.dark, color: '#fff', borderRadius: 14, padding: '20px 20px', marginBottom: 12 }}>
-          <p style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2.2, color: C.spark }}>INVERSIÓN TOTAL</p>
+          <p style={{ fontSize: 12, fontWeight: 800, letterSpacing: 2.2, color: C.spark }}>INVERSIÓN TOTAL</p>
           <p style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.15, marginTop: 4 }}>{fmt(t.total)}</p>
           <p style={{ fontSize: 13, color: '#cfcfcf', marginTop: 4 }}>
             {t.iva > 0 ? `Neto ${fmt(t.neto)} + IVA ${fmt(t.iva)}` : 'Valor neto'}
@@ -289,8 +290,8 @@ export default function CotizacionClientePage() {
 
         {cot.aclaraciones.trim() && (
           <Tarjeta>
-            <button onClick={() => setVerCond(v => !v)} style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: C.ink }}>
-              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.6, textTransform: 'uppercase' }}>Aclaraciones y garantías</span>
+            <button onClick={() => setVerCond(v => !v)} aria-expanded={verCond} style={{ width: '100%', minHeight: 32, display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: C.ink }}>
+              <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.6, textTransform: 'uppercase' }}>Aclaraciones y garantías</span>
               {verCond ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
             </button>
             {verCond && (
@@ -307,6 +308,7 @@ export default function CotizacionClientePage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <input style={input} placeholder="Nombre de quien acepta *" value={form.nombre} onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))} />
               <input style={input} placeholder="RUT (opcional)" value={form.rut} onChange={e => setForm(f => ({ ...f, rut: e.target.value }))} />
+              {avisoRut(form.rut) && <span style={{ fontSize: 13, color: C.bad }}>{avisoRut(form.rut)}</span>}
               <textarea style={{ ...input, resize: 'vertical' }} rows={3} placeholder="Comentario o fecha preferida de inicio (opcional)" value={form.comentario} onChange={e => setForm(f => ({ ...f, comentario: e.target.value }))} />
               <div>
                 <p style={{ fontSize: 14, fontWeight: 600, color: C.ink, marginBottom: 6 }}>Firma <span style={{ fontWeight: 400, color: C.muted }}>(opcional)</span></p>

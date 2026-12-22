@@ -105,11 +105,16 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
   const fase15 = useFase(15);
   const [contactoSitio, setContactoSitio] = useState(cita?.contacto_sitio || prefill?.contacto || '');
   const [telefonoSitio, setTelefonoSitio] = useState(cita?.telefono_sitio || prefill?.telefono || '');
-  // Desde una solicitud: lo que pidió el cliente pasa a las notas (y al motivo del informe).
+  // Desde una solicitud: lo que pidió el cliente pasa a las notas (y al motivo del informe), con su tipo de servicio.
   useEffect(() => {
     if (cita || !prefill?.solicitud_id) return;
-    supabase.from('solicitudes').select('descripcion').eq('id', prefill.solicitud_id).maybeSingle()
-      .then(({ data }) => { const d = (data as { descripcion?: string | null } | null)?.descripcion?.trim(); if (d) setNotas(n => n || d); });
+    supabase.from('solicitudes').select('descripcion, tipos_servicio').eq('id', prefill.solicitud_id).maybeSingle()
+      .then(({ data }) => {
+        const sol = data as { descripcion: string | null; tipos_servicio: TipoServicio[] | null } | null;
+        const d = sol?.descripcion?.trim();
+        if (d) setNotas(n => n || d);
+        if (sol?.tipos_servicio?.length) setTipos(t => (t.length ? t : sol.tipos_servicio!));
+      });
   }, [cita, prefill?.solicitud_id]);
   // Cerrar la visita sin informe completado pide el motivo (queda en las notas de la visita).
   const [motivoCierre, setMotivoCierre] = useState('');
@@ -255,7 +260,7 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
 
   return (
     <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 560, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+      <div role="dialog" aria-modal="true" aria-label={cita ? 'Editar cita' : 'Nueva cita'} className="modal-box" style={{ maxWidth: 560, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0, flex: 1 }}><Calendar size={13} /> {cita ? 'Editar cita' : 'Nueva cita'}</p>
           {cita && <a href={`/visita/${cita.id}`} className="btn btn-ghost btn-sm" style={{ marginRight: 8 }} title="Lo que ve el técnico: información e informes">Panel de la visita</a>}
@@ -268,7 +273,7 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Cliente</label>
               <div style={{ position: 'relative' }}>
                 <Search size={13} style={{ position: 'absolute', left: '0.6rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)', pointerEvents: 'none' }} />
-                <input className="input" value={clienteSearch} autoComplete="off"
+                <input aria-label="Cliente" className="input" value={clienteSearch} autoComplete="off"
                   onChange={e => { setClienteSearch(e.target.value); setShowDrop(true); if (!e.target.value) setClienteId(''); }}
                   onFocus={() => setShowDrop(true)} onBlur={() => setTimeout(() => setShowDrop(false), 150)}
                   placeholder="Buscar por nombre, empresa o RUT…" style={{ paddingLeft: '1.9rem' }} />
@@ -288,12 +293,12 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
 
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Título *</label>
-              <input className="input" value={titulo} onChange={e => setTitulo(e.target.value)} required placeholder="Visita técnica" />
+              <input aria-label="Título" className="input" value={titulo} onChange={e => setTitulo(e.target.value)} required placeholder="Visita técnica" />
             </div>
 
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Dirección</label>
-              <input className="input" value={direccion} onChange={e => setDireccion(e.target.value)} placeholder="Dónde es la visita" />
+              <input aria-label="Dirección" className="input" value={direccion} onChange={e => setDireccion(e.target.value)} placeholder="Dónde es la visita" />
               {direccion.trim() && <div style={{ marginTop: '0.45rem' }}><LinksMapa direccion={direccion} compacto /></div>}
             </div>
 
@@ -301,12 +306,12 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.75rem' }}>
                 <div>
                   <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Quién recibe en el lugar</label>
-                  <input className="input" value={contactoSitio} onChange={e => setContactoSitio(e.target.value)}
+                  <input aria-label="Quién recibe en el lugar" className="input" value={contactoSitio} onChange={e => setContactoSitio(e.target.value)}
                     placeholder={clientes.find(c => c.id === clienteId)?.contacto_nombre || 'Nombre del contacto'} />
                 </div>
                 <div>
                   <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Teléfono en el lugar</label>
-                  <input className="input" type="tel" value={telefonoSitio} onChange={e => setTelefonoSitio(e.target.value)}
+                  <input aria-label="Teléfono en el lugar" className="input" type="tel" value={telefonoSitio} onChange={e => setTelefonoSitio(e.target.value)}
                     placeholder={clientes.find(c => c.id === clienteId)?.telefono || '+56 9 …'} />
                 </div>
               </div>
@@ -315,15 +320,15 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr', gap: '0.75rem' }}>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Fecha *</label>
-                <input className="input" type="date" value={fecha} onChange={e => setFecha(e.target.value)} required />
+                <input aria-label="Fecha" className="input" type="date" value={fecha} onChange={e => setFecha(e.target.value)} required />
               </div>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Inicio</label>
-                <input className="input" type="time" value={horaIni} onChange={e => setHoraIni(e.target.value)} />
+                <input aria-label="Inicio" className="input" type="time" value={horaIni} onChange={e => setHoraIni(e.target.value)} />
               </div>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Fin</label>
-                <input className="input" type="time" value={horaFin} onChange={e => setHoraFin(e.target.value)} />
+                <input aria-label="Fin" className="input" type="time" value={horaFin} onChange={e => setHoraFin(e.target.value)} />
               </div>
             </div>
             {(diaFecha.tipo === 'feriado' || diaFecha.tipo === 'domingo') && (
@@ -336,14 +341,14 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.75rem' }}>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Técnico encargado</label>
-                <select className="input" value={tecnicoId} onChange={e => setTecnicoId(e.target.value)}>
+                <select aria-label="Técnico encargado" className="input" value={tecnicoId} onChange={e => setTecnicoId(e.target.value)}>
                   <option value="">Sin asignar</option>
                   {usuarios.map(u => <option key={u.id} value={u.id}>{u.nombre || u.email}</option>)}
                 </select>
               </div>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Estado</label>
-                <select className="input" value={estado} onChange={e => setEstado(e.target.value as EstadoAgenda)}>
+                <select aria-label="Estado" className="input" value={estado} onChange={e => setEstado(e.target.value as EstadoAgenda)}>
                   {ESTADOS_AGENDA.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
@@ -370,7 +375,7 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
 
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Notas</label>
-              <textarea className="input" value={notas} onChange={e => setNotas(e.target.value)} rows={2} placeholder="Detalles, contacto en sitio, materiales a llevar…" style={{ resize: 'vertical' }} />
+              <textarea aria-label="Notas" className="input" value={notas} onChange={e => setNotas(e.target.value)} rows={2} placeholder="Detalles, contacto en sitio, materiales a llevar…" style={{ resize: 'vertical' }} />
             </div>
 
             {conVisita && (
@@ -381,7 +386,7 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
                   <InformesDeVisita agendaId={cita.id} editable={puede('agenda.gestionar')} datos={datosPDF} tiposServicio={tipos} />
                 </div>
                 <span className="label-muted">Notas y fotos de la visita</span>
-                <textarea className="input" rows={3} value={notasVisita} onChange={e => setNotasVisita(e.target.value)}
+                <textarea aria-label="Notas y fotos de la visita" className="input" rows={3} value={notasVisita} onChange={e => setNotasVisita(e.target.value)}
                   placeholder="Estado del tablero, distancias, qué hay que cambiar, qué pidió el cliente…" style={{ resize: 'vertical' }} />
                 {fotos.length > 0 && (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 120px), 1fr))', gap: 8 }}>
@@ -424,7 +429,7 @@ function AgendaModal({ cita, clientes, createdBy, prefill, onClose, onSaved, onD
           {pideMotivo && (
             <div style={{ padding: '0.8rem 1.5rem', borderTop: '1px solid var(--border2)', background: 'var(--y-soft)', display: 'flex', flexDirection: 'column', gap: 6 }}>
               <label className="label-muted" style={{ color: 'var(--text)' }}>La visita no tiene un informe completado. ¿Por qué se cierra sin él?</label>
-              <textarea className="input" rows={2} autoFocus value={motivoCierre} onChange={e => setMotivoCierre(e.target.value)}
+              <textarea aria-label="La visita no tiene un informe completado. ¿Por qué se cierra sin él?" className="input" rows={2} autoFocus value={motivoCierre} onChange={e => setMotivoCierre(e.target.value)}
                 placeholder="Ej.: el cliente solo quería un presupuesto referencial; se reagendó el levantamiento…" style={{ resize: 'vertical' }} />
             </div>
           )}
@@ -566,7 +571,7 @@ function AgendaContent() {
             <option value="-">Sin técnico asignado</option>
             {antiguos.map(r => <option key={r.key} value={`r:${r.key}`}>{r.label} (antes)</option>)}
           </select>
-          <select className="input" value={fEstado} onChange={e => setFEstado(e.target.value as EstadoAgenda | '')} style={{ maxWidth: 160 }}>
+          <select aria-label="Filtrar por estado" className="input" value={fEstado} onChange={e => setFEstado(e.target.value as EstadoAgenda | '')} style={{ maxWidth: 160 }}>
             <option value="">Todos los estados</option>
             {ESTADOS_AGENDA.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
@@ -621,8 +626,8 @@ function AgendaContent() {
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-                        <a href={googleCalendarUrl(eventoDe(c))} target="_blank" rel="noreferrer" title="Agregar a Google Calendar" style={{ color: 'var(--muted)', display: 'inline-flex', padding: 4 }}><CalendarPlus size={15} /></a>
-                        <button onClick={() => descargarICS(eventoDe(c))} title="Descargar .ics (Apple)" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', padding: 4 }}><Download size={15} /></button>
+                        <a href={googleCalendarUrl(eventoDe(c))} target="_blank" rel="noreferrer" title="Agregar a Google Calendar" aria-label="Agregar a Google Calendar" className="boton-icono"><CalendarPlus size={15} /></a>
+                        <button onClick={() => descargarICS(eventoDe(c))} title="Descargar .ics (Apple)" aria-label="Descargar para el calendario de Apple" className="boton-icono"><Download size={15} /></button>
                       </div>
                     </div>
                   );

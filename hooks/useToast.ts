@@ -12,7 +12,8 @@ export function useToastProvider() {
 
   const addToast = useCallback((msg: Omit<ToastMessage, 'id'>) => {
     const id = `toast-${++counterRef.current}`;
-    setToasts(p => [...p, { ...msg, id }]);
+    // El mismo aviso repetido reemplaza al anterior: no se apilan copias iguales.
+    setToasts(p => [...p.filter(t => t.type !== msg.type || t.message !== msg.message), { ...msg, id }]);
     // Un error se lee con calma (y tiene su X para cerrarlo); lo demás se va solo.
     setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), msg.type === 'error' ? 9000 : msg.type === 'warning' ? 6000 : 4000);
   }, []);

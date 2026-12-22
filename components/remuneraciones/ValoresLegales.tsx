@@ -57,7 +57,7 @@ export default function ValoresLegales({ inicial, onCerrar, onGuardar }: {
       <p style={titulo}>Valores del mes</p>
       <div style={grilla}>
         <div><label className="label-muted" style={lbl}>Mes</label>
-          <input className="input" type="month" value={p.vigencia} onChange={ev => ev.target.value && set({ vigencia: ev.target.value })} /></div>
+          <input aria-label="Mes" className="input" type="month" value={p.vigencia} onChange={ev => ev.target.value && set({ vigencia: ev.target.value })} /></div>
         <div><label className="label-muted" style={lbl} title="Previred usa la UF del último día del mes anterior">UF</label>
           <NumeroInput className="input" prefijo="$" decimales={2} value={p.uf} onChange={v => set({ uf: v ?? 0 })} ariaLabel="UF" />
           {hoy && Math.abs(hoy.uf - p.uf) >= 0.01 && <button type="button" className="btn btn-ghost btn-xs" style={{ marginTop: 4 }} onClick={() => set({ uf: hoy.uf })}>Usar la de hoy ({pesos2(hoy.uf)})</button>}</div>

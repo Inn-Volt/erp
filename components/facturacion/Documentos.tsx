@@ -17,6 +17,7 @@ import { enlaceTrabajo } from '@/lib/enlaces';
 import { COD_REF, facturadoDe, folioValido, restanteDe, signoDoc, TIPOS_DOC } from '@/lib/facturacion';
 import { finDeMes, mesDe, moverMes, nombreMes } from '@/lib/meses';
 import { formatearRut } from '@/lib/rut';
+import { abrirVentana } from '@/lib/abrirVentana';
 import { documentosService, faltaFase36, type DocumentoVenta, type OrigenDoc } from '@/services/documentosVenta';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
@@ -53,7 +54,7 @@ function Ficha({ d, puedeGestionar, onCerrar, onCambio, onNotaCredito }: {
   };
   const verPdf = async () => {
     const url = d.pdf_path ? await documentosService.urlPdf(d.pdf_path) : null;
-    if (url) window.open(url, '_blank', 'noopener'); else toastError('No se pudo abrir el PDF');
+    if (url) abrirVentana(url); else toastError('No se pudo abrir el PDF');
   };
   const adjuntar = (f: File | undefined) => f && hacer(async () => { await documentosService.corregir(d.id, { pdf_path: await documentosService.subirPdf(f) }); }, 'PDF adjuntado');
   const guardar = () => {
@@ -134,9 +135,9 @@ export default function Documentos({ onCambio }: { onCambio?: () => void }) {
         onNotaCredito={() => { setNotaDe(abierto); setAbierto(null); }} />}
       {notaDe?.cotizacion_id && <EmitirDocumento cotId={notaDe.cotizacion_id} monto={0} referencia={notaDe} onCerrar={() => setNotaDe(null)} onListo={cambio} />}
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <button className="btn btn-ghost btn-sm" onClick={() => setMes(m => moverMes(m, -1))} aria-label="Mes anterior"><ChevronLeft size={15} /></button>
-        <input className="input" type="month" value={mes} onChange={e => e.target.value && setMes(e.target.value)} style={{ width: 170 }} aria-label="Mes" />
+        <input className="input" type="month" value={mes} onChange={e => e.target.value && setMes(e.target.value)} style={{ width: 205 }} aria-label="Mes" />
         <button className="btn btn-ghost btn-sm" onClick={() => setMes(m => moverMes(m, 1))} aria-label="Mes siguiente" disabled={mes >= mesDe(fechaLocal())}><ChevronRight size={15} /></button>
         <b style={{ color: 'var(--text)', textTransform: 'capitalize' }}>{nombreMes(mes)}</b>
       </div>

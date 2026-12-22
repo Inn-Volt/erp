@@ -24,6 +24,7 @@ import { PLAN_COBRO_BASE, QUE_VE, TITULO_VALORIZACION, type Plantilla, type Secc
 import PlanCobro from '@/components/cotizador/PlanCobro';
 import { revisarPlan } from '@/lib/cotizador/planCobro';
 import { nuevoId } from '@/lib/cotizador/calculo';
+import { abrirVentana } from '@/lib/abrirVentana';
 import { pedirTexto } from '@/components/Dialogos';
 
 const VACIA: Plantilla = { id: '', nombre: '', para_que: '', descripcion: '', aclaraciones: '', que_ve_cliente: 'partidas', titulo_valorizacion: '', secciones: [], es_la_de_siempre: false, activa: true, version: 1 };
@@ -82,7 +83,7 @@ export default function PlantillasPage() {
           items: [{ id: 'l1', partidaId: pid, descripcion: 'Producto de ejemplo', categoria: 'material', unidad: 'un', cantidad: 2, costo: 0, imprevistos: 0, margen: 0, precio: 100000, iva: 19, descuento: 0 }],
         }} />,
     ).toBlob();
-    window.open(URL.createObjectURL(blob), '_blank');
+    abrirVentana(URL.createObjectURL(blob));
   };
 
   if (falta) return <div className="anim-in"><PageHeader title="Plantillas" /><FaltaSQL /></div>;

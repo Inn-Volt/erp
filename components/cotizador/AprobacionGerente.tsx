@@ -44,7 +44,7 @@ export function PedirAprobacion({ cotId, folio, motivo, onCerrar, onListo }: {
   };
   return (
     <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 480 }}>
+      <div role="dialog" aria-modal="true" aria-label={`${folio} necesita aprobación`} className="modal-box" style={{ maxWidth: 480 }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '1.1rem 1.4rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0, flex: 1 }}><ShieldAlert size={14} color="var(--y)" /> {folio} necesita aprobación</p>
           <button onClick={onCerrar} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={16} /></button>
@@ -52,7 +52,7 @@ export function PedirAprobacion({ cotId, folio, motivo, onCerrar, onListo }: {
         <div style={{ padding: '1.1rem 1.4rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <p style={{ margin: 0, fontSize: 'var(--fs-md)', color: 'var(--text)' }}>{motivo}.</p>
           <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>Antes de enviarla, la tiene que aprobar quien autoriza descuentos. Puedes ajustar el precio o pedir la aprobación.</p>
-          <textarea className="input" rows={3} autoFocus value={nota} onChange={e => setNota(e.target.value)} style={{ resize: 'vertical' }}
+          <textarea aria-label="Nota para el gerente" className="input" rows={3} autoFocus value={nota} onChange={e => setNota(e.target.value)} style={{ resize: 'vertical' }}
             placeholder="Por qué conviene (opcional): cliente nuevo grande, competencia, volumen…" />
         </div>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', padding: '0.9rem 1.4rem', borderTop: '1px solid var(--border2)' }}>

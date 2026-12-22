@@ -16,6 +16,7 @@ import { BarraLista, Cifra, Cifras, Segmentos, Vacio } from '@/components/Piezas
 import SeguirCotizacion from '@/components/cotizador/SeguirCotizacion';
 import { EstadoPill } from '@/components/cotizador/ui';
 import { supabase } from '@/lib/supabase';
+import { leerTodo } from '@/lib/leerTodo';
 import { aDoc, cotizadorService } from '@/services/cotizador';
 import { diasSinMovimiento } from '@/services/cotizaciones';
 import { vendedoresService } from '@/services/vendedores';
@@ -62,17 +63,12 @@ export default function HistorialCotizacionesPage() {
       vendedoresService.mapa().then(setEquipo);
       supabase.from('ordenes_trabajo').select('id, folio, cotizacion_id').not('cotizacion_id', 'is', null)
         .then(({ data }) => setOtDe(Object.fromEntries((data || []).map(x => [x.cotizacion_id as string, { id: x.id as string, folio: x.folio as number }]))));
-      const filas: CotizacionDoc[] = [];
-      let columnas = COLUMNAS_LISTA;
-      for (let desde = 0; ; desde += 1000) {
-        const { data, error } = await supabase.from('cotizaciones').select(columnas).order('folio', { ascending: false }).range(desde, desde + 999);
-        // Una base a la que le falte alguna columna: como antes, con todo.
-        if (error && columnas !== COLUMNAS_TODO) { columnas = COLUMNAS_TODO; desde = -1000; filas.length = 0; continue; }
-        if (error) throw error;
-        filas.push(...((data || []) as unknown as Record<string, unknown>[]).map(f => aDoc(f)));
-        if (!data || data.length < 1000) break;
-      }
-      setCots(filas);
+      const leer = (columnas: string) => leerTodo<Record<string, unknown>>((a, b) => supabase.from('cotizaciones').select(columnas).order('folio', { ascending: false }).range(a, b));
+      let r = await leer(COLUMNAS_LISTA);
+      // Una base a la que le falte alguna columna: como antes, con todo.
+      if (r.error) r = await leer(COLUMNAS_TODO);
+      if (r.error) throw new Error(r.error.message);
+      setCots(r.data.map(f => aDoc(f)));
     } catch (e) { toastError('No se pudo cargar: ' + (e instanceof Error ? e.message : '')); }
     finally { setCargando(false); }
   }, [toastError]);
@@ -134,7 +130,7 @@ export default function HistorialCotizacionesPage() {
       <section className="panel-y">
         <BarraLista busca={busca} onBusca={setBusca} placeholder="Buscar N°, título, cliente o RUT…">
           <Segmentos valor={filtro} onCambio={setFiltro} opciones={VISTAS.map(v => ({ ...v, cuenta: cots.filter(c => esDe(c, v.clave)).length })).filter(v => v.cuenta || ['abiertas', 'todas', filtro].includes(v.clave))} />
-          <select className="input" style={{ maxWidth: 190 }} value={quien} onChange={e => setQuien(e.target.value)}>
+          <select aria-label="Filtrar por responsable" className="input" style={{ maxWidth: 190 }} value={quien} onChange={e => setQuien(e.target.value)}>
             <option value="">Todos los que cotizan</option>
             {Object.values(equipo).map(v => <option key={v.id} value={v.id}>{v.nombre}</option>)}
           </select>

@@ -108,7 +108,7 @@ export function Modal({ titulo, onCerrar, children, pie, ancho = 520 }: {
 }) {
   return (
     <div className="modal-overlay" style={{ zIndex: 220 }}>
-      <div className="modal-box" style={{ maxWidth: ancho, width: '95%', display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
+      <div role="dialog" aria-modal="true" aria-label={typeof titulo === 'string' ? titulo : undefined} className="modal-box" style={{ maxWidth: ancho, width: '95%', display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)', gap: 8 }}>
           <p className="section-label" style={{ margin: 0 }}>{titulo}</p>
           <button type="button" onClick={onCerrar} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={17} /></button>
@@ -139,7 +139,7 @@ export function PedirMotivo({ titulo, ayuda, accion, peligro, onCerrar, onConfir
     </>}>
       {ayuda && <p style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)', margin: 0 }}>{ayuda}</p>}
       <label className="label-muted">Motivo *</label>
-      <textarea className="input" rows={3} autoFocus value={motivo} onChange={e => setMotivo(e.target.value)} />
+      <textarea aria-label="Motivo" className="input" rows={3} autoFocus value={motivo} onChange={e => setMotivo(e.target.value)} />
     </Modal>
   );
 }

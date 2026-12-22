@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Check, ClipboardCheck, FileText, Loader2, Play, Plus, Receipt, RotateCcw } from 'lucide-react';
+import { Check, ClipboardCheck, FileText, Loader2, Play, Plus, Receipt, RotateCcw, Trash2 } from 'lucide-react';
 import CuentaTrabajo from '@/components/cobranza/CuentaTrabajo';
 import Contacto from '@/components/Contacto';
 import NuevoGasto, { type InicialGasto } from '@/components/gastos/NuevoGasto';
@@ -26,6 +26,7 @@ import MaterialesTrabajo from '@/components/trabajos/MaterialesTrabajo';
 import MisHoras from '@/components/trabajos/MisHoras';
 import { useMoverTrabajo } from '@/components/trabajos/MoverTrabajo';
 import PasosTrabajo, { type Paso } from '@/components/trabajos/PasosTrabajo';
+import { confirmar } from '@/components/Dialogos';
 import { useParte } from '@/hooks/useParte';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
@@ -86,6 +87,12 @@ export default function FichaTrabajo({ t, plan, responsable, onCambio }: {
     } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo crear el acta'); }
   };
 
+  const eliminarActa = async (a: EntregaTrabajo) => {
+    if (!(await confirmar(`¿Eliminar el borrador ${folioActa(a.folio)}? No se puede deshacer.`))) return;
+    try { await entregasService.eliminar(a.id); cargar(); }
+    catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo eliminar el acta'); }
+  };
+
   // Las cifras del resumen. El margen se proyecta con lo mayor entre lo presupuestado y lo ya gastado.
   const r = t.resultado;
   const total = Number(t.total_clp ?? t.total ?? 0), cobrado = Number(r?.cobrado || 0), falta = Math.max(0, total - cobrado);
@@ -114,7 +121,7 @@ export default function FichaTrabajo({ t, plan, responsable, onCambio }: {
         onClose={() => setRindiendo(null)} onListo={() => { setRindiendo(null); refrescar(); }} />}
 
       <PageHeader volver={{ href: '/trabajos', label: 'Trabajos' }} eyebrow={folio} title={titulo}
-        subtitle={<span className={s.sub}><ChipTrabajo estado={estado} />{t.clientes ? <Link href={enlaceCliente(t.clientes.id)}>{cliente.nombre}</Link> : 'Sin cliente'}{responsable && <span>Responsable: {responsable}</span>}</span>}
+        subtitle={<span className={s.sub}><ChipTrabajo estado={estado} />{t.clientes ? <Link className="toque" href={enlaceCliente(t.clientes.id)}>{cliente.nombre}</Link> : 'Sin cliente'}{responsable && <span>Responsable: {responsable}</span>}</span>}
         actions={<>
           {ocupado && <Loader2 size={15} className="iv-spin" />}
           {puede('gastos.crear') && <button className="btn btn-ghost" onClick={() => rendir()}><Receipt size={14} /> Rendir gasto</button>}
@@ -186,7 +193,8 @@ export default function FichaTrabajo({ t, plan, responsable, onCambio }: {
             ? <Vacio icono={ClipboardCheck} titulo="Todavía no hay actas">{estado === 'por_iniciar' ? 'Al iniciar el trabajo podrás hacer el acta.' : 'Al terminar, haz el acta con la firma del cliente: el trabajo queda terminado al firmarla.'}</Vacio>
             : actas.map(a => <Fila key={a.id} onClick={() => setActaAbierta(a)} folio={folioActa(a.folio)} titulo={a.trabajos?.slice(0, 80) || a.plantilla_nombre || 'Acta de entrega'}
                 detalle={a.recibido_por ? `Recibió ${a.recibido_por}` : 'Sin firmar'}
-                lado={<Chip color={a.estado === 'firmado' ? 'var(--success)' : 'var(--warning)'}>{a.estado === 'firmado' ? `Firmada ${formatDate(a.firmado_at)}` : 'Borrador'}</Chip>} />)}
+                lado={<Chip color={a.estado === 'firmado' ? 'var(--success)' : 'var(--warning)'}>{a.estado === 'firmado' ? `Firmada ${formatDate(a.firmado_at)}` : 'Borrador'}</Chip>}
+                acciones={mueve && a.estado !== 'firmado' && <button className="btn btn-ghost btn-sm" onClick={() => eliminarActa(a)} aria-label={`Eliminar ${folioActa(a.folio)}`}><Trash2 size={13} /></button>} />)}
         </Bloque>
         {conInformes && (
           <Bloque titulo="Informes para el cliente" relleno>

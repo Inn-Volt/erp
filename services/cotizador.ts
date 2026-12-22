@@ -107,11 +107,6 @@ export const descuentosMaxService = {
     if (error) throw error;
     return data ? Number((data as { maximo: number }).maximo) : null;
   },
-  async todos(): Promise<Record<string, number>> {
-    const { data, error } = await supabase.from('descuentos_maximos').select('usuario_id, maximo');
-    if (error) throw error;
-    return Object.fromEntries(((data || []) as { usuario_id: string; maximo: number }[]).map(x => [x.usuario_id, Number(x.maximo)]));
-  },
   /** null: quita el tope propio. */
   async fijar(usuarioId: string, maximo: number | null) {
     const { error } = maximo === null

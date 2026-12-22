@@ -53,6 +53,12 @@ test('Este mes: lo aprobado en el mes contra la meta y las horas disponibles', (
   assert.equal(m.sinDato, 1);
   assert.equal(m.horasDisponibles, 240);
   assert.equal(m.cumplido, 81.1);
+  assert.deepEqual([m.metaReal, m.faltaReal], [null, 0]);          // sin la fase 38 no se sabe el mínimo
+});
+
+test('Este mes contra el mínimo (sueldos reales) y contra la meta (sueldos presupuestados)', () => {
+  const m = mesActual({ mes: '2026-12', modelo: { ...MODELO, metaReal: 1000000 }, aprobadas: [cot('dic')] });
+  assert.deepEqual([m.contribucion, m.metaReal, m.faltaReal, m.falta], [870000, 1000000, 130000, 2125798]);
 });
 
 test('Próximos 3 meses: aprobado por fecha de inicio, pipeline ponderado en el mes siguiente, brecha en pesos y horas', () => {

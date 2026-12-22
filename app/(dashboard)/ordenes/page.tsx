@@ -56,32 +56,32 @@ function NuevaOT({ clientes, equipo, inicial, onClose, onCreada }: { clientes: C
   };
   return (
     <div className="modal-overlay">
-      <form onSubmit={enviar} className="modal-box" style={{ maxWidth: 560, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
+      <form onSubmit={enviar} role="dialog" aria-modal="true" aria-label="Nueva orden de trabajo" className="modal-box" style={{ maxWidth: 560, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0 }}><ClipboardList size={16} /> {inicial?.solicitud_id ? 'OT de visita técnica (desde la solicitud)' : 'Nueva orden de trabajo'}</p>
           <button type="button" onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={17} /></button>
         </div>
         <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
           <div><label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Qué hay que hacer *</label>
-            <input className="input" value={f.titulo} onChange={e => setF({ ...f, titulo: e.target.value })} placeholder="Mantención tablero general" autoFocus /></div>
+            <input aria-label="Qué hay que hacer" className="input" value={f.titulo} onChange={e => setF({ ...f, titulo: e.target.value })} placeholder="Mantención tablero general" autoFocus /></div>
           <div><label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Cliente</label>
-            <select className="input" value={f.cliente_id} onChange={e => { const c = clientes.find(x => x.id === e.target.value); setF({ ...f, cliente_id: e.target.value, sucursal_id: '', direccion: f.direccion || c?.direccion || '' }); }}>
+            <select aria-label="Cliente" className="input" value={f.cliente_id} onChange={e => { const c = clientes.find(x => x.id === e.target.value); setF({ ...f, cliente_id: e.target.value, sucursal_id: '', direccion: f.direccion || c?.direccion || '' }); }}>
               <option value="">Sin cliente</option>
               {clientes.map(c => <option key={c.id} value={c.id}>{c.nombre_cliente}</option>)}
             </select></div>
           {sucursales.length > 0 && <div><label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Sucursal / obra</label>
-            <select className="input" value={f.sucursal_id} onChange={e => { const s = sucursales.find(x => x.id === e.target.value); setF({ ...f, sucursal_id: e.target.value, direccion: s?.direccion ? `${s.direccion}${s.comuna ? ', ' + s.comuna : ''}` : f.direccion }); }}>
+            <select aria-label="Sucursal / obra" className="input" value={f.sucursal_id} onChange={e => { const s = sucursales.find(x => x.id === e.target.value); setF({ ...f, sucursal_id: e.target.value, direccion: s?.direccion ? `${s.direccion}${s.comuna ? ', ' + s.comuna : ''}` : f.direccion }); }}>
               <option value="">Casa matriz / otra</option>
               {sucursales.map(s => <option key={s.id} value={s.id}>{s.nombre}</option>)}
             </select></div>}
           <div><label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Dirección</label>
-            <input className="input" value={f.direccion} onChange={e => setF({ ...f, direccion: e.target.value })} /></div>
+            <input aria-label="Dirección" className="input" value={f.direccion} onChange={e => setF({ ...f, direccion: e.target.value })} /></div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div><label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Prioridad</label>
-              <select className="input" value={f.prioridad} onChange={e => setF({ ...f, prioridad: e.target.value })}>
+              <select aria-label="Prioridad" className="input" value={f.prioridad} onChange={e => setF({ ...f, prioridad: e.target.value })}>
                 {['Baja', 'Media', 'Alta', 'Urgente'].map(p => <option key={p}>{p}</option>)}</select></div>
             <div><label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Fecha</label>
-              <input className="input" type="date" value={f.fecha_programada} onChange={e => setF({ ...f, fecha_programada: e.target.value })} /></div>
+              <input aria-label="Fecha" className="input" type="date" value={f.fecha_programada} onChange={e => setF({ ...f, fecha_programada: e.target.value })} /></div>
           </div>
           <div><p className="label-muted" style={{ marginBottom: 6 }}>Técnicos</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -90,7 +90,7 @@ function NuevaOT({ clientes, equipo, inicial, onClose, onCreada }: { clientes: C
                   className="badge" style={{ cursor: 'pointer', padding: '0.35rem 0.7rem', background: on ? 'var(--y-soft)' : 'var(--bg3)', color: on ? 'var(--text)' : 'var(--muted)', border: `1px solid ${on ? 'var(--y-brand)' : 'var(--border2)'}` }}>{p.nombre}</button>); })}
             </div></div>
           <div><label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Detalle</label>
-            <textarea className="input" rows={3} value={f.descripcion} onChange={e => setF({ ...f, descripcion: e.target.value })} /></div>
+            <textarea aria-label="Detalle" className="input" rows={3} value={f.descripcion} onChange={e => setF({ ...f, descripcion: e.target.value })} /></div>
         </div>
         <div style={{ padding: '0.9rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>

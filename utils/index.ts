@@ -4,11 +4,11 @@ import type {
 } from '@/types';
 import { CATEGORIAS_ORDEN } from '@/types';
 import type { AnalisisIA } from '@/types/solicitud';
+import { pesos } from '@/lib/pesos';
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 
-export const formatCLP = (v: number) =>
-  new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(Math.round(v) || 0);
+export const formatCLP = (v: number) => pesos(v);
 
 /** UF con 2 decimales (formato chileno): 12.5 → "UF 12,50". */
 const formatUF = (v: number) =>

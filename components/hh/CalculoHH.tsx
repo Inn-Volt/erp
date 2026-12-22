@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Configuración → Calculadora HH (fase 23): el valor de la hora-hombre por cargo con la base en UF (o
+ * Mano de obra y costos → Calculadora HH (fase 23): el valor de la hora-hombre por cargo con la base en UF (o
  * en USD para software), para que las tarifas no se desvaloricen. Módulo independiente del
  * cotizador. Pestañas:
  *   · Calcular (hh.ver): qué trabajo, quién lo hace y cuánto → precio neto en pesos y en UF.
@@ -14,7 +14,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
-import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
@@ -67,7 +66,7 @@ export default function CalculoHH() {
   }, []);
   useEffect(() => { cargar(); leerIndicadores(); }, [cargar, leerIndicadores]);
 
-  if (falta) return <div className="anim-in"><PageHeader title="Calculadora HH" /><FaltaSQL archivo="supabase_fase23_calculo_hh.sql" /></div>;
+  if (falta) return <FaltaSQL archivo="supabase_fase23_calculo_hh.sql" />;
   if (!cat) return <div className="skeleton" style={{ height: 260 }} />;
 
   const dia = ind ?? respaldoDia(cat.parametros);
@@ -81,10 +80,7 @@ export default function CalculoHH() {
   const miId = perfil?.id ?? null;
 
   return (
-    <div className={`anim-in ${s.pagina}`}>
-      <PageHeader title="Calculadora HH"
-        subtitle="Cuánto cobrar por un trabajo según quién lo hace y cuánto toma. En UF (o USD para software), valores netos: el IVA va al final." />
-
+    <div className={s.pagina}>
       <div className={`panel ${s.indicadores}`}>
         <Indicador nombre="UF" v={dia.uf} />
         <Indicador nombre="Dólar" v={dia.usd} />

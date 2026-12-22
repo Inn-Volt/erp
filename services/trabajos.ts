@@ -6,6 +6,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
+import { leerTodo } from '@/lib/leerTodo';
 import type { EstadoTrabajo, HitoCobro } from '@/lib/cotizador/tipos';
 import type { Gasto } from '@/services/operacion';
 
@@ -73,17 +74,17 @@ export interface FichaTrabajo extends Omit<Trabajo, 'clientes'> {
 export const trabajosService = {
   async listar(): Promise<Trabajo[]> {
     const [t, r, p] = await Promise.all([
-      supabase.from('cotizaciones').select(SEL).eq('estado', 'Aprobada').order('aceptada_at', { ascending: false, nullsFirst: false }),
-      supabase.from('cotizacion_resultado').select('*'),
-      supabase.from('presupuesto_lineas').select('cotizacion_id, cantidad, costo_unitario'),   // sin permiso de ver costos: nada
+      leerTodo<Trabajo>((a, b) => supabase.from('cotizaciones').select(SEL).eq('estado', 'Aprobada').order('aceptada_at', { ascending: false, nullsFirst: false }).order('id').range(a, b)),
+      leerTodo<ResultadoTrabajo>((a, b) => supabase.from('cotizacion_resultado').select('*').order('cotizacion_id').range(a, b)),
+      leerTodo<{ cotizacion_id: string; cantidad: number; costo_unitario: number }>((a, b) => supabase.from('presupuesto_lineas').select('cotizacion_id, cantidad, costo_unitario').order('id').range(a, b)),   // sin permiso de ver costos: nada
     ]);
     if (t.error) throw t.error;
-    const res = new Map(((r.data || []) as ResultadoTrabajo[]).map(x => [x.cotizacion_id, x]));
+    const res = new Map(r.data.map(x => [x.cotizacion_id, x]));
     const plan = new Map<string, number>();
-    for (const l of (p.error ? [] : p.data || []) as { cotizacion_id: string; cantidad: number; costo_unitario: number }[]) {
+    for (const l of p.error ? [] : p.data) {
       plan.set(l.cotizacion_id, (plan.get(l.cotizacion_id) || 0) + Number(l.cantidad) * Number(l.costo_unitario));
     }
-    return ((t.data || []) as unknown as Trabajo[]).map(x => ({
+    return t.data.map(x => ({
       ...x, resultado: res.get(x.id) || null, presupuesto: plan.has(x.id) ? Math.round(plan.get(x.id)!) : null,
     }));
   },

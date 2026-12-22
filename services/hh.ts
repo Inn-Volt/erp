@@ -11,8 +11,10 @@
 import { supabase } from '@/lib/supabase';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import { PARAMETROS_INICIALES, UTILIDAD_MATERIALES_POR_OMISION, precioConUtilidad, type CargoHH, type GastoOperacion, type MonedaHH, type ParametrosHH } from '@/lib/hh/calculo';
-import { cotizacionDesdeCalculo } from '@/lib/hh/aCotizacion';
+import { cotizacionDesdeCalculo, type HorasDelEquipo } from '@/lib/hh/aCotizacion';
+import { JORNADA_HORAS } from '@/lib/cotizador/herramientas';
 import { utilidadesDe } from '@/lib/cotizador/utilidad';
+import { costosEmpresaService } from '@/services/costosEmpresa';
 import type { DatosTarifas } from '@/lib/hh/propuesta';
 import type { FuenteIndicador, IndicadoresDia } from '@/lib/hh/indicadores';
 import type { FilaLineaHH } from '@/lib/hh/lineas';
@@ -234,12 +236,30 @@ export const hhService = {
   },
 
   /**
+   * Lo que vale la hora de cada persona del equipo HH, según «Mano de obra y costos» (por su cuenta);
+   * quien no está ahí, y nadie en particular, va a la hora promedio. undefined = sin ese modelo.
+   */
+  async horasDelEquipo(personas: { id: string; profile_id: string | null }[]): Promise<HorasDelEquipo | undefined> {
+    const [modelo, equipo] = await Promise.all([costosEmpresaService.modelo(), costosEmpresaService.equipoParaCotizar()]);
+    const promedio = modelo?.tarifaEquilibrio;
+    if (!promedio) return undefined;
+    const cuenta = new Map(personas.map(p => [p.id, p.profile_id]));
+    return personaId => {
+      const usuario = personaId ? cuenta.get(personaId) : null;
+      const t = usuario ? equipo.find(x => x.usuario_id === usuario) : undefined;
+      if (!t?.costo_dia || (t.tipo === 'interno' && !t.facturable)) return { hora: promedio, propia: true, trabajadorId: null };
+      return { hora: Math.round(t.costo_dia / (t.horas_dia || JORNADA_HORAS)), propia: t.tipo === 'interno', trabajadorId: t.id };
+    };
+  },
+
+  /**
    * Del anteproyecto (un cálculo guardado) a una cotización en borrador: sus partidas y líneas, con
    * el costo real de cada trabajo (lib/hh/aCotizacion.ts).
    */
   async paraCotizar(id: string) {
-    const [{ cabecera: c, lineas }, cargos] = await Promise.all([
+    const [{ cabecera: c, lineas }, personas, cargos] = await Promise.all([
       this.calculo(id),
+      supabase.from('hh_personas').select('id, profile_id').then(r => (r.data || []) as { id: string; profile_id: string | null }[]),
       supabase.from('hh_cargos').select('id, sueldo_mercado_clp').then(r => { lanzar(r.error); return (r.data || []) as { id: string; sueldo_mercado_clp: number | null }[]; }),
     ]);
     const sueldo = new Map(cargos.map(x => [x.id, num(x.sueldo_mercado_clp)]));
@@ -255,9 +275,9 @@ export const hhService = {
       gestion_monto: Math.round((manoObra + ventaMat) * c.gestion_pct),
       lineas: lineas.map(l => ({
         descripcion: l.descripcion, unidad: l.unidad, cantidad: numero(l.cantidad, 1), horas_reales: numero(l.horas_reales),
-        horas_apoyo: numero(l.horas_apoyo), cargo_id: l.cargo_id, cargo_apoyo_id: l.cargo_apoyo_id, subtotal: numero(l.subtotal_clp),
+        horas_apoyo: numero(l.horas_apoyo), cargo_id: l.cargo_id, cargo_apoyo_id: l.cargo_apoyo_id, persona_id: l.persona_id, subtotal: numero(l.subtotal_clp),
       })),
-    }, cargoId => sueldo.get(cargoId) ?? null);
+    }, cargoId => sueldo.get(cargoId) ?? null, await this.horasDelEquipo(personas));
     return { ...cot, cliente: c.cliente_texto?.trim() || '' };
   },
 

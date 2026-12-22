@@ -142,7 +142,7 @@ function Barra({ editor, ia }: { editor: Editor; ia?: { vacio: boolean; abierta:
       {b('Deshacer (Ctrl+Z)', <Undo2 size={15} />, false, () => c().undo().run(), !e.deshacer)}
       {b('Rehacer (Ctrl+Y)', <Redo2 size={15} />, false, () => c().redo().run(), !e.rehacer)}
       {ia && (
-        <button type="button" onMouseDown={ev => ev.preventDefault()} onClick={ia.alternar} aria-pressed={ia.abierta}
+        <button type="button" className="toque" onMouseDown={ev => ev.preventDefault()} onClick={ia.alternar} aria-pressed={ia.abierta}
           title={ia.vacio ? 'La IA escribe una propuesta con lo que tiene la cotización' : 'La IA propone una versión mejor redactada; la revisas antes de usarla'}
           style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5, border: '1px solid var(--y-brand)', borderRadius: 6,
             background: ia.abierta ? 'var(--y-soft)' : 'transparent', color: 'var(--text)', fontSize: 'var(--fs-xs)', fontWeight: 600, padding: '0.2rem 0.55rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>

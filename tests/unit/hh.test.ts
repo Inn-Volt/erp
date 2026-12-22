@@ -155,6 +155,10 @@ test('Del anteproyecto al cotizador: cada trabajo con su costo real y su precio 
   assert.deepEqual([gestion.descripcion, gestion.cargo], ['Gestión de proyecto y coordinación', { pct: 10, base: 'total' }]);
   assert.equal(c.items.length, 4);                                // el gasto en $0 no entra
   assert.ok(c.items.every(l => l.partidaId === (l.categoria === 'operacion' ? c.partidas[1].id : c.partidas[0].id)));
+  // Fase 38: con lo que vale la hora de quien lo hace, el costo es el de la empresa y la línea ya va marcada como propia; el precio no cambia.
+  const conEquipo = cotizacionDesdeCalculo(base, id => sueldo[id] ?? null, () => ({ hora: 15000, propia: true, trabajadorId: 't1' })).items[0];
+  assert.deepEqual([conEquipo.costo, calcularLineaCot(conEquipo, 'CLP').precio, conEquipo.recurso, conEquipo.horasPorUnidad, conEquipo.trabajadorId],
+    [157608, 305600, 'propio', 8, 't1']);                         // 8 h × $15.000 + 6 h de ayudante × $6.268
   // Con urgencia el precio sube; sin sueldo de mercado, entra a precio fijo (costo = precio).
   const urgente = cotizacionDesdeCalculo({ ...base, urgencia: true, operacion: [], gestion_pct: 0 }, () => null);
   assert.equal(urgente.partidas.length, 1);

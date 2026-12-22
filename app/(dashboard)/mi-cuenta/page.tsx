@@ -75,7 +75,7 @@ export default function MiCuentaPage() {
           <label><span className="label-muted">Nueva contraseña (8 caracteres o más)</span>
             <div style={{ position: 'relative' }}>
               <input className="input" type={ver ? 'text' : 'password'} autoComplete="new-password" value={clave.nueva} onChange={e => setClave({ ...clave, nueva: e.target.value })} style={{ paddingRight: '2.5rem' }} />
-              <button type="button" onClick={() => setVer(v => !v)} aria-label={ver ? 'Ocultar' : 'Mostrar'} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer' }}>{ver ? <EyeOff size={15} /> : <Eye size={15} />}</button>
+              <button type="button" onClick={() => setVer(v => !v)} aria-label={ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña'} className="boton-icono" style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)' }}>{ver ? <EyeOff size={15} /> : <Eye size={15} />}</button>
             </div></label>
           <label><span className="label-muted">Repetir</span><input className="input" type={ver ? 'text' : 'password'} autoComplete="new-password" value={clave.repetir} onChange={e => setClave({ ...clave, repetir: e.target.value })} /></label>
           <button className="btn btn-primary" style={{ alignSelf: 'flex-end' }} onClick={cambiarClave} disabled={cambiando || !clave.nueva}>{cambiando ? <Loader2 size={14} className="iv-spin" /> : <KeyRound size={14} />} Cambiar</button>

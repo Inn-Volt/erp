@@ -22,6 +22,7 @@
 
 import type { CategoriaItem } from '@/types';
 import { IVA, type ArticuloCatalogo, type CargoPorcentaje, type Linea, type Moneda, type PartidaCot, type TipoPartida } from './tipos';
+import { pesos } from '@/lib/pesos';
 
 const CATEGORIAS: CategoriaItem[] = ['material', 'mano_obra', 'servicio', 'operacion'];
 
@@ -44,9 +45,6 @@ export const qp = (v: number, m: Moneda) => q(v, CUANTO_PRECIO[m]);
 export const esExenta = (l: Linea) => (l.iva ?? IVA) === 0;
 /** Cuánto IVA traen adentro el costo y el precio escritos (1 = son netos). */
 export const factorIva = (l: Linea) => (l.ivaIncluido && !esExenta(l) ? 1 + IVA / 100 : 1);
-export const esFuera = (l: Linea) => !!l.fuera;
-export const esDelCatalogo = (l: Linea) => !!l.itemId && !l.fuera;
-export const esDeAntes = (l: Linea) => !l.itemId && !l.fuera;
 
 /** Precio de venta del catálogo: costo × (1 + ganancia) hacia arriba al redondeo de su familia. */
 export function precioCatalogo(costo: number, ganancia: number | null | undefined, redondeo = 1): number | null {
@@ -371,11 +369,10 @@ export function sinDescuentoGlobal(lineas: Linea[], descuentoGlobal?: number | n
 // ── Formatos ──
 export function formatMonto(v: number | null | undefined, moneda: Moneda, unitario = false): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '—';
-  if (Object.is(v, -0) || Math.abs(v) < 1e-9) v = 0; // sin «$-0»
   if (moneda === 'UF') {
     return 'UF ' + v.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: unitario ? 4 : 2 });
   }
-  return '$' + (Math.round(v) || 0).toLocaleString('es-CL');
+  return pesos(v);
 }
 export const cantidadLegible = (v: number) => (Number(v) || 0).toLocaleString('es-CL', { maximumFractionDigits: 3 });
 export const porcentaje = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${v.toLocaleString('es-CL', { maximumFractionDigits: 1 })} %`);

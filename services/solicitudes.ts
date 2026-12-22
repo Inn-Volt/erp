@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { leerTodo } from '@/lib/leerTodo';
 import type { Solicitud, EstadoSolicitud, AnalisisIA, HistorialEntry } from '@/types/solicitud';
 
 const SELECT = '*, clientes(*), cotizaciones:cotizacion_id(id,folio,estado)';
@@ -17,12 +18,9 @@ const completa = (s: Solicitud): Solicitud => ({
 
 export const solicitudesService = {
   async getAll(): Promise<Solicitud[]> {
-    const { data, error } = await supabase
-      .from('solicitudes')
-      .select(SELECT)
-      .order('folio', { ascending: false });
+    const { data, error } = await leerTodo<Solicitud>((a, b) => supabase.from('solicitudes').select(SELECT).order('folio', { ascending: false }).range(a, b));
     if (error) throw error;
-    return ((data || []) as Solicitud[]).map(completa);
+    return data.map(completa);
   },
 
   async getById(id: string): Promise<Solicitud | null> {

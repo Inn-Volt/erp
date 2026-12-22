@@ -264,7 +264,7 @@ export interface AjustesCot {
   ppm_pct?: number;
   /** Fase 8: el diseño del PDF (color, título, pie y bloques que se muestran). */
   pdf_diseno?: import('@/components/pdf/CotizacionPDF').DisenoPDF | null;
-  /** Fase 13: gastos fijos, ventas del mes y ganancia deseada (calculadora de utilidad). */
+  /** Fases 13 y 38: gastos fijos, horas al mes y gastos de terreno (Mano de obra y costos). */
   estructura_costos?: Partial<import('@/lib/cotizador/utilidad').EstructuraCostos> | null;
   /** Fase 13: utilidad % por omisión de lo nuevo, por tipo. */
   utilidad_por_tipo?: import('@/lib/cotizador/utilidad').UtilidadPorTipo | null;
@@ -349,8 +349,6 @@ export interface ReglaComponente {
   desde?: number | null;
   hasta?: number | null;
 }
-
-export const VERSION_COTIZADOR = '1.0 (TecApp)';
 
 /** Datos del encabezado del PDF que se pueden apagar (Ajustes → Diseño del PDF). */
 export type DatoEncabezado = 'contacto' | 'rut' | 'telefono' | 'correo' | 'direccion' | 'referencia';

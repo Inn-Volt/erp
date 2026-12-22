@@ -7,8 +7,8 @@
  * Por dentro, una línea guarda su «ganancia» (lo que se suma al costo: 85.714 = 60.000 × 1,4286),
  * que es lo mismo dicho de otra forma; en pantalla solo se ve la utilidad.
  *
- * La utilidad mínima sale de los gastos fijos: si los gastos fijos del mes son el 20 % de lo que
- * se vende, cada cotización necesita 20 % solo para pagarlos, más la ganancia que se quiera.
+ * Los gastos fijos no se cubren con la utilidad: ya van dentro de lo que vale la hora propia
+ * (lib/costosEmpresa.ts). La utilidad es lo que se gana encima.
  */
 
 import type { CategoriaItem } from '@/types';
@@ -28,11 +28,13 @@ export const gananciaDesdeUtilidad = (u: number) => {
 };
 export const utilidadDesdeGanancia = (g: number | null | undefined) =>
   g === null || g === undefined || g <= -100 ? 0 : (1 - 1 / (1 + g / 100)) * 100;
-export const precioConUtilidad = (costo: number, u: number) => costo / (1 - Math.min(Math.max(u, 0), TOPE) / 100);
 
 /** Un gasto fijo del mes; `moneda` 'UF' (fase 32) = el monto está en UF (sin moneda = pesos). */
 export interface GastoFijo { nombre: string; monto: number; moneda?: 'CLP' | 'UF' }
-export interface EstructuraCostos { gastos: GastoFijo[]; ventas_mensuales: number; ganancia_deseada: number }
+/** Lo que se guarda en ajustes_cotizacion.estructura_costos: lo configura «Mano de obra y costos» (services/costosEmpresa.ts). */
+export interface EstructuraCostos {
+  gastos: GastoFijo[]; horas_facturables: number; operacion: import('@/lib/costosEmpresa').ItemOperacion[]; operacion_dia: number; valor_km: number;
+}
 
 /** El gasto en pesos: los en UF con la UF que se indique (sin UF, $0 para no inventar un valor). */
 export function montoGastoCLP(g: GastoFijo, uf?: number | null): number {
@@ -47,19 +49,11 @@ export const totalGastosFijos = (gastos: GastoFijo[] | null | undefined, uf?: nu
   Math.round((gastos || []).reduce((s, g) => s + montoGastoCLP(g, uf), 0));
 export type UtilidadPorTipo = Partial<Record<CategoriaItem, number>>;
 
+/** Para partir la lista (sin sueldos: esos van en las personas; ni bencina o colación: van por día en terreno). */
 export const GASTOS_SUGERIDOS = [
-  'Sueldos fijos (administración y técnicos que no se cobran como mano de obra)', 'Leyes sociales e imposiciones',
-  'Arriendo de oficina o bodega', 'Luz', 'Agua', 'Internet y teléfonos', 'Vehículos: cuotas, combustible y mantención',
-  'Contador y trámites', 'Seguros', 'Herramientas y su desgaste', 'Software y suscripciones', 'Publicidad', 'Otros',
+  'Contador', 'Arriendo de oficina o bodega', 'Luz y agua', 'Internet y celulares', 'Cuota y seguro de la camioneta', 'Mantención del vehículo',
+  'Seguros', 'Desgaste de herramientas', 'Software y suscripciones', 'Publicidad', 'Patente municipal',
 ];
-
-export function recomendacion(e: EstructuraCostos, uf?: number | null) {
-  const gastos = totalGastosFijos(e.gastos, uf);
-  const ventas = Number(e.ventas_mensuales) || 0;
-  const pctGastos = ventas > 0 ? (gastos / ventas) * 100 : null;
-  const recomendada = pctGastos === null ? null : Math.min(pctGastos + (Number(e.ganancia_deseada) || 0), TOPE);
-  return { gastos, ventas, pctGastos, recomendada };
-}
 
 /** La utilidad por omisión de cada tipo (la guardada o la de siempre). */
 export function utilidadesDe(guardadas: UtilidadPorTipo | null | undefined): Record<CategoriaItem, number> {
@@ -70,10 +64,6 @@ export function utilidadesDe(guardadas: UtilidadPorTipo | null | undefined): Rec
   }
   return out;
 }
-
-/** La ganancia (lo que se suma al costo) con que entra algo nuevo de ese tipo. */
-export const gananciaPorOmision = (guardadas: UtilidadPorTipo | null | undefined, tipo: CategoriaItem) =>
-  gananciaDesdeUtilidad(utilidadesDe(guardadas)[tipo] ?? 25);
 
 /**
  * Imprevistos (fase 18, columna `imprevistos_por_tipo`): InnVolt NO trabaja con imprevistos, solo con

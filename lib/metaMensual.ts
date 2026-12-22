@@ -8,7 +8,7 @@
  *     para el SII (fase 28).
  *   · Próximos meses: lo aprobado por ejecutar (por trabajo_inicio o la fecha de aprobación) más el
  *     pipeline ponderado (cotizaciones esperando respuesta × tasa de cierre histórica, en el mes
- *     siguiente) contra la meta → brecha en pesos y en horas propias por vender (a tarifa de equilibrio).
+ *     siguiente) contra la meta → brecha en pesos y en horas propias por vender (a la hora promedio).
  *   · Rankings de los trabajos terminados: por valor de la hora propia (de los cierres, fase 29), por
  *     margen real, por tipo de trabajo y por cliente.
  * Venta neta = la misma cuenta que «Ventas del mes» (services/cotizaciones.ts → getKpis).
@@ -71,12 +71,15 @@ export function aporteCotizado(c: CotMeta): Aporte {
   return { venta, costosExternos, contribucion: venta - costosExternos, horasPropias: sinDato ? null : Math.round(r.horasPropias * 10) / 10 };
 }
 
-export interface Modelo { metaMes: number; horasFacturables: number; tarifaEquilibrio: number | null }
+/** `metaMes`: con los sueldos presupuestados; `metaReal`: con los reales, el mínimo del mes (null sin la fase 38). */
+export interface Modelo { metaMes: number; metaReal?: number | null; horasFacturables: number; tarifaEquilibrio: number | null }
 
 export interface MesActual {
   mes: string; trabajos: number; venta: number; contribucion: number; meta: number;
   /** % de la meta (null sin meta). */
   cumplido: number | null; falta: number;
+  /** El mínimo del mes (sueldos reales + gastos fijos) y lo que falta para cubrirlo. */
+  metaReal: number | null; faltaReal: number;
   horasVendidas: number; horasDisponibles: number; sinDato: number;
 }
 
@@ -89,8 +92,9 @@ export function mesActual(o: { aprobadas: CotMeta[]; mes: string; modelo: Modelo
     venta += a.venta; contribucion += a.contribucion;
     if (a.horasPropias === null) sinDato++; else horasVendidas += a.horasPropias;
   }
-  const meta = Math.round(n(o.modelo?.metaMes));
+  const meta = Math.round(n(o.modelo?.metaMes)), metaReal = o.modelo?.metaReal ?? null;
   return {
+    metaReal, faltaReal: Math.max(n(metaReal) - contribucion, 0),
     mes: o.mes, trabajos: delMes.length, venta, contribucion, meta,
     cumplido: meta > 0 ? Math.round((contribucion / meta) * 1000) / 10 : null, falta: Math.max(meta - contribucion, 0),
     horasVendidas: Math.round(horasVendidas * 10) / 10, horasDisponibles: Math.round(n(o.modelo?.horasFacturables)), sinDato,
@@ -100,7 +104,7 @@ export function mesActual(o: { aprobadas: CotMeta[]; mes: string; modelo: Modelo
 export interface MesProyectado {
   mes: string; aprobado: number; pipeline: number; meta: number; brecha: number;
   horasAprobadas: number; horasPipeline: number;
-  /** Horas propias por vender para cerrar la brecha, a tarifa de equilibrio (null sin modelo). */
+  /** Horas propias por vender para cerrar la brecha, a la hora promedio (null sin modelo). */
   horasPorVender: number | null;
 }
 

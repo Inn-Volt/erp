@@ -11,6 +11,7 @@ import { FileText, Receipt } from 'lucide-react';
 import { Chip } from '@/components/Piezas';
 import { estadoFacturacion, signoDoc, TIPOS_DOC } from '@/lib/facturacion';
 import { mesDe } from '@/lib/meses';
+import { abrirVentana } from '@/lib/abrirVentana';
 import { documentosService, type DocumentoVenta } from '@/services/documentosVenta';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
@@ -33,7 +34,7 @@ export default function FacturacionTrabajo({ cotId, abonos, puedeEmitir }: {
   const e = estadoFacturacion(abonos, docs, mesDe(fechaLocal()));
   const verPdf = async (path: string) => {
     const url = await documentosService.urlPdf(path);
-    if (url) window.open(url, '_blank', 'noopener'); else toastError('No se pudo abrir el PDF');
+    if (url) abrirVentana(url); else toastError('No se pudo abrir el PDF');
   };
   const fila = { display: 'flex', gap: 8, alignItems: 'center', fontSize: 'var(--fs-md)', padding: '0.35rem 0', borderBottom: '1px solid var(--border2)', color: 'var(--text)' } as const;
 

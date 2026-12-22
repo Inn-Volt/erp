@@ -107,7 +107,7 @@ function ItemModal({ item, familias, manosDeObra, conFase4, onClose, onSaved }: 
 
   return (
     <div className="modal-overlay" style={{ zIndex: 200 }}>
-      <div className="modal-box" style={{ maxWidth: 560, maxHeight: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div role="dialog" aria-modal="true" aria-label={item?.id ? 'Editar ítem' : 'Nuevo ítem'} className="modal-box" style={{ maxWidth: 560, maxHeight: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
         <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.1rem 1.4rem', borderBottom: '1px solid var(--border2)' }}>
           <span className="section-label" style={{ margin: 0, paddingTop: 0 }}><Package size={13} /> {item?.id ? 'Editar ítem' : 'Nuevo ítem'}</span>
           <button aria-label="Cerrar" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={16} /></button>
@@ -115,18 +115,18 @@ function ItemModal({ item, familias, manosDeObra, conFase4, onClose, onSaved }: 
         <div style={{ padding: '1.25rem 1.4rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', flex: 1, overflowY: 'auto', minHeight: 0 }}>
           <div>
             <span style={fieldLabel}>Descripción *</span>
-            <input style={field} value={form.descripcion || ''} onChange={e => set('descripcion', e.target.value)} placeholder="Ej. Cable THHN 2.5mm" autoFocus />
+            <input aria-label="Descripción" style={field} value={form.descripcion || ''} onChange={e => set('descripcion', e.target.value)} placeholder="Ej. Cable THHN 2.5mm" autoFocus />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
             <div>
               <span style={fieldLabel}>Categoría</span>
-              <select style={field} value={form.categoria} onChange={e => { set('categoria', e.target.value); set('familia_precio_id', null); }}>
+              <select aria-label="Categoría" style={field} value={form.categoria} onChange={e => { set('categoria', e.target.value); set('familia_precio_id', null); }}>
                 {CATEGORIAS_ORDEN.map(c => <option key={c} value={c}>{CATEGORIA_LABELS[c]}</option>)}
               </select>
             </div>
             <div>
               <span style={fieldLabel}>Unidad</span>
-              <select style={field} value={form.unidad} onChange={e => set('unidad', e.target.value)}>
+              <select aria-label="Unidad" style={field} value={form.unidad} onChange={e => set('unidad', e.target.value)}>
                 {UNIDADES.map(u => <option key={u} value={u}>{u}</option>)}
               </select>
             </div>
@@ -134,25 +134,25 @@ function ItemModal({ item, familias, manosDeObra, conFase4, onClose, onSaved }: 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
             <div>
               <span style={fieldLabel}>Costo unitario</span>
-              <NumeroInput prefijo="$" value={Number(form.costo) || 0} onChange={v => set('costo', v)} placeholder="0" style={field} min={0} />
+              <NumeroInput ariaLabel="Costo unitario" prefijo="$" value={Number(form.costo) || 0} onChange={v => set('costo', v)} placeholder="0" style={field} min={0} />
             </div>
             <div>
               <span style={fieldLabel}>Código (opcional)</span>
-              <input style={field} value={form.codigo || ''} onChange={e => set('codigo', e.target.value)} placeholder="MAT-001" />
+              <input aria-label="Código (opcional)" style={field} value={form.codigo || ''} onChange={e => set('codigo', e.target.value)} placeholder="MAT-001" />
             </div>
           </div>
           {conFase4 && (<>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem' }}>
               <div>
                 <span style={fieldLabel}>Familia de precio</span>
-                <select style={field} value={form.familia_precio_id || ''} onChange={e => set('familia_precio_id', e.target.value || null)}>
+                <select aria-label="Familia de precio" style={field} value={form.familia_precio_id || ''} onChange={e => set('familia_precio_id', e.target.value || null)}>
                   <option value="">Sin familia (sin precio)</option>
                   {familias.filter(f => f.catalogo === catalogoDe && (f.activo || f.id === form.familia_precio_id)).map(f => <option key={f.id} value={f.id}>{f.nombre} · utilidad {util(f.ganancia)} %</option>)}
                 </select>
               </div>
               <div>
                 <span style={fieldLabel}>Utilidad propia % (opcional)</span>
-                <NumeroInput style={field} min={0} max={95} decimales={1} mostrarCero sufijo="%" value={util(form.ganancia_propia)} placeholder={familia ? `La de la familia: ${util(familia.ganancia)} %` : ''}
+                <NumeroInput ariaLabel="Utilidad propia % (opcional)" style={field} min={0} max={95} decimales={1} mostrarCero sufijo="%" value={util(form.ganancia_propia)} placeholder={familia ? `La de la familia: ${util(familia.ganancia)} %` : ''}
                   onChange={v => set('ganancia_propia', v === null ? null : gan(Math.min(v, 95)))} onVacio={() => set('ganancia_propia', null)} />
               </div>
             </div>
@@ -161,22 +161,22 @@ function ItemModal({ item, familias, manosDeObra, conFase4, onClose, onSaved }: 
               {precio !== null && <span style={{ color: 'var(--muted)' }}> · costo {formatCLP(cleanNumber(form.costo))} con {util(ganancia)} % de utilidad, hacia arriba a {familia?.redondeo === 1000 ? 'mil' : familia?.redondeo === 100 ? 'la centena' : familia?.redondeo === 10 ? 'la decena' : 'el peso'}</span>}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.6rem' }}>
-              <div><span style={fieldLabel}>Marca</span><input style={field} value={form.marca || ''} onChange={e => set('marca', e.target.value)} /></div>
-              <div><span style={fieldLabel}>Modelo</span><input style={field} value={form.modelo || ''} onChange={e => set('modelo', e.target.value)} /></div>
-              <div><span style={fieldLabel}>Garantía</span><input style={field} value={form.garantia || ''} onChange={e => set('garantia', e.target.value)} placeholder="12 meses" /></div>
+              <div><span style={fieldLabel}>Marca</span><input aria-label="Marca" style={field} value={form.marca || ''} onChange={e => set('marca', e.target.value)} /></div>
+              <div><span style={fieldLabel}>Modelo</span><input aria-label="Modelo" style={field} value={form.modelo || ''} onChange={e => set('modelo', e.target.value)} /></div>
+              <div><span style={fieldLabel}>Garantía</span><input aria-label="Garantía" style={field} value={form.garantia || ''} onChange={e => set('garantia', e.target.value)} placeholder="12 meses" /></div>
             </div>
             {form.categoria === 'material' && (
               <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.6rem' }}>
                 <div>
                   <span style={fieldLabel}>Si se instala, la mano de obra que necesita</span>
-                  <select style={field} value={form.mano_obra_id || ''} onChange={e => set('mano_obra_id', e.target.value || null)}>
+                  <select aria-label="Si se instala, la mano de obra que necesita" style={field} value={form.mano_obra_id || ''} onChange={e => set('mano_obra_id', e.target.value || null)}>
                     <option value="">No trae mano de obra</option>
                     {manosDeObra.map(m => <option key={m.id} value={m.id}>{m.descripcion}</option>)}
                   </select>
                 </div>
                 <div>
                   <span style={fieldLabel}>Por cada unidad</span>
-                  <NumeroInput style={field} min={0} decimales={3} value={form.mano_obra_por_unidad ?? 1} disabled={!form.mano_obra_id}
+                  <NumeroInput ariaLabel="Por cada unidad" style={field} min={0} decimales={3} value={form.mano_obra_por_unidad ?? 1} disabled={!form.mano_obra_id}
                     onChange={v => set('mano_obra_por_unidad', v || 1)} />
                 </div>
               </div>
@@ -184,11 +184,11 @@ function ItemModal({ item, familias, manosDeObra, conFase4, onClose, onSaved }: 
           </>)}
           <div>
             <span style={fieldLabel}>Proveedor (opcional)</span>
-            <input style={field} value={form.proveedor || ''} onChange={e => set('proveedor', e.target.value)} placeholder="Ej. Sodimac, Dartel…" />
+            <input aria-label="Proveedor (opcional)" style={field} value={form.proveedor || ''} onChange={e => set('proveedor', e.target.value)} placeholder="Ej. Sodimac, Dartel…" />
           </div>
           <div>
             <span style={fieldLabel}>Link del producto (opcional)</span>
-            <input style={field} value={form.link || ''} onChange={e => set('link', e.target.value)} placeholder="https://…" />
+            <input aria-label="Link del producto (opcional)" style={field} value={form.link || ''} onChange={e => set('link', e.target.value)} placeholder="https://…" />
           </div>
         </div>
         <div style={{ flexShrink: 0, display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', padding: '0.9rem 1.4rem', borderTop: '1px solid var(--border2)' }}>

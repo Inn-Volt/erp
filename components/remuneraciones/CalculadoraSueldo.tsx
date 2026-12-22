@@ -74,7 +74,7 @@ export default function CalculadoraSueldo({ entrada: e, onEntrada, p, jornada: j
                   onChange={v => set({ sueldo_base: v ?? 0 })} onVacio={() => set({ sueldo_base: 0 })} ariaLabel="Sueldo base" /></div>
             )}
             <div><label className={`label-muted ${s.lbl}`} title={`Art. 50 del Código del Trabajo: 25 % de lo imponible del mes, con tope de ${formatCLP(l.tope_gratificacion)} al mes (4,75 sueldos mínimos al año)`}>Gratificación</label>
-              <select className="input" value={e.gratificacion} onChange={ev => set({ gratificacion: ev.target.value as Gratificacion })}>
+              <select aria-label="Gratificación" className="input" value={e.gratificacion} onChange={ev => set({ gratificacion: ev.target.value as Gratificacion })}>
                 <option value="legal">Legal 25 %</option>
                 <option value="fija">Monto fijo</option>
                 <option value="ninguna">Sin gratificación</option>
@@ -91,12 +91,12 @@ export default function CalculadoraSueldo({ entrada: e, onEntrada, p, jornada: j
           <div className={s.grupo}>
             <p className={s.titulo}>Previsión y salud</p>
             <div><label className={`label-muted ${s.lbl}`} title="10 % para su cuenta + la comisión de la AFP">AFP</label>
-              <select className="input" value={e.afp} onChange={ev => set({ afp: ev.target.value })}>
+              <select aria-label="AFP" className="input" value={e.afp} onChange={ev => set({ afp: ev.target.value })}>
                 {p.afps.map(a => <option key={a.nombre} value={a.nombre}>{a.nombre} · {pct(a.tasa)}</option>)}
                 {!p.afps.some(a => a.nombre === e.afp) && <option value={e.afp}>{e.afp}</option>}
               </select></div>
             <div><label className={`label-muted ${s.lbl}`}>Salud</label>
-              <select className="input" value={e.salud} onChange={ev => set({ salud: ev.target.value as 'fonasa' | 'isapre' })}>
+              <select aria-label="Salud" className="input" value={e.salud} onChange={ev => set({ salud: ev.target.value as 'fonasa' | 'isapre' })}>
                 <option value="fonasa">Fonasa · {pct(p.fonasa_pct)}</option>
                 <option value="isapre">Isapre</option>
               </select></div>
@@ -105,7 +105,7 @@ export default function CalculadoraSueldo({ entrada: e, onEntrada, p, jornada: j
                 <NumeroInput className="input" sufijo="UF" decimales={3} value={e.plan_isapre_uf} onChange={v => set({ plan_isapre_uf: v ?? 0 })} onVacio={() => set({ plan_isapre_uf: 0 })} ariaLabel="Plan Isapre en UF" /></div>
             )}
             <div><label className={`label-muted ${s.lbl}`} title="Define el seguro de cesantía: indefinido 0,6 % trabajador + 2,4 % empleador; plazo fijo 3 % solo empleador; 11 años o más 0,8 % solo empleador">Contrato</label>
-              <select className="input" value={e.contrato} onChange={ev => set({ contrato: ev.target.value as Contrato })}>
+              <select aria-label="Contrato" className="input" value={e.contrato} onChange={ev => set({ contrato: ev.target.value as Contrato })}>
                 {CONTRATOS.map(c => <option key={c.v} value={c.v}>{c.t}</option>)}
               </select></div>
           </div>

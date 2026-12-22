@@ -62,7 +62,7 @@ a.cifra:hover, button.cifra:hover { border-color: rgb(var(--content-faint)); }
 .bloque { display: flex; flex-direction: column; min-width: 0; }
 .bloqueCabeza { display: flex; align-items: center; gap: 0.6rem; min-height: 46px; padding: 0.5rem 1rem; border-bottom: 1px solid rgb(var(--line)); }
 .bloqueCabeza > h2 { flex: 1; min-width: 0; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; color: rgb(var(--content)); }
-.bloqueCabeza > a { font-size: var(--fs-sm); }
+.bloqueCabeza > a { padding: 0.4rem 0; font-size: var(--fs-sm); }
 
 .fila {
   display: flex; align-items: center; gap: 0.75rem; width: 100%; min-width: 0; padding: 0.7rem 1rem; text-align: left; text-decoration: none;
@@ -70,6 +70,12 @@ a.cifra:hover, button.cifra:hover { border-color: rgb(var(--content-faint)); }
 }
 .fila:first-child { border-top: none; }
 a.fila, button.fila { cursor: pointer; }
+/* Una fila con botones propios: lo que abre la ficha ocupa el resto. */
+.filaAbre {
+  display: flex; flex: 1 1 0; align-items: center; gap: 0.75rem; min-width: 0; padding: 0; text-align: left; text-decoration: none;
+  color: inherit; font: inherit; background: none; border: none; cursor: pointer;
+}
+.filaAbre:hover .filaTitulo { text-decoration: underline; text-underline-offset: 3px; }
 a.fila:hover, button.fila:hover { background: var(--hover-bg); }
 .filaTexto { flex: 1 1 auto; min-width: 0; }
 .filaTitulo { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -78,7 +84,7 @@ a.fila:hover, button.fila:hover { background: var(--hover-bg); }
 .folio { flex-shrink: 0; min-width: 62px; font-size: var(--fs-sm); font-weight: 600; color: rgb(var(--content-muted)); font-variant-numeric: tabular-nums; }
 /* En el celular el folio va arriba, para dejarle el ancho al título. */
 @media (max-width: 640px) {
-  .fila { flex-wrap: wrap; row-gap: 0.1rem; }
+  .fila, .filaAbre { flex-wrap: wrap; row-gap: 0.1rem; }
   .folio { flex-basis: 100%; font-size: var(--fs-xs); }
   .filaTexto { flex-basis: 0; }
   .filaTitulo, .filaDetalle { white-space: normal; }

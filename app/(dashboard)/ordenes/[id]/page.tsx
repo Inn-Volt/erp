@@ -275,10 +275,10 @@ export default function DetalleOTPage() {
         onListo={() => { setRindiendo(false); cargar(); }} />}
       {motivoPara && (
         <div className="modal-overlay">
-          <div className="modal-box" style={{ maxWidth: 440, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div role="dialog" aria-modal="true" aria-label={motivoPara === 'en_pausa' ? 'Pausar la OT' : 'Anular la OT'} className="modal-box" style={{ maxWidth: 440, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <p className="section-label" style={{ margin: 0 }}>{motivoPara === 'en_pausa' ? 'Pausar la OT' : 'Anular la OT'}</p>
             <label className="label-muted">Motivo *</label>
-            <textarea className="input" rows={3} autoFocus value={motivo} onChange={e => setMotivo(e.target.value)}
+            <textarea aria-label="Motivo" className="input" rows={3} autoFocus value={motivo} onChange={e => setMotivo(e.target.value)}
               placeholder={motivoPara === 'en_pausa' ? 'Falta material, cliente no está…' : 'Cliente desistió…'} />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button className="btn btn-ghost" onClick={() => setMotivoPara(null)}>Cancelar</button>
@@ -331,10 +331,10 @@ export default function DetalleOTPage() {
           accion={puede('ot.crear') && abierta ? <button className="btn btn-ghost btn-sm" onClick={agendar} title="Crear la cita en la agenda"><CalendarPlus size={13} /> Agendar</button> : null}>
           <fieldset disabled={!puede('ot.crear') || !abierta} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-              <div><label className="label-muted" style={lbl}>Fecha</label><input className="input" type="date" value={coord.fecha_programada} onChange={e => setCoord({ ...coord, fecha_programada: e.target.value })} /></div>
-              <div><label className="label-muted" style={lbl}>Hora</label><input className="input" type="time" value={coord.hora_programada} onChange={e => setCoord({ ...coord, hora_programada: e.target.value })} /></div>
+              <div><label className="label-muted" style={lbl}>Fecha</label><input aria-label="Fecha" className="input" type="date" value={coord.fecha_programada} onChange={e => setCoord({ ...coord, fecha_programada: e.target.value })} /></div>
+              <div><label className="label-muted" style={lbl}>Hora</label><input aria-label="Hora" className="input" type="time" value={coord.hora_programada} onChange={e => setCoord({ ...coord, hora_programada: e.target.value })} /></div>
               <div><label className="label-muted" style={lbl}>Prioridad</label>
-                <select className="input" value={coord.prioridad} onChange={e => setCoord({ ...coord, prioridad: e.target.value })}>{['Baja', 'Media', 'Alta', 'Urgente'].map(p => <option key={p}>{p}</option>)}</select></div>
+                <select aria-label="Prioridad" className="input" value={coord.prioridad} onChange={e => setCoord({ ...coord, prioridad: e.target.value })}>{['Baja', 'Media', 'Alta', 'Urgente'].map(p => <option key={p}>{p}</option>)}</select></div>
             </div>
             <div><p className="label-muted" style={{ marginBottom: 6 }}>Técnicos</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

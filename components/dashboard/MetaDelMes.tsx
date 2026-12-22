@@ -12,6 +12,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ReferenceLine, ResponsiveContaine
 import { CalendarRange, Target, Trophy } from 'lucide-react';
 import { mesActual, mesLocal, proximosMeses, rankings, type CotMeta, type Modelo, type Terminado } from '@/lib/metaMensual';
 import { nombreMes } from '@/lib/meses';
+import { sueldosDelMes, type ModeloCostos } from '@/lib/costosEmpresa';
 import { costosEmpresaService } from '@/services/costosEmpresa';
 import { metaMensualService } from '@/services/metaMensual';
 import { useOscuro } from '@/hooks/useOscuro';
@@ -30,7 +31,7 @@ const horas = (v: number) => `${String(Math.round(v * 10) / 10).replace('.', ','
 const NOMBRE_SERIE: Record<string, string> = { aprobado: 'Aprobado por ejecutar', pipeline: 'Pipeline ponderado' };
 
 interface Datos {
-  modelo: Modelo | null; aprobadas: CotMeta[]; pendientes: CotMeta[];
+  modelo: Modelo | null; detalle: ModeloCostos | null; aprobadas: CotMeta[]; pendientes: CotMeta[];
   cobranza: { cobrado: number; sii: number; porCobrar: number } | null; terminados: Terminado[];
 }
 
@@ -43,8 +44,8 @@ export default function MetaDelMes({ ventaMesKpi, tasaCierre }: {
   const [d, setD] = useState<Datos | null>(null);
   const [fallo, setFallo] = useState(false);
   useEffect(() => {
-    Promise.all([costosEmpresaService.modelo(), metaMensualService.cotizaciones(), metaMensualService.cobranza(), metaMensualService.terminados()])
-      .then(([m, c, cob, ter]) => setD({ modelo: m, ...c, cobranza: cob, terminados: ter }))
+    Promise.all([costosEmpresaService.modelo(), costosEmpresaService.detalle(), metaMensualService.cotizaciones(), metaMensualService.cobranza(), metaMensualService.terminados()])
+      .then(([m, detalle, c, cob, ter]) => setD({ modelo: m, detalle, ...c, cobranza: cob, terminados: ter }))
       .catch(() => setFallo(true));
   }, []);
   const mes = mesLocal(new Date().toISOString());
@@ -59,31 +60,40 @@ export default function MetaDelMes({ ventaMesKpi, tasaCierre }: {
   const { actual: a, proximos, rank } = calc;
   const sinModelo = !d.modelo || d.modelo.metaMes <= 0;
   const difVenta = ventaMesKpi - a.venta;
+  const sueldos = d.detalle && a.metaReal !== null ? sueldosDelMes(a.contribucion, d.detalle) : null;
 
   return (
     <section className={`panel-y ${s.panel}`} aria-label="Meta del mes">
       <div className={s.cabeza}>
         <p className="section-label"><Target size={12} /> Meta del mes · {nombreMes(mes)}</p>
-        <Link href="/costos-empresa" className="btn btn-ghost btn-xs">Costos de la empresa</Link>
+        <Link href="/equipo" className="btn btn-ghost btn-xs">Mano de obra y costos</Link>
       </div>
 
       {sinModelo ? (
-        <p className={s.nota}>Para ver la meta del mes (sueldos + gastos fijos), marca quiénes son facturables y sus costos en <Link href="/costos-empresa">Costos de la empresa</Link>.</p>
+        <p className={s.nota}>Para ver la meta del mes (sueldos + gastos fijos), agrega a las personas y los gastos en <Link href="/equipo">Mano de obra y costos</Link>.</p>
       ) : (
         <div className={s.tarjetas}>
           <div className={s.tarjeta}>
-            <span className={s.etiqueta}>Contribución de lo aprobado</span>
+            <span className={s.etiqueta}>Queda de lo aprobado, para sueldos y gastos fijos</span>
             <b className={s.valor}>{formatCLP(a.contribucion)}</b>
             <span className={s.sub}>de {formatCLP(a.meta)} · {pct(a.cumplido)}</span>
             <Barra v={a.contribucion} de={a.meta} />
-            <span className={s.sub}>{a.falta > 0 ? <>faltan <b className={s.falta}>{formatCLP(a.falta)}</b></> : <b className={s.cubierto}>Meta cubierta</b>}</span>
+            {a.metaReal !== null && <span className={s.sub}>Mínimo del mes ({formatCLP(a.metaReal)}): {a.faltaReal > 0 ? <>faltan <b className={s.falta}>{formatCLP(a.faltaReal)}</b></> : <b className={s.cubierto}>cubierto</b>}</span>}
+            <span className={s.sub}>{a.metaReal !== null && 'Con los sueldos presupuestados: '}{a.falta > 0 ? <>faltan <b className={s.falta}>{formatCLP(a.falta)}</b></> : <b className={s.cubierto}>meta cubierta</b>}</span>
           </div>
+          {sueldos && (
+            <div className={s.tarjeta}>
+              <span className={s.etiqueta}>Con eso, este mes alcanza para (líquido)</span>
+              {sueldos.nivel === 'pierde' ? <span className={s.sub}>Todavía no alcanza a los sueldos reales.</span>
+                : sueldos.personas.map(p => <span key={p.id} className={s.sueldo}><span>{p.nombre}</span><b>{formatCLP(p.alcanza)}</b></span>)}
+            </div>
+          )}
           <div className={s.tarjeta}>
             <span className={s.etiqueta}>Horas propias vendidas</span>
             <b className={s.valor}>{horas(a.horasVendidas)}</b>
             <span className={s.sub}>de {horas(a.horasDisponibles)} disponibles</span>
             <Barra v={a.horasVendidas} de={a.horasDisponibles} />
-            {a.sinDato > 0 && <span className={s.sub}>{a.sinDato} cotización{a.sinDato === 1 ? '' : 'es'} sin dato (de antes, sin propio/externo)</span>}
+            {a.sinDato > 0 && <span className={s.sub}>{a.sinDato} {a.sinDato === 1 ? 'cotización' : 'cotizaciones'} sin dato (de antes, sin propio/externo)</span>}
           </div>
           {d.cobranza && (
             <div className={s.tarjeta}>
@@ -98,7 +108,7 @@ export default function MetaDelMes({ ventaMesKpi, tasaCierre }: {
       <p className={s.nota}>
         {a.trabajos} trabajo{a.trabajos === 1 ? '' : 's'} aprobado{a.trabajos === 1 ? '' : 's'} en el mes, venta neta {formatCLP(a.venta)}
         {Math.abs(difVenta) <= 1 ? ' (igual a «Ventas del mes»).' : ` (difiere de «Ventas del mes» en ${formatCLP(difVenta)}: hubo cambios entre las dos lecturas; recarga).`}
-        {' '}La contribución resta solo los costos externos cotizados (materiales, externos y operación): las horas propias pagan los sueldos y los fijos.
+        {' '}Lo que queda es la venta menos materiales, externos y gastos de terreno cotizados.
       </p>
 
       {!sinModelo && (
@@ -136,7 +146,7 @@ export default function MetaDelMes({ ventaMesKpi, tasaCierre }: {
           </TablaAdaptable>
           <p className={s.nota}>
             Aprobado: los trabajos por ejecutar que parten ese mes (fecha de inicio o de aprobación). Pipeline: lo que espera respuesta × la tasa de cierre
-            ({tasaCierre === null ? 'sin historial' : `${tasaCierre} %`}), en el mes siguiente. Horas por vender: la brecha a tarifa de equilibrio
+            ({tasaCierre === null ? 'sin historial' : `${tasaCierre} %`}), en el mes siguiente. Horas por vender: la brecha a la hora promedio
             {d.modelo?.tarifaEquilibrio ? ` (${formatCLP(d.modelo.tarifaEquilibrio)}/h)` : ''}.
           </p>
         </>

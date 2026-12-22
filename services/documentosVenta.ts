@@ -5,6 +5,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
+import { leerTodo } from '@/lib/leerTodo';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import type { Desglose } from '@/lib/contabilidad';
 import type { CodRef, DocVenta, TipoDoc } from '@/lib/facturacion';
@@ -50,12 +51,14 @@ const SEL = '*, clientes(nombre_cliente, rut), cotizaciones(folio, titulo)';
 export const documentosService = {
   /** Los documentos (todos, o los de un rango de fechas), del más nuevo al más antiguo. */
   async listar(f: { desde?: string; hasta?: string } = {}): Promise<DocumentoVenta[]> {
-    let q = supabase.from('documentos_venta').select(SEL);
-    if (f.desde) q = q.gte('fecha', f.desde);
-    if (f.hasta) q = q.lte('fecha', f.hasta);
-    const { data, error } = await q.order('fecha', { ascending: false }).order('created_at', { ascending: false }).limit(3000);
+    const { data, error } = await leerTodo<DocumentoVenta>((a, b) => {
+      let q = supabase.from('documentos_venta').select(SEL);
+      if (f.desde) q = q.gte('fecha', f.desde);
+      if (f.hasta) q = q.lte('fecha', f.hasta);
+      return q.order('fecha', { ascending: false }).order('created_at', { ascending: false }).order('id').range(a, b);
+    });
     lanzar(error);
-    return ((data || []) as DocumentoVenta[]).map(leer);
+    return data.map(leer);
   },
   /** Solo lo que suma (para el Inicio): de qué trabajo, tipo, fecha y total. */
   async montos(): Promise<Pick<DocumentoVenta, 'cotizacion_id' | 'tipo' | 'fecha' | 'total'>[]> {

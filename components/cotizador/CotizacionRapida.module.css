@@ -4,9 +4,9 @@
 .grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
 .campo { display: flex; flex-direction: column; gap: 4px; }
 .persona { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding: 0.4rem 0; border-top: 1px solid var(--border2); }
-.nombre { flex: 1 1 180px; min-width: 0; font-size: var(--fs-md); color: var(--text); }
+.nombre { flex: 1 1 140px; min-width: 0; font-size: var(--fs-md); color: var(--text); }
 .nombre small { display: block; color: var(--muted); font-size: var(--fs-xs); }
-.mini { display: flex; flex-direction: column; gap: 2px; width: 96px; font-size: var(--fs-xs); color: var(--muted); }
+.mini { display: flex; flex-direction: column; gap: 2px; width: 90px; font-size: var(--fs-xs); color: var(--muted); }
 .acciones { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--text); }
 .lista li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
@@ -18,3 +18,5 @@
 .verde { background: color-mix(in srgb, var(--success) 14%, transparent); }
 .ambar { background: var(--y-soft); }
 .rojo { background: var(--danger-soft); }
+.marca { display: flex; gap: 8px; align-items: center; min-height: 34px; font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
+.marca input { accent-color: var(--y-brand); width: 16px; height: 16px; flex: none; }

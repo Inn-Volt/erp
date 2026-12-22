@@ -1,7 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { Cotizacion, EstadoCotizacion, KpiData } from '@/types';
 import { DIAS_SEGUIMIENTO } from '@/types';
-import { solicitudesService } from '@/services/solicitudes';
 
 /** Mensaje claro cuando falta ejecutar el SQL de mejoras comerciales. */
 const errColumna = (e: { message?: string } | null) =>
@@ -31,94 +30,7 @@ export const ESTADOS_VENTA: EstadoCotizacion[] = ['Aprobada', 'Aceptado', 'Reali
 export const ESTADOS_RECHAZO: EstadoCotizacion[] = ['Rechazada', 'Rechazado'];
 export const ESTADOS_ESPERA: EstadoCotizacion[] = ['Enviada', 'Pendiente'];
 
-/**
- * Refleja en la solicitud de origen lo que pasó con su cotización:
- *   · venta (Aceptado/Realizado/Entregado) → solicitud CERRADA + historial
- *   · Rechazado                            → queda registrado en el historial
- */
-async function sincronizarSolicitud(cotizacionId: string, estado: EstadoCotizacion): Promise<void> {
-  const { data } = await supabase
-    .from('cotizaciones')
-    .select('folio, solicitud_id')
-    .eq('id', cotizacionId)
-    .single();
-  if (!data?.solicitud_id) return;
-  const sol = await solicitudesService.getById(data.solicitud_id);
-  if (!sol) return;
-  const folio = `#${String(data.folio).padStart(4, '0')}`;
-  if (ESTADOS_VENTA.includes(estado)) {
-    if (sol.estado === 'CERRADA') return;
-    await solicitudesService.updateEstado(sol.id, 'CERRADA', sol.historial, `Cotización ${folio} ${estado.toLowerCase()} — venta concretada.`);
-  } else if (ESTADOS_RECHAZO.includes(estado)) {
-    await solicitudesService.addHistorial(sol.id, `Cotización ${folio} rechazada por el cliente.`, sol.historial);
-  }
-}
-
 export const cotizacionesService = {
-  async getAll(): Promise<Cotizacion[]> {
-    const { data, error } = await supabase
-      .from('cotizaciones')
-      .select('*, clientes(*)')
-      .order('folio', { ascending: false });
-    if (error) throw error;
-    return data || [];
-  },
-
-  async getById(id: string): Promise<Cotizacion | null> {
-    const { data, error } = await supabase
-      .from('cotizaciones')
-      .select('*, clientes(*)')
-      .eq('id', id)
-      .single();
-    if (error) return null;
-    return data;
-  },
-
-  async create(payload: Omit<Cotizacion, 'id' | 'folio' | 'created_at' | 'clientes'>): Promise<Cotizacion> {
-    const { data, error } = await supabase
-      .from('cotizaciones')
-      .insert([payload])
-      .select('*, clientes(*)')
-      .single();
-    if (error) throw error;
-    return data;
-  },
-
-  async update(id: string, payload: Partial<Omit<Cotizacion, 'id' | 'folio' | 'created_at' | 'clientes'>>): Promise<Cotizacion> {
-    const { data, error } = await supabase
-      .from('cotizaciones')
-      .update({ ...payload, updated_at: new Date().toISOString() })
-      .eq('id', id)
-      .select('*, clientes(*)')
-      .single();
-    if (error) throw error;
-    return data;
-  },
-
-  async delete(id: string): Promise<void> {
-    const { error } = await supabase.from('cotizaciones').delete().eq('id', id);
-    if (error) throw error;
-  },
-
-  /**
-   * Cambia el estado. Al rechazar se puede guardar el motivo de pérdida. Si el
-   * SQL de mejoras aún no se ejecutó, el cambio de estado igual se aplica.
-   */
-  async updateEstado(
-    id: string,
-    estado: EstadoCotizacion,
-    extra: { motivo_perdida?: string | null; motivo_perdida_nota?: string | null } = {},
-  ): Promise<void> {
-    const ahora = new Date().toISOString();
-    let { error } = await supabase.from('cotizaciones').update({ estado, ...extra, updated_at: ahora }).eq('id', id);
-    if (error && Object.keys(extra).length && /column|schema cache/i.test(error.message)) {
-      ({ error } = await supabase.from('cotizaciones').update({ estado, updated_at: ahora }).eq('id', id));
-    }
-    if (error) throw error;
-    // Cierra el ciclo Solicitud → Venta (best-effort: nunca bloquea el cambio de estado).
-    try { await sincronizarSolicitud(id, estado); } catch { /* sin solicitud o sin columna */ }
-  },
-
   /** Registra que se hizo un seguimiento (llamada, WhatsApp, correo). */
   async registrarSeguimiento(id: string, seguimientosActuales = 0): Promise<void> {
     const { error } = await supabase
@@ -141,16 +53,6 @@ export const cotizacionesService = {
       conteo[m] = (conteo[m] || 0) + 1;
     }
     return conteo;
-  },
-
-  async getNextFolio(): Promise<number> {
-    const { data } = await supabase
-      .from('cotizaciones')
-      .select('folio')
-      .order('folio', { ascending: false })
-      .limit(1)
-      .single();
-    return data ? data.folio + 1 : 1;
   },
 
   /**
@@ -199,5 +101,4 @@ export const cotizacionesService = {
       ticket_promedio: ventas.length > 0 ? Math.round(ventaTotal / ventas.length) : 0,
     };
   },
-
 };

@@ -24,6 +24,7 @@ import EditorFormato from '@/components/EditorFormato';
 import FormularioInforme from '@/components/informes/FormularioInforme';
 import type { EmpresaInfo } from '@/types';
 import { supabase } from '@/lib/supabase';
+import { abrirVentana } from '@/lib/abrirVentana';
 import {
   claveDe, ETIQUETAS_COT, informeDesde, NATURALEZAS, plantillasInformeServicio, PRECARGAS, SI_NO_NA, tipoDe, TIPOS_CAMPO, TIPOS_SUBCAMPO,
   type CampoInforme, type EstadoPlantilla, type EtiquetaCot, type Naturaleza, type PlantillaInformeCompleta, type Precarga, type TipoCampo, type TipoPlantillaInforme,
@@ -153,7 +154,7 @@ export default function PlantillasInformePage() {
           responsable="Técnico InnVolt" informe={{ ...vista, plantilla_codigo: sel?.codigo || null, plantilla_version: sel?.version || 1, objetivo: sel?.objetivo || null }}
           fotos={[]} estadoInforme="borrador" />,
       ).toBlob();
-      window.open(URL.createObjectURL(blob), '_blank');
+      abrirVentana(URL.createObjectURL(blob));
     } catch { toastError('No se pudo generar el PDF de prueba'); }
     finally { setGenerando(false); }
   };

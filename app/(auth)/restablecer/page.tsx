@@ -99,7 +99,7 @@ export default function RestablecerPage() {
               </div>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.5rem' }}>Repítela</label>
-                <input className="input" type={ver ? 'text' : 'password'} value={repetir} onChange={e => setRepetir(e.target.value)} autoComplete="new-password" required />
+                <input aria-label="Repítela" className="input" type={ver ? 'text' : 'password'} value={repetir} onChange={e => setRepetir(e.target.value)} autoComplete="new-password" required />
               </div>
               {error && <div style={{ background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.25)', padding: '0.65rem 0.875rem', color: 'var(--danger)', fontSize: 'var(--fs-sm)', borderRadius: 8 }}>{error}</div>}
               <button type="submit" className="btn btn-primary" disabled={guardando} style={{ width: '100%', justifyContent: 'center' }}>

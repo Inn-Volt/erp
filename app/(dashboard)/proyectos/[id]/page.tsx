@@ -130,7 +130,7 @@ export default function DetalleProyectoPage() {
         {gestiona && sueltas.cots.length > 0 && (
           <div style={{ ...fila, background: 'var(--bg3)' }}>
             <span style={{ color: 'var(--muted)' }}>Unir una cotización del cliente:</span>
-            <select className="input" style={{ maxWidth: 360 }} value="" onChange={ev => ev.target.value && unir('cotizaciones', ev.target.value, id)}>
+            <select className="input" style={{ maxWidth: 360 }} value="" aria-label="Agregar una cotización al proyecto" onChange={ev => ev.target.value && unir('cotizaciones', ev.target.value, id)}>
               <option value="">Elegir…</option>{sueltas.cots.map(c => <option key={c.id} value={c.id}>IV-{String(c.folio).padStart(4, '0')} · {c.titulo || ''} · {c.estado}</option>)}
             </select>
           </div>
@@ -160,7 +160,7 @@ export default function DetalleProyectoPage() {
         {gestiona && sueltas.ots.length > 0 && (
           <div style={{ ...fila, background: 'var(--bg3)' }}>
             <span style={{ color: 'var(--muted)' }}>Unir una OT del cliente:</span>
-            <select className="input" style={{ maxWidth: 360 }} value="" onChange={ev => ev.target.value && unir('ordenes_trabajo', ev.target.value, id)}>
+            <select className="input" style={{ maxWidth: 360 }} value="" aria-label="Agregar una OT al proyecto" onChange={ev => ev.target.value && unir('ordenes_trabajo', ev.target.value, id)}>
               <option value="">Elegir…</option>{sueltas.ots.map(o => <option key={o.id} value={o.id}>{folioOT(o.folio)} · {o.titulo}</option>)}
             </select>
           </div>

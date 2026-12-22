@@ -65,6 +65,13 @@ export default function AppShell({ userName, userId, onLogout, children }: {
 
   const [abierto, setAbierto] = useState(false);       // cajón en celular
   const [plegado, setPlegado] = useState(false);       // menú plegado en escritorio
+  // El nombre de la opción apuntada en el menú plegado, y a qué altura mostrarlo.
+  const [pista, setPista] = useState<{ texto: string; y: number } | null>(null);
+  const apuntar = (e: React.SyntheticEvent) => {
+    const o = (e.target as HTMLElement).closest<HTMLElement>('a, button');
+    const r = o?.getBoundingClientRect();
+    setPista(o && r ? { texto: o.getAttribute('aria-label') || '', y: r.top + r.height / 2 } : null);
+  };
   // Dónde se está: la opción marcada en el menú y, dentro de Configuración, la ficha.
   const aqui = useMemo(() => ubicacionDe(pathname), [pathname]);
   // «Trabajos / Trabajos» no dice nada: el grupo se muestra solo si se llama distinto.
@@ -196,15 +203,16 @@ export default function AppShell({ userName, userId, onLogout, children }: {
 
       {/* Menú plegado (escritorio): barra angosta con el ícono de cada opción */}
       <aside className={`zona-tinta hidden h-full w-[60px] shrink-0 flex-col items-center gap-0.5 overflow-y-auto sin-barra border-r border-line bg-surface py-2 ${plegado ? 'md:flex' : ''}`}
-        style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }} aria-label="Menú">
-        <button onClick={alternar} title="Mostrar el menú completo" aria-label="Mostrar el menú completo"
+        style={{ paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))' }} aria-label="Menú"
+        onMouseOver={apuntar} onFocus={apuntar} onMouseLeave={() => setPista(null)} onBlur={() => setPista(null)} onScroll={() => setPista(null)} onClick={() => setPista(null)}>
+        <button onClick={alternar} aria-label="Mostrar el menú completo"
           className="mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-content-muted hover:bg-surface-3 hover:text-content">
           <PanelLeftOpen size={17} />
         </button>
         {menu.map((g, i) => (
           <div key={g.grupo || i} className={`flex flex-col gap-0.5 ${i ? 'mt-1 border-t border-line pt-1' : ''}`}>
             {g.items.map(o => (
-              <Link key={o.href} href={o.href} title={o.label} aria-label={o.label} onClick={e => guardia(e, o.href)} aria-current={marcada(o) ? 'page' : undefined}
+              <Link key={o.href} href={o.href} aria-label={o.label} onClick={e => guardia(e, o.href)} aria-current={marcada(o) ? 'page' : undefined}
                 className={`relative flex h-9 w-10 items-center justify-center rounded-lg transition ${
                   marcada(o) ? 'bg-surface-3 text-accent' : 'text-content-muted hover:bg-surface-3 hover:text-content'}`}>
                 {marcada(o) && <span aria-hidden className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-innvolt" />}
@@ -214,12 +222,16 @@ export default function AppShell({ userName, userId, onLogout, children }: {
           </div>
         ))}
         <span className="flex-1" />
-        <Link href="/mi-cuenta" onClick={e => guardia(e, '/mi-cuenta')} title={`${nombreVisible} · Mi cuenta`} aria-label="Mi cuenta"
+        <Link href="/mi-cuenta" onClick={e => guardia(e, '/mi-cuenta')} aria-label={`Mi cuenta · ${nombreVisible}`}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-innvolt text-xs font-bold text-innvolt-ink hover:brightness-95">{iniciales}</Link>
-        <button onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión"
+        <button onClick={salir} aria-label="Cerrar sesión"
           className="flex h-9 w-9 items-center justify-center rounded-lg text-content-muted hover:bg-surface-3 hover:text-content">
           <LogOut size={16} />
         </button>
+        {plegado && pista && (
+          <span aria-hidden className="pointer-events-none fixed left-[66px] z-[300] -translate-y-1/2 whitespace-nowrap rounded-lg border border-line bg-surface-3 px-2.5 py-1.5 text-sm font-medium text-content shadow-pop"
+            style={{ top: pista.y }}>{pista.texto}</span>
+        )}
       </aside>
 
       {/* Columna de contenido */}
@@ -228,7 +240,7 @@ export default function AppShell({ userName, userId, onLogout, children }: {
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-3 md:px-5"
           style={{ minHeight: 56, paddingTop: 'env(safe-area-inset-top, 0px)' }}>
           <div className="flex min-w-0 items-center gap-2">
-            <Link href={inicio} onClick={e => guardia(e, inicio)} aria-label="InnVolt — inicio" className={`shrink-0 ${plegado ? '' : 'md:hidden'}`}>
+            <Link href={inicio} onClick={e => guardia(e, inicio)} aria-label="InnVolt — inicio" className={`toque shrink-0 ${plegado ? '' : 'md:hidden'}`}>
               <LogoImg height={22} />
             </Link>
             {aqui && (

@@ -2,7 +2,7 @@
 // del proyecto, margen de contribución y aporte a la meta del mes. Números inventados. Correr: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rentabilidad } from '../../lib/cotizador/rentabilidad.ts';
+import { horaDelGrupo, marcarPropias, rentabilidad, semaforoHora, textoSemaforo } from '../../lib/cotizador/rentabilidad.ts';
 import { calcular } from '../../lib/cotizador/calculo.ts';
 import type { Linea, PartidaCot } from '../../lib/cotizador/tipos.ts';
 import { IV0080 } from './fixture_iv0080.ts';
@@ -43,12 +43,12 @@ test('El descuento de la partida baja el precio por hora propia', () => {
   assert.ok(Math.abs((r.precioHoraPropia ?? 0) - 15000) < 1);
 });
 
-test('Margen de contribución, horas que paga y aporte a la meta del mes', () => {
+test('Margen de contribución, horas de cada uno y aporte a la meta del mes', () => {
   const r = cotizacion(120000);
   // Venta neta 720.000 + 750.000 + 90.000 = 1.560.000; externos: materiales 600.000 + operación 90.000.
   assert.equal(r.costosExternos, 690000);
   assert.equal(r.contribucion, 870000);
-  assert.ok(Math.abs((r.horasQuePaga ?? 0) - 870000 / 12482) < 1e-9);
+  assert.deepEqual(r.horasDe, [{ id: null, horas: 48 }]);
   assert.ok(Math.abs((r.aporteMeta ?? 0) - 29.04) < 0.01);
   assert.equal(r.tieneOperacion, true);
   assert.equal(r.sinMarcar, 0);
@@ -57,7 +57,34 @@ test('Margen de contribución, horas que paga y aporte a la meta del mes', () =>
 test('Sin modelo ni horas propias: sin semáforo y sin dividir por cero', () => {
   const lineas = [linea('mo', { categoria: 'mano_obra', costo: 50000, precio: 80000 })];
   const r = rentabilidad({ resultado: calcular(lineas, partidas(), 'CLP'), lineas, partidas: partidas(), modelo: null, utilidades: U });
-  assert.deepEqual([r.precioHoraPropia, r.semaforoHoras, r.horasQuePaga, r.aporteMeta, r.sinMarcar, r.tieneOperacion], [null, null, null, null, 1, false]);
+  assert.deepEqual([r.precioHoraPropia, r.semaforoHoras, r.aporteMeta, r.sinMarcar, r.tieneOperacion], [null, null, null, 1, false]);
+});
+
+test('Fase 38: las horas de cada persona a lo que vale su hora, y el rojo solo bajo los sueldos de hoy', () => {
+  const lineas = [
+    linea('a', { categoria: 'mano_obra', unidad: 'día', cantidad: 3, costo: 160000, precio: 120000, recurso: 'propio', horasPorUnidad: 8, trabajadorId: 'a' }),
+    linea('b', { categoria: 'mano_obra', unidad: 'día', cantidad: 1, costo: 80000, precio: 120000, recurso: 'propio', horasPorUnidad: 8, trabajadorId: 'b' }),
+  ];
+  const r = rentabilidad({
+    resultado: calcular(lineas, partidas(), 'CLP'), lineas, partidas: partidas(), utilidades: U,
+    modelo: { ...MODELO, tarifaReal: 9000 }, valorHora: new Map([['a', 20000], ['b', 10000]]),
+  });
+  assert.deepEqual(r.horasDe, [{ id: 'a', horas: 24 }, { id: 'b', horas: 8 }]);
+  assert.deepEqual([r.horaPresupuestada, r.horaReal, r.precioHoraPropia], [17500, 9000, 15000]);   // (24 × 20.000 + 8 × 10.000) ÷ 32
+  assert.equal(r.semaforoHoras, 'ambar');
+  assert.match(textoSemaforo(r), /sueldos de hoy, pero no los presupuestados/);
+  assert.deepEqual([8000, 9500, 17600, 22000].map(v => semaforoHora(v, 17500, 20, 9000)), ['rojo', 'ambar', 'ambar', 'verde']);
+  // Quien no está en la lista (o nadie en particular) va a la hora promedio.
+  assert.equal(horaDelGrupo([{ id: null, horas: 5 }, { id: 'x', horas: 5 }], new Map(), 12482), 12482);
+  assert.deepEqual([horaDelGrupo([], undefined, 12482), horaDelGrupo([{ id: 'a', horas: 5 }], undefined, null)], [12482, null]);
+});
+
+test('«La hacemos nosotros»: marca la mano de obra que no lo decía, con sus horas si la unidad las dice', () => {
+  const m = marcarPropias([
+    linea('dia', { categoria: 'mano_obra', unidad: 'día' }), linea('hh', { categoria: 'servicio', unidad: 'HH' }), linea('global', { categoria: 'mano_obra', unidad: 'global' }),
+    linea('externo', { categoria: 'mano_obra', unidad: 'día', recurso: 'externo' }), linea('cable', { unidad: 'día' }), linea('cargo', { partidaId: 'p2', categoria: 'mano_obra', unidad: 'día' }),
+  ], partidas());
+  assert.deepEqual(m.map(l => [l.recurso ?? null, l.horasPorUnidad ?? null]), [['propio', 8], ['propio', 1], ['propio', null], ['externo', null], [null, null], [null, null]]);
 });
 
 test('Compatibilidad: IV-0080 (líneas sin recurso) no cuenta horas propias y calcula igual', () => {

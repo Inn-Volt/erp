@@ -4,7 +4,7 @@
  *
  *  · lineasDesdeCotizacion: el presupuesto nace copiando la cotización: cada línea con su cantidad
  *    y su costo unitario en pesos (el mismo que usa calcular(): neto, con sus imprevistos de antes,
- *    en UF × el valor de la UF). Luego se edita libremente.
+ *    en UF × el valor de la UF); la mano de obra, en días. Luego se edita libremente.
  *  · resumenPresupuesto: el total por partida y por tipo de costo.
  *  · sugerirLinea: a qué línea del presupuesto corresponde lo que dice una boleta («CABLE THHN 6MM»
  *    → «Cable 6 mm²»), comparando palabras. Es solo una sugerencia: la persona revisa.
@@ -39,9 +39,27 @@ export interface LineaPresupuesto {
 const n = (v: unknown) => Number(v) || 0;
 const TIPOS: TipoCosto[] = ['material', 'mano_obra', 'servicio', 'operacion'];
 const tipoDe = (t: unknown): TipoCosto => (TIPOS.includes(t as TipoCosto) ? (t as TipoCosto) : 'material');
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const r4 = (v: number) => Math.round(v * 10000) / 10000;
 
 export const totalLinea = (l: Pick<LineaPresupuesto, 'cantidad' | 'costo_unitario'>) => n(l.cantidad) * n(l.costo_unitario);
+
+/** Horas de la jornada, cuando no hay una persona con la suya. */
+export const HORAS_JORNADA = 9;
+const EN_HORAS = /^(h|hr|hrs|hh|hora|horas)\.?$/i;
+const EN_DIAS = /^(d[ií]as?|jornadas?)$/i;
+
+/** El presupuesto lleva la mano de obra en días y los servicios en horas: lo cotizado en la otra
+ *  unidad se pasa a la suya («3 hr» de electricista = un tercio de día), con el mismo total. */
+export function enSuUnidad<L extends Pick<LineaPresupuesto, 'tipo' | 'unidad' | 'cantidad' | 'costo_unitario'>>(l: L): L {
+  const u = (l.unidad || '').trim();
+  const aDias = l.tipo === 'mano_obra' && EN_HORAS.test(u);
+  const aHoras = l.tipo === 'servicio' && EN_DIAS.test(u);
+  if (!aDias && !aHoras) return l;
+  const cantidad = r3(aDias ? n(l.cantidad) / HORAS_JORNADA : n(l.cantidad) * HORAS_JORNADA);
+  const unitario = aDias ? n(l.costo_unitario) * HORAS_JORNADA : n(l.costo_unitario) / HORAS_JORNADA;
+  return { ...l, unidad: aDias ? 'día' : 'hr', cantidad, costo_unitario: r4(cantidad > 0 ? totalLinea(l) / cantidad : unitario) };
+}
 
 export function lineasDesdeCotizacion(cot: CotizacionCP): LineaPresupuesto[] {
   const moneda = cot.moneda === 'UF' ? 'UF' : 'CLP';
@@ -51,12 +69,12 @@ export function lineasDesdeCotizacion(cot: CotizacionCP): LineaPresupuesto[] {
   return (cot.items || []).filter(l => (l.descripcion || '').trim()).map((l, i) => {
     const costo = (r.lineas.get(l.id)?.costoConImprevistos || 0) * uf;
     const cantidad = n(l.cantidad);
-    return {
+    return enSuUnidad({
       partida_id: l.partidaId && partidas.has(l.partidaId) ? l.partidaId : null,
       tipo: tipoDe(l.categoria), descripcion: l.descripcion.trim(), unidad: l.unidad || null,
       cantidad, costo_unitario: cantidad > 0 ? r4(costo / cantidad) : r4(costo),
       linea_id: l.id, trabajador_id: null, orden: i,
-    };
+    });
   });
 }
 

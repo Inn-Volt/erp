@@ -135,7 +135,7 @@ export default function Conciliacion({ cobros = [], cuentas, onClose, onCambio }
 
   return (
     <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 820, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+      <div role="dialog" aria-modal="true" aria-label="Conciliar con la cartola del banco" className="modal-box" style={{ maxWidth: 820, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)', gap: 8 }}>
           <p className="section-label" style={{ margin: 0, flex: 1 }}><Landmark size={15} /> Conciliar con la cartola del banco</p>
           <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={17} /></button>

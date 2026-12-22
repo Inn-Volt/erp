@@ -94,7 +94,7 @@ export default function LoginPage() {
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-content">Correo</label>
-                <input type="email" className="input" value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@correo.cl" required autoComplete="email" />
+                <input aria-label="Correo" type="email" className="input" value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@correo.cl" required autoComplete="email" />
               </div>
               {errorBox}
               {aviso && <p className="rounded-lg border border-line px-3.5 py-2.5 text-sm text-content" style={{ background: 'var(--y-soft)' }}>{aviso}</p>}
@@ -108,16 +108,16 @@ export default function LoginPage() {
             <form onSubmit={handleLogin} className="flex flex-col gap-4">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-content">Correo</label>
-                <input type="email" className="input" value={email} onChange={e => setEmail(e.target.value)}
+                <input aria-label="Correo" type="email" className="input" value={email} onChange={e => setEmail(e.target.value)}
                   placeholder="tu@innvolt.cl" required autoComplete="email" />
               </div>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-content">Contraseña</label>
                 <div className="relative">
-                  <input type={showPass ? 'text' : 'password'} className="input" value={password} onChange={e => setPassword(e.target.value)}
+                  <input aria-label="Contraseña" type={showPass ? 'text' : 'password'} className="input" value={password} onChange={e => setPassword(e.target.value)}
                     placeholder="••••••••" required autoComplete="current-password" style={{ paddingRight: '2.5rem' }} />
                   <button type="button" onClick={() => setShowPass(p => !p)} aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-content-muted hover:text-content">
+                    className="boton-icono absolute right-1 top-1/2 -translate-y-1/2">
                     {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
@@ -128,7 +128,7 @@ export default function LoginPage() {
                 {loading ? 'Ingresando…' : 'Iniciar sesión'}
               </button>
               <button type="button" onClick={() => { setRecuperar(true); setError(''); }}
-                className="text-sm text-content-muted transition hover:text-content">Olvidé mi contraseña</button>
+                className="min-h-[32px] text-sm text-content-muted transition hover:text-content">Olvidé mi contraseña</button>
             </form>
           )}
         </div>

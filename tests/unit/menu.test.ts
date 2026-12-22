@@ -20,10 +20,10 @@ test('la portada de Configuración abre con el permiso de cualquiera de sus fich
   assert.deepEqual([...PERMISOS_CONFIGURACION].sort(), [...permisosDeRuta('/configuracion')!].sort());
 });
 
-test('el menú no repite direcciones y queda en 15 opciones para el administrador', () => {
+test('el menú no repite direcciones y queda en 16 opciones para el administrador', () => {
   const hrefs = opciones.map(o => o.href);
   assert.equal(new Set(hrefs).size, hrefs.length);
-  assert.equal(etiquetas('admin').length, 15);
+  assert.equal(etiquetas('admin').length, 16);
 });
 
 test('cada rol ve solo lo suyo', () => {

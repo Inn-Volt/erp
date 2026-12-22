@@ -61,7 +61,7 @@ export default function ImportarPlanilla({ moneda, previsualizar, onInsertar, on
 
   return (
     <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 860, width: 'min(96vw, 860px)', display: 'flex', flexDirection: 'column' }}>
+      <div role="dialog" aria-modal="true" aria-label="Importar planilla" className="modal-box" style={{ maxWidth: 860, width: 'min(96vw, 860px)', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0, flex: 1 }}><FileSpreadsheet size={14} /> Importar planilla</p>
           <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={16} /></button>
