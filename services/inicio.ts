@@ -6,12 +6,14 @@
 import { supabase } from '@/lib/supabase';
 import { cuentaTrabajo } from '@/lib/cobranza';
 import { apartarParaSii } from '@/lib/contabilidad';
+import { estadoFacturacion, resumenMes } from '@/lib/facturacion';
 import { faseAplicada } from '@/lib/fases';
 import type { Cuentas } from '@/lib/fondos';
 import { mesActual, mesLocal } from '@/lib/metaMensual';
 import type { DatosPendientes } from '@/lib/pendientes';
 import { cobranzaService, ivaRatio, planDeTrabajo, totalPesos } from '@/services/cobranza';
 import { costosEmpresaService } from '@/services/costosEmpresa';
+import { documentosService } from '@/services/documentosVenta';
 import { necesitaSeguimiento } from '@/services/cotizaciones';
 import { anticiposService } from '@/services/fase5';
 import { fondosService } from '@/services/fondos';
@@ -47,6 +49,7 @@ async function cuentas(hoy: string) {
   }) }));
   const deTrabajo = new Map(trabajos.map(t => [t.id, t]));
   return {
+    facturar: aj.facturacionActiva && await faseAplicada(36) ? await seguro(porFacturar(hoy, trabajos.map(t => t.id), abonos), null) : null,
     porCobrar: filas.reduce((s, x) => s + x.c.saldo, 0),
     // Fase 28: lo que este mes hay que apartar para el SII (IVA y PPM de lo abonado).
     aparta: abonos.filter(a => a.fecha.slice(0, 7) === hoy.slice(0, 7)).reduce((s, a) => {
@@ -56,6 +59,14 @@ async function cuentas(hoy: string) {
     pct: new Map(filas.map(x => [x.t.id, x.c.pct])),
     atrasados: filas.filter(x => x.c.atrasado > 0).map(({ t, c }) => ({ id: t.id, folio: t.folio, titulo: t.titulo, cliente: t.clientes?.nombre_cliente || null, atrasado: c.atrasado })),
   };
+}
+
+/** Fase 36: lo cobrado sin factura de todos los trabajos (lo de meses anteriores, aparte). */
+async function porFacturar(hoy: string, trabajos: string[], abonos: { cotizacion_id: string; fecha: string; monto: number }[]) {
+  const docs = await documentosService.montos();
+  const estados = trabajos.map(id => estadoFacturacion(abonos.filter(a => a.cotizacion_id === id), docs.filter(d => d.cotizacion_id === id), hoy.slice(0, 7)));
+  const r = resumenMes({ hoy, abonos, docs, estados });
+  return { pendiente: r.pendiente, atrasado: r.atrasado, diasQuedan: r.diasQuedan, aviso: r.aviso };
 }
 
 /** `comercial`: ve la agenda y las ventas de todos; si no, solo sus visitas, sus trabajos y sus tareas. */
@@ -111,6 +122,7 @@ export async function cargarInicio({ uid, hoy, puede, comercial, nombres }: {
         .map(s => ({ id: s.id, folio: s.folio, descripcion: s.descripcion, estado: s.estado, cliente: s.clientes?.nombre_cliente || null, dias: diasDesde(s.created_at) })),
       informes: ((inf.data || []) as { id: string; folio: number; titulo: string; cliente_nombre: string }[]).map(i => ({ id: i.id, folio: i.folio, titulo: i.titulo, cliente: i.cliente_nombre })),
       gastosObservados: fondo?.en_revision || 0,
+      facturar: cta?.facturar ?? null,
     },
     proximas: citas.filter(c => c.fecha > hoy && c.estado !== 'Realizada'),
     trabajos: curso.map(t => ({ id: t.id, folio: t.folio, titulo: t.titulo, trabajo_estado: t.trabajo_estado, cliente: t.clientes?.nombre_cliente || null, cobrado: cta ? cta.pct.get(t.id) ?? 0 : null })),

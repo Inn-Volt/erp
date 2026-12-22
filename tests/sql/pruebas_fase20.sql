@@ -27,7 +27,7 @@ INSERT INTO r (ok, txt) SELECT count(*) FILTER (WHERE column_name = 'sueldo_brut
   'La ficha de la primera versión (sueldo bruto) queda con el líquido y los descuentos'
   FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'trabajadores';
 -- Con la facturación activa (fase 25): aprobar crea los cobros en «Por facturar».
-UPDATE public.ajustes_cotizacion SET facturacion_activa = TRUE WHERE id = 1;
+UPDATE public.ajustes_cotizacion SET facturacion_activa = TRUE, cobros_por_plan = TRUE WHERE id = 1;   -- los cobros del plan (el modo de antes de la fase 36)
 UPDATE public.ajustes_cotizacion SET retencion_honorarios = 15.25,
   plan_cobro = '[{"nombre":"Anticipo","porcentaje":50,"cuando":"aprobar"},{"nombre":"Saldo","porcentaje":50,"cuando":"terminar"}]' WHERE id = 1;
 

@@ -14,7 +14,7 @@ CREATE OR REPLACE FUNCTION pg_temp.como(uid TEXT) RETURNS VOID LANGUAGE sql AS $
 -- Las pruebas de fases anteriores vuelven a correr sus archivos: se deja esta fase al día.
 \i /tmp/supabase_fase24_forma_pago.sql
 -- Con la facturación activa (fase 25): aprobar crea los cobros en «Por facturar».
-UPDATE public.ajustes_cotizacion SET facturacion_activa = TRUE WHERE id = 1;
+UPDATE public.ajustes_cotizacion SET facturacion_activa = TRUE, cobros_por_plan = TRUE WHERE id = 1;   -- los cobros del plan (el modo de antes de la fase 36)
 SELECT set_config('request.jwt.claim.sub', '', false);
 INSERT INTO public.usuario_roles (usuario_id, rol_id) SELECT :'CESAR', id FROM public.roles WHERE clave = 'admin' ON CONFLICT DO NOTHING;
 -- La UF y el dólar de hoy (los guarda /api/hh/indicadores).

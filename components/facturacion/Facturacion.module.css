@@ -1,0 +1,36 @@
+/* Facturación por abono (fase 36): la ventana para facturar y los datos para copiar en el SII. */
+
+.tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 6px; }
+.tipo {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0.55rem 0.7rem; border-radius: 8px;
+  border: 1px solid var(--border2); background: transparent; color: var(--text); cursor: pointer; text-align: left;
+  font-size: var(--fs-md);
+}
+.tipo small { color: var(--muted); font-size: var(--fs-xs); }
+.tipo[aria-pressed='true'] { border-color: var(--y); background: color-mix(in srgb, var(--y) 10%, transparent); }
+
+.desglose { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.desglose b { color: var(--text); }
+
+.aviso {
+  display: flex; flex-shrink: 0; gap: 8px; align-items: flex-start; padding: 0.6rem 0.75rem; border-radius: 8px; font-size: var(--fs-sm);
+  color: var(--text); background: color-mix(in srgb, var(--tono, var(--warning)) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tono, var(--warning)) 35%, transparent);
+}
+.aviso svg { flex-shrink: 0; margin-top: 2px; color: var(--tono, var(--warning)); }
+
+/* No se encogen dentro de la ventana (su contenido se corta si se aplastan). */
+.grupo { display: flex; flex-direction: column; flex-shrink: 0; border: 1px solid var(--border2); border-radius: 8px; overflow: hidden; }
+.grupo > h3 { margin: 0; padding: 0.45rem 0.7rem; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); background: var(--bg3); text-transform: uppercase; letter-spacing: 0.03em; }
+.copiable { display: grid; grid-template-columns: minmax(90px, 32%) 1fr auto; gap: 8px; align-items: center; padding: 0.4rem 0.7rem; border-top: 1px solid var(--border2); }
+.grupo > h3 + .copiable { border-top: none; }
+.rotulo { font-size: var(--fs-xs); color: var(--muted); }
+.valor { font-size: var(--fs-md); color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+.campos label { display: flex; flex-direction: column; gap: 5px; }
+
+@media (max-width: 480px) {
+  .copiable { grid-template-columns: 1fr auto; }
+  .rotulo { grid-column: 1 / -1; }
+}

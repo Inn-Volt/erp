@@ -35,6 +35,8 @@ const MARCAS: Record<number, () => Promise<boolean>> = {
   32: async () => !(await supabase.from('trabajadores').select('costo_empresa_mes', { head: true }).limit(1)).error,
   // Fase 34 (supabase_fase34_informes_servicio.sql): informes de servicio para el cliente.
   34: async () => !(await supabase.from('informes_servicio').select('id', { head: true, count: 'exact' }).limit(1)).error,
+  // Fase 36 (supabase_fase36_facturacion.sql): facturación por abono (facturas, boletas y notas de crédito).
+  36: async () => !(await supabase.from('documentos_venta').select('id', { head: true, count: 'exact' }).limit(1)).error,
 };
 
 const cache = new Map<number, Promise<boolean>>();

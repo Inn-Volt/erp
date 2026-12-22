@@ -8,6 +8,8 @@
  * - Fase 28, con la facturación activa: F29 estimado del mes = IVA + PPM (% de las ventas netas)
  *   + retenciones de las boletas de honorarios del mes (referencial: lo confirma el contador).
  * Todo se descarga en un Excel para el contador.
+ * Fase 36: las ventas son los documentos emitidos (facturas, boletas y notas de crédito, que restan);
+ * sin ella, los cobros de «Por facturar» marcados «Facturado».
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -22,6 +24,8 @@ import { cobranzaService, type AjustesCobranza } from '@/services/cobranza';
 import { descargarExcel } from '@/lib/excel';
 import { finDeMes, mesDe, moverMes, nombreMes } from '@/lib/meses';
 import { comprasService, faltaFase15, tipoDoc, type Compra } from '@/services/compras';
+import { documentosService, faltaFase36 } from '@/services/documentosVenta';
+import { signoDoc, TIPOS_DOC } from '@/lib/facturacion';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
@@ -52,6 +56,7 @@ export default function ContabilidadPage() {
   const [retenciones, setRetenciones] = useState<number | null>(null);
   useEffect(() => { cobranzaService.ajustes().then(setAj).catch(() => setAj(null)); }, []);
   const [sinCompras, setSinCompras] = useState(false);
+  const [porDocumentos, setPorDocumentos] = useState(false);
   const [falta, setFalta] = useState(false);
   const [cargando, setCargando] = useState(true);
   const verCompras = puede('compras.ver') || puede('compras.gestionar');
@@ -60,18 +65,32 @@ export default function ContabilidadPage() {
     setCargando(true);
     const desde = `${mes}-01`, hasta = finDeMes(mes);
     try {
-      const [pf, g] = await Promise.all([
-        supabase.from('por_facturar').select('id, fecha_factura, numero_factura, monto, monto_pagado, descripcion, cotizacion_id, clientes(nombre_cliente, rut), cotizaciones(folio, subtotal, iva, total)')
-          .eq('etapa', 'facturado').gte('fecha_factura', desde).lte('fecha_factura', hasta).order('fecha_factura'),
+      const [docs, g] = await Promise.all([
+        documentosService.listar({ desde, hasta }).catch(e => { if (faltaFase36(e)) return null; throw e; }),
         supabase.from('gastos').select('monto').gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazado'),
       ]);
-      if (pf.error) throw pf.error;
-      setVentas(((pf.data || []) as unknown as FilaPF[]).map(p => ({
-        ...desglosarCobro(Number(p.monto), p.cotizaciones),
-        id: p.id, fecha: p.fecha_factura || desde, factura: p.numero_factura || '—', cliente: p.clientes?.nombre_cliente || 'Sin cliente',
-        rut: p.clientes?.rut || '', detalle: p.descripcion || (p.cotizaciones ? `IV-${String(p.cotizaciones.folio).padStart(4, '0')}` : ''),
-        pagado: Number(p.monto_pagado || 0), cotizacion_id: p.cotizacion_id,
-      })));
+      setPorDocumentos(!!docs);
+      if (docs) {
+        setVentas([...docs].reverse().map(d => {
+          const k = signoDoc(d.tipo);
+          return {
+            neto: k * d.neto, exento: k * d.exento, iva: k * d.iva, total: k * d.total,
+            id: d.id, fecha: d.fecha, factura: `${TIPOS_DOC[d.tipo].corto} ${d.folio}`, cliente: d.clientes?.nombre_cliente || 'Sin cliente',
+            rut: d.clientes?.rut || '', detalle: [d.cotizaciones ? `IV-${String(d.cotizaciones.folio).padStart(4, '0')}` : '', d.glosa].filter(Boolean).join(' · '),
+            pagado: 0, cotizacion_id: d.cotizacion_id,
+          };
+        }));
+      } else {
+        const pf = await supabase.from('por_facturar').select('id, fecha_factura, numero_factura, monto, monto_pagado, descripcion, cotizacion_id, clientes(nombre_cliente, rut), cotizaciones(folio, subtotal, iva, total)')
+          .eq('etapa', 'facturado').gte('fecha_factura', desde).lte('fecha_factura', hasta).order('fecha_factura');
+        if (pf.error) throw pf.error;
+        setVentas(((pf.data || []) as unknown as FilaPF[]).map(p => ({
+          ...desglosarCobro(Number(p.monto), p.cotizaciones),
+          id: p.id, fecha: p.fecha_factura || desde, factura: p.numero_factura || '—', cliente: p.clientes?.nombre_cliente || 'Sin cliente',
+          rut: p.clientes?.rut || '', detalle: p.descripcion || (p.cotizaciones ? `IV-${String(p.cotizaciones.folio).padStart(4, '0')}` : ''),
+          pagado: Number(p.monto_pagado || 0), cotizacion_id: p.cotizacion_id,
+        })));
+      }
       setGastos(((g.data || []) as { monto: number }[]).reduce((s, x) => s + Number(x.monto), 0));
       // Lo retenido al pagar boletas de honorarios (costo bruto − lo pagado líquido); sin permiso, no se sabe.
       const mo = await supabase.from('mano_obra').select('costo, monto_liquido').eq('honorarios', true).gte('fecha', desde).lte('fecha', hasta);
@@ -97,7 +116,8 @@ export default function ContabilidadPage() {
   }, [ventas, compras, aj, retenciones]);
 
   const exportar = () => descargarExcel([
-    { nombre: 'Ventas', filas: ventas.map(x => ({ Fecha: x.fecha, 'N° factura': x.factura, RUT: x.rut, Cliente: x.cliente, Detalle: x.detalle, Neto: x.neto, Exento: x.exento, IVA: x.iva, Total: x.total, Pagado: x.pagado })) },
+    { nombre: 'Ventas', filas: ventas.map(x => ({ Fecha: x.fecha, [porDocumentos ? 'Documento' : 'N° factura']: x.factura, RUT: x.rut, Cliente: x.cliente, Detalle: x.detalle,
+      Neto: x.neto, Exento: x.exento, IVA: x.iva, Total: x.total, ...(porDocumentos ? {} : { Pagado: x.pagado }) })) },
     { nombre: 'Compras', filas: compras.map(c => ({ Fecha: c.fecha, Documento: tipoDoc(c.tipo_doc).nombre, 'N°': c.folio || '', 'RUT proveedor': c.proveedor_rut || '', Proveedor: c.proveedor_nombre,
       Neto: signo(c) * Number(c.neto), Exento: signo(c) * Number(c.exento), IVA: signo(c) * Number(c.iva), Total: signo(c) * Number(c.total), Categoría: c.categoria || '', Pagada: c.pagada ? 'Sí' : 'No' })) },
     { nombre: 'Resumen', filas: [
@@ -154,7 +174,9 @@ export default function ContabilidadPage() {
       )}
       <p style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 'var(--fs-sm)', color: 'var(--muted)', margin: '0 0 12px' }}>
         <Info size={13} style={{ flexShrink: 0, marginTop: 2 }} />
-        <span>Ventas = cobros marcados «Facturado» con fecha de factura en el mes (el neto y el IVA salen en la proporción de su cotización).
+        <span>{porDocumentos
+          ? <>Ventas = las facturas, boletas y notas de crédito (restan) con fecha en el mes: <Link href="/facturacion?vista=documentos">Cobranza → Documentos</Link>.</>
+          : 'Ventas = cobros marcados «Facturado» con fecha de factura en el mes (el neto y el IVA salen en la proporción de su cotización).'}
           Compras = lo ingresado en <Link href="/compras">Compras a proveedores</Link>. Es una referencia para el contador, no reemplaza la declaración en el SII.</span>
       </p>
 
@@ -166,7 +188,7 @@ export default function ContabilidadPage() {
               <th style={th}>Neto</th><th style={th}>Exento</th><th style={th}>IVA</th><th style={th}>Total</th></tr></thead>
             <tbody>
               {cargando ? <tr><td colSpan={7} style={td}><div className="skeleton" style={{ height: 60 }} /></td></tr>
-                : ventas.length === 0 ? <tr><td colSpan={7} style={{ ...tdL, textAlign: 'center', color: 'var(--muted)', padding: '1.5rem' }}>No hay facturas con fecha en {nombreMes(mes)}.</td></tr>
+                : ventas.length === 0 ? <tr><td colSpan={7} style={{ ...tdL, textAlign: 'center', color: 'var(--muted)', padding: '1.5rem' }}>No hay {porDocumentos ? 'documentos' : 'facturas'} con fecha en {nombreMes(mes)}.</td></tr>
                 : ventas.map(x => (
                   <tr key={x.id}>
                     <td style={{ ...tdL, whiteSpace: 'nowrap' }}>{formatDate(x.fecha)}</td><td style={tdL}>{x.factura}</td>

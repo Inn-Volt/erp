@@ -5,6 +5,7 @@
  */
 
 import { enlaceTrabajo } from '@/lib/enlaces';
+import type { AvisoMes } from '@/lib/facturacion';
 
 export type Tono = 'urgente' | 'hoy' | 'pendiente';
 export interface Pendiente {
@@ -22,6 +23,8 @@ export interface DatosPendientes {
   informes: { id: string; folio: number; titulo: string; cliente: string }[];
   /** Plata de gastos rendidos que se observaron y hay que corregir. */
   gastosObservados: number;
+  /** Fase 36: lo cobrado sin factura (y de eso lo de meses anteriores); null sin facturación por abono. */
+  facturar?: { pendiente: number; atrasado: number; diasQuedan: number; aviso: AvisoMes } | null;
 }
 
 const f4 = (n: number) => String(n).padStart(4, '0');
@@ -39,6 +42,15 @@ export function pendientes(d: DatosPendientes): Pendiente[] {
     clave: `cobro-${x.id}`, tono: 'urgente', tipo: 'cobro', titulo: `Cobrar a ${x.cliente || 'cliente'}`,
     detalle: partes(`IV-${f4(x.folio)}`, x.titulo, 'el plan ya lo esperaba'), monto: x.atrasado, href: enlaceTrabajo(x.id, 'cobranza'), accion: 'Ver la cuenta',
   });
+  if (d.facturar && d.facturar.pendiente > 0) {
+    const f = d.facturar, urge = f.atrasado > 0 || !!f.aviso;
+    pon(urge ? 9 : 55, {
+      clave: 'facturar', tono: urge ? 'urgente' : 'pendiente', tipo: 'cobro', titulo: 'Facturar lo cobrado',
+      detalle: f.atrasado > 0 ? 'Hay abonos de meses anteriores sin factura' : f.diasQuedan === 0 ? 'Cobrado sin factura · hoy cierra el mes'
+        : `Cobrado sin factura · el mes cierra en ${f.diasQuedan} día${f.diasQuedan === 1 ? '' : 's'}`,
+      monto: f.pendiente, href: '/facturacion?vista=por_facturar', accion: 'Facturar',
+    });
+  }
   if (d.gastosObservados > 0) pon(12, {
     clave: 'gastos', tono: 'urgente', tipo: 'gasto', titulo: 'Corregir gastos observados', detalle: 'Te los devolvieron con una observación',
     monto: d.gastosObservados, href: '/gastos', accion: 'Corregir',
