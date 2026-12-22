@@ -2,31 +2,39 @@
 
 /**
  * Finanzas → Cobranza (fase 25). Cada trabajo aprobado es una cuenta: total, abonos libres y saldo.
- * La facturación queda en pausa: la pestaña «Facturas» (OC, HES, factura) aparece solo si se activa
- * en Ajustes de cotización. Sin la fase 25, la página de siempre (Por facturar y cobranza).
+ * Con la facturación activa (Configuración → Datos de la empresa):
+ * - fase 36: «Por facturar» (lo cobrado sin factura, para facturarlo en su mes) y «Documentos» (las
+ *   facturas, boletas y notas de crédito emitidas). ?vista=por_facturar o documentos abre esa pestaña.
+ * - sin la fase 36: «Facturas» (los cobros del plan con OC, HES y factura).
+ * Sin la fase 25, la página de siempre (Por facturar y cobranza).
  */
 
 import { useEffect, useState } from 'react';
 import PageHeader from '@/components/PageHeader';
 import { Pestanas } from '@/components/Piezas';
 import Cobranza from '@/components/cobranza/Cobranza';
+import Documentos from '@/components/facturacion/Documentos';
 import Facturas from '@/components/facturacion/Facturas';
+import PorFacturar from '@/components/facturacion/PorFacturar';
 import { faseAplicada } from '@/lib/fases';
 import { cobranzaService, type AjustesCobranza } from '@/services/cobranza';
 
-type Vista = 'cobranza' | 'facturas';
+type Vista = 'cobranza' | 'facturas' | 'por_facturar' | 'documentos';
+const VISTAS: Vista[] = ['por_facturar', 'documentos'];
 
 export default function FacturacionPage() {
-  const [fase25, setFase25] = useState<boolean | null>(null);
+  const [fases, setFases] = useState<{ f25: boolean; f36: boolean } | null>(null);
   const [aj, setAj] = useState<AjustesCobranza | null>(null);
   const [vista, setVista] = useState<Vista>('cobranza');
   useEffect(() => {
-    faseAplicada(25).then(setFase25);
+    Promise.all([faseAplicada(25), faseAplicada(36)]).then(([f25, f36]) => setFases({ f25, f36 }));
     cobranzaService.ajustes().then(setAj);
+    const v = new URLSearchParams(window.location.search).get('vista') as Vista | null;
+    if (v && VISTAS.includes(v)) setVista(v);
   }, []);
 
-  if (fase25 === null || (fase25 && !aj)) return <div className="skeleton" style={{ height: 260 }} />;
-  if (!fase25) {
+  if (!fases || (fases.f25 && !aj)) return <div className="skeleton" style={{ height: 260 }} />;
+  if (!fases.f25) {
     return (
       <div className="anim-in">
         <PageHeader title="Por facturar y cobranza"
@@ -36,12 +44,22 @@ export default function FacturacionPage() {
     );
   }
   const conFacturas = !!aj?.facturacionActiva;
+  const porAbono = conFacturas && fases.f36;
+  const opciones: { clave: Vista; texto: string }[] = porAbono
+    ? [{ clave: 'cobranza', texto: 'Cuentas' }, { clave: 'por_facturar', texto: 'Por facturar' }, { clave: 'documentos', texto: 'Documentos' }]
+    : [{ clave: 'cobranza', texto: 'Cuentas' }, { clave: 'facturas', texto: 'Facturas' }];
+  const ver = opciones.some(o => o.clave === vista) ? vista : 'cobranza';
   return (
     <div className="anim-in">
-      <PageHeader title="Cobranza"
-        subtitle="Lo que te deben de cada trabajo. Anota cada abono apenas llegue, del monto que sea: el saldo y lo atrasado según el plan de cobro se calculan solos." />
-      {conFacturas && <Pestanas etiqueta="Cobranza y facturas" valor={vista} onCambio={setVista} opciones={[{ clave: 'cobranza', texto: 'Cuentas' }, { clave: 'facturas', texto: 'Facturas' }]} />}
-      {conFacturas && vista === 'facturas' ? <Facturas conAbonos /> : <Cobranza />}
+      <PageHeader title={porAbono ? 'Cobranza y facturación' : 'Cobranza'}
+        subtitle={porAbono
+          ? 'Anota cada abono apenas llegue y factúralo en el mismo mes: el saldo, lo atrasado y lo que falta facturar se calculan solos.'
+          : 'Lo que te deben de cada trabajo. Anota cada abono apenas llegue, del monto que sea: el saldo y lo atrasado según el plan de cobro se calculan solos.'} />
+      {conFacturas && <Pestanas etiqueta="Cobranza y facturación" valor={ver} onCambio={setVista} opciones={opciones} />}
+      {ver === 'por_facturar' ? <PorFacturar />
+        : ver === 'documentos' ? <Documentos />
+        : ver === 'facturas' ? <Facturas conAbonos />
+        : <Cobranza />}
     </div>
   );
 }

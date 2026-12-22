@@ -4,11 +4,13 @@
  * La cuenta de un trabajo (fase 25): abonado de total, saldo, lo que el plan esperaba (guía), los
  * impuestos de lo abonado y cada abono con su comprobante. Quien tiene «facturacion.gestionar»
  * registra, corrige o borra abonos. Va en el panel del trabajo y en la ficha de Cobranza.
+ * Con la facturación activa y la fase 36, también lo facturado de lo cobrado (FacturacionTrabajo).
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileText, MessageCircle, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Avance, Chip } from '@/components/Piezas';
+import { useFase } from '@/lib/fases';
 import { cuentaTrabajo, MEDIOS_ABONO, NOMBRE_ESTADO_CUENTA, recordatorioSaldo, type Cuenta, type EstadoCuenta } from '@/lib/cobranza';
 import { CUANDO_COBRO } from '@/lib/cotizador/tipos';
 import { enMonedaExtranjera } from '@/lib/cotizador/planCobro';
@@ -16,6 +18,7 @@ import { cobranzaService, ivaRatio, planDeTrabajo, totalPesos, type Abono, type 
 import { useValoresDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
 import { formatCLP, formatDate } from '@/utils';
+import FacturacionTrabajo from '@/components/facturacion/FacturacionTrabajo';
 import RegistrarAbono from './RegistrarAbono';
 import { confirmar } from '@/components/Dialogos';
 
@@ -48,6 +51,7 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
   const [aj, setAj] = useState<AjustesCobranza | null>(ajustes ?? null);
   const [abonos, setAbonos] = useState<Abono[] | null>(null);
   const [editando, setEditando] = useState<Abono | null | 'nuevo'>(null);
+  const porAbono = useFase(36);
 
   const cargar = useCallback(async () => {
     try {
@@ -151,6 +155,8 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
           </div>
         ))}
       </div>
+
+      {aj.facturacionActiva && porAbono && <FacturacionTrabajo cotId={cotId} abonos={abonos} puedeEmitir={puedeAnotar} />}
 
       {c.saldo > 0 && tel && (
         <a className="btn btn-ghost btn-sm" style={{ alignSelf: 'flex-start' }} target="_blank" rel="noreferrer"

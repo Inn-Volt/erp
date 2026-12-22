@@ -1,7 +1,9 @@
 /**
  * Factura electrónica del SII (fase 15): arma el documento (DTE) en el formato del SII que usa
- * OpenFactura (Encabezado / Detalle / Totales). Puro: no llama a nadie.
- * 33 = factura afecta (con IVA; puede llevar una línea exenta) · 34 = factura exenta.
+ * OpenFactura (Encabezado / Detalle / Totales / Referencia). Puro: no llama a nadie.
+ * 33 = factura afecta (con IVA; puede llevar una línea exenta) · 34 = factura exenta ·
+ * 61 = nota de crédito (fase 36: referencia al documento que anula o corrige).
+ * Las referencias también llevan la orden de compra (801) y la HES del cliente.
  */
 
 import { limpiarRut, rutValido } from '@/lib/rut';
@@ -9,9 +11,16 @@ import type { Desglose } from '@/lib/contabilidad';
 
 export interface Emisor { rut: string; razon: string; giro: string; acteco: string; direccion: string; comuna: string; sucursal?: string | null }
 export interface Receptor { rut: string; razon: string; giro: string; direccion: string; comuna: string; contacto?: string | null; correo?: string | null }
+export interface Referencia {
+  /** 33, 34, 39 (el documento que corrige la nota de crédito), '801' (orden de compra) o 'HES'. */
+  tipo: string; folio: string; fecha: string;
+  /** Solo la nota de crédito: 1 anula el documento, 3 corrige el monto. */
+  codigo?: 1 | 3; razon?: string | null;
+}
 export interface DatosEmision {
-  tipo: 33 | 34; fecha: string; emisor: Emisor; receptor: Receptor;
+  tipo: 33 | 34 | 61; fecha: string; emisor: Emisor; receptor: Receptor;
   item: { nombre: string; descripcion?: string | null }; montos: Desglose;
+  referencias?: Referencia[];
 }
 
 /** RUT como lo pide el SII: sin puntos, con guion (76795561-8). */
@@ -33,6 +42,7 @@ export function faltantesDTE(d: DatosEmision): string[] {
   if (!d.receptor.comuna.trim()) f.push('la comuna del cliente');
   if (!(d.montos.total > 0)) f.push('un monto mayor a cero');
   if (d.tipo === 34 && d.montos.iva > 0) f.push('que no lleve IVA (una factura exenta no tiene IVA)');
+  if (d.tipo === 61 && !d.referencias?.some(r => r.codigo)) f.push('el documento que corrige la nota de crédito');
   return f;
 }
 
@@ -44,12 +54,18 @@ export function armarDTE(d: DatosEmision) {
     NroLinDet: n, NmbItem: nombre, ...(dsc ? { DscItem: dsc } : {}), ...(exento ? { IndExe: 1 } : {}),
     QtyItem: 1, PrcItem: monto, MontoItem: monto,
   });
-  const Detalle = d.tipo === 34
+  // Todo exento: la factura exenta, o la nota de crédito de un documento sin IVA.
+  const exenta = d.tipo === 34 || (d.tipo === 61 && m.iva === 0 && m.neto === 0);
+  const Detalle = exenta
     ? [linea(1, m.total, true)]
     : [linea(1, m.neto, false), ...(m.exento > 0 ? [{ ...linea(2, m.exento, true), NmbItem: `${nombre.slice(0, 70)} (exento)` }] : [])];
-  const Totales = d.tipo === 34
+  const Totales = exenta
     ? { MntExe: m.total, MntTotal: m.total }
     : { MntNeto: m.neto, ...(m.exento > 0 ? { MntExe: m.exento } : {}), TasaIVA: '19', IVA: m.iva, MntTotal: m.total };
+  const Referencia = (d.referencias || []).map((r, i) => ({
+    NroLinRef: i + 1, TpoDocRef: r.tipo, FolioRef: corta(r.folio, 18), FchRef: r.fecha,
+    ...(r.codigo ? { CodRef: r.codigo } : {}), ...(r.razon ? { RazonRef: corta(r.razon, 90) } : {}),
+  }));
   return {
     Encabezado: {
       IdDoc: { TipoDTE: d.tipo, Folio: 0, FchEmis: d.fecha },
@@ -67,5 +83,6 @@ export function armarDTE(d: DatosEmision) {
       Totales,
     },
     Detalle,
+    ...(Referencia.length ? { Referencia } : {}),
   };
 }
