@@ -96,6 +96,7 @@ volver a correr) y **aditivos** (no borran datos).
 | 34 | `supabase_fase34_informes_servicio.sql` | Informes de servicio para el cliente, por puntos con fotos |
 | 35 | `supabase_fase35_tarifas_mercado.sql` | Tarifas de mano de obra: mercado vs InnVolt y mínimo por salida |
 | 36 | `supabase_fase36_facturacion.sql` | Facturación por abono: facturas, boletas y notas de crédito; lo cobrado sin factura del mes |
+| 37 | `supabase_fase37_informe_cotizacion.sql` | Del informe de servicio a la cotización: la cotización recuerda de qué informe salió |
 
 La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL. Si se vuelve a correr la 20 o la 26, hay que correr la 32 después.
 

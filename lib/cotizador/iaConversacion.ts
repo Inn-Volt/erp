@@ -41,6 +41,9 @@ export interface ComponenteIA {
 }
 
 export const MAX_RONDAS_PREGUNTAS = 3;
+/** El primer mensaje puede ser largo (un informe técnico completo); los demás, no. */
+export const MAX_REQUERIMIENTO = 8000;
+export const MAX_MENSAJE = 3000;
 export const MAX_PARTIDAS = 6;
 const CATEGORIAS: CategoriaItem[] = ['material', 'mano_obra', 'servicio', 'operacion'];
 

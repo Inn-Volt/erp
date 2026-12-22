@@ -147,6 +147,8 @@ export interface CotizacionDoc {
   ot_id?: string | null;
   /** Fase 7: la visita de la agenda de donde se cotizó (notas y fotos). */
   agendamiento_id?: string | null;
+  /** Fase 37: el informe de servicio de donde se cotizó (lo que se encontró y sus fotos). */
+  informe_id?: string | null;
   /** Fase 7: cómo se cobra (hitos). Vacío: el de los ajustes. */
   plan_cobro?: HitoCobro[] | null;
   /** Fase 27: la utilidad de este proyecto por tipo (con ella entra lo nuevo). Vacío: la de Ajustes. */

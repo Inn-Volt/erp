@@ -16,7 +16,7 @@ import ImportarPlanilla, { type TextosPlanilla } from '@/components/cotizador/Im
 import { ChipTrabajo } from '@/components/trabajos/ChipEstado';
 import { enlaceTrabajo } from '@/lib/enlaces';
 import { BannerAprobacion, PedirAprobacion, aprobacionRequerida, revisarAprobacion } from '@/components/cotizador/AprobacionGerente';
-import { useFase } from '@/lib/fases';
+import { faseAplicada, useFase } from '@/lib/fases';
 import { correoAutomatico, enviarCorreo } from '@/lib/correo';
 import PlanCobro from './PlanCobro';
 import NumeroInput from '@/components/NumeroInput';
@@ -42,7 +42,10 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import FaltaSQL from '@/components/FaltaSQL';
-import CotizarIAConversa, { type VistaPrevia } from '@/components/cotizador/CotizarIAConversa';
+import CotizarIAConversa, { type InformeEnChat, type VistaPrevia } from '@/components/cotizador/CotizarIAConversa';
+import { informesServicio } from '@/services/informesServicio';
+import { folioServicio, type InformeServicio } from '@/lib/informeServicio';
+import { etiquetaInforme, fotosParaCotizar, introCotizacion, textoParaIA } from '@/lib/informeCotizacion';
 import CotizacionPDF, { nombrePDF } from '@/components/pdf/CotizacionPDF';
 import type { EmpresaInfo } from '@/types';
 import TarjetaPartida, { type AccionesLinea } from './TarjetaPartida';
@@ -99,6 +102,11 @@ function docVacio(): CotizacionDoc {
   };
 }
 
+/** Un informe de servicio, como lo recibe «Cotizar con IA» (fase 37). */
+type InformeDelChat = InformeEnChat & { id: string; folio: number };
+const informeParaChat = (i: InformeServicio, empezar: boolean): InformeDelChat =>
+  ({ id: i.id, folio: i.folio, texto: textoParaIA(i), etiqueta: etiquetaInforme(i), empezar });
+
 /** Lo que importa para saber si hay cambios sin guardar. */
 const huella = (d: CotizacionDoc) => JSON.stringify([
   d.titulo, d.cliente_id, d.sucursal_id, d.contacto_id, d.empresa_id, d.plantilla_id, d.items, d.partidas, d.moneda, d.valor_uf,
@@ -106,10 +114,12 @@ const huella = (d: CotizacionDoc) => JSON.stringify([
   d.valida_hasta_a_mano, d.incluir_fotos, d.proyecto_id, d.vendedor_id,
 ]);
 
-export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicitudInicial, otInicial, visitaInicial, proyectoInicial, hhInicial, rapidaInicial }: {
+export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicitudInicial, otInicial, visitaInicial, proyectoInicial, hhInicial, informeInicial, rapidaInicial }: {
   id: string | null; clonarDe?: string | null; clienteInicial?: string | null; solicitudInicial?: string | null; otInicial?: string | null; visitaInicial?: string | null; proyectoInicial?: string | null;
   /** Un anteproyecto de la Calculadora HH (hh_calculos.id): la cotización nace con sus trabajos. */
   hhInicial?: string | null;
+  /** Fase 37: un informe de servicio. La cotización nace con lo que se encontró y «Cotizar con IA» lo lee. */
+  informeInicial?: string | null;
   /** Fase 27b: abrir la cotización rápida apenas carga (desde el historial, «Nueva rápida»). */
   rapidaInicial?: boolean;
 }) {
@@ -167,6 +177,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const [abierto, setAbierto] = useState<Record<Bloque, boolean>>({ cliente: true, cotizacion: false, descripcion: true, presentacion: false, aclaraciones: false });
 
   const [modal, setModal] = useState<null | 'revisar' | 'reenviar' | 'aprobar' | 'rechazar' | 'historial' | 'volver' | 'anular' | 'ia' | 'levantamiento' | 'planilla' | 'rapida'>(null);
+  // El informe de donde se cotiza (fase 37): «Cotizar con IA» parte con él.
+  const [desdeInforme, setDesdeInforme] = useState<InformeDelChat | null>(null);
   const [asistente, setAsistente] = useState<{ receta: RecetaCompleta; partidaId: string } | null>(null);
   // Receta nueva armada desde una partida (para usarla solo aquí o guardarla en la biblioteca).
   const [recetaNuevaPara, setRecetaNuevaPara] = useState<string | null>(null);
@@ -302,6 +314,23 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             if (desde.cliente && !nuevo.cliente_id) setBuscaCliente(desde.cliente);
           } catch (e) { toastError('No se pudo traer el anteproyecto: ' + (e instanceof Error ? e.message : '')); }
         }
+        let abrirIA = false;
+        if (informeInicial) {
+          // Desde un informe de servicio (fase 37): el cliente, lo que se encontró y lo que se propone;
+          // y se abre «Cotizar con IA», que lee el informe y pregunta lo que falta para el precio.
+          const inf = await informesServicio.leer(informeInicial).catch(() => null);
+          if (inf) {
+            const enlazar = await faseAplicada(37);
+            Object.assign(nuevo, {
+              cliente_id: nuevo.cliente_id || inf.cliente_id, titulo: nuevo.titulo || tituloCorto(inf.titulo),
+              descripcion_general: introCotizacion(inf),
+              ...(enlazar ? { informe_id: inf.id, incluir_fotos: fotosParaCotizar(inf).length > 0 } : {}),
+            });
+            if (!nuevo.cliente_id && inf.cliente_nombre.trim()) setBuscaCliente(inf.cliente_nombre.trim());
+            setDesdeInforme(informeParaChat(inf, true));
+            abrirIA = true;
+          } else toastError('No se pudo abrir el informe: revisa que exista y que tengas acceso a él.');
+        }
         // La visita (agenda): la pedida, o la última realizada de la solicitud. Lo que se vio va a la
         // introducción y sus fotos, al PDF.
         let visita: { id: string; fecha: string; direccion: string | null; titulo: string; cliente_id: string | null; notas_visita?: string | null; fotos?: { path: string }[]; informe?: InformeLleno | null } | null = null;
@@ -325,6 +354,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           });
         }
         setD(nuevo); setGuardadaHuella(huella({ ...nuevo, partidas: [] }));
+        if (abrirIA) setModal('ia');
       } catch (e) {
         if (faltaFase4(e)) setFalta(true); else toastError('No se pudo abrir el cotizador: ' + (e instanceof Error ? e.message : ''));
       } finally { if (vivo) setCargando(false); }
@@ -647,7 +677,16 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     return { neto: r.totales.neto, iva: r.totales.iva, total: r.totales.total, porPartida: conv.partidas.map(p => r.partidas.get(p.id)?.neto || 0) };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- convertirIA se rehace en cada render; depende de lo que se lista
   }, [catalogo, d.moneda, d.valor_uf, ajustes]);
+  /** «Cotizar con IA». Si la cotización salió de un informe, el chat ofrece partir con él. */
+  const abrirIA = () => {
+    setModal('ia');
+    if (!d.informe_id || desdeInforme?.id === d.informe_id) return;
+    informesServicio.leer(d.informe_id).then(i => { if (i) setDesdeInforme(informeParaChat(i, false)); }).catch(() => {});
+  };
+  // Al cerrar el chat, el informe ya no se lee solo al volver a abrirlo.
+  const cerrarIA = () => { setModal(null); setDesdeInforme(x => x && { ...x, empezar: false }); };
   const insertarConversa = (partidasIA: PartidaIAResuelta[], supuestos: string[]) => {
+    setDesdeInforme(x => x && { ...x, empezar: false });
     insertarIA(partidasIA);
     if (supuestos.length) {
       const bloque = `**Consideraciones:**\n${supuestos.map(s => `- ${s}`).join('\n')}`;
@@ -707,6 +746,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       solicitud_id: x.solicitud_id || null, levantamiento_id: x.levantamiento_id || null, incluir_fotos: !!x.incluir_fotos,
       ...(x.ot_id ? { ot_id: x.ot_id } : {}),
       ...(x.agendamiento_id ? { agendamiento_id: x.agendamiento_id } : {}),
+      ...(x.informe_id ? { informe_id: x.informe_id } : {}),
       ...(ajustes && 'plan_cobro' in ajustes ? { plan_cobro: x.plan_cobro ?? ajustes.plan_cobro ?? null } : {}),
       // Fase 27: la utilidad del proyecto queda guardada en la cotización (no cambia si después cambian los Ajustes).
       ...(fase27 ? { utilidades: x.utilidades ?? utilidadesDelProyecto(null, ajustes?.utilidad_por_tipo), tipo_trabajo: x.tipo_trabajo || null } : {}),
@@ -778,7 +818,11 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const armarPDF = async (doc: CotizacionDoc, marca: 'BORRADOR' | 'ANULADA' | null) => {
     if (!empresa) throw new Error('Falta la empresa emisora.');
     let fotos: { url: string; caption: string }[] = [];
-    if (doc.incluir_fotos && doc.agendamiento_id) {
+    if (doc.incluir_fotos && doc.informe_id) {
+      // Las fotos de los puntos por resolver del informe técnico, con su descripción.
+      const inf = await informesServicio.leer(doc.informe_id).catch(() => null);
+      fotos = inf ? await fotosService.paraPDF(fotosParaCotizar(inf)).catch(() => []) : [];
+    } else if (doc.incluir_fotos && doc.agendamiento_id) {
       const v = (await supabase.from('agendamientos').select('fotos').eq('id', doc.agendamiento_id).maybeSingle()).data as { fotos?: { path: string; caption: string }[] } | null;
       // Más las fotos de los informes de la visita (fase 11).
       const infs = ((await supabase.from('informes_visita').select('*').eq('agendamiento_id', doc.agendamiento_id).order('folio')).data || []) as InformeLleno[];
@@ -800,6 +844,10 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     if (doc.solicitud_id && datoEncabezadoVisible(ajustes?.pdf_diseno?.encabezado, 'referencia')) {
       const s = (await supabase.from('solicitudes').select('folio').eq('id', doc.solicitud_id).maybeSingle()).data as { folio: number } | null;
       if (s?.folio) referencia = `Solicitud SOL-${String(s.folio).padStart(4, '0')}`;
+    }
+    if (!referencia && doc.informe_id && datoEncabezadoVisible(ajustes?.pdf_diseno?.encabezado, 'referencia')) {
+      const i = (await supabase.from('informes_servicio').select('folio').eq('id', doc.informe_id).maybeSingle()).data as { folio: number } | null;
+      if (i?.folio) referencia = `Informe técnico ${folioServicio(i.folio)}`;
     }
     return pdf(
       <CotizacionPDF doc={doc} cliente={cli} empresa={empresa} vendedor={vendedor}
@@ -1075,7 +1123,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => agregarPartida('cargo')} title="Traslado, logística, viático… Se cobra tal cual: monto fijo o un % de la cotización"><Plus size={14} /> Cargo operacional</button>
           <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => setModal('rapida')}
             title="Equipo, materiales y operación en pocos pasos, con el semáforo de rentabilidad"><Zap size={14} /> Cotización rápida</button>
-          <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => setModal('ia')}><Sparkles size={14} /> Cotizar con IA</button>
+          <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={abrirIA}><Sparkles size={14} /> Cotizar con IA</button>
           <button className="btn btn-ghost" style={{ justifyContent: 'flex-start' }} onClick={() => setModal('planilla')}
             title="Partidas, ítems con costo, textos y plan desde un Excel"><FileSpreadsheet size={14} /> Importar planilla</button>
           {d.agendamiento_id && <button className="btn btn-ghost" style={{ justifyContent: 'flex-start', borderColor: 'var(--y-brand)' }} onClick={() => setModal('levantamiento')}
@@ -1282,16 +1330,17 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                     {proyectos.filter(p => !d.cliente_id || !p.cliente_id || p.cliente_id === d.cliente_id || p.id === d.proyecto_id).map(p => <option key={p.id} value={p.id}>{folioProyecto(p.folio)} · {p.nombre}</option>)}
                   </select></label>
               )}
-              {(d.solicitud_id || d.levantamiento_id || d.ot_id || d.agendamiento_id) && (
+              {(d.solicitud_id || d.levantamiento_id || d.ot_id || d.agendamiento_id || d.informe_id) && (
                 <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span style={etiqueta}>Origen</span>
                   {d.ot_id && <Link href={`/ordenes/${d.ot_id}`}>Viene de una OT: al aprobarse, el trabajo sigue en ella</Link>}
                   {d.solicitud_id && <Link href="/solicitudes">Viene de una solicitud</Link>}
                   {d.agendamiento_id && <Link href="/agenda">Viene de una visita de la agenda</Link>}
-                  {(d.levantamiento_id || d.ot_id || d.agendamiento_id) && (
+                  {d.informe_id && <Link href={`/informes/${d.informe_id}`}>Viene de un informe técnico{desdeInforme?.id === d.informe_id ? ` (${folioServicio(desdeInforme.folio)})` : ''}</Link>}
+                  {(d.levantamiento_id || d.ot_id || d.agendamiento_id || d.informe_id) && (
                     <label style={{ display: 'flex', gap: 6, alignItems: 'center', color: 'var(--text)' }}>
                       <input type="checkbox" checked={!!d.incluir_fotos} onChange={e => set({ incluir_fotos: e.target.checked })} style={{ accentColor: 'var(--y-brand)' }} />
-                      {d.ot_id || d.agendamiento_id ? 'Incluir las fotos de la visita en el PDF' : 'Incluir las fotos del levantamiento en el PDF'}
+                      {d.informe_id ? 'Incluir las fotos del informe en el PDF' : d.ot_id || d.agendamiento_id ? 'Incluir las fotos de la visita en el PDF' : 'Incluir las fotos del levantamiento en el PDF'}
                     </label>
                   )}
                 </div>
@@ -1508,7 +1557,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             success('Partidas creadas: ajústalas como cualquier otra');
           }} />
       )}
-      {modal === 'ia' && <CotizarIAConversa moneda={d.moneda} catalogo={catalogo} recetas={recetas} previsualizar={previsualizarIA} onInsertar={insertarConversa} onClose={() => setModal(null)} guardarComo={id || 'nueva'}
+      {modal === 'ia' && <CotizarIAConversa moneda={d.moneda} catalogo={catalogo} recetas={recetas} previsualizar={previsualizarIA} onInsertar={insertarConversa} onClose={cerrarIA} guardarComo={id || (informeInicial ? `informe-${informeInicial}` : 'nueva')} informe={desdeInforme}
         contexto={[d.titulo?.trim(), textoPlano(d.descripcion_general).trim()].filter(Boolean).join('. ').slice(0, 1500)} />}
       {(modal === 'revisar' || modal === 'reenviar') && cot && (
         <RevisarYEnviar avisos={modal === 'reenviar' ? [] : avisos} reenvio={modal === 'reenviar'}

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { sesionConPermisos, tienePermiso, noAutorizado, sinPermiso } from '@/lib/authServidor';
 import { generarJSON } from '@/lib/ia';
-import { normalizarComponentes, normalizarTurno, type CandidatoProducto, type CandidatoReceta, type MensajeIA, type PlanPartida } from '@/lib/cotizador/iaConversacion';
+import { MAX_MENSAJE, MAX_REQUERIMIENTO, normalizarComponentes, normalizarTurno, type CandidatoProducto, type CandidatoReceta, type MensajeIA, type PlanPartida } from '@/lib/cotizador/iaConversacion';
 import { pedidoConversar, pedidoPartida, SCHEMA_CONVERSAR, SCHEMA_PARTIDA, SYSTEM_CONVERSAR, SYSTEM_PARTIDA } from '@/lib/cotizador/iaConversacionPrompt';
 
 /**
@@ -43,8 +43,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, componentes });
     }
 
-    const mensajes: MensajeIA[] = (Array.isArray(body.mensajes) ? body.mensajes : []).slice(-24)
-      .map((m: { rol?: string; texto?: string }) => ({ rol: m?.rol === 'asistente' ? 'asistente' as const : 'usuario' as const, texto: texto(m?.texto, 3000) }))
+    // El primero es el requerimiento (puede ser un informe técnico completo): siempre va, con lo último.
+    const todos = (Array.isArray(body.mensajes) ? body.mensajes : []) as { rol?: string; texto?: string }[];
+    const mensajes: MensajeIA[] = (todos.length > 24 ? [todos[0], ...todos.slice(-23)] : todos)
+      .map((m, k) => ({ rol: m?.rol === 'asistente' ? 'asistente' as const : 'usuario' as const, texto: texto(m?.texto, k ? MAX_MENSAJE : MAX_REQUERIMIENTO) }))
       .filter(m => m.texto.trim());
     if (!mensajes.length || mensajes[0].rol !== 'usuario' || mensajes[0].texto.trim().length < 5) return error('Escribe el requerimiento para empezar.', 400);
     const recetas = (Array.isArray(body.recetas) ? body.recetas : []).map(r => texto(r, 80)).filter(Boolean);

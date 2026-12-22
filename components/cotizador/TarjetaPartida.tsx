@@ -342,7 +342,7 @@ export default function TarjetaPartida(props: {
                 : instalacion ? 'Busca arriba lo que lleva: cada producto trae su instalación.' : 'Busca arriba los productos que se venden.'}
             </p>
           ) : (
-            <div className={tp.lineas}><div className={verCostos ? tp.conCostos : tp.sinCostos} style={{ '--cols': cols } as React.CSSProperties}>
+            <div className={tp.lineas}><div style={{ '--cols': cols } as React.CSSProperties}>
               <div className={`${tp.grilla} ${tp.cabecera}`} style={{ padding: '0.45rem 0.7rem', borderBottom: '1px solid var(--border2)', borderLeft: '3px solid transparent' }}>
                 <span style={{ ...th, textAlign: 'left' }}>Descripción</span>
                 <span style={{ ...th, textAlign: 'left' }}>Cantidad</span>
@@ -456,7 +456,8 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
   // Lo que suma la fila: con la instalación plegada, el producto más su mano de obra.
   const netoFila = delGrupo && fila ? fila.neto : c?.neto;
   const brutoFila = delGrupo && fila ? fila.subtotal : c?.subtotal;
-  const der: React.CSSProperties = { textAlign: 'right', fontSize: 'var(--fs-md)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', paddingTop: '0.4rem' };
+  // Los valores que no se escriben (con tp.valor quedan a la altura del número de los campos).
+  const der: React.CSSProperties = { fontSize: 'var(--fs-md)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
   const nota: React.CSSProperties = { display: 'block', fontSize: 'var(--fs-xs)', fontWeight: 400, color: 'var(--muted)', whiteSpace: 'nowrap' };
   const etiqueta: React.CSSProperties = { borderRadius: 4, padding: '0 4px', fontWeight: 600 };
   const unidades = UNIDADES_ITEM.includes(l.unidad) || !l.unidad ? UNIDADES_ITEM : [l.unidad, ...UNIDADES_ITEM];
@@ -542,7 +543,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
           <div className={tp.recurso}>
             <select value={l.recurso || ''} disabled={!editable} aria-label="De quién son las horas" title="Propias: las de los socios o el personal que se cobra"
               onChange={e => acc.cambiar(l.id, { recurso: (e.target.value || null) as Linea['recurso'] })}
-              className={`input ${tp.recursoSelect}`} style={campoChico}>
+              className={`input ${tp.recursoSelect}`}>
               <option value="">¿Propias o externas?</option>
               <option value="propio">Horas propias</option>
               <option value="externo">Horas externas</option>
@@ -578,7 +579,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
         {editable && !pctCargo
           ? <div data-celda="Monto unit."><CeldaNum valor={l.costo} etiqueta="Monto unitario del cargo (neto)" onCambiar={v => acc.cambiar(l.id, { costo: v ?? 0, ganancia: 0 })}
             prefijo={moneda === 'UF' ? 'UF' : '$'} decimales={moneda === 'UF' ? 4 : 0} /></div>
-          : <span data-celda="Monto unit." style={der} title={pctCargo ? 'Calculado: se pone al día solo' : undefined}>{formatMonto(c?.precio, moneda, true)}</span>}
+          : <span data-celda="Monto unit." className={tp.valor} style={der} title={pctCargo ? 'Calculado: se pone al día solo' : undefined}>{formatMonto(c?.precio, moneda, true)}</span>}
         {verCostos && <span />}
       </> : verCostos ? (editable ? <>
         <div data-celda="Costo unit.">
@@ -591,15 +592,15 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
         <div data-celda="Utilidad"><CeldaNum valor={c?.margenReal} decimales={1} sufijo="%" etiqueta="Utilidad: de lo que paga el cliente, qué parte queda para InnVolt" color={bajoCosto ? 'var(--danger)' : undefined}
           onCambiar={v => { if (v !== null) acc.ajustar(l.id, { ganancia: gananciaParaUtilidad(v, l.descuento) }); }} /></div>
       </> : <>
-        <span data-celda="Costo unit." style={{ ...der, color: 'var(--muted)' }}>{formatMonto(l.costo, moneda, true)}{costoConIva && <span style={nota}>con IVA adentro</span>}
+        <span data-celda="Costo unit." className={tp.valor} style={{ ...der, color: 'var(--muted)' }}>{formatMonto(l.costo, moneda, true)}{costoConIva && <span style={nota}>con IVA adentro</span>}
           <NotaImprevistos l={l} moneda={moneda} /></span>
-        <span data-celda="Utilidad" style={{ ...der, color: bajoCosto ? 'var(--danger)' : 'var(--muted)', fontWeight: bajoCosto ? 700 : 400 }}>{porcentaje(c?.margenReal)}</span>
+        <span data-celda="Utilidad" className={tp.valor} style={{ ...der, color: bajoCosto ? 'var(--danger)' : 'var(--muted)', fontWeight: bajoCosto ? 700 : 400 }}>{porcentaje(c?.margenReal)}</span>
       </>) : (
-        <span data-celda="Precio unit." style={der}>{formatMonto(c?.precio, moneda, true)}</span>
+        <span data-celda="Precio unit." className={tp.valor} style={der}>{formatMonto(c?.precio, moneda, true)}</span>
       )}
 
-      {/* Subtotal: precio × cantidad, antes del descuento */}
-      <span data-celda="Subtotal" style={{ ...der, color: esLigada ? 'var(--muted)' : 'var(--text)' }}>
+      {/* Subtotal: precio × cantidad, antes del descuento (en la ficha sale solo si hay descuento) */}
+      <span data-celda="Subtotal" data-igual={Math.abs((brutoFila ?? 0) - (netoFila ?? 0)) < 0.005 ? '' : undefined} className={tp.valor} style={{ ...der, color: esLigada ? 'var(--muted)' : 'var(--text)' }}>
         {formatMonto(brutoFila, moneda)}
         {delGrupo && fila && <span style={nota}>con instalación</span>}
       </span>
@@ -607,7 +608,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
       {/* Descuento */}
       <span data-celda="Desc.">
         {esCargo ? (
-          <span style={{ ...der, display: 'block', color: 'var(--muted)' }} title="Un cargo operacional no lleva descuento">—</span>
+          <span className={tp.valor} style={{ ...der, display: 'block', color: 'var(--muted)' }} title="Un cargo operacional no lleva descuento">—</span>
         ) : variosDesc ? (
           <button type="button" onClick={onDesplegar} title="El producto y su instalación llevan distinto descuento: despliégala para cambiar cada uno"
             style={{ width: '100%', border: '1px dashed var(--border2)', borderRadius: 6, background: 'none', fontSize: 'var(--fs-xs)', color: 'var(--muted)', cursor: 'pointer', padding: '0.4rem 0.3rem' }}>varios</button>
@@ -621,12 +622,12 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
       </span>
 
       {/* Total de la línea: con su descuento (neto; el IVA se suma en el total de la cotización) */}
-      <span data-celda="Total" style={{ ...der, fontWeight: esLigada ? 400 : 700, color: esLigada ? 'var(--muted)' : 'var(--text)' }}>
+      <span data-celda="Total" className={tp.valor} style={{ ...der, fontWeight: esLigada ? 400 : 700, color: esLigada ? 'var(--muted)' : 'var(--text)' }}>
         {formatMonto(netoFila, moneda)}
       </span>
 
       {/* IVA: lleva IVA o es exento */}
-      <label data-celda="IVA" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, paddingTop: '0.35rem', cursor: editable ? 'pointer' : 'default' }}
+      <label data-celda="IVA" className={tp.iva} style={{ cursor: editable ? 'pointer' : 'default' }}
         title={exenta ? 'Exento: va al total sin IVA. Márcalo para que lleve IVA 19 %' : 'Lleva IVA 19 %. Desmárcalo si es exento'}>
         <input type="checkbox" disabled={!editable} aria-label="Lleva IVA" checked={!exenta}
           onChange={e => {
@@ -638,7 +639,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
       </label>
 
       {/* Más acciones (y Quitar a la vista) */}
-      <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+      <span className={tp.acciones}>
         {editable && (
           <MenuAcciones etiqueta="Más acciones de la línea" ancho={250}>
             {cerrar => (<>
