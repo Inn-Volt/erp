@@ -155,7 +155,7 @@ function SolicitudModal({ solicitud, clientes, createdBy, onClose, onSaved }: {
 
   return (
     <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 560, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+      <div role="dialog" aria-modal="true" aria-label={solicitud ? 'Editar solicitud' : 'Nueva solicitud'} className="modal-box" style={{ maxWidth: 560, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0 }}><Inbox size={13} /> {solicitud ? 'Editar solicitud' : 'Nueva solicitud'}</p>
           <button aria-label="Cerrar" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={16} /></button>
@@ -204,7 +204,7 @@ function SolicitudModal({ solicitud, clientes, createdBy, onClose, onSaved }: {
             </div>
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Contacto</label>
-              <input className="input" value={contacto} onChange={e => setContacto(e.target.value)} placeholder="Nombre de contacto" />
+              <input aria-label="Contacto" className="input" value={contacto} onChange={e => setContacto(e.target.value)} placeholder="Nombre de contacto" />
             </div>
           </div>
 
@@ -230,16 +230,16 @@ function SolicitudModal({ solicitud, clientes, createdBy, onClose, onSaved }: {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '1rem' }}>
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Teléfono / WhatsApp</label>
-              <input className="input" type="tel" value={telefono} onChange={e => setTelefono(e.target.value)} placeholder="+56 9 …" />
+              <input aria-label="Teléfono / WhatsApp" className="input" type="tel" value={telefono} onChange={e => setTelefono(e.target.value)} placeholder="+56 9 …" />
             </div>
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Correo</label>
-              <input className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="contacto@empresa.cl" />
+              <input aria-label="Correo" className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="contacto@empresa.cl" />
             </div>
             {fase15 && (
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>¿Cómo llegó?</label>
-                <select className="input" value={origen} onChange={e => setOrigen(e.target.value)}>
+                <select aria-label="¿Cómo llegó?" className="input" value={origen} onChange={e => setOrigen(e.target.value)}>
                   <option value="">Sin indicar</option>
                   {ORIGENES.map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
@@ -248,12 +248,12 @@ function SolicitudModal({ solicitud, clientes, createdBy, onClose, onSaved }: {
           </div>
           <div>
             <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Dirección del trabajo</label>
-            <input className="input" value={direccion} onChange={e => setDireccion(e.target.value)} placeholder="Calle, número, comuna" />
+            <input aria-label="Dirección del trabajo" className="input" value={direccion} onChange={e => setDireccion(e.target.value)} placeholder="Calle, número, comuna" />
           </div>
 
           <div>
             <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Descripción del requerimiento *</label>
-            <textarea className="input" value={descripcion} onChange={e => setDescripcion(e.target.value)} rows={4} required
+            <textarea aria-label="Descripción del requerimiento" className="input" value={descripcion} onChange={e => setDescripcion(e.target.value)} rows={4} required
               placeholder="Ej: Cliente necesita instalar control de acceso para una entrada vehicular y dos puertas peatonales." style={{ resize: 'vertical' }} />
           </div>
 
@@ -277,24 +277,24 @@ function SolicitudModal({ solicitud, clientes, createdBy, onClose, onSaved }: {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Prioridad</label>
-              <select className="input" value={prioridad} onChange={e => setPrioridad(e.target.value as PrioridadSolicitud)}>
+              <select aria-label="Prioridad" className="input" value={prioridad} onChange={e => setPrioridad(e.target.value as PrioridadSolicitud)}>
                 {PRIORIDADES.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
             </div>
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Fecha requerida</label>
-              <input className="input" type="date" value={fechaReq} onChange={e => setFechaReq(e.target.value)} />
+              <input aria-label="Fecha requerida" className="input" type="date" value={fechaReq} onChange={e => setFechaReq(e.target.value)} />
             </div>
           </div>
 
           <div>
             <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Información adicional</label>
-            <textarea className="input" value={infoAdic} onChange={e => setInfoAdic(e.target.value)} rows={2}
+            <textarea aria-label="Información adicional" className="input" value={infoAdic} onChange={e => setInfoAdic(e.target.value)} rows={2}
               placeholder="Datos técnicos conocidos, condiciones del sitio, etc." style={{ resize: 'vertical' }} />
           </div>
           <div>
             <label className="label-muted" style={{ display: 'block', marginBottom: '0.4rem' }}>Observaciones</label>
-            <textarea className="input" value={obs} onChange={e => setObs(e.target.value)} rows={2} placeholder="Notas internas" style={{ resize: 'vertical' }} />
+            <textarea aria-label="Observaciones" className="input" value={obs} onChange={e => setObs(e.target.value)} rows={2} placeholder="Notas internas" style={{ resize: 'vertical' }} />
           </div>
 
           </div>{/* fin cuerpo scrollable */}
@@ -497,7 +497,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
                 {/* Agregar info y reanalizar */}
                 <div>
                   <p className="label-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: '0.3rem' }}>Agregar información y reanalizar</p>
-                  <textarea className="input" value={infoExtra} onChange={e => setInfoExtra(e.target.value)} rows={2}
+                  <textarea aria-label="Información para volver a analizar" className="input" value={infoExtra} onChange={e => setInfoExtra(e.target.value)} rows={2}
                     placeholder="Ej: son 2 puertas peatonales, cableado aprox. 30 m, hay canalización EMT existente…" style={{ resize: 'vertical' }} />
                   <button onClick={() => analizar(true)} disabled={analizando || !infoExtra.trim()} className="btn btn-ghost btn-sm" style={{ marginTop: '0.4rem' }}>
                     {analizando ? <Loader2 size={12} className="iv-spin" /> : <Sparkles size={12} />} Reanalizar con IA
@@ -689,7 +689,7 @@ export default function SolicitudesPage() {
           <Fila key={s.id} onClick={() => setDetalle(s)} folio={folioSol(s)} titulo={s.descripcion}
             detalle={<>{s.clientes?.nombre_cliente || 'Sin cliente'} · {formatDate(s.created_at)}{s.cotizacion_id && s.cotizaciones?.folio ? ` · ${formatFolio(s.cotizaciones.folio)}` : ''}</>}
             lado={<><EstadoBadge estado={s.estado} />
-              {(s.prioridad === 'Urgente' || s.prioridad === 'Alta') && <small style={{ color: 'var(--danger)' }}>Prioridad {s.prioridad.toLowerCase()}</small>}</>} />
+              {(s.prioridad === 'Urgente' || s.prioridad === 'Alta') && <small style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)' }}>Prioridad {s.prioridad.toLowerCase()}</small>}</>} />
         ))}
         <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--border2)', color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
           {filtered.length} solicitud{filtered.length !== 1 ? 'es' : ''}

@@ -15,7 +15,7 @@
 
 import type { Movimiento, TipoCosto } from '@/lib/controlProyecto';
 import type { Linea } from '@/lib/cotizador/tipos';
-import { HORAS_JORNADA } from '@/lib/analisisProyecto';
+import { HORAS_JORNADA } from '@/lib/anteproyecto';
 
 const n = (v: unknown) => Number(v) || 0;
 

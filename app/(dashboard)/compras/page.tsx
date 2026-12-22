@@ -33,6 +33,7 @@ import LeerDocumentoIA from '@/components/LeerDocumentoIA';
 import LineasDocumento, { nuevaLineaDocumento } from '@/components/LineasDocumento';
 import { anteproyectoService, type LineaDocumentoEdit } from '@/services/anteproyecto';
 import type { LecturaDocumento } from '@/lib/leerDocumento';
+import { abrirVentana } from '@/lib/abrirVentana';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
@@ -125,7 +126,7 @@ function FormCompra({ compra, destinos, proveedores, destinoInicial, onClose, on
 
   return (
     <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 620, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
+      <div role="dialog" aria-modal="true" aria-label={compra ? 'Editar compra' : 'Nueva compra'} className="modal-box" style={{ maxWidth: 620, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0, flex: 1 }}><ShoppingCart size={15} /> {compra ? 'Editar compra' : 'Nueva compra'}</p>
           <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={17} /></button>
@@ -202,7 +203,7 @@ function FormCompra({ compra, destinos, proveedores, destinoInicial, onClose, on
           <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}><Paperclip size={13} /> {archivo ? archivo.name : d.archivo_path ? 'Cambiar respaldo' : 'Adjuntar foto o PDF'}
               <input type="file" accept="image/*,application/pdf" hidden onChange={e => setArchivo(e.target.files?.[0] || null)} /></label>
-            {d.archivo_path && !archivo && <button type="button" className="btn btn-ghost btn-sm" onClick={async () => { const u = await comprasService.urlArchivo(d.archivo_path!); if (u) window.open(u, '_blank'); }}>
+            {d.archivo_path && !archivo && <button type="button" className="btn btn-ghost btn-sm" onClick={async () => { const u = await comprasService.urlArchivo(d.archivo_path!); if (u) abrirVentana(u); }}>
               <FileText size={13} /> Ver respaldo</button>}
             <LeerDocumentoIA archivo={archivo} onLeido={aplicarIA} />
           </div>
@@ -333,8 +334,8 @@ function ComprasContent() {
         <BarraLista busca={busca} onBusca={setBusca} placeholder="Proveedor, RUT, N° o detalle…">
           <Segmentos valor={vista} onCambio={setVista} opciones={[{ clave: 'mes', texto: 'Por mes' }, { clave: 'por_pagar', texto: 'Por pagar', cuenta: porPagar.length }]} />
           {vista === 'mes' && (
-            <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-              <input className="input" type="month" value={mes} onChange={e => setMes(e.target.value)} style={{ width: 160 }} aria-label="Mes" />
+            <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+              <input className="input" type="month" value={mes} onChange={e => setMes(e.target.value)} style={{ width: 205 }} aria-label="Mes" />
               {mes && <button className="btn btn-ghost btn-sm" onClick={() => setMes('')}>Todos los meses</button>}
             </span>
           )}
@@ -370,7 +371,7 @@ function ComprasContent() {
                       {c.pagada ? `Pagada${c.fecha_pago ? ` ${formatDate(c.fecha_pago)}` : ''}` : vencida ? `Vencida ${formatDate(c.vencimiento)}` : c.vencimiento ? `Vence ${formatDate(c.vencimiento)}` : 'Por pagar'}</Chip></button>
                   )}
                   {c.archivo_path && <button className="btn btn-ghost btn-xs" aria-label="Ver respaldo" title="Ver respaldo"
-                    onClick={async () => { const u = await comprasService.urlArchivo(c.archivo_path!); if (u) window.open(u, '_blank'); }}><FileText size={13} /></button>}
+                    onClick={async () => { const u = await comprasService.urlArchivo(c.archivo_path!); if (u) abrirVentana(u); }}><FileText size={13} /></button>}
                   {gestiona && <button className="btn btn-ghost btn-xs" aria-label="Editar" onClick={() => setForm({ compra: c })}><Pencil size={13} /></button>}
                   {gestiona && <button className="btn btn-ghost btn-xs" aria-label="Eliminar" onClick={() => eliminar(c)}><Trash2 size={13} /></button>}
                 </span>

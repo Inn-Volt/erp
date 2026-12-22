@@ -19,7 +19,7 @@ import { folioProyecto } from '@/services/fase5';
 import { libroDelFondo, type FilaLibro } from '@/lib/fondos';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
-import { fechaLocal } from '@/utils';
+import { fechaLocal, nombreArchivo } from '@/utils';
 
 /** Cómo quedan el fondo y lo que se le debe al cerrar el día `hasta` (inclusive). */
 export function saldosAl(libro: FilaLibro[], hasta: string): { fondo: number; deuda: number } {
@@ -70,7 +70,7 @@ export default function DescargarRendicion({ uid, nombre, onCerrar }: { uid: str
           movimientos: movs.filter(m => m.fecha >= desde && m.fecha <= hasta).reverse(), gastos: filas,
         }} />,
       ).toBlob();
-      saveAs(blob, `Rendicion_${nombre.replace(/[^\w]+/g, '_').slice(0, 30)}_${desde}_a_${hasta}.pdf`);
+      saveAs(blob, `Rendicion_${nombreArchivo(nombre).slice(0, 30)}_${desde}_a_${hasta}.pdf`);
       success('Rendición descargada');
       onCerrar();
     } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo armar la rendición'); }

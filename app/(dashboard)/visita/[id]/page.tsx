@@ -186,7 +186,7 @@ export default function VisitaPage() {
       {puedeTrabajar && !cerrada && pideMotivo && (
         <div className="panel-y" style={{ padding: '1rem', marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6, background: 'var(--y-soft)' }}>
           <label className="label-muted" style={{ color: 'var(--text)' }}>No hay un informe completado. ¿Por qué se cierra sin él?</label>
-          <textarea className="input" rows={2} autoFocus value={motivo} onChange={e => setMotivo(e.target.value)}
+          <textarea aria-label="No hay un informe completado. ¿Por qué se cierra sin él?" className="input" rows={2} autoFocus value={motivo} onChange={e => setMotivo(e.target.value)}
             placeholder="Ej.: el cliente no estaba; solo se tomaron medidas; se hará el levantamiento en otra visita…" style={{ resize: 'vertical' }} />
         </div>
       )}

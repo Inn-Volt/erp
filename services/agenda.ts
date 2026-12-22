@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { leerTodo } from '@/lib/leerTodo';
 import type { Agendamiento } from '@/types/agenda';
 
 const SELECT = '*, clientes(*), solicitudes:solicitud_id(id,folio)';
@@ -10,13 +11,10 @@ type NuevoAgendamiento = Omit<
 
 export const agendaService = {
   async getAll(): Promise<Agendamiento[]> {
-    const { data, error } = await supabase
-      .from('agendamientos')
-      .select(SELECT)
-      .order('fecha', { ascending: true })
-      .order('hora_inicio', { ascending: true, nullsFirst: true });
+    const { data, error } = await leerTodo<Agendamiento>((a, b) => supabase.from('agendamientos').select(SELECT)
+      .order('fecha').order('hora_inicio', { ascending: true, nullsFirst: true }).order('id').range(a, b));
     if (error) throw error;
-    return (data || []) as Agendamiento[];
+    return data;
   },
 
   async create(payload: NuevoAgendamiento): Promise<Agendamiento> {

@@ -7,6 +7,8 @@
  *   Lo que se le debe   = lo que puso de su bolsillo − pagos − compensaciones
  */
 
+import { pesos } from '@/lib/pesos';
+
 type TipoMovimiento = 'entrega' | 'devolucion' | 'pago' | 'compensacion' | 'reversa';
 export interface MovimientoFondo {
   id: string; folio: number; usuario_id: string; tipo: TipoMovimiento; monto: number; fecha: string;
@@ -50,7 +52,7 @@ export interface FilaLibro {
 }
 
 const n = (v: number | null | undefined) => Number(v) || 0;
-const clp = (v: number) => `$${Math.round(v).toLocaleString('es-CL')}`;
+
 const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1).replace(/_/g, ' ');
 
 /** El libro: movimientos y gastos por fecha, con el saldo del fondo y de lo que se le debe en cada paso. */
@@ -77,7 +79,7 @@ export function libroDelFondo(movimientos: MovimientoFondo[], gastos: GastoDelFo
     filas.push({
       clave: `g:${g.id}`, fecha: g.fecha, tipo: 'gasto',
       texto: g.descripcion?.trim() || conMayuscula(g.categoria || 'gasto'),
-      detalle: [g.pagado_con === 'empresa' ? 'tarjeta de la empresa' : n(g.monto_fondo) && n(g.monto_propio) ? `${clp(n(g.monto_fondo))} del fondo y ${clp(n(g.monto_propio))} de su bolsillo`
+      detalle: [g.pagado_con === 'empresa' ? 'tarjeta de la empresa' : n(g.monto_fondo) && n(g.monto_propio) ? `${pesos(n(g.monto_fondo))} del fondo y ${pesos(n(g.monto_propio))} de su bolsillo`
         : n(g.monto_propio) ? 'de su bolsillo' : 'del fondo', g.estado === 'observado' ? 'observado' : g.estado === 'reembolsado' ? 'pagado' : ''].filter(Boolean).join(' · '),
       fondo: -n(g.monto_fondo), deuda: propio, gasto: g,
     });

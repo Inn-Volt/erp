@@ -30,7 +30,7 @@ import { datoEncabezadoVisible, TITULO_VALORIZACION, type DatoEncabezado, type H
 import { planActivo, planEnPalabras } from '@/lib/cotizador/planCobro';
 export { DATOS_ENCABEZADO, type DatoEncabezado } from '@/lib/cotizador/tipos';
 import { calcular, cantidadLegible, filasDelCliente, formatMonto, type Resultado } from '@/lib/cotizador/calculo';
-import { formatDate } from '@/utils';
+import { formatDate, nombreArchivo as archivoSeguro } from '@/utils';
 import { logoDocumento } from '@/lib/logoMarca';
 
 // Paleta del kit de marca InnVolt: tinta, amarillo, gris y crema.
@@ -617,4 +617,4 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
 }
 
 export const nombrePDF = (doc: Pick<CotizacionDoc, 'folio' | 'revision'>, cliente?: string | null) =>
-  `Cotizacion_IV-${String(doc.folio).padStart(4, '0')}${doc.revision > 0 ? `-rev${doc.revision}` : ''}${cliente ? '_' + cliente.replace(/[^\w]+/g, '_').slice(0, 40) : ''}.pdf`;
+  `Cotizacion_IV-${String(doc.folio).padStart(4, '0')}${doc.revision > 0 ? `-rev${doc.revision}` : ''}${cliente ? '_' + archivoSeguro(cliente).slice(0, 40) : ''}.pdf`;

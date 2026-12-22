@@ -75,6 +75,7 @@
 .cuenta { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); color: var(--text); }
 .cuenta th, .cuenta td { padding: 0.4rem 0; border-top: 1px solid rgb(var(--line-soft)); text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
 .cuenta thead th, .cuenta thead td { border-top: none; font-size: var(--fs-xs); color: var(--muted); }
+.cuenta :is(th, td) + :is(th, td) { padding-left: 12px; }
 .cuenta tbody th { text-align: left; color: var(--muted); padding-right: 8px; }
 .cuenta .fuerte > * { font-weight: 700; color: var(--text); }
 

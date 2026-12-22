@@ -17,6 +17,7 @@ import { Modal } from '@/components/cotizador/ui';
 import { fondosService, type CuentasDe } from '@/services/fondos';
 import { archivosOT } from '@/services/operacion';
 import { folioMovimiento, libroDelFondo, NOMBRE_MOVIMIENTO, type Cuentas, type FilaLibro, type MovimientoFondo } from '@/lib/fondos';
+import { abrirVentana } from '@/lib/abrirVentana';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
@@ -30,7 +31,7 @@ const valor: React.CSSProperties = { display: 'block', fontSize: 'var(--fs-lg)',
 /** Abre un archivo guardado (boleta o comprobante) en otra pestaña. */
 export async function verArchivo(path: string, onError: (m: string) => void) {
   const u = await archivosOT.urls([path]).catch(() => ({} as Record<string, string>));
-  if (u[path]) window.open(u[path], '_blank'); else onError('No se pudo abrir el archivo');
+  if (u[path]) abrirVentana(u[path]); else onError('No se pudo abrir el archivo');
 }
 
 // ── Mi fondo ──

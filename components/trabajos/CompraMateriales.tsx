@@ -178,7 +178,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
 
   return (
     <div className="modal-overlay" style={{ zIndex: 250 }}>
-      <div className="modal-box" style={{ maxWidth: 860, display: 'flex', flexDirection: 'column', maxHeight: '94vh' }}>
+      <div role="dialog" aria-modal="true" aria-label="Registrar compra de materiales" className="modal-box" style={{ maxWidth: 860, display: 'flex', flexDirection: 'column', maxHeight: '94vh' }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0, flex: 1 }}><Sparkles size={15} /> Registrar compra de materiales · IV-{String(folio).padStart(4, '0')}</p>
           <button onClick={onCerrar} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={17} /></button>

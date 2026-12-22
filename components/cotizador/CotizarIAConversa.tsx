@@ -239,7 +239,7 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
 
   return (
     <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 880, width: 'min(96vw, 880px)', display: 'flex', flexDirection: 'column', height: 'min(88dvh, 840px)' }}>
+      <div role="dialog" aria-modal="true" aria-label="Cotizar con IA" className="modal-box" style={{ maxWidth: 880, width: 'min(96vw, 880px)', display: 'flex', flexDirection: 'column', height: 'min(88dvh, 840px)' }}>
         <div style={{ padding: '0.9rem 1.2rem', borderBottom: '1px solid var(--border2)', display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'var(--fs-sm)', color: 'var(--y)' }}>
             <Sparkles size={15} /> Cotizar con IA {verResumen ? '· resumen antes de agregar' : '· conversación'}
@@ -323,7 +323,7 @@ export default function CotizarIAConversa({ moneda, catalogo, recetas, previsual
             </div>
 
             <div style={{ padding: '0.8rem 1.2rem', borderTop: '1px solid var(--border2)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <textarea className="input" rows={chat.length ? 2 : 3} value={texto} onChange={e => setTexto(e.target.value)} disabled={cargando || armando}
+              <textarea aria-label="Mensaje para la IA" className="input" rows={chat.length ? 2 : 3} value={texto} onChange={e => setTexto(e.target.value)} disabled={cargando || armando}
                 placeholder={chat.length ? 'Escribe algo más o pide un cambio… (Enter para enviar)' : 'Requerimiento: Instalación de tablero…'}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!chat.length) empezar(); else if (preguntasAbiertas) responder(); else escribir(); } }}
                 style={{ resize: 'none' }} autoFocus />

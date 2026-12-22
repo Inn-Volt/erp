@@ -93,7 +93,7 @@ export default function DesdeLevantamiento({ agendaId, catalogo, onInsertar, onC
 
   return (
     <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 980, width: 'min(96vw, 980px)', display: 'flex', flexDirection: 'column' }}>
+      <div role="dialog" aria-modal="true" aria-label="Del levantamiento a la cotización" className="modal-box" style={{ maxWidth: 980, width: 'min(96vw, 980px)', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0, flex: 1 }}><ClipboardList size={14} /> Del levantamiento a la cotización</p>
           <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={16} /></button>

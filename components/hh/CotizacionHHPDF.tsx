@@ -9,6 +9,7 @@
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { EmpresaInfo } from '@/types';
 import type { Entregable } from '@/lib/hh/calculo';
+import { pesos } from '@/lib/pesos';
 
 const INK = '#1a1813';
 const MUTED = '#6b6b6b';
@@ -58,7 +59,7 @@ export interface DatosCotizacionHH {
   urgencia: boolean;
 }
 
-const clp = (v: number) => `$${Math.round(v).toLocaleString('es-CL')}`;
+
 const uf = (v: number) => `${v.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} UF`;
 const cant = (v: number) => v.toLocaleString('es-CL', { maximumFractionDigits: 2 });
 /** El valor de la UF en pesos, con sus decimales: «$41.350,42». */
@@ -113,15 +114,15 @@ export default function CotizacionHHPDF({ datos, empresa }: { datos: DatosCotiza
               <Text style={[s.td, { flex: 1, paddingRight: 8 }]} hyphenationCallback={sinCortar}>{e.descripcion}</Text>
               <Text style={[s.td, s.derecha, { width: 70 }]}>{cant(e.cantidad)}{e.unidad ? ` ${e.unidad}` : ''}</Text>
               <Text style={[s.td, s.derecha, { width: 78 }]}>{uf(e.uf)}</Text>
-              <Text style={[s.td, s.derecha, { width: 88 }]}>{clp(e.clp)}</Text>
+              <Text style={[s.td, s.derecha, { width: 88 }]}>{pesos(e.clp)}</Text>
             </View>
           ))}
 
           <View style={s.totales} wrap={false}>
             <View style={s.totalFila}><Text>Total neto</Text><Text style={{ fontFamily: 'Helvetica-Bold' }}>{uf(datos.netoUF)}</Text></View>
-            <View style={s.totalFila}><Text>Total neto en pesos</Text><Text>{clp(datos.netoCLP)}</Text></View>
-            <View style={s.totalFila}><Text>IVA ({Math.round(datos.ivaPct * 100)} %)</Text><Text>{clp(datos.iva)}</Text></View>
-            <View style={s.totalFinal}><Text style={{ fontFamily: 'Helvetica-Bold' }}>Total</Text><Text style={{ fontFamily: 'Helvetica-Bold' }}>{clp(datos.total)}</Text></View>
+            <View style={s.totalFila}><Text>Total neto en pesos</Text><Text>{pesos(datos.netoCLP)}</Text></View>
+            <View style={s.totalFila}><Text>IVA ({Math.round(datos.ivaPct * 100)} %)</Text><Text>{pesos(datos.iva)}</Text></View>
+            <View style={s.totalFinal}><Text style={{ fontFamily: 'Helvetica-Bold' }}>Total</Text><Text style={{ fontFamily: 'Helvetica-Bold' }}>{pesos(datos.total)}</Text></View>
           </View>
 
           <View style={s.nota} wrap={false}>

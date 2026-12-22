@@ -106,7 +106,8 @@ export function Fila({ href, onClick, folio, icono, titulo, detalle, lado, accio
   if (acciones) {
     return (
       <div className={s.fila}>
-        {href ? <Link href={href} style={{ display: 'contents', color: 'inherit', textDecoration: 'none' }}>{dentro}</Link> : dentro}
+        {href ? <Link href={href} className={s.filaAbre}>{dentro}</Link>
+          : onClick ? <button type="button" onClick={onClick} className={s.filaAbre}>{dentro}</button> : dentro}
         {acciones}
       </div>
     );

@@ -111,7 +111,7 @@ export default function CotizacionRapida({ catalogo, moneda, valorUf, utilidades
 
       <section className={s.paso}>
         <h3>3. Materiales</h3>
-        <textarea className="input" rows={3} value={lista} onChange={e => setLista(e.target.value)}
+        <textarea aria-label="Materiales, uno por línea" className="input" rows={3} value={lista} onChange={e => setLista(e.target.value)}
           placeholder={'Pega una lista (una cosa por línea):\n12 enchufes dobles\ntablero 12 polos x 1'} />
         <div className={s.acciones}>
           <button type="button" className="btn btn-ghost btn-sm" disabled={!lista.trim()} onClick={buscarLista}><Search size={13} /> Buscar en la biblioteca</button>

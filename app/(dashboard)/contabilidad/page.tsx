@@ -147,9 +147,9 @@ export default function ContabilidadPage() {
         subtitle="Libro de ventas, libro de compras e IVA del mes, listos para el contador."
         actions={<button className="btn btn-primary" onClick={exportar} disabled={cargando}><Download size={14} /> Excel para el contador</button>} />
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <button className="btn btn-ghost btn-sm" onClick={() => setMes(m => moverMes(m, -1))} aria-label="Mes anterior"><ChevronLeft size={15} /></button>
-        <input className="input" type="month" value={mes} onChange={e => e.target.value && setMes(e.target.value)} style={{ width: 170 }} aria-label="Mes" />
+        <input className="input" type="month" value={mes} onChange={e => e.target.value && setMes(e.target.value)} style={{ width: 205 }} aria-label="Mes" />
         <button className="btn btn-ghost btn-sm" onClick={() => setMes(m => moverMes(m, 1))} aria-label="Mes siguiente" disabled={mes >= mesDe(fechaLocal())}><ChevronRight size={15} /></button>
         <b style={{ color: 'var(--text)', textTransform: 'capitalize' }}>{nombreMes(mes)}</b>
       </div>

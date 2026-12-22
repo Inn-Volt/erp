@@ -156,11 +156,11 @@ export default function RolesPage() {
                   <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 8 }}>
                     <div>
                       <label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Nombre</label>
-                      <input className="input" value={nombre} disabled={!puedeCambiar} onChange={e => setNombre(e.target.value)} placeholder="Por ejemplo: Ventas en terreno" style={{ maxWidth: 420 }} />
+                      <input aria-label="Nombre" className="input" value={nombre} disabled={!puedeCambiar} onChange={e => setNombre(e.target.value)} placeholder="Por ejemplo: Ventas en terreno" style={{ maxWidth: 420 }} />
                     </div>
                     <div>
                       <label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Descripción</label>
-                      <input className="input" value={descripcion} disabled={!puedeCambiar} onChange={e => setDescripcion(e.target.value)} placeholder="Para qué sirve este rol" />
+                      <input aria-label="Descripción" className="input" value={descripcion} disabled={!puedeCambiar} onChange={e => setDescripcion(e.target.value)} placeholder="Para qué sirve este rol" />
                     </div>
                   </div>
                   {rol && puedeCambiar && (

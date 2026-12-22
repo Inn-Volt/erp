@@ -8,6 +8,7 @@ import type { CotizacionDoc } from './tipos';
 import type { Resultado } from './calculo';
 import { revisarPlan } from './planCobro';
 import { textoSemaforo, type Rentabilidad } from './rentabilidad';
+import { pesos } from '@/lib/pesos';
 
 /** `confirmar`: rojo que se puede enviar igual si se confirma (p. ej. vender con pérdida a sabiendas). */
 export interface Aviso { nivel: 'rojo' | 'ambar'; texto: string; ir?: string; confirmar?: 'perdida' }
@@ -81,7 +82,6 @@ export function revisar(doc: CotizacionDoc, r: Resultado, cliente: Cliente | nul
   // Fase 27: ¿cubre la empresa? Solo avisa (ámbar), para quien cotiza viendo costos.
   const rt = extra.esQuienCotiza ? extra.rentabilidad : null;
   if (rt && lineas.length) {
-    const pesos = (v: number) => '$' + Math.round(v).toLocaleString('es-CL');
     const pct = (v: number) => `${(Math.round(v * 10) / 10).toString().replace('.', ',')} %`;
     if (!rt.tieneOperacion) a.push({ nivel: 'ambar', texto: 'No tiene gastos de terreno (bencina, colación, traslados).', ir: 'cot-presupuesto' });
     if (rt.precioHoraPropia !== null && (rt.semaforoHoras === 'rojo' || rt.semaforoHoras === 'ambar')) {

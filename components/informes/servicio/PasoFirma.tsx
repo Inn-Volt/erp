@@ -10,7 +10,7 @@ import { colaFotos } from '@/services/colaFotos';
 import { informesServicio } from '@/services/informesServicio';
 import { dataUriABlob } from '@/services/operacion';
 import { carpetaInforme, faltaParaTerminar, porRedactar, tieneRedaccion } from '@/lib/informeServicio';
-import { formatearRut, rutValido } from '@/lib/rut';
+import { avisoRut, formatearRut, rutValido } from '@/lib/rut';
 import { useToast } from '@/hooks/useToast';
 import { confirmar } from '@/components/Dialogos';
 import { CAMPO } from './Dictado';
@@ -51,6 +51,7 @@ export default function PasoFirma({ inf }: { inf: InformeAbierto }) {
         <Campo titulo="RUT" ayuda="(opcional)">
           <input className={`${CAMPO} ${rutMalo ? 'border-[var(--danger)]' : ''}`} aria-label="RUT de quien recibe" aria-invalid={rutMalo} autoComplete="off" value={d.recibido_rut || ''} placeholder="12.345.678-5"
             onChange={e => inf.cambiar(() => ({ recibido_rut: e.target.value }))} onBlur={() => d.recibido_rut && inf.cambiar(x => ({ recibido_rut: formatearRut(x.recibido_rut || '') }))} />
+          {rutMalo && <span className="text-[13px] text-[var(--danger)]">{avisoRut(d.recibido_rut)}</span>}
         </Campo>
       </div>
       <FirmaPad onChange={setFirma} alto={200} colorBorde="var(--border2)" colorTexto="var(--muted)" />

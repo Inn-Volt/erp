@@ -5,6 +5,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
+import { leerTodo } from '@/lib/leerTodo';
 import { aprendizaje, type Aprendizaje, type CausaCierre, type ResumenCierre } from '@/lib/horaPropia';
 import { utilidadesDelProyecto } from '@/lib/cotizador/margenes';
 import type { UtilidadPorTipo } from '@/lib/cotizador/utilidad';
@@ -37,9 +38,10 @@ export const cierresService = {
   },
   /** Valor de la hora propia de los trabajos cerrados (para la lista de Trabajos). */
   async valoresHora(): Promise<Map<string, number>> {
-    const { data, error } = await supabase.from('cierres_trabajo').select('cotizacion_id, resumen');
+    const { data, error } = await leerTodo<{ cotizacion_id: string; resumen: Partial<ResumenCierre> }>((a, b) =>
+      supabase.from('cierres_trabajo').select('cotizacion_id, resumen').order('cotizacion_id').range(a, b));
     if (error) return new Map();
-    return new Map(((data || []) as { cotizacion_id: string; resumen: Partial<ResumenCierre> }[])
+    return new Map(data
       .filter(c => typeof c.resumen?.valorHoraPropia === 'number').map(c => [c.cotizacion_id, Number(c.resumen.valorHoraPropia)]));
   },
   /** Lo aprendido de los últimos `n` cierres de ese tipo de trabajo (null si no hay). */

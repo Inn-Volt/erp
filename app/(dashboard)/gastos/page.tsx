@@ -33,7 +33,7 @@ import type { Cuentas, MovimientoFondo } from '@/lib/fondos';
 import { anticiposService, folioProyecto, proyectosService, type Anticipo } from '@/services/fase5';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
-import { fechaLocal, formatCLP, formatDate } from '@/utils';
+import { fechaLocal, formatCLP, formatDate, formatFolio } from '@/utils';
 import type { Vendedor } from '@/types';
 import { confirmar, pedirTexto } from '@/components/Dialogos';
 
@@ -210,11 +210,11 @@ export default function GastosPage() {
         <BarraLista>
           {verTodos && <Segmentos valor={vista} onCambio={setVista} opciones={[{ clave: 'mios', texto: 'Mis rendiciones' }, { clave: 'todos', texto: 'Todas' }]} />}
           {verTodos && vista !== 'mios' && (
-            <select className="input" style={{ maxWidth: 200 }} value={persona} onChange={e => setPersona(e.target.value)}>
+            <select aria-label="Filtrar por persona" className="input" style={{ maxWidth: 200 }} value={persona} onChange={e => setPersona(e.target.value)}>
               <option value="">Todas las personas</option>{Object.values(equipo).map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
           )}
-          <select className="input" style={{ maxWidth: 300 }} value={destinoFiltro} onChange={e => setDestinoFiltro(e.target.value)}>
+          <select aria-label="Filtrar por trabajo o proyecto" className="input" style={{ maxWidth: 300 }} value={destinoFiltro} onChange={e => setDestinoFiltro(e.target.value)}>
             <option value="">Todos los trabajos y proyectos</option>{destinos.map(d => <option key={d.valor} value={d.valor}>{d.etiqueta}</option>)}
           </select>
         </BarraLista>
@@ -226,7 +226,7 @@ export default function GastosPage() {
                 <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: 'var(--fs-md)' }}>{categoria(g.categoria)}{g.descripcion ? ` · ${g.descripcion}` : ''}</span>
                 <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                   {formatDate(g.fecha)}{g.usuario_id !== perfil?.id ? ` · ${equipo[g.usuario_id]?.nombre || ''}` : ''}
-                  {g.cotizacion_id ? <> · <Link href={enlaceTrabajo(g.cotizacion_id, 'costos')}>IV-{String(g.cotizaciones?.folio ?? '').padStart(4, '0')}</Link></>
+                  {g.cotizacion_id ? <> · <Link href={enlaceTrabajo(g.cotizacion_id, 'costos')}>{g.cotizaciones?.folio ? formatFolio(g.cotizaciones.folio) : 'Trabajo'}</Link></>
                     : g.proyecto_id ? <> · <Link href={`/proyectos/${g.proyecto_id}`}>{folioProyecto(g.proyectos?.folio ?? 0)}</Link></>
                     : g.ot_id ? <> · {folioOT(g.ordenes_trabajo?.folio)}</> : ''}
                   {g.pagado_con === 'empresa' ? ' · tarjeta de la empresa'

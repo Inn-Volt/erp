@@ -11,6 +11,7 @@
 
 import { desglosarCobro, type Desglose } from '@/lib/contabilidad';
 import { finDeMes, mesDe, nombreMes } from '@/lib/meses';
+import { pesos } from '@/lib/pesos';
 
 export type TipoDoc = 33 | 34 | 39 | 61;
 export const TIPOS_DOC: Record<TipoDoc, { nombre: string; corto: string }> = {
@@ -135,7 +136,6 @@ export function tipoSugerido(cliente: { tipo_persona?: string | null; giro?: str
   return 33;
 }
 
-const pesos = (v: number) => `$${new Intl.NumberFormat('es-CL').format(n(v))}`;
 const fechaCL = (f: string) => f.split('-').reverse().join('-');
 const corta = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
 

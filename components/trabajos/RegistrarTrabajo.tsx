@@ -13,7 +13,8 @@ import { useState } from 'react';
 import { HardHat, Loader2, Plus, X } from 'lucide-react';
 import NumeroInput from '@/components/NumeroInput';
 import type { ManoObraCP, ModalidadPago, PartidaOpcion } from '@/lib/controlProyecto';
-import { costoRegistro, HORAS_JORNADA, type LineaEntrada } from '@/lib/analisisProyecto';
+import { costoRegistro, type LineaEntrada } from '@/lib/analisisProyecto';
+import { HORAS_JORNADA } from '@/lib/anteproyecto';
 import { manoObraService, type NuevoRegistro, type TrabajadorElegible } from '@/services/manoObra';
 import { MODALIDADES } from '@/components/trabajos/analisis/Personas';
 import { useToast } from '@/hooks/useToast';
@@ -133,7 +134,7 @@ export default function RegistrarTrabajo({ cotId, clase, lineas, partidas, equip
 
   return (
     <div className="modal-overlay" style={{ zIndex: 250 }}>
-      <div className="modal-box" style={{ maxWidth: 720, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
+      <div role="dialog" aria-modal="true" aria-label={registro ? 'Corregir el registro' : porDia ? 'Registrar días de mano de obra' : 'Registrar horas de servicio'} className="modal-box" style={{ maxWidth: 720, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0, flex: 1 }}><HardHat size={15} />
             {registro ? ' Corregir el registro' : porDia ? ' Registrar días de mano de obra' : ' Registrar horas de servicio'}</p>

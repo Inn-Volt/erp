@@ -65,9 +65,6 @@ export function costoDia(t: JornadaInterno): number {
 
 export const costoHora = (t: JornadaInterno) => Math.round(costoDia(t) / (n(t.horas_dia) || 1));
 
-/** Lo que cuestan `horas` de un interno cuyo día cuesta `dia` y dura `horasDia`. */
-export const costoHoras = (dia: number, horas: number, horasDia: number) => Math.round((n(dia) * n(horas)) / (n(horasDia) || 1));
-
 /** Lo que cuesta pagarle `liquido` a un externo (con boleta de honorarios, lo bruto). */
 export function costoExterno(liquido: number, honorarios: boolean, retencionPct: number = RETENCION_HONORARIOS): number {
   const r = honorarios ? Math.min(Math.max(n(retencionPct), 0), 99.99) : 0;

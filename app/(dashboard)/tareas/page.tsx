@@ -44,25 +44,25 @@ function NuevaTarea({ equipo, ots, yo, asignaOtros, onClose, onListo }: {
   };
   return (
     <div className="modal-overlay">
-      <form onSubmit={guardar} className="modal-box" style={{ maxWidth: 480, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
+      <form onSubmit={guardar} role="dialog" aria-modal="true" aria-label="Nueva tarea" className="modal-box" style={{ maxWidth: 480, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0 }}><ListTodo size={16} /> Nueva tarea</p>
           <button type="button" onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={17} /></button>
         </div>
         <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
-          <div><label className="label-muted" style={lbl}>Qué hay que hacer *</label><input className="input" autoFocus value={f.titulo} onChange={e => setF({ ...f, titulo: e.target.value })} placeholder="Llamar al cliente para confirmar visita" /></div>
+          <div><label className="label-muted" style={lbl}>Qué hay que hacer *</label><input aria-label="Qué hay que hacer" className="input" autoFocus value={f.titulo} onChange={e => setF({ ...f, titulo: e.target.value })} placeholder="Llamar al cliente para confirmar visita" /></div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div><label className="label-muted" style={lbl}>Responsable</label>
-              <select className="input" value={f.asignado_id} onChange={e => setF({ ...f, asignado_id: e.target.value })} disabled={!asignaOtros}>
+              <select aria-label="Responsable" className="input" value={f.asignado_id} onChange={e => setF({ ...f, asignado_id: e.target.value })} disabled={!asignaOtros}>
                 {equipo.map(p => <option key={p.id} value={p.id}>{p.id === yo ? `${p.nombre} (yo)` : p.nombre}</option>)}</select></div>
-            <div><label className="label-muted" style={lbl}>Para cuándo</label><input className="input" type="date" value={f.fecha_limite} onChange={e => setF({ ...f, fecha_limite: e.target.value })} /></div>
+            <div><label className="label-muted" style={lbl}>Para cuándo</label><input aria-label="Para cuándo" className="input" type="date" value={f.fecha_limite} onChange={e => setF({ ...f, fecha_limite: e.target.value })} /></div>
             <div><label className="label-muted" style={lbl}>Prioridad</label>
-              <select className="input" value={f.prioridad} onChange={e => setF({ ...f, prioridad: e.target.value })}>{['Baja', 'Media', 'Alta', 'Urgente'].map(p => <option key={p}>{p}</option>)}</select></div>
+              <select aria-label="Prioridad" className="input" value={f.prioridad} onChange={e => setF({ ...f, prioridad: e.target.value })}>{['Baja', 'Media', 'Alta', 'Urgente'].map(p => <option key={p}>{p}</option>)}</select></div>
             {ots.length > 0 && <div><label className="label-muted" style={lbl}>OT</label>
-              <select className="input" value={f.ot_id} onChange={e => setF({ ...f, ot_id: e.target.value })}>
+              <select aria-label="OT" className="input" value={f.ot_id} onChange={e => setF({ ...f, ot_id: e.target.value })}>
                 <option value="">—</option>{ots.map(o => <option key={o.id} value={o.id}>{folioOT(o.folio)} · {o.titulo}</option>)}</select></div>}
           </div>
-          <div><label className="label-muted" style={lbl}>Detalle</label><textarea className="input" rows={3} value={f.descripcion} onChange={e => setF({ ...f, descripcion: e.target.value })} /></div>
+          <div><label className="label-muted" style={lbl}>Detalle</label><textarea aria-label="Detalle" className="input" rows={3} value={f.descripcion} onChange={e => setF({ ...f, descripcion: e.target.value })} /></div>
         </div>
         <div style={{ padding: '0.9rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
@@ -145,7 +145,7 @@ export default function TareasPage() {
             const atrasada = !hecha && !!t.fecha_limite && t.fecha_limite < hoy;
             return (
               <div key={t.id} style={{ display: 'flex', gap: 10, padding: '0.8rem 1rem', borderTop: '1px solid var(--border2)', alignItems: 'flex-start', opacity: hecha ? 0.55 : 1 }}>
-                <button onClick={() => alternar(t)} aria-label={hecha ? 'Marcar pendiente' : 'Marcar hecha'} style={{ background: 'none', border: 'none', cursor: 'pointer', color: hecha ? 'var(--success)' : 'var(--muted)', padding: 0, marginTop: 1 }}>
+                <button onClick={() => alternar(t)} aria-label={hecha ? 'Marcar pendiente' : 'Marcar hecha'} style={{ background: 'none', border: 'none', cursor: 'pointer', color: hecha ? 'var(--success)' : 'var(--muted)', padding: 8, margin: '-7px -8px' }}>
                   {hecha ? <CheckCircle2 size={19} /> : <Circle size={19} />}
                 </button>
                 <span style={{ flex: 1, minWidth: 0 }}>
@@ -158,7 +158,7 @@ export default function TareasPage() {
                     {t.creado_por && t.creado_por !== t.asignado_id && t.asignado_id === perfil?.id && <span>De: {equipo[t.creado_por]?.nombre || '—'}</span>}
                     {t.ot_id && <Link href={`/ordenes/${t.ot_id}`}>{folioOT(t.ordenes_trabajo?.folio)}</Link>}
                     {t.clientes?.nombre_cliente && <span>{t.clientes.nombre_cliente}</span>}
-                    <button type="button" onClick={() => setAbierta(abierta === t.id ? null : t.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: 'var(--fs-xs)', padding: 0 }}>
+                    <button type="button" onClick={() => setAbierta(abierta === t.id ? null : t.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: 'var(--fs-xs)', padding: '6px 4px', margin: '-6px -4px' }}>
                       {abierta === t.id ? 'Ocultar avances' : 'Avances'}</button>
                   </span>
                   {abierta === t.id && <AvancesTarea tareaId={t.id} equipo={equipo} />}

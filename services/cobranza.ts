@@ -4,6 +4,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
+import { leerTodo } from '@/lib/leerTodo';
 import type { HitoCobro } from '@/lib/cotizador/tipos';
 import type { MedioAbono } from '@/lib/cobranza';
 import type { CobroCP } from '@/lib/controlProyecto';
@@ -77,9 +78,9 @@ export const cobranzaService = {
 
   /** Todos los abonos (sin el detalle), para las cuentas y el panel de dinero. */
   async abonos(): Promise<Pick<Abono, 'id' | 'cotizacion_id' | 'fecha' | 'monto'>[]> {
-    const { data, error } = await supabase.from('abonos').select('id, cotizacion_id, fecha, monto').order('fecha');
+    const { data, error } = await leerTodo<Abono>((a, b) => supabase.from('abonos').select('id, cotizacion_id, fecha, monto').order('fecha').order('id').range(a, b));
     lanzar(error);
-    return ((data || []) as Abono[]).map(a => ({ ...a, monto: Number(a.monto) }));
+    return data.map(a => ({ ...a, monto: Number(a.monto) }));
   },
   async abonosDe(cotId: string): Promise<Abono[]> {
     const { data, error } = await supabase.from('abonos').select('*, profiles:created_by(nombre)').eq('cotizacion_id', cotId)
@@ -138,6 +139,3 @@ export const cobranzaService = {
     ];
   },
 };
-
-/** ¿Falta correr supabase_fase25_cobranza.sql? */
-export const faltaFase25 = (e: unknown) => falta(e as { code?: string; message?: string });

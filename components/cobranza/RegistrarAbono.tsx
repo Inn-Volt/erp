@@ -78,14 +78,14 @@ export default function RegistrarAbono({ cotId, folio, abono, saldo, atrasado, i
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 10 }}>
         <div><label className="label-muted" style={lbl}>Fecha</label>
-          <input className="input" type="date" value={fecha} max={hoy} onChange={e => setFecha(e.target.value)} /></div>
+          <input aria-label="Fecha" className="input" type="date" value={fecha} max={hoy} onChange={e => setFecha(e.target.value)} /></div>
         <div><label className="label-muted" style={lbl}>Medio</label>
-          <select className="input" value={medio} onChange={e => setMedio(e.target.value as MedioAbono)}>
+          <select aria-label="Medio" className="input" value={medio} onChange={e => setMedio(e.target.value as MedioAbono)}>
             {MEDIOS_ABONO.map(m => <option key={m.clave} value={m.clave}>{m.nombre}</option>)}
           </select></div>
       </div>
       <div><label className="label-muted" style={lbl}>N° de operación o de cheque (opcional)</label>
-        <input className="input" value={referencia} maxLength={60} onChange={e => setReferencia(e.target.value)} /></div>
+        <input aria-label="N° de operación o de cheque (opcional)" className="input" value={referencia} maxLength={60} onChange={e => setReferencia(e.target.value)} /></div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}>
           <Camera size={14} /> Foto del comprobante
@@ -101,7 +101,7 @@ export default function RegistrarAbono({ cotId, folio, abono, saldo, atrasado, i
         )}
       </div>
       <div><label className="label-muted" style={lbl}>Nota (opcional)</label>
-        <textarea className="input" rows={2} value={nota} maxLength={300} onChange={e => setNota(e.target.value)} placeholder="Ej.: abono acordado por WhatsApp" /></div>
+        <textarea aria-label="Nota (opcional)" className="input" rows={2} value={nota} maxLength={300} onChange={e => setNota(e.target.value)} placeholder="Ej.: abono acordado por WhatsApp" /></div>
     </Modal>
   );
 }

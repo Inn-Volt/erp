@@ -7,7 +7,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
-import { lineasDesdeCotizacion, type LineaPresupuesto } from '@/lib/anteproyecto';
+import { enSuUnidad, lineasDesdeCotizacion, type LineaPresupuesto } from '@/lib/anteproyecto';
 import type { DocumentoLineaCP } from '@/lib/controlProyecto';
 import type { Linea, Moneda, PartidaCot } from '@/lib/cotizador/tipos';
 
@@ -24,11 +24,15 @@ export interface LineaDocumentoEdit {
 }
 
 const lanzar = (error: { message: string } | null) => { if (error) throw error; };
-const CAMPOS = 'id, cotizacion_id, partida_id, tipo, descripcion, unidad, cantidad, costo_unitario, linea_id, trabajador_id, orden, nota, personas, modalidad, honorarios, valor_liquido';
-const numero = (l: Record<string, unknown>) => ({
-  ...l, cantidad: Number(l.cantidad), costo_unitario: Number(l.costo_unitario), personas: Number(l.personas) || 1,
-  valor_liquido: l.valor_liquido === null || l.valor_liquido === undefined ? null : Number(l.valor_liquido),
-}) as LineaPresupuestoBD;
+const CAMPOS = 'id, cotizacion_id, partida_id, tipo, descripcion, unidad, cantidad, costo_unitario, linea_id, trabajador_id, orden, nota, personas, modalidad, honorarios, valor_liquido, created_at, updated_at';
+const numero = ({ created_at, updated_at, ...l }: Record<string, unknown>) => {
+  const linea = {
+    ...l, cantidad: Number(l.cantidad), costo_unitario: Number(l.costo_unitario), personas: Number(l.personas) || 1,
+    valor_liquido: l.valor_liquido === null || l.valor_liquido === undefined ? null : Number(l.valor_liquido),
+  } as LineaPresupuestoBD;
+  // Los presupuestos de antes copiaban las horas sin pasarlas a días: se corrigen los que nadie ha editado.
+  return created_at === updated_at ? enSuUnidad(linea) : linea;
+};
 const lineaDoc = (l: DocumentoLineaCP) => ({ ...l, monto: Number(l.monto), cantidad: l.cantidad === null ? null : Number(l.cantidad) });
 
 export const anteproyectoService = {

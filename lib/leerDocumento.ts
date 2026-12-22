@@ -6,6 +6,7 @@
 
 import type { GeminiSchema } from '@/lib/ia';
 import { formatearRut, rutValido } from '@/lib/rut';
+import { pesos } from '@/lib/pesos';
 
 export type TipoDocLeido = 'factura' | 'factura_exenta' | 'boleta' | 'nota_credito' | 'otro';
 /** Una línea del detalle (lo comprado): el monto como aparece en el documento. */
@@ -116,7 +117,7 @@ function lineaLeida(v: unknown): LineaLeida | null {
   const c = Number(String(o.cantidad ?? '').replace(',', '.'));
   return { descripcion, cantidad: Number.isFinite(c) && c > 0 ? Math.round(c * 1000) / 1000 : null, unidad: texto(o.unidad, 20), monto: montoLeido(o.monto) };
 }
-const fmt = (n: number) => '$' + Math.round(n).toLocaleString('es-CL');
+
 
 export function normalizarDocumento(raw: unknown): LecturaDocumento {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -139,7 +140,7 @@ export function normalizarDocumento(raw: unknown): LecturaDocumento {
   if (!doc.total && doc.neto + doc.iva + doc.exento > 0) doc.total = doc.neto + doc.iva + doc.exento;
   const partes = doc.neto + doc.iva + doc.exento;
   if (partes > 0 && doc.total > 0 && Math.abs(partes - doc.total) > 1) {
-    avisos.push(`Neto + IVA + exento (${fmt(partes)}) no da el total (${fmt(doc.total)}): revisa los montos.`);
+    avisos.push(`Neto + IVA + exento (${pesos(partes)}) no da el total (${pesos(doc.total)}): revisa los montos.`);
   }
   const leidos = (Object.keys(doc) as (keyof DocumentoLeido)[]).filter(k => {
     const v = doc[k];

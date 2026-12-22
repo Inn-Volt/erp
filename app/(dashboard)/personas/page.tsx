@@ -170,7 +170,7 @@ export default function PersonasPage() {
 
       {editando && (
         <div className="modal-overlay">
-          <div className="modal-box" style={{ maxWidth: 440, width: '95%', padding: '1.1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div role="dialog" aria-modal="true" aria-label={`Competencias de ${editando.usuario.nombre}`} className="modal-box" style={{ maxWidth: 440, width: '95%', padding: '1.1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <p className="section-label" style={{ margin: 0 }}>{editando.usuario.nombre}</p>
               <button aria-label="Cerrar" onClick={() => setEditando(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={16} /></button>

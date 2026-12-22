@@ -34,7 +34,7 @@ const vencida = (p: PorFacturar) => p.etapa === 'facturado' && saldo(p) > 0 && !
 const estadoFila = (p: PorFacturar): { nombre: string; color: string } =>
   vencida(p) ? { nombre: 'Vencida', color: 'var(--danger)' }
   : cobroPagado(p) ? { nombre: p.etapa === 'facturado' ? 'Pagada' : 'Pagada · sin factura', color: 'var(--success)' }
-  : cobroAbonado(p) ? { nombre: 'Pago parcial', color: '#0891b2' }
+  : cobroAbonado(p) ? { nombre: 'Pago parcial', color: 'var(--info)' }
   : etapa(p.etapa);
 /** Días desde que se facturó (o desde que llegó, si no tiene fecha de factura). */
 const diasFactura = (p: PorFacturar) => Math.max(0, Math.floor((Date.parse(fechaLocal()) - Date.parse(p.fecha_factura || p.created_at.slice(0, 10))) / 864e5));
@@ -146,7 +146,7 @@ function Ficha({ p, puedeEditar, empresa, conAbonos, onClose, onGuardado }: {
 
   return (
     <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 600, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
+      <div role="dialog" aria-modal="true" aria-label={d.descripcion || 'Cobro'} className="modal-box" style={{ maxWidth: 600, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0 }}><Wallet size={16} /> {d.descripcion || 'Cobro'}</p>
           <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={17} /></button>
@@ -160,16 +160,16 @@ function Ficha({ p, puedeEditar, empresa, conAbonos, onClose, onGuardado }: {
           </div>
           {d.etapa === 'sin_cobro' && (
             <div><label className="label-muted" style={lbl}>Motivo</label>
-              <select className="input" value={d.sin_cobro_motivo || ''} onChange={e => set({ sin_cobro_motivo: (e.target.value || null) as PorFacturar['sin_cobro_motivo'] })}>
+              <select aria-label="Motivo" className="input" value={d.sin_cobro_motivo || ''} onChange={e => set({ sin_cobro_motivo: (e.target.value || null) as PorFacturar['sin_cobro_motivo'] })}>
                 <option value="">Elegir…</option><option value="garantia">Garantía</option><option value="cortesia">Cortesía</option></select></div>
           )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 10 }}>
-            <div><label className="label-muted" style={lbl}>Monto a cobrar (con IVA)</label><NumeroInput className="input" value={Number(d.monto)} onChange={v => set({ monto: v })} /></div>
-            <div><label className="label-muted" style={lbl}>N° OC</label><input className="input" value={d.numero_oc || ''} onChange={e => set({ numero_oc: e.target.value })} /></div>
-            <div><label className="label-muted" style={lbl}>N° HES</label><input className="input" value={d.numero_hes || ''} onChange={e => set({ numero_hes: e.target.value })} /></div>
-            <div><label className="label-muted" style={lbl}>N° factura</label><input className="input" value={d.numero_factura || ''} onChange={e => set({ numero_factura: e.target.value })} /></div>
-            <div><label className="label-muted" style={lbl}>Fecha factura</label><input className="input" type="date" value={d.fecha_factura || ''} onChange={e => set({ fecha_factura: e.target.value })} /></div>
-            <div><label className="label-muted" style={lbl}>Vencimiento</label><input className="input" type="date" value={d.vencimiento || ''} onChange={e => set({ vencimiento: e.target.value })} /></div>
+            <div><label className="label-muted" style={lbl}>Monto a cobrar (con IVA)</label><NumeroInput ariaLabel="Monto a cobrar (con IVA)" className="input" value={Number(d.monto)} onChange={v => set({ monto: v })} /></div>
+            <div><label className="label-muted" style={lbl}>N° OC</label><input aria-label="N° OC" className="input" value={d.numero_oc || ''} onChange={e => set({ numero_oc: e.target.value })} /></div>
+            <div><label className="label-muted" style={lbl}>N° HES</label><input aria-label="N° HES" className="input" value={d.numero_hes || ''} onChange={e => set({ numero_hes: e.target.value })} /></div>
+            <div><label className="label-muted" style={lbl}>N° factura</label><input aria-label="N° factura" className="input" value={d.numero_factura || ''} onChange={e => set({ numero_factura: e.target.value })} /></div>
+            <div><label className="label-muted" style={lbl}>Fecha factura</label><input aria-label="Fecha factura" className="input" type="date" value={d.fecha_factura || ''} onChange={e => set({ fecha_factura: e.target.value })} /></div>
+            <div><label className="label-muted" style={lbl}>Vencimiento</label><input aria-label="Vencimiento" className="input" type="date" value={d.vencimiento || ''} onChange={e => set({ vencimiento: e.target.value })} /></div>
           </div>
           {d.moneda && Number(d.monto_moneda) > 0 && (
             <EnMoneda d={d} puedeActualizar={puedeEditar && d.etapa !== 'facturado' && !cobroPagado(d)}
@@ -185,9 +185,9 @@ function Ficha({ p, puedeEditar, empresa, conAbonos, onClose, onGuardado }: {
                 Anótalo apenas llegue, aunque todavía no haya factura (un anticipo, por ejemplo): con eso el cobro queda pagado.</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 10 }}>
                 <div><label className="label-muted" style={lbl}>Monto pagado</label>
-                  <NumeroInput className="input" value={Number(d.monto_pagado || 0)}
+                  <NumeroInput ariaLabel="Monto pagado" className="input" value={Number(d.monto_pagado || 0)}
                     onChange={v => set({ monto_pagado: v, ...(v > 0 && !d.fecha_pago ? { fecha_pago: fechaLocal() } : {}) })} /></div>
-                <div><label className="label-muted" style={lbl}>Fecha de pago</label><input className="input" type="date" value={d.fecha_pago || ''} onChange={e => set({ fecha_pago: e.target.value })} /></div>
+                <div><label className="label-muted" style={lbl}>Fecha de pago</label><input aria-label="Fecha de pago" className="input" type="date" value={d.fecha_pago || ''} onChange={e => set({ fecha_pago: e.target.value })} /></div>
               </div>
               {cobroPagado(d) ? (
                 <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--success)', display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -201,7 +201,7 @@ function Ficha({ p, puedeEditar, empresa, conAbonos, onClose, onGuardado }: {
           )}
           <EmitirDTE p={p} puedeEmitir={puedeEditar} onEmitida={onGuardado} />
           {!conAbonos && p.etapa === 'facturado' && saldo(p) > 0 && <Recordatorio p={p} empresa={empresa} />}
-          <div><label className="label-muted" style={lbl}>Notas</label><textarea className="input" rows={2} value={d.notas || ''} onChange={e => set({ notas: e.target.value })} /></div>
+          <div><label className="label-muted" style={lbl}>Notas</label><textarea aria-label="Notas" className="input" rows={2} value={d.notas || ''} onChange={e => set({ notas: e.target.value })} /></div>
           {d.cotizacion_id && <Link href={enlaceTrabajo(d.cotizacion_id, 'cobranza')} style={{ fontSize: 'var(--fs-md)' }}>Ver el trabajo {d.cotizaciones ? `IV-${String(d.cotizaciones.folio).padStart(4, '0')}` : ''}</Link>}
           {d.ot_id && !d.cotizacion_id && <Link href={`/ordenes/${d.ot_id}`} style={{ fontSize: 'var(--fs-md)' }}>Ver {folioOT(d.ordenes_trabajo?.folio)}</Link>}
         </fieldset>

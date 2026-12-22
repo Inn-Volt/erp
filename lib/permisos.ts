@@ -124,8 +124,6 @@ export const CATALOGO: AreaDef[] = TODO
   .map(a => ({ ...a, modulos: a.modulos.filter(m => encendido(m.modulo)) }))
   .filter(a => a.modulos.length > 0);
 
-export const TODAS_LAS_CLAVES = CATALOGO.flatMap(a => a.modulos.flatMap(m => m.permisos.map(p => p.clave)));
-
 /** Plantilla de cada rol base (igual al SQL). Lo de la plantilla no se quita del rol base. */
 export const PLANTILLAS_BASE: Record<string, string[]> = {
   admin: ['*'],

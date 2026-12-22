@@ -66,7 +66,7 @@ export default function CierreTrabajo({ cotId, folio, resumen, cierre, onCerrar,
         <div><span>Utilidad</span><b>{pct(r.utilidadReal)}</b><small>cotizada {pct(r.utilidadCotizada)}</small></div>
         <div><span>Hora propia</span><b>{r.valorHoraPropia !== null ? formatCLP(r.valorHoraPropia) : '—'}</b>
           <small>{r.horasPropiasReales} h reales de {r.horasPropiasCotizadas} cotizadas</small></div>
-        <div><span>Materiales</span><b>{r.desvioMateriales === null ? '—' : `${r.desvioMateriales > 0 ? '+' : ''}${pct(r.desvioMateriales)}`}</b><small>sobre lo presupuestado</small></div>
+        <div><span>Materiales</span><b>{r.desvioMateriales === null ? '—' : pct(Math.abs(r.desvioMateriales))}</b><small>{(r.desvioMateriales || 0) < 0 ? 'bajo' : 'sobre'} lo presupuestado</small></div>
         <div><span>Operación sin presupuesto</span><b>{formatCLP(r.operacionNoPresupuestada)}</b></div>
       </div>
       {tipos.length > 0 && (

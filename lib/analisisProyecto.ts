@@ -21,14 +21,12 @@
  */
 
 import { SIN_PARTIDA, TIPOS_COSTO, UMBRAL_ALERTA, nombreTipo, type ModalidadPago, type Movimiento, type Presupuesto, type TipoCosto } from '@/lib/controlProyecto';
-import { totalLinea, type LineaPresupuesto } from '@/lib/anteproyecto';
+import { HORAS_JORNADA, totalLinea, type LineaPresupuesto } from '@/lib/anteproyecto';
 import { costoExterno } from '@/lib/manoObra';
+import { pesos } from '@/lib/pesos';
 
 const n = (v: unknown) => Number(v) || 0;
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
-const fmt = (v: number) => '$' + Math.round(v).toLocaleString('es-CL');
-/** Horas de una jornada cuando no se sabe la de la persona. */
-export const HORAS_JORNADA = 9;
 
 // ── Semáforo ────────────────────────────────────────────────────────────────
 export type Semaforo = 'ok' | 'alerta' | 'sobre';
@@ -227,12 +225,12 @@ export function analizar(e: EntradaAnalisis): Analisis {
     if (f.total.estado !== 'sobre') continue;
     const nombre = etiquetaPartida.get(f.id) || f.nombre;
     paraMirar.push({ clave: `p:${f.id}`, nivel: 'sobre', texto: f.total.presupuesto > 0
-      ? `${nombre}: se pasó en ${fmt(-f.total.queda)} (${fmt(f.total.gastado)} de ${fmt(f.total.presupuesto)})`
-      : `${nombre}: ${fmt(f.total.gastado)} gastados sin presupuesto` });
+      ? `${nombre}: se pasó en ${pesos(-f.total.queda)} (${pesos(f.total.gastado)} de ${pesos(f.total.presupuesto)})`
+      : `${nombre}: ${pesos(f.total.gastado)} gastados sin presupuesto` });
   }
   for (const t of TIPOS_COSTO) {
     const c = porTipo[t.clave];
-    if (c.estado === 'sobre') paraMirar.push({ clave: `t:${t.clave}`, nivel: 'sobre', texto: `${nombreTipo(t.clave)}: se pasó en ${fmt(-c.queda)} (${fmt(c.gastado)} de ${fmt(c.presupuesto)})` });
+    if (c.estado === 'sobre') paraMirar.push({ clave: `t:${t.clave}`, nivel: 'sobre', texto: `${nombreTipo(t.clave)}: se pasó en ${pesos(-c.queda)} (${pesos(c.gastado)} de ${pesos(c.presupuesto)})` });
   }
   const materiales = lineasAn.filter(x => x.linea.tipo === 'material');
   const pendientes = materiales.filter(x => x.pendiente > 0);
@@ -244,7 +242,7 @@ export function analizar(e: EntradaAnalisis): Analisis {
     paraMirar.push({ clave: `d:${x.linea.clave}`, nivel: 'alerta', texto: `${x.linea.descripcion}: se compró de más (${r3(x.demas).toLocaleString('es-CL')} ${x.linea.unidad || ''} sobre lo presupuestado)`.replace(/ \)/, ')') });
   }
   const adicional = sinLinea.filter(s => s.tipo === 'material' && !s.sinDetalle).reduce((s, x) => s + x.gastado, 0);
-  if (adicional > 0) paraMirar.push({ clave: 'adicional', nivel: 'info', texto: `Materiales no cotizados (adicionales): ${fmt(adicional)}` });
+  if (adicional > 0) paraMirar.push({ clave: 'adicional', nivel: 'info', texto: `Materiales no cotizados (adicionales): ${pesos(adicional)}` });
 
   return {
     venta, paraGastar: total.presupuesto, gastado: total.gastado, queda: total.queda,

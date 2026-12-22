@@ -42,7 +42,7 @@ export default function GastosEmpresa({ par, onPar, uf, conUF, retencion, onRete
   return <>
     <Bloque titulo="Gastos fijos del mes" accion={<span className={s.totalCabeza}>{formatCLP(totalGastosFijos(par.gastos, uf))}</span>} relleno>
       <div className={s.lista}>
-        <p className={s.nota}>Lo que se paga aunque no haya trabajos. Los sueldos de las personas de arriba no van aquí.</p>
+        <p className={s.nota}>Lo que se paga aunque no haya trabajos. Los sueldos no van aquí: se suman aparte.</p>
         {par.gastos.map((g, i) => (
           <div key={i} className={s.gasto}>
             <input className="input" value={g.nombre} onChange={e => setGasto(i, { nombre: e.target.value })} placeholder="Gasto" aria-label="Nombre del gasto fijo" />

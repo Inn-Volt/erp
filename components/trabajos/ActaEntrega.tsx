@@ -156,7 +156,7 @@ export default function ActaEntrega({ cot, acta: inicial, responsable, onCerrar,
           {firmado ? (
             <div className="rounded-2xl border border-line bg-surface p-4">
               <p className="flex items-center gap-2 text-sm font-bold text-[var(--success)]"><Check size={16} /> Firmada por {d.recibido_por} el {formatDate(d.firmado_at)}</p>
-              <div className="mt-3"><FormularioInforme informe={d} onCambiar={() => {}} editable={false} /></div>
+              {(d.campos.length > 0 || d.checklist.length > 0) && <div className="mt-3"><FormularioInforme informe={d} onCambiar={() => {}} editable={false} /></div>}
               {d.trabajos && <p className="mt-3 whitespace-pre-wrap text-sm text-content"><b>Trabajos realizados:</b> {d.trabajos}</p>}
               {d.fotos.length > 0 && <div className="mt-3 grid grid-cols-3 gap-2">{d.fotos.map(f => urls[f.path] ? <img key={f.path} src={urls[f.path]} alt={f.caption || 'Foto'} className="aspect-square w-full rounded-lg object-cover" /> : null)}</div>}
               {d.firma_path && urls[d.firma_path] && <img src={urls[d.firma_path]} alt="Firma" className="mt-3 h-16 rounded bg-white p-1" />}

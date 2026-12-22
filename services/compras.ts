@@ -6,6 +6,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
+import { leerTodo } from '@/lib/leerTodo';
 
 export type TipoDoc = 'factura' | 'factura_exenta' | 'boleta' | 'nota_credito' | 'otro';
 export const TIPOS_DOC: { clave: TipoDoc; nombre: string; corto: string; conIva: boolean }[] = [
@@ -53,14 +54,16 @@ export const desdeTotal = (total: number, exento: number) => { const neto = Math
 
 export const comprasService = {
   async listar(f: { desde?: string; hasta?: string; cotizacionId?: string; proyectoId?: string } = {}): Promise<Compra[]> {
-    let q = supabase.from('compras').select('*').order('fecha', { ascending: false }).order('created_at', { ascending: false });
-    if (f.desde) q = q.gte('fecha', f.desde);
-    if (f.hasta) q = q.lte('fecha', f.hasta);
-    if (f.cotizacionId) q = q.eq('cotizacion_id', f.cotizacionId);
-    if (f.proyectoId) q = q.eq('proyecto_id', f.proyectoId);
-    const { data, error } = await q;
+    const { data, error } = await leerTodo<Compra>((a, b) => {
+      let q = supabase.from('compras').select('*');
+      if (f.desde) q = q.gte('fecha', f.desde);
+      if (f.hasta) q = q.lte('fecha', f.hasta);
+      if (f.cotizacionId) q = q.eq('cotizacion_id', f.cotizacionId);
+      if (f.proyectoId) q = q.eq('proyecto_id', f.proyectoId);
+      return q.order('fecha', { ascending: false }).order('created_at', { ascending: false }).order('id').range(a, b);
+    });
     if (error) throw error;
-    return (data || []) as Compra[];
+    return data;
   },
   /** Las impagas de cualquier mes (para «Por pagar»). */
   async porPagar(): Promise<Compra[]> {

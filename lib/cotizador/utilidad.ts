@@ -65,10 +65,6 @@ export function utilidadesDe(guardadas: UtilidadPorTipo | null | undefined): Rec
   return out;
 }
 
-/** La ganancia (lo que se suma al costo) con que entra algo nuevo de ese tipo. */
-export const gananciaPorOmision = (guardadas: UtilidadPorTipo | null | undefined, tipo: CategoriaItem) =>
-  gananciaDesdeUtilidad(utilidadesDe(guardadas)[tipo] ?? 25);
-
 /**
  * Imprevistos (fase 18, columna `imprevistos_por_tipo`): InnVolt NO trabaja con imprevistos, solo con
  * la utilidad (decisión de nov. 2026). La columna queda en la base pero no se usa: lo nuevo entra

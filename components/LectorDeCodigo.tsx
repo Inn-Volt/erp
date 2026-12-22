@@ -265,7 +265,7 @@ export default function LectorDeCodigo({ titulo = 'Escanear código o QR', onLei
 
   return (
     <div className="modal-overlay" style={{ zIndex: 260 }} onClick={e => { if (e.target === e.currentTarget) onCerrar(); }}>
-      <div className="modal-box" style={{ maxWidth: 460 }}>
+      <div role="dialog" aria-modal="true" aria-label={titulo} className="modal-box" style={{ maxWidth: 460 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0 }}><ScanLine size={16} /> {titulo}</p>
           <button onClick={onCerrar} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', display: 'flex' }}><X size={18} /></button>

@@ -15,7 +15,8 @@ import { CalendarPlus, Copy, HardHat, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Chip } from '@/components/Piezas';
 import NumeroInput from '@/components/NumeroInput';
 import { SIN_PARTIDA, type ManoObraCP, type ModalidadPago, type PartidaOpcion } from '@/lib/controlProyecto';
-import { diasDeLinea, HORAS_JORNADA, valorDeLinea, type Analisis, type LineaEntrada } from '@/lib/analisisProyecto';
+import { diasDeLinea, valorDeLinea, type Analisis, type LineaEntrada } from '@/lib/analisisProyecto';
+import { HORAS_JORNADA } from '@/lib/anteproyecto';
 import type { TrabajadorElegible } from '@/services/manoObra';
 import { cant, inputTabla, Marca, num, Queda } from '@/components/trabajos/analisis/comun';
 import { nombrePartida, porPartida, SelectPartida } from '@/components/trabajos/analisis/Materiales';
@@ -55,7 +56,7 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
   const t = a.porTipo[clase];
   const ed = edicion.activa;
   const fichaDe = (id: string | null) => equipo.find(x => x.id === id) || null;
-  const unidad = porDia ? 'días' : 'h';
+  const hecho = (v: number) => `${cant(v)} ${!porDia ? 'h' : v === 1 ? 'día' : 'días'}`;
 
   // Cambia la línea y recalcula su costo por día u hora si cambió algo que lo define.
   const cambiar = (l: LineaEntrada, cambios: Partial<LineaEntrada>) => {
@@ -140,8 +141,8 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
                     {ed && l.modalidad === 'interno' && !internoSinCosto && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>de su ficha</div>}
                   </td>
                   <td style={num}>{formatCLP(x.presupuesto)}</td>
-                  <td style={num}>{cant(x.hecho)} {unidad}</td>
-                  <td style={num}>{x.pendiente > 0 ? `${cant(x.pendiente)} ${unidad}` : x.demas > 0 ? <span style={{ color: 'var(--danger)' }}>+{cant(x.demas)} {unidad}</span> : '—'}</td>
+                  <td style={num}>{hecho(x.hecho)}</td>
+                  <td style={num}>{x.pendiente > 0 ? hecho(x.pendiente) : x.demas > 0 ? <span style={{ color: 'var(--danger)' }}>+{hecho(x.demas)}</span> : '—'}</td>
                   <td style={num}>{formatCLP(x.gastado)}</td>
                   <td style={num}>{propias?.has(l.clave)
                     ? <span title="Propia: se presupuesta a lo que vale la hora (con gastos fijos) y se paga al costo del día; compárala en días u horas"><Marca texto="propia" tono="muted" /></span>
@@ -156,7 +157,7 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
                 <td><span style={{ color: 'var(--muted)' }}>{nombrePartida(partidas, s.partidaId === SIN_PARTIDA ? null : s.partidaId)}</span></td>
                 <td />{porDia && <td />}<td /><td />
                 <td style={num}>{formatCLP(0)}</td>
-                <td style={num}>{cant(s.hecho)} {unidad}</td>
+                <td style={num}>{hecho(s.hecho)}</td>
                 <td />
                 <td style={num}>{formatCLP(s.gastado)}</td>
                 <td style={num}><Queda v={-s.gastado} /></td>

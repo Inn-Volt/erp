@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, FileCheck2, FileText, Loader2, Receipt, Save } from 'lucide-react';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import { supabase } from '@/lib/supabase';
+import { abrirVentana } from '@/lib/abrirVentana';
 import { useToast } from '@/hooks/useToast';
 import type { PorFacturar } from '@/services/operacion';
 import { confirmar } from '@/components/Dialogos';
@@ -80,7 +81,7 @@ export function EmitirDTE({ p, puedeEmitir, onEmitida }: { p: PorFacturar; puede
   const verPDF = async () => {
     if (!p.dte_pdf) return;
     const { data } = await supabase.storage.from('dte').createSignedUrl(p.dte_pdf, 3600);
-    if (data?.signedUrl) window.open(data.signedUrl, '_blank'); else toastError('No se pudo abrir el PDF');
+    if (data?.signedUrl) abrirVentana(data.signedUrl); else toastError('No se pudo abrir el PDF');
   };
   const emitir = async () => {
     if (!(await confirmar(`¿Emitir la ${tipo === 33 ? 'factura electrónica' : 'factura exenta electrónica'} ante el SII? No se puede deshacer (se anula con una nota de crédito).`))) return;

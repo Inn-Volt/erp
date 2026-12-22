@@ -14,6 +14,7 @@
 import { useEffect, useState } from 'react';
 import { Bloque, Cifra, Cifras } from '@/components/Piezas';
 import { supabase } from '@/lib/supabase';
+import { leerTodo } from '@/lib/leerTodo';
 import { finDeMes, mesDe } from '@/lib/meses';
 import { cobroAbierto, saldoCobro as saldo } from '@/lib/cobros';
 import { cuentaTrabajo, resumenCobranza } from '@/lib/cobranza';
@@ -50,11 +51,11 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
     const hoy = fechaLocal(), mes = mesDe(hoy), desde = `${mes}-01`, hasta = finDeMes(mes), en30 = sumarDias(hoy, 30);
     (async () => {
       const [pf, gastos, compras, comprasImpagas, res, ajustes] = await Promise.all([
-        verCobros ? supabase.from('por_facturar').select('etapa, monto, monto_pagado, fecha_pago, fecha_factura, vencimiento, created_at') : Promise.resolve({ data: null }),
+        verCobros ? leerTodo((a, b) => supabase.from('por_facturar').select('etapa, monto, monto_pagado, fecha_pago, fecha_factura, vencimiento, created_at').order('id').range(a, b)) : Promise.resolve({ data: null }),
         verCostos ? supabase.from('gastos').select('monto').gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazado') : Promise.resolve({ data: null }),
         supabase.from('compras').select('tipo_doc, neto, exento, total').gte('fecha', desde).lte('fecha', hasta),
         supabase.from('compras').select('total, vencimiento').eq('pagada', false).neq('tipo_doc', 'nota_credito'),
-        verCostos ? supabase.from('cotizacion_resultado').select('*') : Promise.resolve({ data: null }),
+        verCostos ? leerTodo((a, b) => supabase.from('cotizacion_resultado').select('*').order('cotizacion_id').range(a, b)) : Promise.resolve({ data: null }),
         verCostos ? supabase.from('ajustes_cotizacion').select('estructura_costos').eq('id', 1).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       type PF = { etapa: string; monto: number; monto_pagado: number | null; fecha_pago: string | null; fecha_factura: string | null; vencimiento: string | null; created_at: string };

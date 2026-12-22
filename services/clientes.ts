@@ -1,14 +1,12 @@
 import { supabase } from '@/lib/supabase';
+import { leerTodo } from '@/lib/leerTodo';
 import type { Cliente } from '@/types';
 
 export const clientesService = {
   async getAll(): Promise<Cliente[]> {
-    const { data, error } = await supabase
-      .from('clientes')
-      .select('*')
-      .order('nombre_cliente');
+    const { data, error } = await leerTodo<Cliente>((a, b) => supabase.from('clientes').select('*').order('nombre_cliente').order('id').range(a, b));
     if (error) throw error;
-    return data || [];
+    return data;
   },
 
   async getById(id: string): Promise<Cliente | null> {

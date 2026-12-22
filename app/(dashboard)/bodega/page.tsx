@@ -92,7 +92,7 @@ function Registrar({ bodegas, catalogo, ots, tipoInicial, puedeAjustar, onClose,
         if (art) { setF(x => ({ ...x, serie: codigo })); setEscaneando(false); return { ok: true, mensaje: `Serie ${codigo}` }; }
         return { ok: false, mensaje: `No hay artículo con código ${codigo}` };
       }} />}
-      <div className="modal-box" style={{ maxWidth: 560, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
+      <div role="dialog" aria-modal="true" aria-label="Registrar movimiento" className="modal-box" style={{ maxWidth: 560, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0 }}><Package size={16} /> Registrar movimiento</p>
           <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={17} /></button>
@@ -122,20 +122,20 @@ function Registrar({ bodegas, catalogo, ots, tipoInicial, puedeAjustar, onClose,
             <div><label className="label-muted" style={lbl}>{tipo === 'traslado' ? 'Desde' : 'Bodega'}</label>
               <select className="input" value={f.bodega_id} onChange={e => setF({ ...f, bodega_id: e.target.value })}>{bodegas.map(b => <option key={b.id} value={b.id}>{b.nombre}</option>)}</select></div>
             {tipo === 'traslado' && <div><label className="label-muted" style={lbl}>Hacia</label>
-              <select className="input" value={f.destino_id} onChange={e => setF({ ...f, destino_id: e.target.value })}>{bodegas.map(b => <option key={b.id} value={b.id}>{b.nombre}</option>)}</select></div>}
+              <select aria-label="Hacia" className="input" value={f.destino_id} onChange={e => setF({ ...f, destino_id: e.target.value })}>{bodegas.map(b => <option key={b.id} value={b.id}>{b.nombre}</option>)}</select></div>}
             <div><label className="label-muted" style={lbl}>Cantidad {art ? `(${art.unidad})` : ''}{tipo === 'ajuste' ? ' — negativa para restar' : ''}</label>
               <NumeroInput className="input" decimales={3} value={f.cantidad} onChange={v => setF({ ...f, cantidad: v })} /></div>
-            {tipo === 'entrada' && <div><label className="label-muted" style={lbl}>Costo unitario</label><NumeroInput className="input" prefijo="$" value={f.costo} onChange={v => setF({ ...f, costo: v })} /></div>}
+            {tipo === 'entrada' && <div><label className="label-muted" style={lbl}>Costo unitario</label><NumeroInput ariaLabel="Costo unitario" className="input" prefijo="$" value={f.costo} onChange={v => setF({ ...f, costo: v })} /></div>}
           </div>
-          <div><label className="label-muted" style={lbl}>N° de serie (si aplica)</label><input className="input" value={f.serie} onChange={e => setF({ ...f, serie: e.target.value })} /></div>
+          <div><label className="label-muted" style={lbl}>N° de serie (si aplica)</label><input aria-label="N° de serie (si aplica)" className="input" value={f.serie} onChange={e => setF({ ...f, serie: e.target.value })} /></div>
           {tipo === 'salida' && (
             <div><label className="label-muted" style={lbl}>Para la OT</label>
-              <select className="input" value={f.ot_id} onChange={e => setF({ ...f, ot_id: e.target.value })}>
+              <select aria-label="Para la OT" className="input" value={f.ot_id} onChange={e => setF({ ...f, ot_id: e.target.value })}>
                 <option value="">Sin OT</option>
                 {ots.map(o => <option key={o.id} value={o.id}>{folioOT(o.folio)} · {o.titulo}</option>)}
               </select></div>
           )}
-          <div><label className="label-muted" style={lbl}>Nota{tipo === 'ajuste' ? ' *' : ''}</label><input className="input" value={f.nota} onChange={e => setF({ ...f, nota: e.target.value })} placeholder={tipo === 'ajuste' ? 'Conteo físico, pérdida, daño…' : 'Proveedor, guía, etc.'} /></div>
+          <div><label className="label-muted" style={lbl}>Nota{tipo === 'ajuste' ? ' *' : ''}</label><input aria-label="Nota" className="input" value={f.nota} onChange={e => setF({ ...f, nota: e.target.value })} placeholder={tipo === 'ajuste' ? 'Conteo físico, pérdida, daño…' : 'Proveedor, guía, etc.'} /></div>
         </div>
         <div style={{ padding: '0.9rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>

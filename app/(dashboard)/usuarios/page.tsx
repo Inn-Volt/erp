@@ -79,7 +79,7 @@ function InvitarModal({ roles, onClose, onListo }: { roles: Rol[]; onClose: () =
 
   return (
     <div className="modal-overlay">
-      <div className="modal-box" style={{ maxWidth: 520, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
+      <div role="dialog" aria-modal="true" aria-label="Invitar usuario" className="modal-box" style={{ maxWidth: 520, display: 'flex', flexDirection: 'column', maxHeight: '92vh' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.25rem', borderBottom: '1px solid var(--border2)' }}>
           <p className="section-label" style={{ margin: 0 }}><UserPlus size={16} /> Invitar usuario</p>
           <button onClick={onClose} aria-label="Cerrar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}><X size={17} /></button>
@@ -96,11 +96,11 @@ function InvitarModal({ roles, onClose, onListo }: { roles: Rol[]; onClose: () =
             <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Correo *</label>
-                <input className="input" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="nombre@empresa.cl" autoFocus />
+                <input aria-label="Correo" className="input" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="nombre@empresa.cl" autoFocus />
               </div>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Nombre</label>
-                <input className="input" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Joaquín Pérez" />
+                <input aria-label="Nombre" className="input" value={nombre} onChange={e => setNombre(e.target.value)} placeholder="Joaquín Pérez" />
               </div>
               <div>
                 <p className="label-muted" style={{ marginBottom: 6 }}>Roles</p>
@@ -190,7 +190,7 @@ function FichaUsuario({ u, roles, asignaciones, empresas, esYo, puedeGestionar, 
         {/* Con una sola empresa emisora (fase 33) no hay nada que elegir. */}
         {empresas.length > 1 && <div>
           <label className="label-muted" style={{ display: 'block', marginBottom: 6 }}>Cotiza como (empresa emisora)</label>
-          <select className="input" value={datos.empresa_id} disabled={!editable} onChange={e => setDatos(d => ({ ...d, empresa_id: e.target.value }))}>
+          <select aria-label="Cotiza como (empresa emisora)" className="input" value={datos.empresa_id} disabled={!editable} onChange={e => setDatos(d => ({ ...d, empresa_id: e.target.value }))}>
             <option value="">La primera de la lista</option>
             {empresas.map(e => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </select>

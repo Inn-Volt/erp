@@ -350,8 +350,6 @@ export interface ReglaComponente {
   hasta?: number | null;
 }
 
-export const VERSION_COTIZADOR = '1.0 (TecApp)';
-
 /** Datos del encabezado del PDF que se pueden apagar (Ajustes → Diseño del PDF). */
 export type DatoEncabezado = 'contacto' | 'rut' | 'telefono' | 'correo' | 'direccion' | 'referencia';
 export const DATOS_ENCABEZADO: { clave: DatoEncabezado; nombre: string; ejemplo: string; deFabrica?: false }[] = [

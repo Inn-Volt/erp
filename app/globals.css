@@ -21,7 +21,7 @@
                                      tarjetas, hover y filas alternas                  */
   --content:        26  24  19;   /* tinta #1A1813              */
   --content-muted:  95  91  80;   /* gris de la marca #5F5B50   */
-  --content-faint: 138 133 120;   /* texto terciario            */
+  --content-faint: 113 108  96;   /* texto terciario            */
   --line:          214 207 191;   /* bordes (cálidos)           */
   --line-soft:     230 226 216;   /* separadores suaves         */
   --hover:         243 240 233;   /* fondo al pasar el mouse    */
@@ -64,7 +64,7 @@
   --surface-3:      42  39  32;
   --content:       246 244 238;
   --content-muted: 176 170 155;
-  --content-faint: 128 122 108;
+  --content-faint: 150 144 129;
   --line:           54  50  42;
   --line-soft:      40  37  31;
   --hover:          42  39  32;
@@ -113,10 +113,10 @@
   --hover-bg:    rgb(var(--hover));
 
   /* Colores de estado (tono para fondo claro) */
-  --danger:  #e5484d;
-  --success: #12a150;
-  --info:    #3a6df0;
-  --purple:  #7a5af0;
+  --danger:  #c62a2f;
+  --success: #0d7a3d;
+  --info:    #2f5fd8;
+  --purple:  #6b48e6;
   --orange:  #b45309;
   --warning: #b45309;   /* aviso (ámbar): se lee sobre blanco */
   --danger-soft:  rgba(229,72,77,0.10);
@@ -164,6 +164,10 @@
 @media (max-width: 640px) {
   :root { --page-px: 1rem; --page-pb: 2rem; }
 }
+
+/* Un ícono que se toca: 32 px de alto y ancho, aunque el dibujo sea chico. */
+.boton-icono { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; padding: 0; background: none; border: none; border-radius: var(--r-sm); color: var(--muted); cursor: pointer; }
+.boton-icono:hover { color: var(--text); background: var(--hover-bg); }
 
 /* El reinicio va en la capa base: fuera de capa le ganaba a TODAS las
    utilidades de Tailwind (px-3, ml-4…) y los componentes portados de TecApp
@@ -259,7 +263,7 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 }
 /* En el computador, el lugar ya lo dice la barra de arriba. */
 @media (min-width: 768px) { .pg-lugar { display: none; } }
-.pg-volver { display: inline-flex; align-items: center; gap: 0.15rem; color: rgb(var(--content-muted)); text-decoration: none; font-family: var(--font-body); font-weight: 500; }
+.pg-volver { display: inline-flex; align-items: center; min-height: 28px; gap: 0.15rem; color: rgb(var(--content-muted)); text-decoration: none; font-family: var(--font-body); font-weight: 500; }
 .pg-volver:hover { color: rgb(var(--content)); }
 .pg-title {
   margin-top: 0.25rem;
@@ -336,6 +340,10 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   }
   .btn-sm { height: 40px; }
   .btn-xs { height: 36px; padding: 0 0.7rem; }
+}
+/* Enlaces y botones de puro texto: en el celular, alto suficiente para el dedo. */
+@media (pointer: coarse), (max-width: 640px) {
+  .toque { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
 }
 
 /* ── Opciones de <select> nativas ────────────────────────
@@ -587,6 +595,18 @@ aside.sidebar-desktop { border-right-color: rgb(var(--line)) !important; }
 
 @media (max-width: 767px) {
   .toast-container { right: 0.75rem; left: 0.75rem; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); align-items: center; }
+}
+
+/* ── Barra flotante (total y Guardar del cotizador) ─────────
+   En el celular va sobre el menú de abajo; los avisos salen más arriba, para no taparla. */
+.barra-flotante {
+  position: fixed; z-index: 150; right: max(1.25rem, env(safe-area-inset-right)); bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 10px;
+}
+body:has(.barra-flotante) .toast-container { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 767px) {
+  .barra-flotante { right: 0.75rem; bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+  body:has(.barra-flotante) .toast-container { bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ── Modal ──────────────────────────────────────────────── */

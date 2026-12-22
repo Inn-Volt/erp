@@ -14,6 +14,7 @@ import { useFase } from '@/lib/fases';
 import { cuentaTrabajo, MEDIOS_ABONO, NOMBRE_ESTADO_CUENTA, recordatorioSaldo, type Cuenta, type EstadoCuenta } from '@/lib/cobranza';
 import { CUANDO_COBRO } from '@/lib/cotizador/tipos';
 import { enMonedaExtranjera } from '@/lib/cotizador/planCobro';
+import { abrirVentana } from '@/lib/abrirVentana';
 import { cobranzaService, ivaRatio, planDeTrabajo, totalPesos, type Abono, type AjustesCobranza, type TrabajoCobranza } from '@/services/cobranza';
 import { useValoresDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
@@ -77,7 +78,7 @@ export default function CuentaTrabajo({ cotId, trabajo, ajustes, puedeAnotar, em
   };
   const verComprobante = async (path: string) => {
     const url = await cobranzaService.urlComprobante(path);
-    if (url) window.open(url, '_blank', 'noopener'); else toastError('No se pudo abrir el comprobante');
+    if (url) abrirVentana(url); else toastError('No se pudo abrir el comprobante');
   };
   const tel = (t.clientes?.telefono || '').replace(/[^\d]/g, '');
   const mensaje = recordatorioSaldo({ contacto: t.clientes?.contacto_nombre || t.clientes?.nombre_cliente, folio, titulo: t.titulo, abonado: c.abonado, total: c.total, saldo: c.saldo, empresa });

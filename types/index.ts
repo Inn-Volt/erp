@@ -78,20 +78,6 @@ interface SupuestosCategoria {
 export type Supuestos = Record<CategoriaItem, SupuestosCategoria>;
 
 /**
- * Valores por defecto tomados literalmente del Excel de InnVolt:
- *  · Presupuesto Materiales        → margen 10%, imprevistos 20%, IVA  0%
- *  · Presupuesto Mano de Obra      → margen 40%, imprevistos 15%, IVA 19%
- *  · Presupuesto Operacion y Otros → margen 15%, imprevistos 20%, IVA 19%
- * "servicio" no existe en el Excel; hereda los supuestos de Operación.
- */
-export const SUPUESTOS_DEFAULT: Supuestos = {
-  material:  { margen: 10, imprevistos: 20, iva: 0  },
-  mano_obra: { margen: 40, imprevistos: 15, iva: 19 },
-  operacion: { margen: 15, imprevistos: 20, iva: 19 },
-  servicio:  { margen: 15, imprevistos: 20, iva: 19 },
-};
-
-/**
  * Partida de proyecto: agrupa varios ítems (materiales, mano de obra, servicios)
  * en UNA línea comercial para el cliente, conservando el detalle interno.
  * Los ítems asociados llevan su `partidaId`. La partida es solo agrupación:
