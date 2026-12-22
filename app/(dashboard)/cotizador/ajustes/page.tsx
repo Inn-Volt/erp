@@ -27,9 +27,9 @@ export default function AjustesCotPage() {
   const { success, error: toastError } = useToast();
   const [a, setA] = useState<AjustesCot | null>(null);
   const [ultimo, setUltimo] = useState(0);
-  // Fase 26: la tarifa de equilibrio del modelo de costos (lo que vale una hora propia para no perder).
+  // La hora promedio del equipo con los sueldos reales (Mano de obra y costos).
   const [equilibrio, setEquilibrio] = useState<number | null>(null);
-  useEffect(() => { costosEmpresaService.modelo().then(m => setEquilibrio(m?.tarifaEquilibrio ?? null)); }, []);
+  useEffect(() => { costosEmpresaService.modelo().then(m => setEquilibrio(m?.tarifaReal ?? m?.tarifaEquilibrio ?? null)); }, []);
   const [proximo, setProximo] = useState('');
   const [falta, setFalta] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -106,10 +106,10 @@ export default function AjustesCotPage() {
           <div style={fila}>
             <label><span className="label-muted">Costo por hora general (sueldo + leyes ÷ horas)</span>
               <NumeroInput className="input" prefijo="$" value={a.costo_hora ?? 0} onChange={v => setA({ ...a, costo_hora: v })} placeholder="Ej.: 9.500" />
-              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Para las horas de quien no tiene un costo propio, y el valor inicial de la cuadrilla y del traslado.</span>
+              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Solo para las horas registradas de quien no tiene ficha en Mano de obra y costos.</span>
               {equilibrio !== null && equilibrio !== Number(a.costo_hora) && (
                 <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--text)', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                  Sugerido por Costos de la empresa: {formatCLP(equilibrio)} (tarifa de equilibrio)
+                  La hora promedio del equipo es {formatCLP(equilibrio)}
                   <button type="button" className="btn btn-ghost btn-xs" onClick={() => setA({ ...a, costo_hora: equilibrio })}>Usar</button></span>
               )}</label>
             <label><span className="label-muted">Descuento máximo sin aprobación (%)</span>

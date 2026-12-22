@@ -1,6 +1,5 @@
 /**
  * Herramientas del cotizador que venían del cotizador de antes (pre-TecApp), como funciones puras:
- *   · Mano de obra por cuadrilla (técnicos y ayudantes por días de trabajo).
  *   · Traslado por kilómetros (ida y vuelta, peajes y horas de viaje del equipo).
  *   · Materiales consolidados (el mismo producto de varias partidas, sumado) para pedir precios.
  *   · La cotización como Excel: la hoja de ítems se puede volver a importar con «Importar planilla».
@@ -13,31 +12,9 @@ import { TIPOS } from './utilidad';
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 const norm = (x: string | null | undefined) => (x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
-const plural = (n: number, uno: string, varios: string) => `${String(n).replace('.', ',')} ${n === 1 ? uno : varios}`;
 
-// ── Mano de obra por cuadrilla ──
-export interface Cuadrilla {
-  tecnicos: number; ayudantes: number; dias: number;
-  /** Costo de un día (jornada de 8 h) de cada uno: sueldo + leyes ÷ días. */
-  costoDiaTecnico: number; costoDiaAyudante: number;
-  /** % extra por colación, movilización, herramientas… */
-  extra: number;
-}
+/** Las horas que se cobran de un día de trabajo. */
 export const JORNADA_HORAS = 8;
-
-export function costoCuadrilla(c: Cuadrilla) {
-  const tecnicos = Math.max(Number(c.tecnicos) || 0, 0);
-  const ayudantes = Math.max(Number(c.ayudantes) || 0, 0);
-  const dias = Math.max(Number(c.dias) || 0, 0);
-  const porDia = Math.round((tecnicos * (Number(c.costoDiaTecnico) || 0) + ayudantes * (Number(c.costoDiaAyudante) || 0)) * (1 + (Number(c.extra) || 0) / 100));
-  return { personas: tecnicos + ayudantes, hh: (tecnicos + ayudantes) * dias * JORNADA_HORAS, porDia, total: porDia * dias };
-}
-
-/** «Mano de obra: 2 técnicos y 1 ayudante» */
-export function descripcionCuadrilla(c: Pick<Cuadrilla, 'tecnicos' | 'ayudantes'>) {
-  const partes = [c.tecnicos > 0 && plural(c.tecnicos, 'técnico', 'técnicos'), c.ayudantes > 0 && plural(c.ayudantes, 'ayudante', 'ayudantes')].filter(Boolean);
-  return `Mano de obra: ${partes.join(' y ') || 'cuadrilla'}`;
-}
 
 // ── Traslado por kilómetros ──
 export interface TrasladoKm { km: number; valorKm: number; peajes: number; horas: number; personas: number; valorHora: number }

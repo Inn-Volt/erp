@@ -27,8 +27,10 @@ import UtilidadProyecto from './UtilidadProyecto';
 import CuadroInterno from './CuadroInterno';
 import PanelRentabilidad from './PanelRentabilidad';
 import CotizacionRapida from './CotizacionRapida';
-import { rentabilidad } from '@/lib/cotizador/rentabilidad';
-import { costosEmpresaService, type ModeloBD } from '@/services/costosEmpresa';
+import { marcarPropias, rentabilidad } from '@/lib/cotizador/rentabilidad';
+import { useCostosCotizar } from '@/hooks/useCostosCotizar';
+import { repartoTrabajo } from '@/lib/costosEmpresa';
+import { lineaDeOperacion } from '@/lib/cotizador/rapida';
 import EditorFormato from '@/components/EditorFormato';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAncho } from '@/hooks/useAncho';
@@ -53,7 +55,7 @@ import { CATALOGO_PENDIENTE } from './BuscadorCatalogo';
 import AsistenteReceta from './AsistenteReceta';
 import EditorReceta from './EditorReceta';
 import TrasladoModal from './TrasladoModal';
-import CalculadoraCuadrilla from './CalculadoraCuadrilla';
+import ManoDeObraModal from './ManoDeObraModal';
 import TrabajoHH from './TrabajoHH';
 import { hojasExcel, materialesConsolidados } from '@/lib/cotizador/herramientas';
 import ListadoMaterialesPDF from '@/components/pdf/ListadoMaterialesPDF';
@@ -171,9 +173,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const [origenUtilidad, setOrigenUtilidad] = useState<string | null>(null);
   // Fase 27b: «Nueva rápida» desde el historial abre la cotización rápida una vez.
   const rapidaAbierta = useRef(false);
-  // El modelo de costos de la empresa (fase 26, sin sueldos) para el panel de rentabilidad.
-  const [modeloCostos, setModeloCostos] = useState<ModeloBD | null>(null);
-  useEffect(() => { costosEmpresaService.modelo().then(setModeloCostos); }, []);
+  // Lo de «Mano de obra y costos»: el equipo con lo que vale su hora, los gastos de terreno y el modelo.
+  const costos = useCostosCotizar();
   const [abierto, setAbierto] = useState<Record<Bloque, boolean>>({ cliente: true, cotizacion: false, descripcion: true, presentacion: false, aclaraciones: false });
 
   const [modal, setModal] = useState<null | 'revisar' | 'reenviar' | 'aprobar' | 'rechazar' | 'historial' | 'volver' | 'anular' | 'ia' | 'levantamiento' | 'planilla' | 'rapida'>(null);
@@ -190,7 +191,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const [trayendoUF, setTrayendoUF] = useState(false);
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [trasladoPara, setTrasladoPara] = useState<string | null>(null);
-  const [cuadrillaPara, setCuadrillaPara] = useState<string | null>(null);
+  const [manoObraPara, setManoObraPara] = useState<string | null>(null);
   const [trabajoHHPara, setTrabajoHHPara] = useState<string | null>(null);
   useEffect(() => { proyectosService.listar().then(setProyectos).catch(() => setProyectos([])); }, []);
 
@@ -881,16 +882,21 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     } catch (e) { toastError('No se pudo generar el PDF: ' + (e instanceof Error ? e.message : '')); }
   };
 
+  // ── Lo que deja: ¿paga los sueldos de hoy, los presupuestados y la utilidad? ──
+  const { modelo: modeloCostos, valorHora, detalle: detalleCostos } = costos;
+  const rent = useMemo(() => (fase27 && puedeCostos && modeloCostos?.tarifaEquilibrio ? rentabilidad({
+    resultado: calc, lineas: d.items, partidas: d.partidas, modelo: modeloCostos, valorHora,
+    utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1,
+  }) : null), [fase27, puedeCostos, modeloCostos, valorHora, calc, d.items, d.partidas, d.utilidades, d.moneda, d.valor_uf, ajustes?.utilidad_por_tipo]);
+  const reparto = useMemo(() => rent && repartoTrabajo({ contribucion: rent.contribucion, horas: rent.horasDe, modelo: modeloCostos, detalle: detalleCostos }),
+    [rent, modeloCostos, detalleCostos]);
+
   // ── Revisar y enviar ──
   const avisos = useMemo(() => revisar(d, calc, cliente, {
     hoy, diasDeSiempre, correoContacto: contacto?.email, importante: ajustes?.importante, esQuienCotiza: puedeCostos,
     facturacionActiva: !!ajustes?.facturacion_activa,
-    // Fase 27: ¿cubre la empresa? (con el modelo de costos de la fase 26).
-    rentabilidad: fase27 && puedeCostos && modeloCostos?.tarifaEquilibrio ? rentabilidad({
-      resultado: calc, lineas: d.items, partidas: d.partidas, modelo: modeloCostos,
-      utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1,
-    }) : null,
-  }), [d, calc, cliente, hoy, diasDeSiempre, contacto?.email, ajustes?.importante, ajustes?.utilidad_por_tipo, ajustes?.facturacion_activa, puedeCostos, fase27, modeloCostos]);
+    rentabilidad: rent,
+  }), [d, calc, cliente, hoy, diasDeSiempre, contacto?.email, ajustes?.importante, ajustes?.facturacion_activa, puedeCostos, rent]);
 
   const datosMensaje = (doc: CotizacionDoc) => ({
     cliente: contacto?.nombre || cliente?.nombre_cliente || '',
@@ -1100,9 +1106,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       </div>
       {puedeCostos && verCostos && <CuadroInterno internos={calc.internos} moneda={d.moneda} />}
       {puedeCostos && verCostos && fase27 && (
-        <PanelRentabilidad conModelo={!!modeloCostos?.tarifaEquilibrio} equilibrio={modeloCostos?.tarifaEquilibrio ?? null} tipoTrabajo={d.tipo_trabajo}
-          r={rentabilidad({ resultado: calc, lineas: d.items, partidas: d.partidas, modelo: modeloCostos, utilidades: utilProyecto,
-            aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1 })} />
+        <PanelRentabilidad r={rent} reparto={reparto} tipoTrabajo={d.tipo_trabajo}
+          onMarcarPropias={editable ? () => setItems(items => marcarPropias(items, d.partidas)) : null} />
       )}
       {editable && avisos.length > 0 && (
         <div className="panel-y" style={{ padding: '1rem' }}>
@@ -1492,7 +1497,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                   onCargo: (texto, cargo) => agregarCargo(p.id, texto, cargo),
                   onDeshacerReceta: () => { if (recetaAgregada) { setItems(() => recetaAgregada.antes); setRecetaAgregada(null); } },
                   onTraslado: () => setTrasladoPara(p.id),
-                  onCuadrilla: () => setCuadrillaPara(p.id),
+                  onManoObra: () => setManoObraPara(p.id),
                   onTrabajoHH: puede('hh.ver') || puede('hh.configurar') ? () => setTrabajoHHPara(p.id) : undefined,
                 }} />
             ))}
@@ -1548,7 +1553,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {modal === 'levantamiento' && d.agendamiento_id && <DesdeLevantamiento agendaId={d.agendamiento_id} catalogo={catalogo} onInsertar={insertarLevantamiento} onClose={() => setModal(null)} />}
       {modal === 'planilla' && <ImportarPlanilla moneda={d.moneda} previsualizar={previsualizarIA} onInsertar={insertarPlanilla} onClose={() => setModal(null)} />}
       {modal === 'rapida' && (
-        <CotizacionRapida catalogo={catalogo} moneda={d.moneda} valorUf={d.valor_uf} utilidades={utilProyecto} modelo={modeloCostos}
+        <CotizacionRapida catalogo={catalogo} moneda={d.moneda} valorUf={d.valor_uf} utilidades={utilProyecto} costos={costos}
           tituloInicial={d.titulo} tipoInicial={d.tipo_trabajo} onCerrar={() => setModal(null)}
           onCrear={rr => {
             setD(x => ({ ...x, titulo: x.titulo || rr.titulo, tipo_trabajo: x.tipo_trabajo || rr.tipo_trabajo,
@@ -1581,7 +1586,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           onConfirmar={async m => { try { await cotizadorService.anular(cot.id, m); success('Cotización anulada'); await recargar(); } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo'); } }} />
       )}
       {trasladoPara && (
-        <TrasladoModal costoHora={ajustes?.costo_hora} onCerrar={() => setTrasladoPara(null)} onAgregar={t => {
+        <TrasladoModal valorKm={costos.valorKm} valorHora={modeloCostos?.tarifaEquilibrio || Number(ajustes?.costo_hora) || 8000} onCerrar={() => setTrasladoPara(null)} onAgregar={t => {
           if (d.moneda === 'UF' && !(Number(d.valor_uf) > 0)) { warning('Está en UF: escribe el valor de la UF antes de agregar.'); return; }
           agregarLineas(trasladoPara, [{
             id: nuevoId(), partidaId: trasladoPara, descripcion: t.descripcion,
@@ -1592,16 +1597,20 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           success('Traslado agregado');
         }} />
       )}
-      {cuadrillaPara && (
-        <CalculadoraCuadrilla costoHora={ajustes?.costo_hora} onCerrar={() => setCuadrillaPara(null)} onAgregar={c => {
-          if (d.moneda === 'UF' && !(Number(d.valor_uf) > 0)) { warning('Está en UF: escribe el valor de la UF antes de agregar.'); return; }
-          agregarLineas(cuadrillaPara, [{
-            ...lineaFuera(c.descripcion, cuadrillaPara), categoria: 'mano_obra', unidad: 'día', cantidad: c.dias,
-            costo: aMoneda(c.porDia, d.moneda, d.valor_uf, true), ganancia: gananciaDesdeUtilidad(utilProyecto.mano_obra),
-          }]);
-          setCuadrillaPara(null);
-          success('Mano de obra agregada');
-        }} />
+      {manoObraPara && (
+        <ManoDeObraModal costos={costos} destino={{ partidaId: manoObraPara, moneda: d.moneda, valorUf: d.valor_uf }} utilidad={utilProyecto.mano_obra}
+          conOperacion={d.items.some(l => l.categoria === 'operacion')} onCerrar={() => setManoObraPara(null)} onAgregar={({ lineas, operacion }) => {
+            if (d.moneda === 'UF' && !(Number(d.valor_uf) > 0)) { warning('Está en UF: escribe el valor de la UF antes de agregar.'); return; }
+            agregarLineas(manoObraPara, lineas);
+            if (operacion) {
+              // Los gastos de terreno van aparte, en los cargos (se cobran tal cual).
+              const cargos: PartidaCot = d.partidas.find(p => p.tipo === 'cargo') ?? { id: nuevoId(), nombre: 'Cargos operacionales', cantidad: 1, unidad: 'global', tipo: 'cargo' };
+              setPartidas(ps => (ps.some(p => p.id === cargos.id) ? ps : [...ps, cargos]));
+              agregarLineas(cargos.id, [lineaDeOperacion(operacion.dias, operacion.porDia, { partidaId: cargos.id, moneda: d.moneda, valorUf: d.valor_uf })]);
+            }
+            setManoObraPara(null);
+            success(operacion ? 'Mano de obra y gastos de terreno agregados' : 'Mano de obra agregada');
+          }} />
       )}
       {trabajoHHPara && (
         <TrabajoHH miId={perfil?.id ?? null} onCerrar={() => setTrabajoHHPara(null)} onAgregar={({ costo, ...t }) => {

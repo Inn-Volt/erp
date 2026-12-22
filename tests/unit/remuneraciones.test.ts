@@ -3,12 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  asignacionFamiliar, baseParaLiquido, columnasEquivalentes, diasEfectivos, elegirParametros, ENTRADA_VACIA, entradaDesdeFicha,
+  asignacionFamiliar, baseParaLiquido, columnasEquivalentes, costoConLiquido, diasEfectivos, elegirParametros, ENTRADA_VACIA, entradaDesdeFicha,
   impuestoUnico, liquidar, normalizarEntrada, PARAMETROS_VIGENTES as P, type EntradaRemuneracion,
 } from '../../lib/remuneraciones.ts';
 import { costoDia, costoHora, sueldoBruto, type JornadaInterno } from '../../lib/manoObra.ts';
 import { costoMensual, modeloCostos } from '../../lib/costosEmpresa.ts';
-import { montoGastoCLP, recomendacion, totalGastosFijos } from '../../lib/cotizador/utilidad.ts';
+import { montoGastoCLP, totalGastosFijos } from '../../lib/cotizador/utilidad.ts';
 
 const e = (x: Partial<EntradaRemuneracion>): EntradaRemuneracion => ({ ...ENTRADA_VACIA, ...x });
 
@@ -138,13 +138,20 @@ test('Valores legales: los guardados, salvo que la app traiga unos más nuevos',
   assert.deepEqual([nuevos.p.utm, nuevos.p.sueldo_minimo, nuevos.actualizados], [73000, 560000, false]);
 });
 
+test('El sueldo presupuestado: lo que cuesta un líquido con las mismas condiciones de la ficha', () => {
+  const ficha = e({ modo: 'minimo', gratificacion: 'legal', afp: 'Uno' });
+  assert.equal(costoConLiquido(566976, ficha, P), 739201);         // el líquido del sueldo mínimo cuesta lo mismo que el mínimo
+  const mas = costoConLiquido(1000000, ficha, P);
+  assert.equal(liquidar({ ...ficha, modo: 'liquido', liquido_objetivo: 1000000 }, P).liquido, 1000000);
+  assert.ok(mas > 1000000 && mas < 1500000, String(mas));
+});
+
 test('Gastos fijos en pesos o en UF', () => {
   assert.equal(montoGastoCLP({ nombre: 'Contador', monto: 150000 }, 40000), 150000);
   assert.equal(montoGastoCLP({ nombre: 'Arriendo', monto: 10, moneda: 'UF' }, 41439.89), 414399);
   assert.equal(montoGastoCLP({ nombre: 'Arriendo', monto: 10, moneda: 'UF' }, null), 0);
   const gastos = [{ nombre: 'Contador', monto: 150000 }, { nombre: 'Arriendo', monto: 10, moneda: 'UF' as const }];
   assert.equal(totalGastosFijos(gastos, 41439.89), 564399);
-  assert.equal(recomendacion({ gastos, ventas_mensuales: 5643990, ganancia_deseada: 10 }, 41439.89).pctGastos, 10);
   const m = modeloCostos({ personas: [], gastos, uf: 41439.89 });
   assert.equal(m.gastosFijos, 564399);
 });

@@ -1,6 +1,6 @@
 /**
  * Análisis 2.0 (fase 29): cuánto quedó por hora propia en cada trabajo, el cierre y lo aprendido.
- *   · Horas propias reales: los registros de mano de obra de personas facturables (fase 26), sea
+ *   · Horas propias reales: los registros de mano de obra de personas con contrato, sea
  *     cual sea la modalidad (interno, pago líquido), y las horas de antes de sus usuarios. Lo que se
  *     le pagó a un socio NO es costo externo: es parte de lo que le queda.
  *   · Valor de la hora propia = margen de contribución real (venta neta − costos externos) ÷ horas
@@ -30,6 +30,8 @@ export interface HoraPropia {
   contribucion: number;
   /** null = sin horas propias registradas (no se divide por cero). */
   valor: number | null;
+  /** Las horas de cada persona del equipo (null = las de antes, sin ficha). */
+  horasDe: { id: string | null; horas: number }[];
 }
 
 /** Horas propias cotizadas: cantidad × horas por unidad de las líneas propias. */
@@ -38,18 +40,22 @@ export const horasPropiasCotizadas = (items: Linea[] | null | undefined) =>
 
 export function valorHoraPropia(o: {
   venta: number; movimientos: Movimiento[];
-  /** Personas facturables del equipo y las horas de su jornada. */
+  /** Personas con contrato y las horas de su jornada. */
   propios: Map<string, { horasDia: number }>;
-  /** Usuarios de las personas facturables (para las horas de antes). */
+  /** Usuarios de las personas con contrato (para las horas de antes). */
   usuariosPropios?: Set<string>;
   items?: Linea[] | null;
 }): HoraPropia {
   let horas = 0, pagadoPropios = 0, externos = 0;
+  const porPersona = new Map<string | null, number>();
   for (const m of o.movimientos) {
     const p = m.origen === 'mano_obra' && m.trabajadorId ? o.propios.get(m.trabajadorId) : undefined;
     const deAntes = m.origen === 'hora' && !!o.usuariosPropios?.has(m.quien);
     if (p || deAntes) {
-      horas += m.horas !== null && m.horas !== undefined && n(m.horas) > 0 ? n(m.horas) : n(m.jornadas) * (n(p?.horasDia) || HORAS_JORNADA);
+      const h = m.horas !== null && m.horas !== undefined && n(m.horas) > 0 ? n(m.horas) : n(m.jornadas) * (n(p?.horasDia) || HORAS_JORNADA);
+      const quien = p ? m.trabajadorId : null;
+      horas += h;
+      porPersona.set(quien, (porPersona.get(quien) || 0) + h);
       pagadoPropios += n(m.monto);
     } else {
       externos += n(m.monto);
@@ -60,6 +66,7 @@ export function valorHoraPropia(o: {
     horas: Math.round(horas * 100) / 100, horasCotizadas: Math.round(horasPropiasCotizadas(o.items) * 100) / 100,
     pagadoPropios: Math.round(pagadoPropios), externos: Math.round(externos), contribucion,
     valor: horas > 0 ? Math.round(contribucion / horas) : null,
+    horasDe: [...porPersona].map(([id, h]) => ({ id, horas: h })),
   };
 }
 

@@ -7,7 +7,7 @@ import type { Cliente } from '@/types';
 import type { CotizacionDoc } from './tipos';
 import type { Resultado } from './calculo';
 import { revisarPlan } from './planCobro';
-import type { Rentabilidad } from './rentabilidad';
+import { textoSemaforo, type Rentabilidad } from './rentabilidad';
 
 /** `confirmar`: rojo que se puede enviar igual si se confirma (p. ej. vender con pérdida a sabiendas). */
 export interface Aviso { nivel: 'rojo' | 'ambar'; texto: string; ir?: string; confirmar?: 'perdida' }
@@ -83,16 +83,14 @@ export function revisar(doc: CotizacionDoc, r: Resultado, cliente: Cliente | nul
   if (rt && lineas.length) {
     const pesos = (v: number) => '$' + Math.round(v).toLocaleString('es-CL');
     const pct = (v: number) => `${(Math.round(v * 10) / 10).toString().replace('.', ',')} %`;
-    if (!rt.tieneOperacion) a.push({ nivel: 'ambar', texto: 'No tiene operación (bencina, colación, traslados).', ir: 'cot-presupuesto' });
+    if (!rt.tieneOperacion) a.push({ nivel: 'ambar', texto: 'No tiene gastos de terreno (bencina, colación, traslados).', ir: 'cot-presupuesto' });
     if (rt.precioHoraPropia !== null && (rt.semaforoHoras === 'rojo' || rt.semaforoHoras === 'ambar')) {
-      a.push({ nivel: 'ambar', ir: 'cot-presupuesto', texto: rt.semaforoHoras === 'rojo'
-        ? `Las horas propias quedan bajo el equilibrio (${pesos(rt.precioHoraPropia)}/h): se pierde plata.`
-        : `Las horas propias quedan bajo la utilidad del proyecto (${pesos(rt.precioHoraPropia)}/h de ${pesos(rt.horaObjetivo || 0)}/h).` });
+      a.push({ nivel: 'ambar', ir: 'cot-presupuesto', texto: `La hora de mano de obra queda a ${pesos(rt.precioHoraPropia)}. ${textoSemaforo(rt)}.` });
     }
     if (rt.utilidad !== null && rt.utilidadObjetivo !== null && rt.utilidad < rt.utilidadObjetivo - 0.05) {
       a.push({ nivel: 'ambar', texto: `La utilidad queda bajo la buscada (${pct(rt.utilidad)} de ${pct(rt.utilidadObjetivo)}).`, ir: 'cot-presupuesto' });
     }
-    if (rt.sinMarcar > 0) a.push({ nivel: 'ambar', texto: 'Hay mano de obra sin marcar si sus horas son propias o externas.', ir: 'cot-presupuesto' });
+    if (rt.sinMarcar > 0) a.push({ nivel: 'ambar', texto: 'Hay mano de obra que no dice si la hace el equipo o un externo.', ir: 'cot-presupuesto' });
   }
   // Sin repetir el mismo texto.
   return a.filter((x, i) => a.findIndex(y => y.texto === x.texto) === i);

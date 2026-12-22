@@ -1,8 +1,8 @@
-// Herramientas traídas del cotizador de antes: cuadrilla, traslado por km, materiales y Excel. Correr: npm test
+// Herramientas traídas del cotizador de antes: traslado por km, materiales y Excel. Correr: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calcular } from '../../lib/cotizador/calculo.ts';
-import { costoCuadrilla, costoTrasladoKm, descripcionCuadrilla, hojasExcel, materialesConsolidados } from '../../lib/cotizador/herramientas.ts';
+import { costoTrasladoKm, hojasExcel, materialesConsolidados } from '../../lib/cotizador/herramientas.ts';
 import { leerPlanilla } from '../../lib/cotizador/planilla.ts';
 import type { CotizacionDoc, Linea, PartidaCot } from '../../lib/cotizador/tipos.ts';
 
@@ -10,16 +10,6 @@ const linea = (id: string, partidaId: string, extra: Partial<Linea> = {}): Linea
   id, partidaId, descripcion: id, categoria: 'material', unidad: 'un', cantidad: 1, costo: 10000, imprevistos: 0, margen: 0,
   precio: 0, iva: 19, descuento: 0, fuera: true, ganancia: 50, ...extra,
 }) as Linea;
-
-test('Cuadrilla: 2 técnicos y 1 ayudante por 3 días', () => {
-  const c = costoCuadrilla({ tecnicos: 2, ayudantes: 1, dias: 3, costoDiaTecnico: 60000, costoDiaAyudante: 40000, extra: 10 });
-  assert.equal(c.personas, 3);
-  assert.equal(c.hh, 72);
-  assert.equal(c.porDia, 176000);   // (120.000 + 40.000) × 1,1
-  assert.equal(c.total, 528000);
-  assert.equal(descripcionCuadrilla({ tecnicos: 2, ayudantes: 1 }), 'Mano de obra: 2 técnicos y 1 ayudante');
-  assert.equal(descripcionCuadrilla({ tecnicos: 1, ayudantes: 0 }), 'Mano de obra: 1 técnico');
-});
 
 test('Traslado por km: ida y vuelta, peajes y horas del equipo', () => {
   // 80 km × 2 × $350 + $4.200 de peajes + 2 h × 2 personas × $8.000

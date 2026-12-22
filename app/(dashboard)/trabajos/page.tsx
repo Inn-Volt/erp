@@ -39,14 +39,14 @@ export default function TrabajosPage() {
   const [filtro, setFiltro] = useState<'activos' | EstadoTrabajo | 'todos' | 'alertas'>('activos');
   const [busca, setBusca] = useState('');
   const verCostos = puede('cotizaciones.ver_costos'), verDeuda = puede('facturacion.ver');
-  // Fase 29: el valor de la hora propia de los trabajos cerrados, contra la tarifa de equilibrio.
+  // Fase 29: a cuánto quedó la hora en los trabajos cerrados; en rojo si no pagó ni los sueldos de hoy.
   const fase29 = useFase(29);
   const [horaPropia, setHoraPropia] = useState<Map<string, number>>(new Map());
   const [equilibrio, setEquilibrio] = useState<number | null>(null);
   useEffect(() => {
     if (!fase29 || !verCostos) return;
     cierresService.valoresHora().then(setHoraPropia);
-    costosEmpresaService.modelo().then(m => setEquilibrio(m?.tarifaEquilibrio ?? null));
+    costosEmpresaService.modelo().then(m => setEquilibrio(m?.tarifaReal ?? m?.tarifaEquilibrio ?? null));
   }, [fase29, verCostos]);
 
   const cargar = useCallback(async () => {

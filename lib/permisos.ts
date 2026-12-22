@@ -167,7 +167,6 @@ export const PERMISO_DE_RUTA: { prefijo: string; permisos: string[] }[] = [
   { prefijo: '/cotizador/historial', permisos: ['cotizaciones.ver'] },
   { prefijo: '/cotizador/plantillas', permisos: ['cotizaciones.aprobar'] },
   { prefijo: '/cotizador/ajustes', permisos: ['cotizaciones.aprobar'] },
-  { prefijo: '/cotizador/utilidad', permisos: ['cotizaciones.aprobar'] },
   { prefijo: '/cotizador', permisos: ['cotizaciones.crear', 'cotizaciones.ver'] },
   { prefijo: '/agenda', permisos: ['agenda.ver'] },
   { prefijo: '/clientes', permisos: ['clientes.ver'] },
@@ -175,13 +174,13 @@ export const PERMISO_DE_RUTA: { prefijo: string; permisos: string[] }[] = [
   { prefijo: '/configuracion/empresa', permisos: ['configuracion.gestionar'] },
   { prefijo: '/configuracion/sistema', permisos: ['configuracion.gestionar'] },
   // La portada junta fichas de varios permisos: basta con poder abrir una (tests/unit/menu.test.ts lo revisa).
-  { prefijo: '/configuracion', permisos: ['biblioteca.ver', 'hh.ver', 'hh.configurar', 'gastos.aprobar', 'configuracion.gestionar', 'cotizaciones.aprobar', 'usuarios.ver', 'usuarios.gestionar', 'roles.gestionar', 'auditoria.ver'] },
+  { prefijo: '/configuracion', permisos: ['biblioteca.ver', 'configuracion.gestionar', 'cotizaciones.aprobar', 'usuarios.ver', 'usuarios.gestionar', 'roles.gestionar', 'auditoria.ver'] },
   { prefijo: '/ordenes', permisos: ['ot.ver', 'ot.ejecutar'] },
   { prefijo: '/mis-ot', permisos: ['ot.ejecutar', 'ot.ver', 'ot.crear'] },
   { prefijo: '/facturacion', permisos: ['facturacion.ver', 'facturacion.gestionar'] },
   { prefijo: '/compras', permisos: ['compras.ver', 'compras.gestionar'] },
-  { prefijo: '/equipo', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
-  { prefijo: '/costos-empresa', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
+  // Una sola pantalla para sueldos, costos y la calculadora HH: cada parte se muestra según lo que la persona puede ver.
+  { prefijo: '/equipo', permisos: ['gastos.aprobar', 'configuracion.gestionar', 'cotizaciones.aprobar', 'hh.ver', 'hh.configurar'] },
   { prefijo: '/contabilidad', permisos: ['compras.ver', 'compras.gestionar', 'facturacion.gestionar'] },
   { prefijo: '/bodega', permisos: ['bodega.ver', 'bodega.mover'] },
   { prefijo: '/gastos', permisos: ['gastos.crear', 'gastos.ver_todos', 'gastos.aprobar'] },
@@ -193,7 +192,6 @@ export const PERMISO_DE_RUTA: { prefijo: string; permisos: string[] }[] = [
   { prefijo: '/informes', permisos: ['informes.ver', 'informes.crear'] },
   { prefijo: '/plantillas-informe', permisos: ['cotizaciones.aprobar', 'configuracion.gestionar'] },
   { prefijo: '/personas', permisos: ['personas.ver', 'personas.gestionar'] },
-  { prefijo: '/calculo-hh', permisos: ['hh.ver', 'hh.configurar'] },
 ];
 
 export function permisosDeRuta(pathname: string): string[] | null {

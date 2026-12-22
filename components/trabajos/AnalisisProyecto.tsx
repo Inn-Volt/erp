@@ -44,15 +44,17 @@ import { cobranzaService } from '@/services/cobranza';
 import { costosEmpresaService } from '@/services/costosEmpresa';
 import { cierresService, type CierreTrabajo as Cierre } from '@/services/cierres';
 import { resumenCierre, valorHoraPropia } from '@/lib/horaPropia';
-import { semaforoHora } from '@/lib/cotizador/rentabilidad';
-import { tarifaConUtilidad } from '@/lib/costosEmpresa';
+import { horaDelGrupo, semaforoHora } from '@/lib/cotizador/rentabilidad';
+import { repartoTrabajo, tarifaConUtilidad } from '@/lib/costosEmpresa';
+import { useCostosCotizar } from '@/hooks/useCostosCotizar';
+import RepartoTrabajo from '@/components/manoObra/RepartoTrabajo';
 import { useFase } from '@/lib/fases';
 import CierreTrabajo from '@/components/trabajos/CierreTrabajo';
 import { indicadoresDelDia } from '@/hooks/useValoresDia';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP } from '@/utils';
 import { confirmar, pedirTexto } from '@/components/Dialogos';
-import { Cifra, Cifras, Segmentos } from '@/components/Piezas';
+import { Bloque, Cifra, Cifras, Segmentos } from '@/components/Piezas';
 import { useAvisoSinGuardar } from '@/hooks/useSinGuardar';
 
 const FlujoCaja = dynamic(() => import('@/components/trabajos/FlujoCaja'), { ssr: false, loading: () => <div className="skeleton" style={{ height: 160 }} /> });
@@ -102,13 +104,14 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
   // El PPM de los ajustes de cobranza (fase 25): «Queda» lo descuenta de lo abonado.
   const [ppmPct, setPpmPct] = useState(0);
   useEffect(() => { cobranzaService.ajustes().then(x => setPpmPct(x.ppmPct)).catch(() => {}); }, []);
-  // Fase 29: quiénes son propios (facturables, fase 26), la tarifa de equilibrio y el cierre del trabajo.
+  // Fase 29: quiénes son propios (con contrato: su sueldo lo paga el mes, no el trabajo) y el cierre del trabajo. Fase 38: lo que vale la hora de cada uno.
   const fase29 = useFase(29);
-  const [propios, setPropios] = useState<{ trab: Map<string, { horasDia: number }>; usuarios: Set<string>; equilibrio: number | null } | null>(null);
+  const costos = useCostosCotizar();
+  const [propios, setPropios] = useState<{ trab: Map<string, { horasDia: number }>; usuarios: Set<string> } | null>(null);
   useEffect(() => {
-    Promise.all([costosEmpresaService.equipoParaCotizar(), costosEmpresaService.modelo()]).then(([eq, m]) => {
-      const fact = eq.filter(p => p.facturable && p.tipo === 'interno');
-      if (fact.length) setPropios({ trab: new Map(fact.map(p => [p.id, { horasDia: p.horas_dia }])), usuarios: new Set(fact.map(p => p.usuario_id).filter((x): x is string => !!x)), equilibrio: m?.tarifaEquilibrio ?? null });
+    costosEmpresaService.equipoParaCotizar().then(eq => {
+      const equipoPropio = eq.filter(p => p.tipo === 'interno');
+      if (equipoPropio.some(p => p.facturable)) setPropios({ trab: new Map(equipoPropio.map(p => [p.id, { horasDia: p.horas_dia }])), usuarios: new Set(equipoPropio.map(p => p.usuario_id).filter((x): x is string => !!x)) });
     });
   }, []);
   const [cierre, setCierre] = useState<Cierre | null>(null);
@@ -165,13 +168,16 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
   const a = useMemo(() => base && analizar({
     presupuesto: base.p, lineas, movimientos: base.movs, cotizado: base.cotizado, horasDia, categorias: CATEGORIAS, nombres,
   }), [base, lineas, horasDia, nombres]);
-  // Fase 29: el valor de la hora propia (contribución real ÷ horas de las personas facturables).
+  // Fase 29: el valor de la hora propia (contribución real ÷ horas de las personas con contrato).
   const hora = useMemo(() => (a && base && propios ? valorHoraPropia({
     venta: a.venta, movimientos: base.movs, propios: propios.trab, usuariosPropios: propios.usuarios, items: datos?.cot.items,
   }) : null), [a, base, propios, datos]);
-  const semHora = hora ? semaforoHora(hora.valor, propios?.equilibrio, utilMo) : null;
-  const minima = tarifaConUtilidad(propios?.equilibrio, utilMo);
-  // Las líneas propias se presupuestan a tarifa de equilibrio y se pagan al costo del día: se comparan en horas.
+  const { modelo } = costos;
+  const vale = hora && horaDelGrupo(hora.horasDe, costos.valorHora, modelo?.tarifaEquilibrio);
+  const semHora = hora ? semaforoHora(hora.valor, vale, utilMo, modelo?.tarifaReal) : null;
+  const minima = tarifaConUtilidad(vale, utilMo);
+  const reparto = hora && repartoTrabajo({ contribucion: hora.contribucion, horas: hora.horasDe, modelo, detalle: costos.detalle });
+  // Las líneas propias se presupuestan a lo que vale la hora y se pagan al costo del día: se comparan en horas.
   const lineasPropias = useMemo(() => {
     const items = new Set((datos?.cot.items || []).filter(i => i.recurso === 'propio').map(i => i.id));
     return new Set(lineas.filter(l => (l.linea_id && items.has(l.linea_id)) || (l.trabajador_id && propios?.trab.has(l.trabajador_id))).map(l => l.clave));
@@ -261,7 +267,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
     ...(hora ? [['Hora propia',
       <span key="h" style={{ color: semHora === 'rojo' ? 'var(--danger)' : semHora === 'ambar' ? 'var(--orange)' : semHora === 'verde' ? 'var(--success)' : undefined }}>{hora.valor === null ? '—' : formatCLP(hora.valor)}</span>,
       hora.valor === null ? 'sin horas propias registradas'
-        : `${hora.horas} h reales${hora.horasCotizadas ? ` de ${hora.horasCotizadas} cotizadas` : ''}${propios?.equilibrio ? ` · equilibrio ${formatCLP(propios.equilibrio)}` : ''}${minima ? ` · mínima ${formatCLP(minima)}` : ''}`,
+        : `${hora.horas} h reales${hora.horasCotizadas ? ` de ${hora.horasCotizadas} cotizadas` : ''}${vale ? ` · vale ${formatCLP(vale)}` : ''}${minima ? ` · con utilidad ${formatCLP(minima)}` : ''}`,
     ] as [string, React.ReactNode, string?]] : []),
     ['Queda', <Queda key="q" v={s.saldo} />,
       !s.abonado ? 'sin abonos todavía'
@@ -321,6 +327,10 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
 
       <Segmentos etiqueta="Vistas del análisis" valor={vista} onCambio={setVista} opciones={VISTAS.map(([clave, texto]) => ({ clave, texto }))} />
 
+      {vista === 'resumen' && reparto && (
+        <Bloque titulo={datos.cot.trabajo_estado === 'terminado' ? 'Lo que dejó este trabajo' : 'Lo que deja este trabajo, con lo registrado hasta hoy'} relleno>
+          <div style={{ maxWidth: 520 }}><RepartoTrabajo r={reparto} separaReal={modelo?.tarifaReal != null} /></div></Bloque>
+      )}
       {vista === 'resumen' && <Resumen a={a} />}
       {vista === 'materiales' && <Materiales {...props} cotId={cotId} onRegistrarCompra={() => setModal({ tipo: 'compra' })} />}
       {(vista === 'mano_obra' || vista === 'servicio') && (

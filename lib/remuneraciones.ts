@@ -266,6 +266,10 @@ export function liquidar(e: EntradaRemuneracion, p: ParametrosRemuneraciones): L
   return liquidarConBase(base, e, p);
 }
 
+/** Lo que costaría la misma persona si recibiera ese líquido (el sueldo presupuestado, fase 38). */
+export const costoConLiquido = (liquido: number, e: EntradaRemuneracion, p: ParametrosRemuneraciones) =>
+  liquidar({ ...e, modo: 'liquido', liquido_objetivo: liquido }, p).costo_empresa_mes;
+
 /** Pesos con 2 decimales (la UF): 41439.89 → «$41.439,89». */
 export const pesos2 = (v: number) => `$${n(v).toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 

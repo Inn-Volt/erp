@@ -9,6 +9,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
+import { faseAplicada } from '@/lib/fases';
 import type { ModalidadPago } from '@/lib/controlProyecto';
 import type { EntradaRemuneracion } from '@/lib/remuneraciones';
 
@@ -23,6 +24,8 @@ export interface Trabajador {
   facturable?: boolean; horas_facturables_mes?: number | null;
   /** Fase 32: lo ingresado en la calculadora de remuneraciones y el costo de la empresa al mes que dio. */
   remuneracion?: EntradaRemuneracion | null; costo_empresa_mes?: number | null; descuenta_vacaciones?: boolean;
+  /** Fase 38: el líquido que debería ganar cada mes y lo que costaría a la empresa (vacío = igual al real). */
+  liquido_presupuestado?: number | null; costo_presupuestado_mes?: number | null;
 }
 export type NuevoTrabajador = Omit<Trabajador, 'id'>;
 
@@ -62,13 +65,14 @@ export const manoObraService = {
     lanzar(error);
     return (data || []) as Trabajador[];
   },
-  /** `conFase32`: guarda también lo de la calculadora de remuneraciones (sin la fase 32 esas columnas no existen). */
-  async guardarFicha(id: string | null, t: NuevoTrabajador, conFase32 = false) {
-    const { remuneracion, costo_empresa_mes, descuenta_vacaciones, ...resto } = t;
-    const conCalculo = conFase32
-      ? { ...resto, remuneracion: remuneracion ?? null, costo_empresa_mes: costo_empresa_mes ?? null, descuenta_vacaciones: !!descuenta_vacaciones }
-      : resto;
-    const fila = { ...conCalculo, nombre: t.nombre.trim(), rut: t.rut?.trim() || null, oficio: t.oficio?.trim() || null, nota: t.nota?.trim() || null };
+  /** Lo de la calculadora (fase 32) y el sueldo presupuestado (fase 38) solo se envían si la base ya tiene esas columnas. */
+  async guardarFicha(id: string | null, t: NuevoTrabajador) {
+    const { remuneracion, costo_empresa_mes, descuenta_vacaciones, liquido_presupuestado, costo_presupuestado_mes, ...resto } = t;
+    const [fase32, fase38] = await Promise.all([faseAplicada(32), faseAplicada(38)]);
+    const fila = { ...resto,
+      ...(fase32 ? { remuneracion: remuneracion ?? null, costo_empresa_mes: costo_empresa_mes ?? null, descuenta_vacaciones: !!descuenta_vacaciones } : {}),
+      ...(fase38 ? { liquido_presupuestado: liquido_presupuestado || null, costo_presupuestado_mes: costo_presupuestado_mes || null } : {}),
+      nombre: t.nombre.trim(), rut: t.rut?.trim() || null, oficio: t.oficio?.trim() || null, nota: t.nota?.trim() || null };
     const { error } = id ? await supabase.from('trabajadores').update(fila).eq('id', id) : await supabase.from('trabajadores').insert([fila]);
     lanzar(error);
   },

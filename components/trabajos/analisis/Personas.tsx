@@ -144,7 +144,7 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
                   <td style={num}>{x.pendiente > 0 ? `${cant(x.pendiente)} ${unidad}` : x.demas > 0 ? <span style={{ color: 'var(--danger)' }}>+{cant(x.demas)} {unidad}</span> : '—'}</td>
                   <td style={num}>{formatCLP(x.gastado)}</td>
                   <td style={num}>{propias?.has(l.clave)
-                    ? <span title="Propia: se presupuesta a tarifa de equilibrio y se paga al costo del día; compárala en días u horas"><Marca texto="propia" tono="muted" /></span>
+                    ? <span title="Propia: se presupuesta a lo que vale la hora (con gastos fijos) y se paga al costo del día; compárala en días u horas"><Marca texto="propia" tono="muted" /></span>
                     : <Queda v={x.queda} />}</td>
                   {ed && <td><button className="btn btn-ghost btn-xs" aria-label={`Quitar ${l.descripcion}`} onClick={() => edicion.quitar(l.clave)}><Trash2 size={12} /></button></td>}
                 </tr>

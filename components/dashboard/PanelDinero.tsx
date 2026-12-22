@@ -7,7 +7,7 @@
  * - Costos del mes: gastos rendidos + compras a proveedores.
  * - Caja de los próximos 30 días: lo que debería entrar menos lo que hay que pagar.
  * - Margen real de los trabajos terminados (solo los que tienen costos cargados) y por cliente.
- * - Punto de equilibrio: cuánto hay que vender al mes para cubrir los gastos fijos.
+ * - Mínimo a facturar: cuánto hay que vender al mes para cubrir los sueldos y los gastos fijos (Mano de obra y costos).
  * Cada bloque se muestra solo si la persona tiene el permiso y la tabla existe.
  */
 
@@ -21,6 +21,7 @@ import { enMonedaExtranjera } from '@/lib/cotizador/planCobro';
 import { faseAplicada } from '@/lib/fases';
 import { cobranzaService, ivaRatio, planDeTrabajo, totalPesos } from '@/services/cobranza';
 import { indicadoresDelDia } from '@/hooks/useValoresDia';
+import { costosEmpresaService, type MinimoMes } from '@/services/costosEmpresa';
 import { costoReal, type ResultadoTrabajo } from '@/services/trabajos';
 import { totalGastosFijos, type GastoFijo } from '@/lib/cotizador/utilidad';
 import { PARAMETROS_VIGENTES } from '@/lib/remuneraciones';
@@ -33,7 +34,7 @@ interface Datos {
   entra30: number; sale30: number | null;
   margen: { venta: number; costo: number; trabajos: number; sinCostos: number } | null;
   porCliente: { cliente: string; venta: number; costo: number }[];
-  gastosFijos: number; ventaNetaMes: number; margenContribucion: number | null;
+  gastosFijos: number; ventaNetaMes: number; minimo: MinimoMes | null; margenContribucion: number | null;
 }
 
 const pct = (v: number | null) => (v === null ? '—' : `${v.toFixed(1).replace('.', ',')} %`);
@@ -123,8 +124,10 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
       const ufDia = est?.gastos?.some(g => g.moneda === 'UF') ? (await indicadoresDelDia())?.uf.valor : null;
       const gastosFijos = totalGastosFijos(est?.gastos, ufDia ?? PARAMETROS_VIGENTES.uf);
 
+      const minimo = verCostos ? await costosEmpresaService.minimoFacturar() : null;
+
       setD({
-        ...cobros,
+        ...cobros, minimo,
         gastosMes: ((gastos.data || []) as { monto: number }[]).reduce((s, g) => s + Number(g.monto), 0),
         comprasMes: compras.error ? null : ((compras.data || []) as { tipo_doc: string; neto: number; exento: number; total: number }[]).reduce((s, c) => s + costoCompra(c), 0),
         sale30: comprasImpagas.error ? null : ((comprasImpagas.data || []) as { total: number; vencimiento: string | null }[])
@@ -136,9 +139,9 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
   }, [cargando, verCobros, verCostos, ventaNetaMes]);
 
   if (!d || (!verCobros && !verCostos)) return null;
-  const equilibrio = d.gastosFijos > 0 && d.margenContribucion && d.margenContribucion > 0 ? d.gastosFijos / d.margenContribucion : null;
+  const minimo = d.minimo?.real ?? d.minimo?.presupuestado ?? null;
   const caja = d.sale30 === null ? null : d.entra30 - d.sale30;
-  const falta = equilibrio ? Math.round(equilibrio - d.ventaNetaMes) : 0;
+  const falta = minimo ? minimo - d.ventaNetaMes : 0;
 
   return (
     <>
@@ -164,9 +167,9 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
             detalle={`${d.margen.trabajos} terminado${d.margen.trabajos === 1 ? '' : 's'} con costos${d.margen.sinCostos ? ` · ${d.margen.sinCostos} sin costos` : ''}`} />
         )}
         {verCostos && (
-          <Cifra href="/costos-empresa" titulo="Punto de equilibrio al mes" valor={equilibrio ? formatCLP(Math.round(equilibrio)) : '—'}
-            detalle={equilibrio ? (falta <= 0 ? <span style={{ color: 'var(--success)' }}>Cubierto este mes</span> : `faltan ${formatCLP(falta)} de venta neta`)
-              : d.gastosFijos ? 'Falta el margen de trabajos terminados' : 'Anota tus gastos fijos'} />
+          <Cifra href="/equipo" titulo="Mínimo a facturar al mes" valor={minimo ? formatCLP(minimo) : '—'}
+            title={d.minimo?.real ? `Neto. Para ganar los sueldos presupuestados: ${formatCLP(d.minimo.presupuestado)}` : 'Neto, sin IVA'}
+            detalle={minimo ? (falta <= 0 ? <span style={{ color: 'var(--success)' }}>Cubierto este mes</span> : `faltan ${formatCLP(falta)} de venta neta`) : 'Agrega sueldos y gastos fijos'} />
         )}
       </Cifras>
       {d.porCliente.length > 1 && (

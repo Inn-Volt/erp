@@ -6,7 +6,7 @@
 
 import { supabase } from '@/lib/supabase';
 import {
-  columnasEquivalentes, elegirParametros, liquidar, normalizarEntrada, PARAMETROS_VIGENTES, type ParametrosRemuneraciones,
+  columnasEquivalentes, costoConLiquido, elegirParametros, liquidar, normalizarEntrada, PARAMETROS_VIGENTES, type ParametrosRemuneraciones,
 } from '@/lib/remuneraciones';
 import type { Trabajador } from '@/services/manoObra';
 
@@ -35,10 +35,13 @@ export const remuneracionesService = {
     let cambiadas = 0;
     for (const t of fichas) {
       if (t.tipo !== 'interno' || !t.remuneracion) continue;
-      const l = liquidar(normalizarEntrada(t.remuneracion), p);
-      if (l.costo_empresa_mes === Number(t.costo_empresa_mes) && l.liquido === Number(t.sueldo_liquido)) continue;
+      const entrada = normalizarEntrada(t.remuneracion);
+      const l = liquidar(entrada, p);
+      const presupuestado = t.liquido_presupuestado ? { costo_presupuestado_mes: costoConLiquido(Number(t.liquido_presupuestado), entrada, p) } : {};
+      if (l.costo_empresa_mes === Number(t.costo_empresa_mes) && l.liquido === Number(t.sueldo_liquido)
+        && (presupuestado.costo_presupuestado_mes ?? 0) === Number(t.costo_presupuestado_mes || 0)) continue;
       const { error } = await supabase.from('trabajadores')
-        .update({ ...columnasEquivalentes(l, t.dias_mes, p), costo_empresa_mes: l.costo_empresa_mes }).eq('id', t.id);
+        .update({ ...columnasEquivalentes(l, t.dias_mes, p), costo_empresa_mes: l.costo_empresa_mes, ...presupuestado }).eq('id', t.id);
       if (error) throw error;
       cambiadas++;
     }

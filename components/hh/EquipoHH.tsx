@@ -38,12 +38,11 @@ export default function EquipoHH({ cat, valores, onCambio, configura, miId }: Pr
     if (!configura) return;
     hhService.usuariosParaVincular().then(setUsuarios).catch(e => toastError(mensajeHH(e, 'No se pudieron cargar los usuarios.')));
   }, [configura, toastError]);
-  // Fase 26: la tarifa de equilibrio de la empresa y quiénes son facturables (por su usuario), sin sueldos.
-  const [equilibrio, setEquilibrio] = useState<{ tarifa: number; usuarios: Set<string> } | null>(null);
+  // Lo que vale la hora de quien cobra las suyas (por su usuario), según Sueldos y costos.
+  const [horaDe, setHoraDe] = useState<Map<string, number>>(new Map());
   useEffect(() => {
-    Promise.all([costosEmpresaService.modelo(), costosEmpresaService.equipoParaCotizar()]).then(([m, eq]) => {
-      if (m?.tarifaEquilibrio) setEquilibrio({ tarifa: m.tarifaEquilibrio, usuarios: new Set(eq.filter(x => x.facturable && x.usuario_id).map(x => x.usuario_id!)) });
-    });
+    costosEmpresaService.equipoParaCotizar().then(eq => setHoraDe(new Map(eq.filter(x => x.facturable && x.usuario_id && x.costo_dia)
+      .map(x => [x.usuario_id!, Math.round(x.costo_dia! / (x.horas_dia || 1))]))));
   }, []);
 
   const accion: Accion = async (f, ok) => {
@@ -96,7 +95,7 @@ export default function EquipoHH({ cat, valores, onCambio, configura, miId }: Pr
         <TarjetaPersona key={p.id} p={p} nivel={nivel} cat={cat} valores={valores} usuarios={usuarios} vinculados={vinculados}
           configura={configura} esYo={p.id === ay.miPersona?.id} abierta={abiertas.has(p.id)} onAlternar={() => alternar(p.id)}
           accion={accion} jefes={ay.arbol.map(x => x.p)}
-          equilibrio={equilibrio && p.profile_id && equilibrio.usuarios.has(p.profile_id) ? equilibrio.tarifa : null} />
+          equilibrio={(p.profile_id && horaDe.get(p.profile_id)) || null} />
       ))}
     </div>
   );
@@ -105,7 +104,7 @@ export default function EquipoHH({ cat, valores, onCambio, configura, miId }: Pr
 function TarjetaPersona({ p, nivel, cat, valores, usuarios, vinculados, configura, esYo, abierta, onAlternar, accion, jefes, equilibrio }: {
   p: PersonaHH; nivel: number; cat: PropsPestana['cat']; valores: Indicadores; usuarios: Usuario[]; vinculados: Set<string | null>;
   configura: boolean; esYo: boolean; abierta: boolean; onAlternar: () => void; accion: Accion; jefes: PersonaHH[];
-  /** Fase 26: si es facturable en Mano de obra, la tarifa de equilibrio de la empresa ($/h). */
+  /** Si cobra sus horas en Sueldos y costos, lo que vale su hora ($/h). */
   equilibrio: number | null;
 }) {
   const [agregar, setAgregar] = useState('');
@@ -214,10 +213,10 @@ function FilaAsignacion({ a, c, p, valores, accion, maneja, equilibrio }: {
         <AlertasTarifa e={e} />
         {equilibrio && (
           <span style={{ display: 'block', fontSize: 'var(--fs-xs)', color: bajoEquilibrio ? 'var(--danger)' : 'var(--muted)' }}>
-            Equilibrio de la empresa: {formatCLP(equilibrio)}/h{bajoEquilibrio ? ' · su tarifa no cubre los costos reales' : ''}
+            Lo que vale su hora: {formatCLP(equilibrio)}{bajoEquilibrio ? ' · su tarifa no la cubre' : ''}
             {maneja && conUtilidad && (
               <button type="button" className="btn btn-ghost btn-xs" style={{ marginLeft: 6 }}
-                title={`Equilibrio ÷ (1 − ${Math.round((Number(p.utilidad_minima) || 0) * 100)} % de utilidad mínima), en UF; se guarda con el botón de guardar`}
+                title={`Lo que vale su hora ÷ (1 − ${Math.round((Number(p.utilidad_minima) || 0) * 100)} % de utilidad mínima), en UF; se guarda con el botón de guardar`}
                 onClick={() => setTarifa(Math.round((conUtilidad / valores.uf) * 10000) / 10000)}>
                 Usar como tarifa propia ({formatCLP(conUtilidad)}/h)</button>
             )}

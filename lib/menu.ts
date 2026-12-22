@@ -8,7 +8,7 @@
  */
 
 import {
-  BadgePercent, BarChart3, Boxes, Building2, Calculator, CalendarDays, ClipboardCheck, ClipboardList, Cog, Factory,
+  BarChart3, Boxes, Building2, CalendarDays, ClipboardCheck, ClipboardList, Cog,
   FileCog, FileText, FolderKanban, HandCoins, HardHat, History, Home, Inbox, Landmark, ListTodo, MonitorCog, Network,
   NotebookPen, Receipt, Settings, ShieldCheck, ShoppingCart, SlidersHorizontal, UserCog, UserPlus, Users, Wallet, Wrench,
   type LucideIcon,
@@ -32,12 +32,8 @@ export interface Grupo { grupo: string; items: Opcion[] }
 
 /** Configuración: cada ficha es una pantalla, agrupadas por lo que se quiere ajustar. */
 export const CONFIGURACION: Grupo[] = [
-  { grupo: 'Precios y costos', items: [
+  { grupo: 'Precios', items: [
     { href: '/biblioteca', label: 'Biblioteca de precios', icono: Boxes, ayuda: 'Materiales, mano de obra y recetas con sus costos, para cotizar.', permisos: ['biblioteca.ver'] },
-    { href: '/calculo-hh', label: 'Calculadora de hora-hombre', icono: Calculator, ayuda: 'El valor de la hora por cargo, en UF, para cotizar mano de obra.', permisos: ['hh.ver', 'hh.configurar'] },
-    { href: '/equipo', label: 'Mano de obra', icono: HardHat, ayuda: 'Sueldos del personal interno y valor de los externos.', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
-    { href: '/costos-empresa', label: 'Costos de la empresa', icono: Factory, ayuda: 'Gastos fijos del mes y el valor mínimo de una hora propia para no perder.', permisos: ['gastos.aprobar', 'configuracion.gestionar'] },
-    { href: '/cotizador/utilidad', label: 'Utilidad', icono: BadgePercent, ayuda: 'Cuánta utilidad poner para cubrir los gastos de la empresa y ganar.', permisos: ['cotizaciones.aprobar'] },
   ] },
   { grupo: 'Documentos', items: [
     { href: '/cotizador/plantillas', label: 'Plantillas de cotización', icono: NotebookPen, ayuda: 'Los textos con que parte cada cotización (introducción, aclaraciones).', permisos: ['cotizaciones.aprobar'] },
@@ -87,6 +83,8 @@ export const MENU: Grupo[] = [
     { href: '/gastos', label: 'Gastos', icono: Receipt, ayuda: 'Rendir gastos con boleta, anticipos y fondos del equipo.', permisos: ['gastos.crear', 'gastos.ver_todos', 'gastos.aprobar'] },
     { href: '/compras', label: 'Compras', icono: ShoppingCart, ayuda: 'Facturas y boletas de proveedores: IVA crédito y lo que falta pagar.', permisos: ['compras.ver', 'compras.gestionar'] },
     { href: '/contabilidad', label: 'Contabilidad', icono: Landmark, ayuda: 'Libro de ventas, libro de compras e IVA del mes, para el contador.', permisos: ['compras.ver', 'compras.gestionar', 'facturacion.gestionar'] },
+    { href: '/equipo', label: 'Mano de obra y costos', icono: HardHat, ayuda: 'Sueldos, externos, gastos fijos y de terreno: lo que vale la hora, lo mínimo que hay que facturar y la calculadora HH.',
+      permisos: ['gastos.aprobar', 'configuracion.gestionar', 'cotizaciones.aprobar', 'hh.ver', 'hh.configurar'] },
   ] },
   { grupo: '', items: [
     { href: '/configuracion', label: 'Configuración', icono: Settings, ayuda: 'Precios, plantillas, datos de la empresa, usuarios y permisos.', permisos: PERMISOS_CONFIGURACION, tambien: OPCIONES_CONFIG.map(o => o.href) },

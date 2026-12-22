@@ -42,7 +42,7 @@ test('Un cargo operacional no se marca sin utilidad ni bajo el costo', () => {
   assert.ok(!a.some(x => x.texto.includes('Traslado')), JSON.stringify(a));
 });
 
-test('Fase 27: avisos ámbar de rentabilidad (sin operación, horas propias bajo el equilibrio, sin marcar)', async () => {
+test('Fase 27: avisos ámbar de rentabilidad (sin operación, la hora no paga los sueldos, sin marcar)', async () => {
   const { rentabilidad } = await import('../../lib/cotizador/rentabilidad.ts');
   const items = [
     linea('socios', 88000, { categoria: 'mano_obra', cantidad: 6, costo: 60000, recurso: 'propio', horasPorUnidad: 8 }),   // $11.000/h
@@ -54,10 +54,10 @@ test('Fase 27: avisos ámbar de rentabilidad (sin operación, horas propias bajo
   const doc = { items, partidas, moneda: 'CLP', que_ve_cliente: 'partidas', secciones: [], descripcion_general: 'x', aclaraciones: 'y', titulo: 'T' } as unknown as CotizacionDoc;
   const cli = { id: 'c', nombre_cliente: 'Cliente', rut: '1-9', email: 'a@b.cl' } as never;
   const a = revisar(doc, r, cli, { hoy: '2026-12-10', diasDeSiempre: 15, esQuienCotiza: true, rentabilidad: rt });
-  assert.ok(a.some(x => x.nivel === 'ambar' && x.texto.startsWith('No tiene operación')));
-  assert.ok(a.some(x => x.nivel === 'ambar' && x.texto.includes('bajo el equilibrio')));
-  assert.ok(a.some(x => x.nivel === 'ambar' && x.texto.includes('sin marcar')));
+  assert.ok(a.some(x => x.nivel === 'ambar' && x.texto.startsWith('No tiene gastos de terreno')));
+  assert.ok(a.some(x => x.nivel === 'ambar' && x.texto.includes('sueldos')));
+  assert.ok(a.some(x => x.nivel === 'ambar' && x.texto.includes('no dice si la hace el equipo')));
   // Quien no ve costos no los recibe; ninguno bloquea el envío.
-  assert.ok(!revisar(doc, r, cli, { hoy: '2026-12-10', diasDeSiempre: 15, esQuienCotiza: false, rentabilidad: rt }).some(x => x.texto.includes('equilibrio')));
-  assert.ok(a.filter(x => x.texto.includes('equilibrio') || x.texto.includes('operación')).every(x => x.nivel === 'ambar'));
+  assert.ok(!revisar(doc, r, cli, { hoy: '2026-12-10', diasDeSiempre: 15, esQuienCotiza: false, rentabilidad: rt }).some(x => x.texto.includes('sueldos')));
+  assert.ok(a.filter(x => x.texto.includes('sueldos') || x.texto.includes('terreno')).every(x => x.nivel === 'ambar'));
 });

@@ -40,8 +40,8 @@ export interface AccionesPartida {
   onTraslado?: () => void;
   /** Copia la partida con todas sus líneas, justo debajo (piso 1 → piso 2…). */
   onDuplicar?: () => void;
-  /** Calcular la mano de obra de una cuadrilla (técnicos, ayudantes y días). */
-  onCuadrilla?: () => void;
+  /** Elegir quiénes van y cuántos días. */
+  onManoObra?: () => void;
   /** Agregar un trabajo con las tarifas de la Calculadora HH. */
   onTrabajoHH?: () => void;
 }
@@ -192,7 +192,7 @@ export default function TarjetaPartida(props: {
               <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onAgregarDebajo('cargo'); }}>Agregar cargo operacional debajo</button>
               {acciones.onDuplicar && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onDuplicar!(); }}>Duplicar la partida (con sus líneas)</button>}
               {acciones.onTraslado && <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)' }} onClick={() => { cerrar(); acciones.onTraslado!(); }}>Agregar traslado (por km)</button>}
-              {acciones.onCuadrilla && !esCargo && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onCuadrilla!(); }}>Mano de obra por cuadrilla</button>}
+              {acciones.onManoObra && !esCargo && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onManoObra!(); }}>Mano de obra del equipo</button>}
               {acciones.onTrabajoHH && !esCargo && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onTrabajoHH!(); }}>Trabajo con tarifa HH</button>}
               <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)' }} disabled={indice === 0} onClick={() => { cerrar(); acciones.onMover(-1); }}>↑ Subir</button>
               <button type="button" style={opcionMenu} disabled={indice === total - 1} onClick={() => { cerrar(); acciones.onMover(1); }}>↓ Bajar</button>
@@ -286,9 +286,9 @@ export default function TarjetaPartida(props: {
                   {modo === 'producto' ? (<>
                     <BuscadorCatalogo catalogo={props.catalogo} moneda={moneda} valorUf={valorUf} autoFocus={modoElegido}
                       onElegir={acciones.onArticulo} onFuera={acciones.onFuera} onBuscarReceta={t => { setBuscaReceta(t); setModo('receta'); }} />
-                    {acciones.onCuadrilla && (
-                      <button type="button" className="btn btn-ghost btn-xs" onClick={acciones.onCuadrilla} style={{ marginTop: 6 }}
-                        title="Mano de obra por cuadrilla: técnicos y ayudantes por días de trabajo"><HardHat size={13} /> Mano de obra por cuadrilla</button>
+                    {acciones.onManoObra && (
+                      <button type="button" className="btn btn-ghost btn-xs" onClick={acciones.onManoObra} style={{ marginTop: 6 }}
+                        title="Quiénes van y cuántos días, cada uno con lo que vale su hora"><HardHat size={13} /> Mano de obra del equipo</button>
                     )}
                     {acciones.onTrabajoHH && (
                       <button type="button" className="btn btn-ghost btn-xs" onClick={acciones.onTrabajoHH} style={{ marginTop: 6, marginLeft: 6 }}

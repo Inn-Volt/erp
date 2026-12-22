@@ -15,12 +15,12 @@ Storage) · **Netlify**. Producción: <https://innvolt-erp.netlify.app>.
 | Mi día y Resultados | Tareas, cobros atrasados, KPI comerciales, panel de dinero y **Meta del mes** (contribución vs sueldos y fijos, horas propias, próximos 3 meses, rankings) | `/inicio`, `/dashboard` |
 | Clientes | Fichas de clientes y su historial | `/clientes` |
 | Solicitudes, agenda y levantamientos | Requerimientos de clientes, visitas técnicas y levantamientos en terreno | `/solicitudes`, `/agenda`, `/levantamiento`, `/visita` |
-| Cotizador | Partidas e ítems, **utilidad por proyecto** (por tipo, partida o ítem), horas propias o externas, panel de **Rentabilidad**, **Cotización rápida**, revisión antes de enviar, PDF y link público para aceptar | `/cotizador`, `/c/[token]` |
-| Calculadora HH y Biblioteca | Anteproyecto por horas hombre que se pasa al cotizador; precios de materiales | `/calculo-hh`, `/biblioteca` |
+| Cotizador | Partidas e ítems, **utilidad por proyecto** (por tipo, partida o ítem), **mano de obra del equipo** (cada uno con lo que vale su hora), panel **Lo que deja este trabajo** (con los sueldos de hoy y con los presupuestados), **Cotización rápida**, revisión antes de enviar, PDF y link público para aceptar | `/cotizador`, `/c/[token]` |
+| Biblioteca | Precios de materiales | `/biblioteca` |
 | Trabajos y proyectos | Estado del trabajo, anteproyecto, **Análisis de proyecto** (presupuesto vs real, valor de la hora propia, flujo de caja) y **cierre del trabajo** | `/trabajos`, `/proyectos` |
 | Operación | Órdenes de trabajo, mis OT, bodega, gastos y anticipos, fondos, compras a proveedores | `/ordenes`, `/mis-ot`, `/bodega`, `/gastos`, `/compras` |
 | Cobranza | Abonos libres por trabajo, plan de cobro (%, $, UF, US$, «el resto»), lo que se aparta para el SII | `/facturacion` |
-| Costos de la empresa | Personas facturables, gastos fijos, **tarifa de equilibrio** y meta del mes | `/costos-empresa`, `/equipo` |
+| Mano de obra y costos | Un solo lugar para todos los costos: personas con su **sueldo real y su sueldo presupuestado** (contrato, honorarios o externos), gastos fijos, gastos de terreno y utilidad; de ahí salen **lo que vale la hora de cada uno**, el costo base de la empresa y **lo mínimo a facturar**. Incluye la calculadora HH (anteproyecto que se pasa al cotizador) | `/equipo` |
 | Contabilidad | Libros de ventas y compras, IVA y **F29 estimado** (con PPM y retenciones) | `/contabilidad` |
 | Administración | Usuarios, roles y permisos, personas y competencias, auditoría, configuración (empresa, factura electrónica, «pasar a empresa formal», IA) | `/usuarios`, `/roles`, `/personas`, `/auditoria`, `/configuracion` |
 
@@ -97,6 +97,7 @@ volver a correr) y **aditivos** (no borran datos).
 | 35 | `supabase_fase35_tarifas_mercado.sql` | Tarifas de mano de obra: mercado vs InnVolt y mínimo por salida |
 | 36 | `supabase_fase36_facturacion.sql` | Facturación por abono: facturas, boletas y notas de crédito; lo cobrado sin factura del mes |
 | 37 | `supabase_fase37_informe_cotizacion.sql` | Del informe de servicio a la cotización: la cotización recuerda de qué informe salió |
+| 38 | `supabase_fase38_sueldo_presupuestado.sql` | Sueldo real y presupuestado, la hora de cada persona, el costo base de la empresa y todos los costos en un solo lugar (si se vuelve a correr la 26 o la 32, correr esta después) |
 
 La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL. Si se vuelve a correr la 20 o la 26, hay que correr la 32 después.
 

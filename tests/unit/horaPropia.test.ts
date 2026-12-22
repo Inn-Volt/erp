@@ -21,6 +21,7 @@ test('6 jornadas de un socio de 9 h: contribución ÷ 54 h; su pago no es costo 
   ];
   const h = valorHoraPropia({ venta: 1500000, movimientos: movs, propios: PROPIOS });
   assert.deepEqual([h.horas, h.externos, h.pagadoPropios, h.contribucion, h.valor], [54, 490000, 300000, 1010000, 18704]);
+  assert.deepEqual(h.horasDe, [{ id: 'socio', horas: 54 }]);
 });
 
 test('Las horas registradas mandan; las horas de antes de un usuario propio también cuentan', () => {
@@ -43,7 +44,7 @@ test('Horas propias cotizadas y el resumen del cierre', () => {
     { recurso: 'propio', cantidad: 6, horasPorUnidad: 8 }, { recurso: 'externo', cantidad: 2, horasPorUnidad: 8 }, { cantidad: 1 },
   ] as Linea[];
   assert.equal(horasPropiasCotizadas(items), 48);
-  const hora = { horas: 54, horasCotizadas: 48, pagadoPropios: 300000, externos: 490000, contribucion: 1010000, valor: 18704 };
+  const hora = { horasDe: [{ id: 'socio', horas: 54 }], horas: 54, horasCotizadas: 48, pagadoPropios: 300000, externos: 490000, contribucion: 1010000, valor: 18704 };
   const r = resumenCierre({
     venta: 1500000, costoCotizado: 1000000, tipoTrabajo: 'Electricidad', hora,
     porTipo: { material: { presupuesto: 312500, gastado: 400000 }, mano_obra: { presupuesto: 600000, gastado: 390000 }, operacion: { presupuesto: 0, gastado: 45000 } },

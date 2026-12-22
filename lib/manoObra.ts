@@ -22,6 +22,10 @@ import { diasEfectivos } from '@/lib/remuneraciones';
 /** Retención de la boleta de honorarios por omisión (2026). La que vale está en los ajustes. */
 export const RETENCION_HONORARIOS = 15.25;
 
+/** La retención que fija la ley para cada año (Ley 21.133: sube hasta 17 % en 2028). */
+const RETENCION_POR_ANO: Record<number, number> = { 2025: 14.5, 2026: 15.25, 2027: 16 };
+export const retencionLegal = (ano: number) => RETENCION_POR_ANO[ano] ?? (ano >= 2028 ? 17 : RETENCION_HONORARIOS);
+
 export interface JornadaInterno {
   sueldo_liquido: number; afp_pct: number; salud_pct: number; cesantia_pct: number; otros_descuentos: number;
   aportes_pct: number; dias_mes: number; horas_dia: number; colacion_dia: number; movilizacion_dia: number; otros_dia: number;
