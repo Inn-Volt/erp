@@ -101,6 +101,7 @@ volver a correr) y **aditivos** (no borran datos).
 | 39 | `supabase_fase39_propuesta_visita.sql` | La propuesta de visita técnica se acepta y se firma en línea, y llega como solicitud (si se vuelve a correr la 15, correr esta después) |
 | 40 | `supabase_fase40_portal_cliente.sql` | El enlace de la propuesta es el portal del cliente: se registra sin clave, queda su ficha y su solicitud aunque no firme, y ve en qué va su visita (si se vuelve a correr la 15 o la 39, correr esta después) |
 | 41 | `supabase_fase41_finanzas.sql` | Finanzas del mes: pagos y planes de la empresa, y las tasas de impuestos |
+| 42 | `supabase_fase42_finanzas_desde.sql` | Finanzas desde cero: el día en que parte la cuenta, desde cuándo van los sueldos y los trabajos que quedan fuera |
 
 La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL. Si se vuelve a correr la 20 o la 26, hay que correr la 32 después.
 

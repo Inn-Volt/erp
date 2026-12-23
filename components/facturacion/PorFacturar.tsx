@@ -37,8 +37,8 @@ export default function PorFacturar({ onCambio }: { onCambio?: () => void }) {
 
   const cargar = useCallback(async () => {
     try {
-      const [trabajos, abonos, docs] = await Promise.all([cobranzaService.trabajos(), cobranzaService.abonos(), documentosService.listar()]);
-      setDatos({ trabajos, abonos, docs });
+      const [trabajos, abonos, docs, fuera] = await Promise.all([cobranzaService.trabajos(), cobranzaService.abonos(), documentosService.listar(), cobranzaService.fuera()]);
+      setDatos({ trabajos: trabajos.filter(t => !fuera.has(t.id)), abonos: abonos.filter(a => !fuera.has(a.cotizacion_id)), docs });
     } catch (e) {
       if (faltaFase36(e)) setFalta(true);
       else { toastError(e instanceof Error ? e.message : 'No se pudo cargar lo por facturar'); setDatos({ trabajos: [], abonos: [], docs: [] }); }

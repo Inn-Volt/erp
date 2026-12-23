@@ -6,7 +6,8 @@
 .avisos { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .avisos li { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-sm); color: var(--muted); }
 .avisos svg { flex-shrink: 0; margin-top: 2px; }
-.avisos a, .nota a, .vacioGrupo a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.avisos a, .nota a, .vacioGrupo a, .enlace { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.enlace { padding: 0; border: none; background: none; font: inherit; cursor: pointer; }
 .avisos b { color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* A dónde va cada peso: una barra en partes, con su leyenda y sus montos. Colores validados para claro y oscuro. */
@@ -91,3 +92,11 @@ a.nombre:hover, button.nombre:hover { text-decoration: underline; text-underline
 .libro .total td { font-weight: 700; }
 .libro small { display: block; font-size: var(--fs-xs); color: var(--muted); }
 .libro button { padding: 0; border: none; background: none; color: inherit; font: inherit; font-weight: 600; text-transform: capitalize; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Ajustes: las partes y la lista de trabajos que quedan fuera. */
+.seccion { margin: 0; font-family: var(--font-body); font-size: var(--fs-md); font-weight: 600; color: var(--text); }
+.seccion:not(:first-child) { padding-top: 0.9rem; border-top: 1px solid rgb(var(--line-soft)); }
+.lista { display: flex; flex-direction: column; max-height: 220px; overflow-y: auto; border: 1px solid rgb(var(--line)); border-radius: var(--r-md); }
+.lista .check { flex: none; align-items: flex-start; padding: 0.55rem 0.75rem; overflow-wrap: anywhere; }
+.lista .check input { margin: 2px 0 0; }
+.lista .check + .check { border-top: 1px solid rgb(var(--line-soft)); }

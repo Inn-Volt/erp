@@ -127,7 +127,15 @@ export default function Mes({ m, carga, puede, onAccion }: { m: MesFinanzas; car
   const { datos, sinAcceso } = carga;
   const { sii } = m, mes = nombreMes(m.mes).split(' ')[0];
   const porPagar = m.filas.filter(f => f.estado === 'pendiente' && f.grupo !== 'sii').reduce((t, f) => t + f.total, 0);
+  // Fase 42: qué no está en estos números, para que nadie lo eche de menos.
+  const { dia, desde, fijosDesde, fuera } = datos.ajustes;
+  const parte = [
+    m.mes === desde && dia.slice(8) !== '01' && <>Se cuenta desde el <b>{diaYMes(dia)}</b>.</>,
+    m.mes < fijosDesde && <>Los sueldos y los gastos fijos parten en <b>{nombreMes(fijosDesde).toLowerCase().replace(' ', ' de ')}</b>: antes, solo lo que registres.</>,
+    fuera.length > 0 && <>{fuera.length === 1 ? 'Un trabajo queda' : `${fuera.length} trabajos quedan`} fuera de estas cuentas.</>,
+  ].filter(Boolean);
   const avisos: React.ReactNode[] = [
+    parte.length > 0 && <>{parte.map((p, i) => <Fragment key={i}>{i > 0 && ' '}{p}</Fragment>)} <button type="button" className={s.enlace} onClick={() => onAccion({ que: 'ajustes' })}>Cambiar</button></>,
     sinAcceso.length > 0 && <>Tu rol no puede ver {sinAcceso.join(' ni ')}: no están en estos números.</>,
     !datos.personas.some(p => p.activa && p.liquido > 0) && <>No hay sueldos anotados. Agrégalos en <Link href="/equipo">Mano de obra y costos</Link> y salen aquí cada mes, con su Previred.</>,
     sii.sinFactura > 0 && <>Hay <b>{pesos(sii.sinFactura)}</b> cobrados sin factura: su IVA ya está contado este mes. <Link href="/facturacion?vista=por_facturar">Facturar</Link></>,

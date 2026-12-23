@@ -59,6 +59,11 @@ export const cobranzaService = {
     const a = data as { plan_cobro?: HitoCobro[] | null; facturacion_activa?: boolean; ppm_pct?: number } | null;
     return { facturacionActiva: !!a?.facturacion_activa, ppmPct: Number(a?.ppm_pct) || 0, plan: a?.plan_cobro || null };
   },
+  /** Fase 42: los trabajos que no entran en las cuentas de la empresa (no se pide facturarlos). */
+  async fuera(): Promise<Set<string>> {
+    const { data } = await supabase.from('ajustes_cotizacion').select('trabajos_fuera').eq('id', 1).maybeSingle();
+    return new Set((data as { trabajos_fuera?: string[] } | null)?.trabajos_fuera || []);
+  },
   async guardarAjustes(a: { facturacion_activa: boolean; ppm_pct: number }) {
     const { error } = await supabase.from('ajustes_cotizacion').update(a).eq('id', 1);
     lanzar(error);

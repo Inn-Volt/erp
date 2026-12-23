@@ -137,7 +137,7 @@ function Contenido() {
       </>}
 
       {carga && ventana && (
-        ventana.que === 'ajustes' ? <AjustesFinanzas datos={carga.datos} onCerrar={() => setVentana(null)} onListo={listo} />
+        ventana.que === 'ajustes' ? <AjustesFinanzas carga={carga} onCerrar={() => setVentana(null)} onListo={listo} />
           : ventana.que === 'planificar' || (ventana.que === 'corregir' && ventana.mov.estado === 'previsto')
             ? <Planificar carga={carga} mes={mes} mov={'mov' in ventana ? ventana.mov : undefined} onCerrar={() => setVentana(null)} onListo={listo} />
           : ventana.que === 'abonar'
