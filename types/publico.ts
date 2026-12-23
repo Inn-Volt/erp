@@ -5,6 +5,7 @@ import type { HitoCobro } from '@/lib/cotizador/tipos';
 import type { Cliente, CotizacionItem, Moneda, Partida } from '@/types';
 import type { EstadoCot, QueVe, Seccion } from '@/lib/cotizador/tipos';
 import type { EmpresaInfo } from '@/types';
+import type { DatosAceptacion, PropuestaVisita, UfDelDia } from '@/lib/propuestaVisita';
 
 export interface FotoPublica { url: string; caption: string; }
 
@@ -59,4 +60,22 @@ export interface CotizacionPublica {
   /** Quién cotizó: su contacto (nombre, cargo, teléfono, correo). Sin datos internos. */
   vendedor: { nombre: string; cargo: string | null; telefono: string | null; email: string | null } | null;
   fotos: FotoPublica[];
+}
+
+/** Una propuesta de visita técnica tal como la ve quien la recibió (/v/<token>). */
+export interface PropuestaPublica {
+  estado: 'Enviada' | 'Aceptada' | 'Anulada';
+  propuesta: PropuestaVisita;
+  importante: string | null;
+  aclaraciones: string | null;
+  uf: UfDelDia | null;
+  /** AAAA-MM-DD (hora de Chile) en que se mandó. */
+  fecha: string;
+  vence: string | null;
+  vigente: boolean;
+  /** Lo que escribió quien la aceptó, y cuándo. */
+  aceptacion: (DatosAceptacion & { fecha: string }) | null;
+  empresa: EmpresaInfo;
+  vendedor: CotizacionPublica['vendedor'];
+  diseno: { color?: string; mostrar_banco?: boolean };
 }

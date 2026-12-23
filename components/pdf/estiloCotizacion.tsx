@@ -1,12 +1,15 @@
+/* eslint-disable jsx-a11y/alt-text -- <Image> de @react-pdf no admite alt */
 /**
  * El estilo de lo que se le ofrece a un cliente (la cotización y la propuesta de visita técnica): la
  * paleta, las medidas y las piezas que llevan los dos documentos.
  */
 
 import React from 'react';
-import { StyleSheet, View } from '@react-pdf/renderer';
+import { Image, StyleSheet, View } from '@react-pdf/renderer';
 import { Text } from '@/components/pdf/base';
-import type { EmpresaInfo } from '@/types';
+import { altoTexto } from '@/components/pdf/TextoFormato';
+import { formatDate } from '@/utils';
+import type { EmpresaInfo, Vendedor } from '@/types';
 
 // Paleta del kit de marca InnVolt: tinta, amarillo, gris y crema.
 export const INK = '#1a1813', DARK = '#1a1813', SPARK = '#f6c21c', WHITE = '#ffffff', MUTED = '#5f5b50', FAINT = '#8a8578', LINE = '#e3dfd4', TINT = '#f6f4ee';
@@ -68,6 +71,9 @@ export const s = StyleSheet.create({
   foto: { width: '100%', height: 185, objectFit: 'cover', borderRadius: 4 },
 });
 
+/** Alto útil de una hoja A4 (842 pt menos los márgenes de arriba y abajo), con un poco de holgura. */
+export const ALTO_UTIL = 842 - 26 - 46 - 20;
+
 /** El amarillo de InnVolt o el color elegido en Ajustes → Diseño del PDF. */
 export const acentoDe = (color?: string) => (/^#[0-9a-f]{6}$/i.test(color || '') ? color! : SPARK);
 
@@ -86,6 +92,58 @@ export const Ficha = ({ rotulo, nombre, color, filas, estilo }: {
     {filas.filter(f => f[1]).map(([k, v]) => (
       <View key={k} style={s.fichaFila}><Text style={s.fichaK}>{k}</Text><Text style={s.fichaV}>{v}</Text></View>
     ))}
+  </View>
+);
+
+/** Los datos de «Emitida por»: la empresa y quien atiende al cliente. */
+export function filasEmisor(empresa: EmpresaInfo, v?: Pick<Vendedor, 'nombre' | 'cargo' | 'telefono' | 'email'> | null): [string, string | null | undefined][] {
+  // El correo es el de la empresa; el del responsable, solo si también es de la empresa.
+  const dominio = (e?: string | null) => e?.split('@')[1]?.toLowerCase();
+  const correo = v?.email && (!empresa.email || dominio(v.email) === dominio(empresa.email)) ? v.email : empresa.email;
+  return [
+    ['RUT', empresa.rut],
+    ['Giro', empresa.giro],
+    ['Responsable', v?.nombre && [v.nombre, v.cargo].filter(Boolean).join(' · ')],
+    ['Teléfono', v?.telefono || empresa.telefono],
+    ['Correo', correo],
+    ['Web', empresa.website?.replace(/^https?:\/\//, '')],
+    ['Dirección', empresa.direccion],
+  ];
+}
+
+export const textoImportante = (empresa: EmpresaInfo, propio?: string | null) => (propio || empresa.texto_importante || '').trim() ||
+  `Todos los gastos o valores extraordinarios por factores externos a ${empresa.nombre} serán de responsabilidad de quien contrate los servicios; ${empresa.nombre} hará una cotización aparte por ellos.`;
+
+/** Letra de las aclaraciones: 8,8 pt (algo mayor que el resto). */
+export const LETRA_ACLARACIONES = { fontSize: 8.8, lineHeight: 1.5 };
+/** Si las aclaraciones y lo que las sigue (`fijo` pt) no caben en una hoja, la letra baja de a 0,2 pt (y el
+ *  interlineado con ella) lo justo para que quepan, sin pasar de 6,6 pt. null = ni así caben. */
+export function letraDelCierre(aclaraciones: string | null | undefined, fijo: number) {
+  for (let i = 0; i <= 11; i++) {
+    const fontSize = Math.round((8.8 - i * 0.2) * 10) / 10;
+    const l = { fontSize, lineHeight: Math.round((1.32 + ((fontSize - 6.6) / 2.2) * 0.18) * 100) / 100 };
+    if (fijo + altoTexto(aclaraciones, l.fontSize, l.lineHeight, 531) <= ALTO_UTIL) return l;
+  }
+  return null;
+}
+
+/** Quién aceptó en línea, y su firma. */
+export interface AceptacionPDF { nombre: string; rut?: string | null; fecha: string; firma?: string | null }
+/** La firma del cliente (la que hizo en línea, si aceptó así) y la de quien ofrece. */
+export const Firmas = ({ empresa, vendedor, aceptacion: a }: { empresa: EmpresaInfo; vendedor?: Pick<Vendedor, 'nombre' | 'cargo'> | null; aceptacion?: AceptacionPDF | null }) => (
+  <View style={s.firmas} wrap={false}>
+    <View style={s.firmaCol}>
+      {a?.firma ? <Image src={a.firma} style={s.firmaImg} /> : <View style={{ height: 44 }} />}
+      <View style={s.firmaLinea} />
+      <Text style={{ fontSize: 8.5, fontFamily: 'Helvetica-Bold' }}>{a?.nombre || 'Acepta el cliente'}</Text>
+      <Text style={{ fontSize: 7, color: MUTED }}>{a ? `${a.rut ? `RUT ${a.rut} · ` : ''}aceptó en línea el ${formatDate(a.fecha)}` : 'Nombre, RUT y fecha'}</Text>
+    </View>
+    <View style={s.firmaCol}>
+      <View style={{ height: a?.firma ? 52 : 44 }} />
+      <View style={s.firmaLinea} />
+      <Text style={{ fontSize: 8.5, fontFamily: 'Helvetica-Bold' }}>{vendedor?.nombre || empresa.nombre}</Text>
+      <Text style={{ fontSize: 7, color: MUTED }}>{vendedor?.nombre ? `${vendedor.cargo || 'Representante comercial'} · ${empresa.nombre}` : 'Representante comercial'}</Text>
+    </View>
   </View>
 );
 

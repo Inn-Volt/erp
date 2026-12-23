@@ -1,63 +1,87 @@
 /* eslint-disable jsx-a11y/alt-text -- <Image> de @react-pdf no admite alt */
 /**
  * La propuesta de visita técnica, en el estilo de la cotización pero sin N° ni cliente: quién la emite,
- * cómo es la visita, cuánto vale, qué incluye, sus condiciones y cómo agendarla. Con textos de largo
- * normal cabe en una hoja; cada bloque va entero.
+ * cómo es la visita, cuánto vale, qué incluye y qué no, y sus condiciones, en la primera hoja; las
+ * aclaraciones y garantías, cómo aceptarla y las firmas, en la segunda. Sin aclaraciones cabe en una sola:
+ * las firmas salen recién cuando el cliente la firma en línea.
+ * Aceptada en línea, muestra lo que eligió el cliente, los datos de su visita y su firma.
  */
 
 import { Document, Image, Page, View } from '@react-pdf/renderer';
 import { Text } from '@/components/pdf/base';
 import TextoFormato from '@/components/pdf/TextoFormato';
-import { acentoDe, Barra, conCuenta, Ficha, INK, MUTED, s, Transferencia, WHITE } from '@/components/pdf/estiloCotizacion';
+import {
+  acentoDe, Barra, conCuenta, Ficha, filasEmisor, Firmas, INK, letraDelCierre, LETRA_ACLARACIONES, MUTED, s, textoImportante, Transferencia, WHITE,
+} from '@/components/pdf/estiloCotizacion';
 import type { DisenoPDF } from '@/components/pdf/CotizacionPDF';
+import { formatMonto } from '@/lib/cotizador/calculo';
 import { IVA } from '@/lib/cotizador/tipos';
 import { logoDocumento } from '@/lib/logoMarca';
-import { pesos } from '@/lib/pesos';
-import { lineasDe, montosVisita, type PropuestaVisita } from '@/lib/propuestaVisita';
-import { formatDate, sumarDias } from '@/utils';
-import type { EmpresaInfo } from '@/types';
+import { equivalenteVisita, lineasDe, montosVisita, totalVisita, venceVisita, type DatosAceptacion, type PropuestaVisita, type UfDelDia, type ValorVisita } from '@/lib/propuestaVisita';
+import { formatDate } from '@/utils';
+import type { EmpresaInfo, Vendedor } from '@/types';
 
 const COLUMNA = { width: 84, textAlign: 'right' } as const;
 /** Algo más grande que en la cotización: sobra espacio y se lee en el teléfono. */
-const TEXTO = { ...s.texto, fontSize: 9.2 };
+const TEXTO = { ...s.texto, fontSize: 8.8 };
 
-export default function PropuestaVisitaPDF({ propuesta: p, empresa, diseno, fecha }: {
+export interface PropuestaVisitaPDFProps {
   propuesta: PropuestaVisita; empresa: EmpresaInfo; diseno?: DisenoPDF | null;
+  /** Quien la manda y atiende al cliente. */
+  vendedor?: Pick<Vendedor, 'nombre' | 'cargo' | 'telefono' | 'email'> | null;
   /** AAAA-MM-DD en que se manda: de ahí corre la validez. */
   fecha: string;
-}) {
+  /** La UF de ese día, para decir cuánto es en pesos. */
+  uf?: UfDelDia | null;
+  /** Los textos de Ajustes de cotización. Van solo si la propuesta los lleva (con_aclaraciones). */
+  importante?: string | null; aclaraciones?: string | null;
+  /** Donde se acepta y se firma en línea. */
+  enlace?: string | null;
+  aceptacion?: (DatosAceptacion & { fecha: string }) | null;
+}
+
+export default function PropuestaVisitaPDF({ propuesta: p, empresa, diseno, vendedor, fecha, uf, importante, aclaraciones: textoAclaraciones, enlace, aceptacion }: PropuestaVisitaPDFProps) {
   const acento = acentoDe(diseno?.color);
   const logo = logoDocumento(empresa, { absoluto: true });
-  const vence = p.dias_validez > 0 ? formatDate(sumarDias(fecha, p.dias_validez)) : null;
-  const web = empresa.website?.replace(/^https?:\/\//, '');
-  const contactos = [empresa.telefono && `al WhatsApp ${empresa.telefono}`, empresa.email && `a ${empresa.email}`].filter(Boolean).join(' o ');
-  const conBanco = diseno?.mostrar_banco !== false && conCuenta(empresa) && p.valores.some(v => v.neto);
-  const [unico] = p.valores.length === 1 ? p.valores : [];
-  const enPesos = (v: number) => (v ? pesos(v) : 'Sin costo');
+  const vence = venceVisita(p, fecha);
+  const valores = aceptacion ? p.valores.filter(v => v.id === aceptacion.valor_id) : p.valores;
+  const [unico] = valores.length === 1 ? valores : [];
+  const seCobra = valores.some(v => v.neto);
+  const fmt = (v: number) => formatMonto(v, p.moneda);
+  const aclaraciones = p.con_aclaraciones ? (textoAclaraciones || '').trim() : '';
+  const conBanco = diseno?.mostrar_banco !== false && conCuenta(empresa) && seCobra;
+  const telefono = vendedor?.telefono || empresa.telefono;
+  const contactos = [telefono && `al WhatsApp ${telefono}`, empresa.email && `a ${empresa.email}`].filter(Boolean).join(' o ');
 
-  const lista = (titulo: string, texto: string, primera: boolean) => {
+  const lista = (titulo: string, texto: string) => {
     const lineas = lineasDe(texto);
-    return lineas.length > 0 && (
-      <View style={{ flex: 1, ...(primera ? { marginRight: 18 } : {}) }}>
-        <Text style={s.rotulo}>{titulo}</Text>
-        <TextoFormato estilo={TEXTO} texto={lineas.map(x => `- ${x}`).join('\n')} />
+    return lineas.length > 0 && <View key={titulo}><Text style={s.rotulo}>{titulo}</Text><TextoFormato estilo={TEXTO} texto={lineas.map(x => `- ${x}`).join('\n')} /></View>;
+  };
+  /** Dos bloques lado a lado; si uno está vacío, el otro ocupa todo el ancho. */
+  const enColumnas = (...bloques: React.ReactNode[]) => {
+    const hay = bloques.filter(Boolean);
+    return hay.length > 0 && (
+      <View style={{ flexDirection: 'row', marginBottom: 12 }}>
+        {hay.map((b, i) => <View key={i} style={{ flex: i ? 1 : 1.12, ...(i < hay.length - 1 ? { marginRight: 14 } : {}) }}>{b}</View>)}
       </View>
     );
   };
 
-  const ValorUnico = () => {
-    const m = montosVisita(unico.neto || 0);
+  const ValorUnico = ({ v }: { v: ValorVisita }) => {
+    const m = montosVisita(v.neto || 0, p.moneda);
+    const enPesos = equivalenteVisita(v, p.moneda, uf);
     return (
       <View style={[s.inv, { marginTop: 0 }]} wrap={false}>
         <View style={s.invIzq}>
           <Text style={[s.invLbl, { color: acento }]}>VALOR DE LA VISITA</Text>
-          <Text style={s.invTotal}>{enPesos(m.total)}</Text>
-          {m.total > 0 && <Text style={s.invSub}>IVA incluido</Text>}
+          <Text style={s.invTotal}>{totalVisita(v, p.moneda)}</Text>
+          {m.total > 0 && <Text style={s.invSub}>IVA incluido ({fmt(m.iva)})</Text>}
+          {enPesos && <Text style={s.invSub}>{enPesos}</Text>}
         </View>
         <View style={s.invDer}>
-          <Text style={s.invV}>{unico.nombre}</Text>
-          {unico.detalle ? <Text style={{ fontSize: 7.8, lineHeight: 1.35, color: MUTED, marginBottom: 5 }}>{unico.detalle}</Text> : null}
-          {m.total > 0 && <Text style={{ fontSize: 7.8 }}>Neto {pesos(m.neto)} + IVA {pesos(m.iva)}</Text>}
+          <Text style={s.invV}>{v.nombre}</Text>
+          {v.detalle ? <Text style={{ fontSize: 7.8, lineHeight: 1.35, color: MUTED, marginBottom: 5 }}>{v.detalle}</Text> : null}
+          {m.total > 0 && <Text style={{ fontSize: 7.8 }}>Neto {fmt(m.neto)} + IVA {fmt(m.iva)}</Text>}
         </View>
       </View>
     );
@@ -69,22 +93,46 @@ export default function PropuestaVisitaPDF({ propuesta: p, empresa, diseno, fech
         <Text style={[s.th, { flex: 1 }]}>SERVICIO</Text>
         <Text style={[s.th, COLUMNA]}>VALOR NETO</Text><Text style={[s.th, COLUMNA]}>IVA {IVA} %</Text><Text style={[s.th, COLUMNA]}>TOTAL</Text>
       </View>
-      {p.valores.map(v => {
-        const m = montosVisita(v.neto || 0);
+      {valores.map(v => {
+        const m = montosVisita(v.neto || 0, p.moneda);
+        const nota = [v.detalle, equivalenteVisita(v, p.moneda, uf)].filter(Boolean).join('\n');
         return (
           <View key={v.id} style={s.tr} wrap={false}>
             <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={[s.td, { fontFamily: 'Helvetica-Bold' }]}>{v.nombre}</Text>
-              {v.detalle ? <Text style={{ fontSize: 7.5, lineHeight: 1.4, color: MUTED, marginTop: 1 }}>{v.detalle}</Text> : null}
+              {nota ? <Text style={{ fontSize: 7.5, lineHeight: 1.4, color: MUTED, marginTop: 1 }}>{nota}</Text> : null}
             </View>
-            <Text style={[s.td, COLUMNA]}>{m.total ? pesos(m.neto) : ''}</Text>
-            <Text style={[s.td, COLUMNA]}>{m.total ? pesos(m.iva) : ''}</Text>
-            <Text style={[s.td, COLUMNA, { fontFamily: 'Helvetica-Bold' }]}>{enPesos(m.total)}</Text>
+            <Text style={[s.td, COLUMNA]}>{m.total ? fmt(m.neto) : ''}</Text>
+            <Text style={[s.td, COLUMNA]}>{m.total ? fmt(m.iva) : ''}</Text>
+            <Text style={[s.td, COLUMNA, { fontFamily: 'Helvetica-Bold' }]}>{totalVisita(v, p.moneda)}</Text>
           </View>
         );
       })}
     </View>
   );
+
+  const datosVisita: [string, string][] = aceptacion ? [
+    ['Dirección', aceptacion.direccion], ['Teléfono', aceptacion.telefono], ['Correo', aceptacion.correo], ['Necesita', aceptacion.necesita], ['Horario', aceptacion.horario],
+  ] : [];
+  /** Cómo aceptarla (o los datos de la visita ya aceptada), la cuenta y las firmas: siempre juntos. */
+  const Cierre = () => (
+    <View>
+      <View style={{ flexDirection: 'row' }}>
+        <View style={[s.card, { borderLeftColor: acento, flex: 1, ...(conBanco ? { marginRight: 12 } : {}) }]}>
+          <Text style={s.rotulo}>{aceptacion ? 'DATOS DE LA VISITA' : 'CÓMO ACEPTAR'}</Text>
+          {aceptacion
+            ? datosVisita.filter(([, v]) => v).map(([k, v]) => <View key={k} style={s.fila}><Text style={[s.k, { width: 56 }]}>{k}</Text><Text style={s.v}>{v}</Text></View>)
+            : <Text style={[s.texto, { fontSize: 7.8 }]}>
+                {enlace ? 'Acéptala y fírmala en línea desde el enlace. También puedes responder este mensaje' : 'Responde este mensaje'}{contactos ? ` o ${enlace ? 'escribir' : 'escribe'} ${contactos}` : ''} con la dirección, lo que necesitas y el horario que te acomoda.
+              </Text>}
+          {enlace && !aceptacion ? <Text style={[s.texto, { fontSize: 7.2, color: MUTED, marginTop: 3 }]}>{enlace}</Text> : null}
+        </View>
+        {conBanco && <Transferencia empresa={empresa} acento={acento} />}
+      </View>
+      {(aclaraciones || aceptacion) && <Firmas empresa={empresa} vendedor={vendedor} aceptacion={aceptacion} />}
+    </View>
+  );
+  const letraCierre = letraDelCierre(aclaraciones, 32 + 14 + (conBanco ? 95 : 70) + 95 + (aceptacion ? Math.ceil(aceptacion.necesita.length / 45) * 10 : 0));
 
   return (
     <Document title={p.titulo} author={empresa.nombre}>
@@ -96,14 +144,13 @@ export default function PropuestaVisitaPDF({ propuesta: p, empresa, diseno, fech
             <Text style={[s.folioLbl, { color: acento }]}>PROPUESTA</Text>
             <Text style={{ fontSize: 15, fontFamily: 'Helvetica-Bold', color: WHITE }}>Visita técnica</Text>
             <Text style={[s.folioSub, { marginTop: 4 }]}>Emitida {formatDate(fecha)}</Text>
-            {vence && <Text style={[s.folioSub, { color: acento }]}>Válida hasta {vence}</Text>}
+            {aceptacion ? <Text style={[s.folioSub, { color: acento }]}>Aceptada {formatDate(aceptacion.fecha)}</Text>
+              : vence && <Text style={[s.folioSub, { color: acento }]}>Válida hasta {formatDate(vence)}</Text>}
           </View>
         </View>
 
         <View style={s.fichas}>
-          <Ficha rotulo="EMITIDA POR" nombre={empresa.nombre} color={INK} estilo={{ marginRight: 12 }} filas={[
-            ['RUT', empresa.rut], ['Giro', empresa.giro], ['Teléfono', empresa.telefono], ['Correo', empresa.email], ['Web', web], ['Dirección', empresa.direccion],
-          ]} />
+          <Ficha rotulo="EMITIDA POR" nombre={empresa.nombre} color={INK} estilo={{ marginRight: 12 }} filas={filasEmisor(empresa, vendedor)} />
           <Ficha rotulo="LA VISITA" nombre={p.titulo} color={acento} filas={[
             ['Dónde', p.lugar], ['Duración', p.duracion], ['Horario', p.horario], ['Recibes', p.entrega],
           ]} />
@@ -111,27 +158,31 @@ export default function PropuestaVisitaPDF({ propuesta: p, empresa, diseno, fech
 
         {p.introduccion ? <View style={{ marginTop: 4, marginBottom: 14 }}><TextoFormato estilo={TEXTO} texto={p.introduccion} /></View> : null}
 
-        {unico ? <ValorUnico /> : <TablaValores />}
-        {p.se_descuenta && p.valores.some(v => v.neto) && (
+        {unico ? <ValorUnico v={unico} /> : <TablaValores />}
+        {p.se_descuenta && seCobra && (
           <View style={[s.card, { borderLeftColor: acento }]} wrap={false}>
             <Text style={{ fontSize: 9, fontFamily: 'Helvetica-Bold' }}>Si contratas el trabajo, te descontamos el valor de la visita.</Text>
           </View>
         )}
 
-        <View style={{ flexDirection: 'row', marginTop: 6, marginBottom: 18 }}>
-          {lista('QUÉ INCLUYE', p.incluye, true)}
-          {lista('CONDICIONES', p.condiciones, false)}
+        <View style={{ marginTop: 6 }}>
+          {enColumnas(lista('QUÉ INCLUYE', p.incluye), lista('NO INCLUYE', p.no_incluye))}
+          {enColumnas(lista('CONDICIONES', p.condiciones), seCobra && p.forma_pago && <View><Text style={s.rotulo}>FORMA DE PAGO</Text><TextoFormato estilo={TEXTO} texto={p.forma_pago} /></View>)}
         </View>
-
-        <View style={{ flexDirection: 'row' }} wrap={false}>
-          <View style={[s.card, { borderLeftColor: acento, flex: 1, ...(conBanco ? { marginRight: 12 } : {}) }]}>
-            <Text style={s.rotulo}>CÓMO AGENDAR</Text>
-            <Text style={[s.texto, { fontSize: 8.6 }]}>
-              Responde este mensaje{contactos ? ` o escribe ${contactos}` : ''} con la dirección, lo que necesitas y el horario que te acomoda.
-            </Text>
+        {p.con_aclaraciones && (
+          <View style={[s.importante, { marginBottom: 14 }]} wrap={false}>
+            <Text style={s.rotulo}>IMPORTANTE</Text>
+            <TextoFormato estilo={{ ...s.texto, fontSize: 7.6, color: MUTED }} texto={textoImportante(empresa, importante)} />
           </View>
-          {conBanco && <Transferencia empresa={empresa} acento={acento} />}
-        </View>
+        )}
+
+        {aclaraciones ? (
+          <View break wrap={!letraCierre}>
+            <TextoFormato texto={aclaraciones} estilo={{ ...s.texto, ...(letraCierre || LETRA_ACLARACIONES) }}
+              antes={<Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>ACLARACIONES Y GARANTÍAS</Text>}
+              despues={<View style={{ marginTop: 14 }}><Cierre /></View>} />
+          </View>
+        ) : <View wrap={false}><Cierre /></View>}
 
         <View style={s.pie} fixed>
           <Text>{empresa.nombre} · Propuesta de visita técnica</Text>

@@ -2,8 +2,9 @@
 
 /**
  * Cotizaciones → Propuesta de visita técnica: un documento único, sin N° ni cliente, que se escribe una
- * vez y se manda cuando alguien pide la visita. En el teléfono se comparte el PDF con su mensaje; en el
- * computador se abre WhatsApp con el mensaje escrito y el PDF queda descargado para adjuntarlo.
+ * vez y se manda cuando alguien pide la visita. Cada envío lleva su enlace, donde el cliente la lee, la
+ * acepta y la firma. Sin la fase 39 no hay enlace: se manda el PDF (en el teléfono se comparte; en el
+ * computador se descarga para adjuntarlo).
  * Lo que se cambie sin guardar vale solo para lo que se mande en ese momento.
  */
 
@@ -11,33 +12,44 @@ import { useCallback, useEffect, useState } from 'react';
 import { Copy, Eye, FileDown, Loader2, MessageCircle, Plus, RotateCcw, Save, Share2, Trash2 } from 'lucide-react';
 import NumeroInput from '@/components/NumeroInput';
 import PageHeader from '@/components/PageHeader';
-import { Bloque, Vacio } from '@/components/Piezas';
+import EnviosVisita from '@/components/cotizador/EnviosVisita';
+import { Bloque, Segmentos, Vacio } from '@/components/Piezas';
 import { sePuedeCompartir, useEntregarPDF } from '@/hooks/useEntregarPDF';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useAvisoSinGuardar } from '@/hooks/useSinGuardar';
 import { useToast } from '@/hooks/useToast';
+import { indicadoresDelDia } from '@/hooks/useValoresDia';
 import { abrirVentana } from '@/lib/abrirVentana';
-import { nuevoId } from '@/lib/cotizador/calculo';
+import { formatMonto, nuevoId, qm } from '@/lib/cotizador/calculo';
+import type { Moneda } from '@/lib/cotizador/tipos';
+import { useFase } from '@/lib/fases';
 import { TRABAJOS_RECOMENDADOS } from '@/lib/hh/recomendados';
 import { pesos } from '@/lib/pesos';
-import { DIAS_VALIDEZ_MAX, faltaEnPropuesta, limpiarPropuesta, montosVisita, type PropuestaVisita, type ValorVisita } from '@/lib/propuestaVisita';
-import { propuestaVisitaService, type DatosPropuesta } from '@/services/propuestaVisita';
+import {
+  cambiarMoneda, DIAS_VALIDEZ_MAX, equivalenteVisita, esPropuestaBase, faltaEnPropuesta, limpiarPropuesta, PROPUESTA_BASE, totalVisita, type PropuestaVisita, type UfDelDia, type ValorVisita,
+} from '@/lib/propuestaVisita';
+import { propuestaVisitaService, type DatosPropuesta, type EnvioVisita } from '@/services/propuestaVisita';
 import { fechaLocal, nombreArchivo } from '@/utils';
 
 const MERCADO = TRABAJOS_RECOMENDADOS.find(t => t.nombre === 'Visita técnica / diagnóstico')?.mercado;
 /** En un teléfono el PDF se comparte directo a WhatsApp; en el computador hay que adjuntarlo. */
 const esTelefono = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches && sePuedeCompartir();
 
-type Texto = 'titulo' | 'introduccion' | 'lugar' | 'duracion' | 'horario' | 'entrega' | 'incluye' | 'condiciones' | 'mensaje';
+type Texto = 'titulo' | 'introduccion' | 'lugar' | 'duracion' | 'horario' | 'entrega' | 'forma_pago' | 'incluye' | 'no_incluye' | 'condiciones' | 'mensaje';
 
 export default function PropuestaVisitaPage() {
-  const { puede } = usePermisos();
-  const { success, info, error: toastError } = useToast();
+  const { puede, perfil } = usePermisos();
+  const { success, info, warning, error: toastError } = useToast();
   const [datos, setDatos] = useState<DatosPropuesta | null>(null);
   const [p, setP] = useState<PropuestaVisita | null>(null);
   const [fallo, setFallo] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [uf, setUf] = useState<UfDelDia | null>(null);
+  const [envios, setEnvios] = useState<EnvioVisita[] | null>(null);
   const editable = puede('cotizaciones.aprobar');
+  /** La base ya guarda los envíos: se manda el enlace para aceptarla y firmarla. */
+  const enLinea = useFase(39) && puede('cotizaciones.crear');
   const sucio = !!p && p !== datos?.propuesta;
   useAvisoSinGuardar(sucio, 'la propuesta de visita');
 
@@ -47,11 +59,18 @@ export default function PropuestaVisitaPage() {
     catch (e) { setFallo(true); toastError(e instanceof Error ? e.message : 'No se pudo cargar la propuesta'); }
   }, [toastError]);
   useEffect(() => { cargar(); }, [cargar]);
+  // Como en el cotizador: solo sirve la UF de hoy.
+  useEffect(() => { indicadoresDelDia().then(i => { if (i && i.uf.valor > 0 && !i.uf.anterior) setUf({ valor: qm(i.uf.valor, 'UF'), fecha: i.uf.fecha }); }); }, []);
+  const cargarEnvios = useCallback(async () => {
+    try { setEnvios(await propuestaVisitaService.envios()); }
+    catch { setEnvios([]); toastError('No se pudieron cargar las propuestas enviadas'); }
+  }, [toastError]);
+  useEffect(() => { if (enLinea) cargarEnvios(); }, [enLinea, cargarEnvios]);
 
   const { ocupado, entregar } = useEntregarPDF(p, async () => {
     const propuesta = limpiarPropuesta(p!);
     const [{ pdf }, { default: PropuestaVisitaPDF }] = await Promise.all([import('@react-pdf/renderer'), import('@/components/pdf/PropuestaVisitaPDF')]);
-    const blob = await pdf(<PropuestaVisitaPDF propuesta={propuesta} empresa={datos!.empresa} diseno={datos!.diseno} fecha={fechaLocal()} />).toBlob();
+    const blob = await pdf(<PropuestaVisitaPDF {...datos!} propuesta={propuesta} vendedor={perfil?.nombre ? { ...perfil, nombre: perfil.nombre } : null} uf={uf} fecha={fechaLocal()} />).toBlob();
     return new File([blob], `Propuesta_visita_tecnica_${nombreArchivo(datos!.empresa.nombre)}.pdf`, { type: 'application/pdf' });
   });
 
@@ -71,15 +90,34 @@ export default function PropuestaVisitaPage() {
 
   /** Lo que se manda tiene que estar completo; `hacer` solo corre si lo está. */
   const siEstaLista = (hacer: () => void) => () => { if (falta) toastError(falta); else hacer(); };
-  const enviarPorWhatsApp = () => {
+  const abrirWhatsApp = (texto: string) => abrirVentana(`https://wa.me/?text=${encodeURIComponent(texto)}`);
+  const enviarPDFPorWhatsApp = () => {
     // Primero la ventana: después de armar el PDF, el navegador podría bloquearla.
-    abrirVentana(`https://wa.me/?text=${encodeURIComponent(p.mensaje.trim())}`);
+    abrirWhatsApp(p.mensaje.trim());
     info('Elige el chat en WhatsApp y adjunta el PDF: quedó en tus descargas.');
     entregar('descargar');
   };
-  const copiarMensaje = async () => {
-    try { await navigator.clipboard.writeText(p.mensaje.trim()); success('Mensaje copiado'); }
-    catch { toastError('No se pudo copiar: selecciona el texto y cópialo.'); }
+  /** Crea el envío y entrega el mensaje con su enlace. */
+  const conEnlace = (hacer: (texto: string) => void | Promise<void>) => async () => {
+    setEnviando(true);
+    try {
+      const enlace = await propuestaVisitaService.enviar(p, datos, uf);
+      await hacer(`${p.mensaje.trim()}\n\nAquí puedes revisarla, aceptarla y firmarla en línea:\n${enlace}`);
+    } catch (e) { toastError((e as { message?: string })?.message || 'No se pudo crear el enlace'); }
+    finally { setEnviando(false); cargarEnvios(); }
+  };
+  const copiar = async (texto: string) => {
+    try { await navigator.clipboard.writeText(texto); success('Mensaje copiado'); }
+    catch { toastError(enLinea ? 'No se pudo copiar el mensaje. El enlace quedó en «Enviadas».' : 'No se pudo copiar: selecciona el texto y cópialo.'); }
+  };
+  const volverAlOriginal = () => {
+    setP(PROPUESTA_BASE);
+    info('Se cargó la propuesta original, con su valor y sus condiciones. Guarda los cambios para dejarla.');
+  };
+  const elegirMoneda = (m: Moneda) => {
+    if (!editable || m === p.moneda) return;
+    if (!uf && p.valores.some(v => v.neto)) warning(`No se pudo obtener la UF de hoy: escribe el valor en ${m === 'UF' ? 'UF' : 'pesos'}.`);
+    setP(cambiarMoneda(p, m, uf?.valor ?? null));
   };
   const guardar = async () => {
     if (falta) { toastError(falta); return; }
@@ -109,12 +147,12 @@ export default function PropuestaVisitaPage() {
         actions={<>
           {!telefono && <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={siEstaLista(() => entregar('ver'))}>
             {ocupado === 'ver' ? <Loader2 size={14} className="iv-spin" /> : <Eye size={14} />} Ver cómo queda</button>}
-          <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={siEstaLista(() => entregar('descargar'))}>
-            {ocupado === 'descargar' ? <Loader2 size={14} className="iv-spin" /> : <FileDown size={14} />} Descargar PDF</button>
-          {telefono
-            ? <button type="button" className="btn btn-primary" disabled={!!ocupado} onClick={siEstaLista(() => entregar('compartir', p.mensaje.trim()))}>
-                {ocupado === 'compartir' ? <Loader2 size={14} className="iv-spin" /> : <Share2 size={14} />} Compartir</button>
-            : <button type="button" className="btn btn-primary" disabled={!!ocupado} onClick={siEstaLista(enviarPorWhatsApp)}><MessageCircle size={14} /> Enviar por WhatsApp</button>}
+          {!(telefono && enLinea) && <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={siEstaLista(() => entregar('descargar'))}>
+            {ocupado === 'descargar' ? <Loader2 size={14} className="iv-spin" /> : <FileDown size={14} />} Descargar PDF</button>}
+          {telefono && <button type="button" className={`btn ${enLinea ? 'btn-ghost' : 'btn-primary'}`} disabled={!!ocupado} onClick={siEstaLista(() => entregar('compartir', p.mensaje.trim()))}>
+            {ocupado === 'compartir' ? <Loader2 size={14} className="iv-spin" /> : <Share2 size={14} />} Compartir PDF</button>}
+          {(enLinea || !telefono) && <button type="button" className="btn btn-primary" disabled={!!ocupado || enviando} onClick={siEstaLista(enLinea ? conEnlace(abrirWhatsApp) : enviarPDFPorWhatsApp)}>
+            {enviando ? <Loader2 size={14} className="iv-spin" /> : <MessageCircle size={14} />} Enviar por WhatsApp</button>}
         </>} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -123,6 +161,10 @@ export default function PropuestaVisitaPage() {
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => cambiar({ valores: [...p.valores, { id: nuevoId(), nombre: '', detalle: '', neto: null }] })}><Plus size={13} /> Otro valor</button>
           )}>
             <div className="grid gap-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Segmentos etiqueta="Moneda" valor={p.moneda} onCambio={elegirMoneda} opciones={[{ clave: 'UF', texto: 'UF' }, { clave: 'CLP', texto: 'Pesos' }]} />
+                <span className="text-sm text-content-muted">{uf ? `UF de hoy: ${formatMonto(uf.valor, 'CLP')}. Al cambiar, el valor se convierte.` : 'La UF de hoy no está disponible.'}</span>
+              </div>
               {p.valores.map((v, i) => (
                 <div key={v.id} className="grid gap-2 border-line pb-4 [&:not(:last-child)]:border-b">
                   <div className="flex items-end gap-2">
@@ -136,10 +178,10 @@ export default function PropuestaVisitaPage() {
                     <input className="input" disabled={!editable} value={v.detalle} onChange={e => cambiarValor(v.id, { detalle: e.target.value })} /></label>
                   <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
                     <label className="block w-44"><span className="label-muted">Valor neto</span>
-                      <NumeroInput className="input" prefijo="$" mostrarCero disabled={!editable} value={v.neto} placeholder="Sin IVA"
-                        onChange={n => cambiarValor(v.id, { neto: Math.max(0, Math.round(n)) })} onVacio={() => cambiarValor(v.id, { neto: null })} /></label>
+                      <NumeroInput className="input" prefijo={p.moneda === 'UF' ? 'UF' : '$'} mostrarCero disabled={!editable} value={v.neto} placeholder="Sin IVA"
+                        onChange={n => cambiarValor(v.id, { neto: Math.max(0, qm(n, p.moneda)) })} onVacio={() => cambiarValor(v.id, { neto: null })} /></label>
                     <span className="pb-2 text-sm text-content-muted">
-                      {v.neto === null ? 'Escribe cuánto cobras (0 = sin costo).' : v.neto === 0 ? 'Sale como «Sin costo».' : <>El cliente paga <b className="text-content">{pesos(montosVisita(v.neto).total)}</b> con IVA</>}
+                      {v.neto === null ? 'Escribe cuánto cobras (0 = sin costo).' : v.neto === 0 ? 'Sale como «Sin costo».' : <>El cliente paga <b className="text-content">{totalVisita(v, p.moneda)}</b> con IVA{uf && equivalenteVisita(v, p.moneda, uf) && <>. {equivalenteVisita(v, p.moneda, uf)}</>}</>}
                     </span>
                   </div>
                 </div>
@@ -151,6 +193,7 @@ export default function PropuestaVisitaPage() {
                 <input type="checkbox" className="h-4 w-4" style={{ accentColor: 'var(--y-brand)' }} disabled={!editable} checked={p.se_descuenta}
                   onChange={e => cambiar({ se_descuenta: e.target.checked })} />
                 Si contrata el trabajo, se le descuenta la visita</label>
+              {campo('forma_pago', 'Forma de pago')}
               <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
                 <label className="block w-44"><span className="label-muted">Días de validez</span>
                   <NumeroInput className="input" mostrarCero disabled={!editable} value={p.dias_validez} max={DIAS_VALIDEZ_MAX} onChange={n => cambiar({ dias_validez: n })} /></label>
@@ -171,17 +214,25 @@ export default function PropuestaVisitaPage() {
         </div>
 
         <div className="grid min-w-0 gap-4">
-          <Bloque relleno titulo="Textos">
+          <Bloque relleno titulo="Textos" accion={editable && !sucio && !esPropuestaBase(p) && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={volverAlOriginal}><RotateCcw size={13} /> Volver al original</button>
+          )}>
             <div className="grid gap-3">
               {campo('introduccion', 'Introducción', { filas: 4 })}
               {campo('incluye', 'Qué incluye', { filas: 6, ayuda: 'Una cosa por línea.' })}
-              {campo('condiciones', 'Condiciones', { filas: 5, ayuda: 'Una condición por línea.' })}
+              {campo('no_incluye', 'Qué no incluye', { filas: 3, ayuda: 'Una cosa por línea.' })}
+              {campo('condiciones', 'Condiciones', { filas: 4, ayuda: 'Una condición por línea.' })}
+              <label className="flex items-start gap-2 text-sm text-content">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" style={{ accentColor: 'var(--y-brand)' }} disabled={!editable} checked={p.con_aclaraciones}
+                  onChange={e => cambiar({ con_aclaraciones: e.target.checked })} />
+                <span>Agregar «Importante» y las aclaraciones y garantías de tus cotizaciones <span className="text-content-muted">(una hoja más; se editan en Ajustes de cotización)</span></span></label>
             </div>
           </Bloque>
 
-          <Bloque relleno titulo="Mensaje que la acompaña" accion={<button type="button" className="btn btn-ghost btn-sm" onClick={copiarMensaje}><Copy size={13} /> Copiar</button>}>
-            {campo('mensaje', 'Lo que se escribe en WhatsApp o en el correo', { filas: 5 })}
+          <Bloque relleno titulo="Mensaje que la acompaña" accion={<button type="button" className="btn btn-ghost btn-sm" disabled={enviando} onClick={enLinea ? siEstaLista(conEnlace(copiar)) : () => copiar(p.mensaje.trim())}><Copy size={13} /> {enLinea ? 'Copiar con enlace' : 'Copiar'}</button>}>
+            {campo('mensaje', 'Lo que se escribe en WhatsApp o en el correo', { filas: 5, ayuda: enLinea ? 'Al final se agrega solo el enlace para aceptarla y firmarla.' : undefined })}
           </Bloque>
+          {enLinea && <EnviosVisita envios={envios} onCambio={cargarEnvios} />}
         </div>
       </div>
 

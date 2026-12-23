@@ -98,6 +98,7 @@ volver a correr) y **aditivos** (no borran datos).
 | 36 | `supabase_fase36_facturacion.sql` | Facturación por abono: facturas, boletas y notas de crédito; lo cobrado sin factura del mes |
 | 37 | `supabase_fase37_informe_cotizacion.sql` | Del informe de servicio a la cotización: la cotización recuerda de qué informe salió |
 | 38 | `supabase_fase38_sueldo_presupuestado.sql` | Sueldo real y presupuestado, la hora de cada persona, el costo base de la empresa y todos los costos en un solo lugar (si se vuelve a correr la 26 o la 32, correr esta después) |
+| 39 | `supabase_fase39_propuesta_visita.sql` | La propuesta de visita técnica se acepta y se firma en línea, y llega como solicitud (si se vuelve a correr la 15, correr esta después) |
 
 La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL. Si se vuelve a correr la 20 o la 26, hay que correr la 32 después.
 
@@ -126,7 +127,7 @@ En un PC con poca memoria: `NODE_OPTIONS=--max-old-space-size=4096 npm run build
 ## Estructura
 
 ```
-app/                 páginas (App Router); app/(dashboard)/… con sesión, app/c/[token] el link público
+app/                 páginas (App Router); app/(dashboard)/… con sesión, app/c/[token] y app/v/[token] los enlaces del cliente
 components/          componentes por módulo (cotizador, trabajos, dashboard, cobranza…)
 lib/                 lógica pura y probada (cotizador/calculo, costosEmpresa, horaPropia, metaMensual…)
 services/            acceso a Supabase por módulo

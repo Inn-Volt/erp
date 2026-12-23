@@ -109,4 +109,4 @@ export const ESTADOS_SOLICITUD: EstadoSolicitud[] = [
 
 /** Cómo llegó el cliente (para saber qué publicidad trae clientes). */
 export const ORIGENES = ['Instagram', 'Facebook', 'Google', 'Página web', 'WhatsApp', 'Llamada', 'Referido',
-  'Cliente antiguo', 'Licitación', 'Otro'] as const;
+  'Cliente antiguo', 'Licitación', 'Propuesta de visita', 'Otro'] as const;

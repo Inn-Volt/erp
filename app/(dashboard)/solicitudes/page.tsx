@@ -6,8 +6,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Inbox, Plus, Search, X, Loader2, Sparkles, Wand2, CalendarPlus,
-  FileText, ExternalLink, Edit3, Trash2, ClipboardList, HelpCircle, UserPlus, Phone, Mail, MapPin, MessageCircle,
+  FileText, ExternalLink, Edit3, Trash2, ClipboardList, HelpCircle, UserPlus, Phone, Mail, MapPin, MessageCircle, FileSignature,
 } from 'lucide-react';
+import { enlaceVisita, propuestaVisitaService, type EnvioVisita } from '@/services/propuestaVisita';
 import { solicitudesService } from '@/services/solicitudes';
 import { clientesService } from '@/services/clientes';
 import { useAuth } from '@/hooks/useAuth';
@@ -372,6 +373,12 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
       .then(({ data }) => setOtsSol((data || []) as { id: string; folio: number; estado: string }[]));
   }, [sol.id]);
 
+  // La que firmó el cliente en línea, si llegó por la propuesta de visita técnica.
+  const [firmada, setFirmada] = useState<EnvioVisita | null>(null);
+  useEffect(() => {
+    if (sol.origen === 'Propuesta de visita') propuestaVisitaService.deSolicitud(sol.id).then(setFirmada);
+  }, [sol.id, sol.origen]);
+
   const generarBorrador = () => {
     // Reutiliza el cotizador existente; el enganche vincula la cotización.
     router.push(`/cotizador?solicitud=${sol.id}`);
@@ -406,6 +413,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
                 {sol.contacto_email && <a href={`mailto:${sol.contacto_email}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text)' }}><Mail size={12} /> {sol.contacto_email}</a>}
                 {sol.direccion && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--muted)' }}><MapPin size={12} /> {sol.direccion}</span>}
                 {sol.origen && <span style={{ color: 'var(--muted)' }}>Llegó por: <b style={{ color: 'var(--text)' }}>{sol.origen}</b></span>}
+                {firmada && <a href={`${enlaceVisita(firmada.token)}?interno=1`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--y)' }}><FileSignature size={12} /> Ver la propuesta firmada</a>}
               </div>
             )}
           </div>
@@ -413,6 +421,9 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
           <div>
             <p className="label-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: '0.15rem' }}>Requerimiento</p>
             <p style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{sol.descripcion}</p>
+            {[sol.info_adicional, sol.observaciones].filter(Boolean).map((x, i) => (
+              <p key={i} style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', lineHeight: 1.5, whiteSpace: 'pre-wrap', margin: '6px 0 0' }}>{x}</p>
+            ))}
           </div>
 
           {sol.tipos_servicio.length > 0 && (

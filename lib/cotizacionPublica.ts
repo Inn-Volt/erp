@@ -17,6 +17,13 @@ import type { EmpresaInfo } from '@/types';
 
 export const BUCKET_FOTOS = 'levantamientos-fotos';
 
+/** Lo que escribe el cliente: sin espacios de más y con tope de largo. */
+export const limpio = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
+
+/** Firma como PNG en base64 (data URI). Cualquier otra cosa se descarta. */
+export const firmaValida = (v: unknown): string | null =>
+  (typeof v === 'string' && v.length <= 250_000 && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(v) ? v : null);
+
 export const esTokenValido = (t: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t);
 
@@ -83,7 +90,7 @@ export async function cargarPorToken(token: string): Promise<FilaCotizacion | nu
  * Fecha YYYY-MM-DD en hora de CHILE. El servidor (Netlify) corre en UTC: sin
  * esto, una cotización creada de noche vencía un día distinto que en el PDF.
  */
-const fechaChile = (d: Date) =>
+export const fechaChile = (d: Date) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 
 /** Fecha de vencimiento y si sigue vigente hoy (ambas en hora de Chile). */
@@ -137,7 +144,7 @@ async function lugarDe(sucursalId?: string | null, contactoId?: string | null) {
   return { sucursal: (s.data || null) as CotizacionPublica['sucursal'], contacto: (c.data || null) as CotizacionPublica['contacto'] };
 }
 
-async function empresaDe(empresaId: string | null): Promise<EmpresaInfo> {
+export async function empresaDe(empresaId: string | null): Promise<EmpresaInfo> {
   const admin = getSupabaseAdmin();
   const q = admin.from('empresas').select('*');
   const { data } = empresaId ? await q.eq('id', empresaId).maybeSingle() : await q.order('nombre').limit(1).maybeSingle();
@@ -197,7 +204,7 @@ async function referenciaDe(solicitudId: string | null, diseno: Record<string, u
 }
 
 /** Contacto de quien cotizó (solo nombre, cargo, teléfono y correo). */
-async function vendedorDe(id: string | null | undefined): Promise<CotizacionPublica['vendedor']> {
+export async function vendedorDe(id: string | null | undefined): Promise<CotizacionPublica['vendedor']> {
   if (!id) return null;
   try {
     const { data } = await getSupabaseAdmin().from('profiles').select('nombre, email, cargo, telefono').eq('id', id).maybeSingle();

@@ -22,7 +22,9 @@ import React from 'react';
 import { tituloRepiteIntro } from '@/lib/textoFormato';
 import { Document, Page, View, Image } from '@react-pdf/renderer';
 import { Text } from '@/components/pdf/base';
-import { acentoDe, Barra, conCuenta, Ficha, INK, MUTED, s, Transferencia, WHITE } from '@/components/pdf/estiloCotizacion';
+import {
+  acentoDe, ALTO_UTIL, Barra, conCuenta, Ficha, filasEmisor, Firmas, INK, letraDelCierre, LETRA_ACLARACIONES, MUTED, s, textoImportante, Transferencia, WHITE, type AceptacionPDF,
+} from '@/components/pdf/estiloCotizacion';
 import TextoFormato, { altoTexto } from '@/components/pdf/TextoFormato';
 import type { Cliente, Vendedor } from '@/types';
 import type { EmpresaInfo } from '@/types';
@@ -34,9 +36,6 @@ export { DATOS_ENCABEZADO, type DatoEncabezado } from '@/lib/cotizador/tipos';
 import { calcular, cantidadLegible, filasDelCliente, formatMonto, type Resultado } from '@/lib/cotizador/calculo';
 import { formatDate, nombreArchivo as archivoSeguro } from '@/utils';
 import { logoDocumento } from '@/lib/logoMarca';
-
-/** Alto útil de una hoja A4 (842 pt menos los márgenes de arriba y abajo), con un poco de holgura. */
-const ALTO_UTIL = 842 - 26 - 46 - 20;
 
 /** Diseño del PDF (ajustes_cotizacion.pdf_diseno, fase 8). */
 /** Un rótulo de columna en dos líneas parejas, cortando entre palabras («MATERIALES / E INSUMOS»). */
@@ -79,7 +78,7 @@ export interface CotizacionPDFProps {
   enlace?: string | null;
   marca?: 'BORRADOR' | 'ANULADA' | 'EJEMPLO' | null;
   fotos?: { url: string; caption: string }[];
-  aceptacion?: { nombre: string; rut?: string | null; fecha: string; firma?: string | null } | null;
+  aceptacion?: AceptacionPDF | null;
   /** De dónde viene la cotización (p. ej. «Solicitud SOL-0012»): sale junto al N°. */
   referencia?: string | null;
 }
@@ -149,24 +148,12 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   );
 
   const DeYPara = () => {
-    const v = p.vendedor;
-    // El correo es el de la empresa; el del responsable, solo si también es de la empresa.
-    const dominio = (e?: string | null) => e?.split('@')[1]?.toLowerCase();
-    const correo = v?.email && (!empresa.email || dominio(v.email) === dominio(empresa.email)) ? v.email : empresa.email;
     const nombre = cliente?.empresa || cliente?.nombre_cliente || 'Cliente';
     const contacto = p.contacto?.nombre || cliente?.nombre_cliente;
     const lugar = p.sucursal ? [p.sucursal.nombre, [p.sucursal.direccion, p.sucursal.comuna].filter(Boolean).join(', ')].filter(Boolean).join(' · ') : null;
     return (
       <View style={s.fichas}>
-        <Ficha rotulo="EMITIDA POR" nombre={empresa.nombre} color={INK} estilo={{ marginRight: 12 }} filas={[
-          ['RUT', empresa.rut],
-          ['Giro', empresa.giro],
-          ['Responsable', v?.nombre && [v.nombre, v.cargo].filter(Boolean).join(' · ')],
-          ['Teléfono', v?.telefono || empresa.telefono],
-          ['Correo', correo],
-          ['Web', empresa.website?.replace(/^https?:\/\//, '')],
-          ['Dirección', empresa.direccion],
-        ]} />
+        <Ficha rotulo="EMITIDA POR" nombre={empresa.nombre} color={INK} estilo={{ marginRight: 12 }} filas={filasEmisor(empresa, p.vendedor)} />
         <Ficha rotulo="PREPARADA PARA" nombre={nombre} color={acento} filas={[
           ['RUT', enc('rut') && cliente?.rut],
           // Si el contacto es el mismo cliente, no se repite su nombre.
@@ -204,8 +191,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
 
   // La valorización va entera en una hoja; solo si tiene demasiadas partidas se deja cortar.
   const suma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-  const importante = (p.importante || empresa.texto_importante || '').trim() ||
-    `Todos los gastos o valores extraordinarios por factores externos a ${empresa.nombre} serán de responsabilidad de quien contrate los servicios; ${empresa.nombre} hará una cotización aparte por ellos.`;
+  const importante = textoImportante(empresa, p.importante);
   const valorizacionCabe = 48 + suma(partidas.map(pt => 8.5 + 10 * Math.ceil(((pt.nombre || '').length || 1) / 95))) + (sueltas.length ? 18.5 : 0)
     + 106 + (planActivo(p.planCobro) ? 52 : 0) + (ver('mostrar_importante') ? 34 + altoTexto(importante, 7.6, 1.55, 505) : 0) <= 842 - 26 - 46;
   const Valorizacion = () => (
@@ -434,17 +420,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   const conBanco = ver('mostrar_banco') && conCuenta(empresa);
   const altoTarjetas = conBanco ? 95 : ver('mostrar_como_aceptar') ? (p.enlace ? 70 : 58) : 0;
   const fijoCierre = 32 + 14 + altoTarjetas + (ver('mostrar_firmas') ? 95 : 0);
-  // Letra de las aclaraciones: 8,8 pt (algo mayor que el resto). Si el cierre no cabe en una hoja,
-  // baja de a 0,2 pt (y el interlineado con ella) lo justo para que quepa, sin pasar de 6,6 pt.
-  const LETRA_ACLARACIONES = { fontSize: 8.8, lineHeight: 1.5 };
-  const letraCierre = (() => {
-    for (let i = 0; i <= 11; i++) {
-      const fontSize = Math.round((8.8 - i * 0.2) * 10) / 10;
-      const l = { fontSize, lineHeight: Math.round((1.32 + ((fontSize - 6.6) / 2.2) * 0.18) * 100) / 100 };
-      if (fijoCierre + altoTexto(doc.aclaraciones, l.fontSize, l.lineHeight, 531) <= ALTO_UTIL) return l;
-    }
-    return null;
-  })();
+  const letraCierre = letraDelCierre(doc.aclaraciones, fijoCierre);
   // «Cómo aceptar», la transferencia y las firmas: siempre juntos y pegados al final de las
   // aclaraciones (sus dos últimos párrafos), para que nunca queden solos en una hoja.
   const Cierre = () => (
@@ -462,20 +438,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
           <Transferencia empresa={empresa} acento={acento} />
         ) : null}
       </View>
-      {ver('mostrar_firmas') && <View style={s.firmas} wrap={false}>
-        <View style={s.firmaCol}>
-          {p.aceptacion?.firma ? <Image src={p.aceptacion.firma} style={s.firmaImg} /> : <View style={{ height: 44 }} />}
-          <View style={s.firmaLinea} />
-          <Text style={{ fontSize: 8.5, fontFamily: 'Helvetica-Bold' }}>{p.aceptacion?.nombre || 'Acepta el cliente'}</Text>
-          <Text style={{ fontSize: 7, color: MUTED }}>{p.aceptacion ? `${p.aceptacion.rut ? `RUT ${p.aceptacion.rut} · ` : ''}aceptó en línea el ${formatDate(p.aceptacion.fecha)}` : 'Nombre, RUT y fecha'}</Text>
-        </View>
-        <View style={s.firmaCol}>
-          <View style={{ height: p.aceptacion?.firma ? 52 : 44 }} />
-          <View style={s.firmaLinea} />
-          <Text style={{ fontSize: 8.5, fontFamily: 'Helvetica-Bold' }}>{p.vendedor?.nombre || empresa.nombre}</Text>
-          <Text style={{ fontSize: 7, color: MUTED }}>{p.vendedor?.nombre ? `${p.vendedor.cargo || 'Representante comercial'} · ${empresa.nombre}` : 'Representante comercial'}</Text>
-        </View>
-      </View>}
+      {ver('mostrar_firmas') && <Firmas empresa={empresa} vendedor={p.vendedor} aceptacion={p.aceptacion} />}
     </View>
   );
   const HojaFinal = () => (
