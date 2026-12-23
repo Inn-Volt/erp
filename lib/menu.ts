@@ -9,7 +9,7 @@
 
 import {
   BarChart3, Boxes, Building2, CalendarDays, ClipboardCheck, ClipboardList, Cog,
-  FileCog, FileText, FolderKanban, HandCoins, HardHat, History, Home, Inbox, Landmark, ListTodo, MonitorCog, Network,
+  FileCog, FileText, FolderKanban, HandCoins, HardHat, History, Home, Inbox, Landmark, ListTodo, MapPinned, MonitorCog, Network,
   NotebookPen, Receipt, Settings, ShieldCheck, ShoppingCart, SlidersHorizontal, UserCog, UserPlus, Users, Wallet, Wrench,
   type LucideIcon,
 } from 'lucide-react';
@@ -100,6 +100,7 @@ export const CREAR: Accion[] = [
   { titulo: 'Visita', href: '/agenda?nueva=1', icono: CalendarDays, permisos: ['agenda.gestionar'], claves: 'cita agenda terreno agendar nueva', principal: true },
   { titulo: 'Abono de un cliente', href: '/facturacion?abono=1', icono: HandCoins, permisos: ['facturacion.gestionar'], claves: 'pago cobro transferencia registrar anticipo', principal: true },
   { titulo: 'Gasto', href: '/gastos?nuevo=1', icono: Receipt, permisos: ['gastos.crear'], claves: 'boleta rendicion rendir nuevo', principal: true },
+  { titulo: 'Propuesta de visita técnica', href: '/cotizador/propuesta-visita', icono: MapPinned, permisos: ['cotizaciones.crear', 'cotizaciones.ver'], claves: 'enviar mandar evaluacion terreno valor precio whatsapp' },
   { titulo: 'Cliente', href: '/clientes?nuevo=1', icono: UserPlus, permisos: ['clientes.crear'], claves: 'empresa contacto nuevo' },
   { titulo: 'Compra a proveedor', href: '/compras?nueva=1', icono: ShoppingCart, permisos: ['compras.gestionar'], claves: 'factura proveedor ingresar nueva' },
   { titulo: 'Tarea', href: '/tareas?nueva=1', icono: ListTodo, permisos: [], claves: 'pendiente recordatorio nueva' },

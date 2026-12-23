@@ -119,6 +119,8 @@ function partidaPublica(p: Partida & { tipo?: string; descuento?: number | null 
 async function ajustesPublicos() {
   try {
     const { data } = await getSupabaseAdmin().from('ajustes_cotizacion').select('*').eq('id', 1).maybeSingle();
+    // La propuesta de visita técnica vive junto al diseño, pero no es de esta cotización.
+    if (data?.pdf_diseno) delete data.pdf_diseno.propuesta_visita;
     return { responde_en_linea: data ? !!data.responde_en_linea : true, importante: data?.importante ?? null, correo_aceptar: data?.correo_aceptar ?? null,
              plan_base: (data?.plan_cobro ?? null) as HitoCobro[] | null, pdf_diseno: (data?.pdf_diseno ?? null) as Record<string, unknown> | null };
   } catch {

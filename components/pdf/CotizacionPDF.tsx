@@ -20,78 +20,20 @@
 
 import React from 'react';
 import { tituloRepiteIntro } from '@/lib/textoFormato';
-import { Document, Page, View, StyleSheet, Image } from '@react-pdf/renderer';
+import { Document, Page, View, Image } from '@react-pdf/renderer';
 import { Text } from '@/components/pdf/base';
+import { acentoDe, Barra, conCuenta, Ficha, INK, MUTED, s, Transferencia, WHITE } from '@/components/pdf/estiloCotizacion';
 import TextoFormato, { altoTexto } from '@/components/pdf/TextoFormato';
 import type { Cliente, Vendedor } from '@/types';
 import type { EmpresaInfo } from '@/types';
 import type { CotizacionDoc, Linea, PartidaCot, Seccion } from '@/lib/cotizador/tipos';
 import { datoEncabezadoVisible, TITULO_VALORIZACION, type DatoEncabezado, type HitoCobro } from '@/lib/cotizador/tipos';
 import { planActivo, planEnPalabras } from '@/lib/cotizador/planCobro';
+import type { PropuestaVisita } from '@/lib/propuestaVisita';
 export { DATOS_ENCABEZADO, type DatoEncabezado } from '@/lib/cotizador/tipos';
 import { calcular, cantidadLegible, filasDelCliente, formatMonto, type Resultado } from '@/lib/cotizador/calculo';
 import { formatDate, nombreArchivo as archivoSeguro } from '@/utils';
 import { logoDocumento } from '@/lib/logoMarca';
-
-// Paleta del kit de marca InnVolt: tinta, amarillo, gris y crema.
-const INK = '#1a1813', DARK = '#1a1813', SPARK = '#f6c21c', WHITE = '#ffffff', MUTED = '#5f5b50', FAINT = '#8a8578', LINE = '#e3dfd4', TINT = '#f6f4ee';
-
-const s = StyleSheet.create({
-  page: { backgroundColor: WHITE, color: INK, fontFamily: 'Helvetica', fontSize: 8.5, paddingTop: 26, paddingBottom: 46, paddingHorizontal: 32 },
-  barra: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, flexDirection: 'row' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  logo: { width: 235, objectFit: 'contain' },
-  /* Quién cotiza y para quién: dos fichas iguales, lado a lado, con los datos en el mismo orden. */
-  fichas: { flexDirection: 'row', marginBottom: 12 },
-  ficha: { flex: 1, backgroundColor: TINT, borderRadius: 6, borderTopWidth: 3, padding: '8 12 6' },
-  fichaNombre: { fontSize: 11, fontFamily: 'Helvetica-Bold', lineHeight: 1.2, marginBottom: 4 },
-  fichaFila: { flexDirection: 'row', marginBottom: 1.6 },
-  fichaK: { width: 58, fontSize: 8.2, lineHeight: 1.2, color: MUTED },
-  fichaV: { flex: 1, fontSize: 8.2, lineHeight: 1.2 },
-  folio: { backgroundColor: DARK, borderRadius: 6, padding: '10 16', minWidth: 160, alignItems: 'center' },
-  folioLbl: { fontSize: 7, fontFamily: 'Helvetica-Bold', color: SPARK, letterSpacing: 2.5, marginBottom: 3 },
-  folioNum: { fontSize: 20, fontFamily: 'Helvetica-Bold', color: WHITE },
-  folioSub: { fontSize: 7.5, color: '#cfcfcf', marginTop: 2 },
-  rotulo: { fontSize: 7, fontFamily: 'Helvetica-Bold', letterSpacing: 2, color: INK, marginBottom: 6 },
-  card: { backgroundColor: TINT, borderRadius: 6, padding: '9 12', borderLeftWidth: 3, borderLeftColor: SPARK, marginBottom: 12 },
-  fila: { flexDirection: 'row', marginBottom: 2 },
-  k: { width: 78, fontSize: 7.5, color: FAINT },
-  v: { flex: 1, fontSize: 8 },
-  titulo: { fontSize: 13, fontFamily: 'Helvetica-Bold', marginBottom: 10, lineHeight: 1.3 },
-  texto: { fontSize: 8.3, color: '#333', lineHeight: 1.55 },
-  seccionTitulo: { fontSize: 9.5, fontFamily: 'Helvetica-Bold', marginTop: 10, marginBottom: 4 },
-  bloqueTitulo: { fontSize: 11, fontFamily: 'Helvetica-Bold', letterSpacing: 1.5, marginBottom: 10, paddingBottom: 5, borderBottomWidth: 2, borderBottomColor: SPARK },
-  resRow: { flexDirection: 'row', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: LINE },
-  resNum: { width: 18, fontSize: 8, color: MUTED },
-  resNom: { flex: 1, fontSize: 8.5, paddingRight: 8 },
-  resVal: { width: 96, textAlign: 'right', fontSize: 8.5, fontFamily: 'Helvetica-Bold' },
-  inv: { flexDirection: 'row', borderRadius: 6, overflow: 'hidden', marginTop: 14, marginBottom: 12 },
-  invIzq: { flex: 1, backgroundColor: DARK, padding: '12 16' },
-  invLbl: { fontSize: 7, fontFamily: 'Helvetica-Bold', color: SPARK, letterSpacing: 2.5, marginBottom: 4 },
-  invTotal: { fontSize: 20, fontFamily: 'Helvetica-Bold', color: WHITE },
-  invSub: { fontSize: 7.5, color: '#cfcfcf', marginTop: 3 },
-  invDer: { width: 200, backgroundColor: TINT, padding: '10 14', justifyContent: 'center' },
-  invK: { fontSize: 6.5, color: FAINT, textTransform: 'uppercase', letterSpacing: 0.5 },
-  invV: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', marginBottom: 5 },
-  importante: { borderWidth: 1, borderColor: LINE, borderRadius: 6, padding: '9 12', marginTop: 4 },
-  thRow: { flexDirection: 'row', backgroundColor: DARK, padding: '5 8', borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  th: { fontSize: 6.5, fontFamily: 'Helvetica-Bold', color: WHITE, letterSpacing: 0.6 },
-  tr: { flexDirection: 'row', padding: '5 8', borderBottomWidth: 1, borderBottomColor: LINE, alignItems: 'flex-start' },
-  td: { fontSize: 8 },
-  partidaCab: { flexDirection: 'row', backgroundColor: TINT, padding: '6 8', marginTop: 8, borderLeftWidth: 3, borderLeftColor: SPARK },
-  totales: { alignSelf: 'flex-end', width: 250, marginTop: 12, borderWidth: 1, borderColor: LINE, borderRadius: 6, overflow: 'hidden' },
-  totRow: { flexDirection: 'row', justifyContent: 'space-between', padding: '5 10', borderBottomWidth: 1, borderBottomColor: LINE },
-  totFinal: { flexDirection: 'row', justifyContent: 'space-between', padding: '8 10', backgroundColor: DARK },
-  firmas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 22 },
-  firmaCol: { width: 220, alignItems: 'center' },
-  firmaImg: { height: 52, width: 170, objectFit: 'contain' },
-  firmaLinea: { width: '100%', borderTopWidth: 1, borderTopColor: INK, marginBottom: 4 },
-  pie: { position: 'absolute', bottom: 18, left: 32, right: 32, flexDirection: 'row', justifyContent: 'space-between', fontSize: 7, color: FAINT },
-  marca: { position: 'absolute', top: 330, left: 40, right: 40, textAlign: 'center', fontSize: 92, fontFamily: 'Helvetica-Bold', color: '#000', opacity: 0.06, transform: 'rotate(-35deg)' },
-  fotos: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  fotoBox: { width: '48.5%', marginBottom: 12 },
-  foto: { width: '100%', height: 185, objectFit: 'cover', borderRadius: 4 },
-});
 
 /** Alto útil de una hoja A4 (842 pt menos los márgenes de arriba y abajo), con un poco de holgura. */
 const ALTO_UTIL = 842 - 26 - 46 - 20;
@@ -118,6 +60,8 @@ export interface DisenoPDF {
   /** Qué datos salen en el encabezado («Preparada para» y la referencia junto al N°). Sin marcar: todos. */
   encabezado?: Partial<Record<DatoEncabezado, boolean>>;
   mostrar_forma_pago?: boolean; mostrar_importante?: boolean; mostrar_como_aceptar?: boolean; mostrar_banco?: boolean; mostrar_firmas?: boolean;
+  /** La propuesta de visita técnica: un documento aparte, sin número ni cliente (lib/propuestaVisita.ts). */
+  propuesta_visita?: PropuestaVisita;
 }
 
 export interface CotizacionPDFProps {
@@ -159,7 +103,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   const tituloVal = (doc.titulo_valorizacion || '').trim() || TITULO_VALORIZACION;
   // Diseño del PDF (Ajustes → Diseño del PDF). Lo que no se elige queda como siempre.
   const dz = p.diseno || {};
-  const acento = /^#[0-9a-f]{6}$/i.test(dz.color || '') ? dz.color! : SPARK;
+  const acento = acentoDe(dz.color);
   const tituloDoc = (dz.titulo || '').trim().toUpperCase() || 'COTIZACIÓN';
   const ver = (k: keyof DisenoPDF) => dz[k] !== false;
   const enc = (k: DatoEncabezado) => datoEncabezadoVisible(dz.encabezado, k);
@@ -189,9 +133,6 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
     </View>
   );
   const Marca = () => (p.marca ? <Text style={s.marca} fixed hyphenationCallback={sinCortar}>{p.marca}</Text> : null);
-  const Barra = () => (
-    <View style={s.barra} fixed><View style={{ flex: 1, backgroundColor: INK }} /><View style={{ width: 80, backgroundColor: acento }} /></View>
-  );
 
   const Encabezado = () => (
     <View style={s.header}>
@@ -204,18 +145,6 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
         <Text style={s.folioSub}>Emitida {formatDate(emision)}</Text>
         {doc.valida_hasta ? <Text style={[s.folioSub, { color: acento }]}>Válida hasta {formatDate(doc.valida_hasta)}</Text> : null}
       </View>
-    </View>
-  );
-
-  const Ficha = ({ rotulo, nombre, color, filas, estilo }: {
-    rotulo: string; nombre: string; color: string; filas: [string, string | null | undefined | false][]; estilo?: { marginRight: number };
-  }) => (
-    <View style={[s.ficha, { borderTopColor: color }, estilo || {}]}>
-      <Text style={s.rotulo}>{rotulo}</Text>
-      <Text style={s.fichaNombre}>{nombre}</Text>
-      {filas.filter(f => f[1]).map(([k, v]) => (
-        <View key={k} style={s.fichaFila}><Text style={s.fichaK}>{k}</Text><Text style={s.fichaV}>{v}</Text></View>
-      ))}
     </View>
   );
 
@@ -502,7 +431,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
 
   // El cierre (aclaraciones + cómo aceptar + transferencia + firmas) va en una sola hoja. Si las
   // aclaraciones son largas, con letra un poco menor; solo si ni así caben, se deja cortar.
-  const conBanco = ver('mostrar_banco') && !!(empresa.banco || empresa.cuenta_bancaria);
+  const conBanco = ver('mostrar_banco') && conCuenta(empresa);
   const altoTarjetas = conBanco ? 95 : ver('mostrar_como_aceptar') ? (p.enlace ? 70 : 58) : 0;
   const fijoCierre = 32 + 14 + altoTarjetas + (ver('mostrar_firmas') ? 95 : 0);
   // Letra de las aclaraciones: 8,8 pt (algo mayor que el resto). Si el cierre no cabe en una hoja,
@@ -529,16 +458,8 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
           </Text>
           {p.enlace ? <Text style={[s.texto, { fontSize: 7.2, color: MUTED, marginTop: 3 }]}>{p.enlace}</Text> : null}
         </View>}
-        {ver('mostrar_banco') && (empresa.banco || empresa.cuenta_bancaria) ? (
-          <View style={[s.card, { borderLeftColor: acento, flex: 1 }]}>
-            <Text style={s.rotulo}>DATOS PARA TRANSFERENCIA</Text>
-            <View style={s.fila}><Text style={s.k}>Titular</Text><Text style={s.v}>{empresa.nombre}</Text></View>
-            {empresa.rut ? <View style={s.fila}><Text style={s.k}>RUT</Text><Text style={s.v}>{empresa.rut}</Text></View> : null}
-            {empresa.banco ? <View style={s.fila}><Text style={s.k}>Banco</Text><Text style={s.v}>{empresa.banco}</Text></View> : null}
-            {empresa.tipo_cuenta ? <View style={s.fila}><Text style={s.k}>Tipo</Text><Text style={s.v}>{empresa.tipo_cuenta}</Text></View> : null}
-            {empresa.cuenta_bancaria ? <View style={s.fila}><Text style={s.k}>N° de cuenta</Text><Text style={s.v}>{empresa.cuenta_bancaria}</Text></View> : null}
-            {empresa.email ? <View style={s.fila}><Text style={s.k}>Correo</Text><Text style={s.v}>{empresa.email}</Text></View> : null}
-          </View>
+        {conBanco ? (
+          <Transferencia empresa={empresa} acento={acento} />
         ) : null}
       </View>
       {ver('mostrar_firmas') && <View style={s.firmas} wrap={false}>
@@ -570,7 +491,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   return (
     <Document title={`Cotización ${nombreArchivo}`} author={empresa.nombre}>
       <Page size="A4" style={s.page}>
-        <Barra /><Marca />
+        <Barra acento={acento} /><Marca />
         <Encabezado />
         <DeYPara />
         {portada ? (
@@ -599,7 +520,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
       </Page>
       {(p.fotos || []).length > 0 && (
         <Page size="A4" style={s.page}>
-          <Barra /><Marca />
+          <Barra acento={acento} /><Marca />
           <Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>REGISTRO FOTOGRÁFICO</Text>
           <View style={s.fotos}>
             {(p.fotos || []).map((f, i) => (

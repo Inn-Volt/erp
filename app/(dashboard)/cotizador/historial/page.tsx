@@ -117,6 +117,7 @@ export default function HistorialCotizacionesPage() {
       <PageHeader title="Cotizaciones"
         subtitle={`${cots.length} en total · tasa de cierre ${decididas.length ? Math.round((cots.filter(c => c.estado === 'Aprobada').length / decididas.length) * 100) : 0} %`}
         actions={<>
+          <Link href="/cotizador/propuesta-visita" className="btn btn-ghost" title="El documento sin número ni cliente para quien pide una visita">Propuesta de visita</Link>
           {puede('cotizaciones.crear') && <Link href="/cotizador?rapida=1" className="btn btn-ghost" title="Equipo, materiales y operación en pocos pasos">Nueva rápida</Link>}
           {puede('cotizaciones.crear') && <Link href="/cotizador" className="btn btn-primary"><Plus size={14} /> Nueva cotización</Link>}
         </>} />
