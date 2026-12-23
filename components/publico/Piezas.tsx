@@ -5,6 +5,7 @@
 
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Download, Loader2, Mail, MessageCircle } from 'lucide-react';
 import { logoDocumento } from '@/lib/logoMarca';
+import type { PasoPortal } from '@/lib/portalVisita';
 import type { CotizacionPublica } from '@/types/publico';
 import type { EmpresaInfo } from '@/types';
 
@@ -53,6 +54,29 @@ export function Estado({ tono, icono, children }: { tono: keyof typeof TONOS; ic
     <div style={{ borderWidth: 1, borderStyle: 'solid', ...TONOS[tono], borderRadius: 12, padding: 14, marginBottom: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
       {icono && <span style={{ display: 'flex', flexShrink: 0 }}>{icono}</span>}<span>{children}</span>
     </div>
+  );
+}
+
+/** En qué va lo del cliente, paso a paso: lo hecho, lo que sigue y lo que falta. */
+export function Seguimiento({ pasos }: { pasos: PasoPortal[] }) {
+  const sigue = pasos.findIndex(p => !p.hecho);
+  return (
+    <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+      {pasos.map((p, i) => (
+        <li key={p.clave} aria-current={i === sigue ? 'step' : undefined} style={{ display: 'flex', gap: 12 }}>
+          <span aria-hidden style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+            {p.hecho ? <CheckCircle2 size={20} color={C.ok} />
+              : <span style={{ width: 16, height: 16, margin: 2, borderRadius: '50%', border: `2px solid ${i === sigue ? C.ink : C.line}`, background: i === sigue ? C.spark : 'transparent' }} />}
+            {i < pasos.length - 1 && <span style={{ width: 2, flex: 1, minHeight: 14, background: p.hecho ? C.ok : C.line, margin: '3px 0' }} />}
+          </span>
+          <span style={{ paddingBottom: i < pasos.length - 1 ? 14 : 0, fontSize: 14, lineHeight: 1.45 }}>
+            <strong style={{ display: 'block', color: p.hecho || i === sigue ? C.ink : C.muted }}>{p.titulo}</strong>
+            <span style={{ color: C.muted }}>{p.detalle}</span>
+            {p.enlace && <a href={p.enlace} style={{ display: 'block', marginTop: 4, padding: '6px 0', color: C.ink, fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>Ver la cotización</a>}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

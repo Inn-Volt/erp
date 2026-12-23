@@ -8,10 +8,12 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { History, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
+import { FileText, History, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
 import Contacto from '@/components/Contacto';
 import FormularioCliente from '@/components/clientes/FormularioCliente';
 import { confirmar } from '@/components/Dialogos';
+import { datosCliente } from '@/components/informes/servicio/ElegirCliente';
+import NuevoInforme from '@/components/informes/servicio/NuevoInforme';
 import LinksMapa from '@/components/LinksMapa';
 import PageHeader from '@/components/PageHeader';
 import { BarraLista, Bloque, Chip, Cifra, Cifras, Datos, Fila, Pestanas, Segmentos, Vacio } from '@/components/Piezas';
@@ -19,6 +21,7 @@ import SucursalesCliente from '@/components/SucursalesCliente';
 import { useParte } from '@/hooks/useParte';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
+import { useFase } from '@/lib/fases';
 import { avisoRut } from '@/lib/rut';
 import { clientesService } from '@/services/clientes';
 import { fichaCliente, type FichaCliente, type TipoMovimiento } from '@/services/fichaCliente';
@@ -44,6 +47,8 @@ function Ficha() {
   const [filtro, setFiltro] = useState<TipoMovimiento | 'todo'>('todo');
   const [busca, setBusca] = useState('');
   const [editar, setEditar] = useState(false);
+  const [informe, setInforme] = useState(false);
+  const conInformes = useFase(34) && puede('informes.crear');
 
   const cargar = useCallback(() => {
     clientesService.getById(id).then(setC);
@@ -73,12 +78,14 @@ function Ficha() {
   return (
     <div className="anim-in">
       {editar && <FormularioCliente cliente={c} onCerrar={() => setEditar(false)} onListo={x => { setC(x); setEditar(false); }} />}
+      {informe && <NuevoInforme base={datosCliente(c)} onCerrar={() => setInforme(false)} />}
       <PageHeader volver={VOLVER} title={c.nombre_cliente}
         subtitle={<span className={s.sub}>{[c.empresa, c.rut, c.contacto_nombre].filter(Boolean).map(x => <span key={x}>{x}</span>)}
           {pago && <Chip color={pago.color} title={c.nota_pago || undefined}>{pago.texto}</Chip>}
           {c.sin_anticipo && <Chip color="var(--success)" title="Sus trabajos pueden partir sin anticipo">De confianza</Chip>}</span>}
         actions={<>
           <Contacto telefono={c.telefono} email={c.email} />
+          {conInformes && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setInforme(true)}><FileText size={14} /> Informe</button>}
           {puede('cotizaciones.crear') && <Link className="btn btn-primary btn-sm" href={`/cotizador?cliente=${c.id}`}><Plus size={14} /> Cotizar</Link>}
         </>} />
 

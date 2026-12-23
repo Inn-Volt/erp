@@ -4,7 +4,8 @@
  * cómo es la visita, cuánto vale, qué incluye y qué no, y sus condiciones, en la primera hoja; las
  * aclaraciones y garantías, cómo aceptarla y las firmas, en la segunda. Sin aclaraciones cabe en una sola:
  * las firmas salen recién cuando el cliente la firma en línea.
- * Aceptada en línea, muestra lo que eligió el cliente, los datos de su visita y su firma.
+ * Cuando el cliente se registra desde el enlace, lleva sus datos en «Preparada para», como la cotización;
+ * y cuando la firma, lo que eligió, los datos de su visita y su firma.
  */
 
 import { Document, Image, Page, View } from '@react-pdf/renderer';
@@ -18,7 +19,7 @@ import { textoImportante } from '@/lib/empresa';
 import { formatMonto } from '@/lib/cotizador/calculo';
 import { IVA } from '@/lib/cotizador/tipos';
 import { logoDocumento } from '@/lib/logoMarca';
-import { equivalenteVisita, lineasDe, montosVisita, totalVisita, venceVisita, type DatosAceptacion, type PropuestaVisita, type UfDelDia, type ValorVisita } from '@/lib/propuestaVisita';
+import { equivalenteVisita, lineasDe, montosVisita, totalVisita, venceVisita, type DatosRegistro, type PropuestaVisita, type UfDelDia, type ValorVisita } from '@/lib/propuestaVisita';
 import { formatDate } from '@/utils';
 import type { EmpresaInfo, Vendedor } from '@/types';
 
@@ -38,10 +39,13 @@ export interface PropuestaVisitaPDFProps {
   importante?: string | null; aclaraciones?: string | null;
   /** Donde se acepta y se firma en línea. */
   enlace?: string | null;
-  aceptacion?: (DatosAceptacion & { fecha: string }) | null;
+  /** Los datos del cliente, si ya se registró. */
+  registro?: DatosRegistro | null;
+  /** Qué valor aceptó, con su firma. */
+  aceptacion?: { valor_id: string; firma: string; fecha: string } | null;
 }
 
-export default function PropuestaVisitaPDF({ propuesta: p, empresa, diseno, vendedor, fecha, uf, importante, aclaraciones: textoAclaraciones, enlace, aceptacion }: PropuestaVisitaPDFProps) {
+export default function PropuestaVisitaPDF({ propuesta: p, empresa, diseno, vendedor, fecha, uf, importante, aclaraciones: textoAclaraciones, enlace, registro, aceptacion }: PropuestaVisitaPDFProps) {
   const acento = acentoDe(diseno?.color);
   const logo = logoDocumento(empresa, { absoluto: true });
   const vence = venceVisita(p, fecha);
@@ -112,9 +116,8 @@ export default function PropuestaVisitaPDF({ propuesta: p, empresa, diseno, vend
     </View>
   );
 
-  const datosVisita: [string, string][] = aceptacion ? [
-    ['Dirección', aceptacion.direccion], ['Teléfono', aceptacion.telefono], ['Correo', aceptacion.correo], ['Necesita', aceptacion.necesita], ['Horario', aceptacion.horario],
-  ] : [];
+  const laVisita = ([['Dónde', p.lugar], ['Duración', p.duracion], ['Horario', p.horario], ['Recibes', p.entrega]] as [string, string][]).filter(([, v]) => v);
+  const datosVisita = registro ? ([['Dirección', registro.direccion], ['Necesita', registro.necesita], ['Horario', registro.horario]] as const).filter(([, v]) => v) : [];
   /** Cómo aceptarla (o los datos de la visita ya aceptada), la cuenta y las firmas: siempre juntos. */
   const Cierre = () => (
     <View>
@@ -122,18 +125,19 @@ export default function PropuestaVisitaPDF({ propuesta: p, empresa, diseno, vend
         <View style={[s.card, { borderLeftColor: acento, flex: 1, ...(conBanco ? { marginRight: 12 } : {}) }]}>
           <Text style={s.rotulo}>{aceptacion ? 'DATOS DE LA VISITA' : 'CÓMO ACEPTAR'}</Text>
           {aceptacion
-            ? datosVisita.filter(([, v]) => v).map(([k, v]) => <View key={k} style={s.fila}><Text style={[s.k, { width: 56 }]}>{k}</Text><Text style={s.v}>{v}</Text></View>)
+            ? datosVisita.map(([k, v]) => <View key={k} style={s.fila}><Text style={[s.k, { width: 56 }]}>{k}</Text><Text style={s.v}>{v}</Text></View>)
             : <Text style={[s.texto, { fontSize: 7.8 }]}>
-                {enlace ? 'Acéptala y fírmala en línea desde el enlace. También puedes responder este mensaje' : 'Responde este mensaje'}{contactos ? ` o ${enlace ? 'escribir' : 'escribe'} ${contactos}` : ''} con la dirección, lo que necesitas y el horario que te acomoda.
+                {registro ? 'Ya tenemos tus datos: falta tu firma, que puedes hacer en línea desde tu enlace.' : <>
+                  {enlace ? 'Acéptala y fírmala en línea desde el enlace. También puedes responder este mensaje' : 'Responde este mensaje'}{contactos ? ` o ${enlace ? 'escribir' : 'escribe'} ${contactos}` : ''} con la dirección, lo que necesitas y el horario que te acomoda.</>}
               </Text>}
           {enlace && !aceptacion ? <Text style={[s.texto, { fontSize: 7.2, color: MUTED, marginTop: 3 }]}>{enlace}</Text> : null}
         </View>
         {conBanco && <Transferencia empresa={empresa} acento={acento} />}
       </View>
-      {(aclaraciones || aceptacion) && <Firmas empresa={empresa} vendedor={vendedor} aceptacion={aceptacion} />}
+      {(aclaraciones || aceptacion) && <Firmas empresa={empresa} vendedor={vendedor} aceptacion={aceptacion && registro ? { ...registro, ...aceptacion } : null} />}
     </View>
   );
-  const letraCierre = letraDelCierre(aclaraciones, 32 + 14 + (conBanco ? 95 : 70) + 95 + (aceptacion ? Math.ceil(aceptacion.necesita.length / 45) * 10 : 0));
+  const letraCierre = letraDelCierre(aclaraciones, 32 + 14 + (conBanco ? 95 : 70) + 95 + (aceptacion && registro ? Math.ceil(registro.necesita.length / 45) * 10 : 0));
 
   return (
     <Document title={p.titulo} author={empresa.nombre}>
@@ -152,10 +156,25 @@ export default function PropuestaVisitaPDF({ propuesta: p, empresa, diseno, vend
 
         <View style={s.fichas}>
           <Ficha rotulo="EMITIDA POR" nombre={empresa.nombre} color={INK} estilo={{ marginRight: 12 }} filas={filasEmisor(empresa, vendedor)} />
-          <Ficha rotulo="LA VISITA" nombre={p.titulo} color={acento} filas={[
-            ['Dónde', p.lugar], ['Duración', p.duracion], ['Horario', p.horario], ['Recibes', p.entrega],
-          ]} />
+          {registro ? (
+            <Ficha rotulo="PREPARADA PARA" nombre={registro.empresa || registro.nombre} color={acento} filas={[
+              ['RUT', registro.rut], ['Contacto', registro.empresa && registro.nombre], ['Teléfono', registro.telefono], ['Correo', registro.correo], ['Dirección', registro.direccion],
+            ]} />
+          ) : <Ficha rotulo="LA VISITA" nombre={p.titulo} color={acento} filas={laVisita} />}
         </View>
+
+        {registro && laVisita.length > 0 && (
+          <View style={[s.card, { borderLeftColor: acento }]} wrap={false}>
+            <Text style={{ fontSize: 9.5, fontFamily: 'Helvetica-Bold', marginBottom: 4 }}>{p.titulo}</Text>
+            <View style={{ flexDirection: 'row' }}>
+              {laVisita.map(([k, v], i) => (
+                <View key={k} style={{ flex: 1, ...(i < laVisita.length - 1 ? { marginRight: 12 } : {}) }}>
+                  <Text style={{ fontSize: 7.4, color: MUTED, marginBottom: 1 }}>{k}</Text><Text style={{ fontSize: 8.2, lineHeight: 1.3 }}>{v}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
         {p.introduccion ? <View style={{ marginTop: 4, marginBottom: 14 }}><TextoFormato estilo={TEXTO} texto={p.introduccion} /></View> : null}
 

@@ -50,6 +50,7 @@ export default function PropuestaVisitaPage() {
   const editable = puede('cotizaciones.aprobar');
   /** La base ya guarda los envíos: se manda el enlace para aceptarla y firmarla. */
   const enLinea = useFase(39) && puede('cotizaciones.crear');
+  const conRegistro = useFase(40);
   const sucio = !!p && p !== datos?.propuesta;
   useAvisoSinGuardar(sucio, 'la propuesta de visita');
 
@@ -102,7 +103,7 @@ export default function PropuestaVisitaPage() {
     setEnviando(true);
     try {
       const enlace = await propuestaVisitaService.enviar(p, datos, uf);
-      await hacer(`${p.mensaje.trim()}\n\nPuedes revisarla, aceptarla y firmarla en línea aquí:\n${enlace}`);
+      await hacer(`${p.mensaje.trim()}\n\n${conRegistro ? 'Revísala, déjanos tus datos y fírmala aquí. En el mismo enlace verás en qué va tu visita:' : 'Puedes revisarla, aceptarla y firmarla en línea aquí:'}\n${enlace}`);
     } catch (e) { toastError((e as { message?: string })?.message || 'No se pudo crear el enlace'); }
     finally { setEnviando(false); cargarEnvios(); }
   };
@@ -230,7 +231,7 @@ export default function PropuestaVisitaPage() {
           </Bloque>
 
           <Bloque relleno titulo="Mensaje que la acompaña" accion={<button type="button" className="btn btn-ghost btn-sm" disabled={enviando} onClick={enLinea ? siEstaLista(conEnlace(copiar)) : () => copiar(p.mensaje.trim())}><Copy size={13} /> {enLinea ? 'Copiar con enlace' : 'Copiar'}</button>}>
-            {campo('mensaje', 'Lo que se escribe en WhatsApp o en el correo', { filas: 5, ayuda: enLinea ? 'Al final se agrega solo el enlace para aceptarla y firmarla.' : undefined })}
+            {campo('mensaje', 'Lo que se escribe en WhatsApp o en el correo', { filas: 5, ayuda: enLinea ? `Al final se agrega solo el enlace para ${conRegistro ? 'registrarse' : 'aceptarla'} y firmarla.` : undefined })}
           </Bloque>
         </div>
       </div>
