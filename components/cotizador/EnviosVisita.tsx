@@ -38,8 +38,8 @@ export default function EnviosVisita({ envios, onCambio }: { envios: EnvioVisita
         : envios.map(e => {
           const { texto, color } = estadoDe(e);
           return (
-            <Fila key={e.id} titulo={e.nombre || `Enviada el ${formatDate(e.created_at)}`} lado={<Chip color={color}>{texto}</Chip>}
-              detalle={e.aceptada_at ? `Firmó el ${formatDate(e.aceptada_at)}` : e.valida_hasta ? `Válida hasta el ${formatDate(e.valida_hasta)}` : 'Sin fecha de vencimiento'}
+            <Fila key={e.id} titulo={e.nombre || `Enviada el ${formatDate(e.created_at)}`}
+              detalle={<><Chip color={color}>{texto}</Chip> {e.aceptada_at ? `el ${formatDate(e.aceptada_at)}` : e.valida_hasta ? `Vale hasta el ${formatDate(e.valida_hasta)}` : 'Sin fecha de vencimiento'}</>}
               acciones={<span className="flex shrink-0 items-center gap-1">
                 {e.solicitud_id && <Link href={`/solicitudes?ver=${e.solicitud_id}`} className="btn btn-ghost btn-sm">Solicitud</Link>}
                 <a href={`${enlaceVisita(e.token)}?interno=1`} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" aria-label="Ver como la ve el cliente" title="Ver como la ve el cliente"><ExternalLink size={13} /></a>

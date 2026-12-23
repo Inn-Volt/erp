@@ -44,3 +44,7 @@ export function filaEmisora(d: DatosEmisora): Record<keyof DatosEmisora, string 
   fila.rut = formatearRut(d.rut);
   return fila;
 }
+
+/** El «Importante» de la cotización y de la propuesta de visita: el propio, el de la empresa o el de siempre. */
+export const textoImportante = (empresa: EmpresaInfo, propio?: string | null) => (propio || empresa.texto_importante || '').trim() ||
+  `Todos los gastos o valores extraordinarios por factores externos a ${empresa.nombre} serán de responsabilidad de quien contrate los servicios; ${empresa.nombre} hará una cotización aparte por ellos.`;

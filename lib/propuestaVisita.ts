@@ -71,7 +71,7 @@ export const PROPUESTA_BASE: PropuestaVisita = {
   ].join('\n'),
   con_aclaraciones: true,
   dias_validez: 15,
-  mensaje: 'Hola, gracias por escribirnos. Te envío nuestra propuesta de visita técnica, con lo que incluye y su valor. Si te acomoda, respóndeme con la dirección, qué necesitas y el horario que prefieres, y la agendamos.',
+  mensaje: 'Hola, gracias por escribirnos. Te envío nuestra propuesta de visita técnica, con lo que incluye y su valor. Si te acomoda, la agendamos.',
 };
 
 const TEXTOS = ['titulo', 'introduccion', 'lugar', 'duracion', 'horario', 'entrega', 'forma_pago', 'incluye', 'no_incluye', 'condiciones', 'mensaje'] as const;

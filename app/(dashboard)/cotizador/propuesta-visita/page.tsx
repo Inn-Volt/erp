@@ -102,7 +102,7 @@ export default function PropuestaVisitaPage() {
     setEnviando(true);
     try {
       const enlace = await propuestaVisitaService.enviar(p, datos, uf);
-      await hacer(`${p.mensaje.trim()}\n\nAquí puedes revisarla, aceptarla y firmarla en línea:\n${enlace}`);
+      await hacer(`${p.mensaje.trim()}\n\nPuedes revisarla, aceptarla y firmarla en línea aquí:\n${enlace}`);
     } catch (e) { toastError((e as { message?: string })?.message || 'No se pudo crear el enlace'); }
     finally { setEnviando(false); cargarEnvios(); }
   };
@@ -115,7 +115,7 @@ export default function PropuestaVisitaPage() {
     info('Se cargó la propuesta original, con su valor y sus condiciones. Guarda los cambios para dejarla.');
   };
   const elegirMoneda = (m: Moneda) => {
-    if (!editable || m === p.moneda) return;
+    if (m === p.moneda) return;
     if (!uf && p.valores.some(v => v.neto)) warning(`No se pudo obtener la UF de hoy: escribe el valor en ${m === 'UF' ? 'UF' : 'pesos'}.`);
     setP(cambiarMoneda(p, m, uf?.valor ?? null));
   };
@@ -161,10 +161,10 @@ export default function PropuestaVisitaPage() {
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => cambiar({ valores: [...p.valores, { id: nuevoId(), nombre: '', detalle: '', neto: null }] })}><Plus size={13} /> Otro valor</button>
           )}>
             <div className="grid gap-4">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {editable && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <Segmentos etiqueta="Moneda" valor={p.moneda} onCambio={elegirMoneda} opciones={[{ clave: 'UF', texto: 'UF' }, { clave: 'CLP', texto: 'Pesos' }]} />
                 <span className="text-sm text-content-muted">{uf ? `UF de hoy: ${formatMonto(uf.valor, 'CLP')}. Al cambiar, el valor se convierte.` : 'La UF de hoy no está disponible.'}</span>
-              </div>
+              </div>}
               {p.valores.map((v, i) => (
                 <div key={v.id} className="grid gap-2 border-line pb-4 [&:not(:last-child)]:border-b">
                   <div className="flex items-end gap-2">
@@ -232,9 +232,9 @@ export default function PropuestaVisitaPage() {
           <Bloque relleno titulo="Mensaje que la acompaña" accion={<button type="button" className="btn btn-ghost btn-sm" disabled={enviando} onClick={enLinea ? siEstaLista(conEnlace(copiar)) : () => copiar(p.mensaje.trim())}><Copy size={13} /> {enLinea ? 'Copiar con enlace' : 'Copiar'}</button>}>
             {campo('mensaje', 'Lo que se escribe en WhatsApp o en el correo', { filas: 5, ayuda: enLinea ? 'Al final se agrega solo el enlace para aceptarla y firmarla.' : undefined })}
           </Bloque>
-          {enLinea && <EnviosVisita envios={envios} onCambio={cargarEnvios} />}
         </div>
       </div>
+      {enLinea && <div className="mt-4"><EnviosVisita envios={envios} onCambio={cargarEnvios} /></div>}
 
       {editable && sucio && (
         <div className="barra-flotante">

@@ -11,9 +11,10 @@ import { Document, Image, Page, View } from '@react-pdf/renderer';
 import { Text } from '@/components/pdf/base';
 import TextoFormato from '@/components/pdf/TextoFormato';
 import {
-  acentoDe, Barra, conCuenta, Ficha, filasEmisor, Firmas, INK, letraDelCierre, LETRA_ACLARACIONES, MUTED, s, textoImportante, Transferencia, WHITE,
+  acentoDe, Barra, conCuenta, Ficha, filasEmisor, Firmas, INK, letraDelCierre, LETRA_ACLARACIONES, MUTED, s, Transferencia, WHITE,
 } from '@/components/pdf/estiloCotizacion';
 import type { DisenoPDF } from '@/components/pdf/CotizacionPDF';
+import { textoImportante } from '@/lib/empresa';
 import { formatMonto } from '@/lib/cotizador/calculo';
 import { IVA } from '@/lib/cotizador/tipos';
 import { logoDocumento } from '@/lib/logoMarca';

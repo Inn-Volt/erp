@@ -19,11 +19,12 @@
  */
 
 import React from 'react';
+import { textoImportante } from '@/lib/empresa';
 import { tituloRepiteIntro } from '@/lib/textoFormato';
 import { Document, Page, View, Image } from '@react-pdf/renderer';
 import { Text } from '@/components/pdf/base';
 import {
-  acentoDe, ALTO_UTIL, Barra, conCuenta, Ficha, filasEmisor, Firmas, INK, letraDelCierre, LETRA_ACLARACIONES, MUTED, s, textoImportante, Transferencia, WHITE, type AceptacionPDF,
+  acentoDe, ALTO_UTIL, Barra, conCuenta, Ficha, filasEmisor, Firmas, INK, letraDelCierre, LETRA_ACLARACIONES, MUTED, s, Transferencia, WHITE, type AceptacionPDF,
 } from '@/components/pdf/estiloCotizacion';
 import TextoFormato, { altoTexto } from '@/components/pdf/TextoFormato';
 import type { Cliente, Vendedor } from '@/types';

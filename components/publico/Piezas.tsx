@@ -79,9 +79,9 @@ export function Hoja({ empresa, titulo, detalle, conBarra, children, fuera }: {
     <main style={{ minHeight: '100svh', background: C.bg, color: C.ink, fontFamily: 'var(--font-body, system-ui, -apple-system, Segoe UI, Roboto, sans-serif)', paddingBottom: conBarra ? 96 : 24 }}>
       <div style={{ display: 'flex', height: 5 }}><div style={{ flex: 1, background: C.ink }} /><div style={{ width: 90, background: C.spark }} /></div>
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '18px 14px 0' }}>
-        <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+        <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px 12px', marginBottom: 14, flexWrap: 'wrap' }}>
           {logo ? <img src={logo} alt={empresa.nombre} style={{ height: 30, width: 'auto', maxWidth: '70vw' }} /> : <strong style={{ fontSize: 20 }}>{empresa.nombre}</strong>}
-          <div style={{ textAlign: 'right', fontSize: 12, color: C.muted }}>
+          <div style={{ fontSize: 12, color: C.muted }}>
             <div style={{ fontWeight: 800, color: C.ink, fontSize: 15 }}>{titulo}</div>
             <div>{detalle}</div>
           </div>

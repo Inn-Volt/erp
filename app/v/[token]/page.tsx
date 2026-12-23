@@ -14,6 +14,7 @@ import FirmaPad from '@/components/FirmaPad';
 import TextoFormato from '@/components/TextoFormato';
 import { Aviso, BarraFija, BotonAceptar, btnSec, C, Contacto, Espera, Estado, Hoja, input, Tarjeta, TarjetaPlegable } from '@/components/publico/Piezas';
 import { formatMonto } from '@/lib/cotizador/calculo';
+import { textoImportante } from '@/lib/empresa';
 import { equivalenteVisita, faltaParaAceptar, lineasDe, montosVisita, totalVisita, type DatosAceptacion, type ValorVisita } from '@/lib/propuestaVisita';
 import type { PropuestaPublica } from '@/types/publico';
 import { formatDate, nombreArchivo } from '@/utils';
@@ -153,6 +154,7 @@ export default function PropuestaClientePage() {
       {p.no_incluye && <Tarjeta titulo="No incluye"><Lista texto={p.no_incluye} /></Tarjeta>}
       {p.forma_pago && !pideTransferencia && valores.some(v => v.neto) && <Tarjeta titulo="Forma de pago"><p style={{ ...TEXTO, margin: 0 }}>{p.forma_pago}</p></Tarjeta>}
       {p.condiciones && <Tarjeta titulo="Condiciones"><Lista texto={p.condiciones} /></Tarjeta>}
+      {p.con_aclaraciones && <Tarjeta titulo="Importante"><TextoFormato texto={textoImportante(empresa, d.importante)} style={TEXTO} /></Tarjeta>}
       {(d.aclaraciones || '').trim() && (
         <TarjetaPlegable titulo="Aclaraciones y garantías" abierta={verMas} onAlternar={() => setVerMas(v => !v)}><TextoFormato texto={d.aclaraciones!} style={TEXTO} /></TarjetaPlegable>
       )}

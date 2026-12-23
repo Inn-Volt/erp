@@ -111,9 +111,6 @@ export function filasEmisor(empresa: EmpresaInfo, v?: Pick<Vendedor, 'nombre' | 
   ];
 }
 
-export const textoImportante = (empresa: EmpresaInfo, propio?: string | null) => (propio || empresa.texto_importante || '').trim() ||
-  `Todos los gastos o valores extraordinarios por factores externos a ${empresa.nombre} serán de responsabilidad de quien contrate los servicios; ${empresa.nombre} hará una cotización aparte por ellos.`;
-
 /** Letra de las aclaraciones: 8,8 pt (algo mayor que el resto). */
 export const LETRA_ACLARACIONES = { fontSize: 8.8, lineHeight: 1.5 };
 /** Si las aclaraciones y lo que las sigue (`fijo` pt) no caben en una hoja, la letra baja de a 0,2 pt (y el
