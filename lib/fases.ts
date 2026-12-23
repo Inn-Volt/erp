@@ -47,6 +47,8 @@ const MARCAS: Record<number, () => Promise<boolean>> = {
   40: async () => !(await supabase.from('propuestas_visita').select('registrada_at', { head: true }).limit(1)).error,
   // Fase 41 (supabase_fase41_finanzas.sql): finanzas del mes (pagos, planes y tasas de impuestos).
   41: async () => !(await supabase.from('movimientos_empresa').select('id', { head: true, count: 'exact' }).limit(1)).error,
+  // Fase 42 (supabase_fase42_finanzas_desde.sql): desde qué día se cuenta y qué queda fuera de Finanzas.
+  42: async () => !(await supabase.from('ajustes_cotizacion').select('trabajos_fuera').limit(1)).error,
 };
 
 const cache = new Map<number, Promise<boolean>>();

@@ -53,13 +53,15 @@ export default function RegistrarPago({ datos, meses, mes, mov, inicial, onCerra
   const falta = (t: TipoMov, quien: string, que: string, m: string) => meses.find(x => x.mes === m)?.filas.find(f =>
     f.pagar?.tipo === t && (t !== 'sueldo' || f.pagar.trabajador_id === quien) && (t !== 'gasto_fijo' || f.pagar.concepto === que))?.total;
   const esperado = mov && !cumplido ? undefined : falta(tipo, persona, concepto, periodo);
-  const yaPagado = !mov && esperado === undefined && (tipo === 'previred' || tipo === 'impuesto' || (tipo === 'sueldo' && !!persona) || (tipo === 'gasto_fijo' && !!concepto));
+  const antesDeLosFijos = periodo < datos.ajustes.fijosDesde;
+  const yaPagado = !mov && !antesDeLosFijos && esperado === undefined && (tipo === 'previred' || tipo === 'impuesto' || (tipo === 'sueldo' && !!persona) || (tipo === 'gasto_fijo' && !!concepto));
 
   /** Cambiar qué se paga (o de qué mes) trae lo que falta de eso. */
   const cambiar = (c: { tipo?: TipoMov; persona?: string; concepto?: string; periodo?: string }) => {
     const t = c.tipo ?? tipo, q = c.persona ?? (c.tipo ? '' : persona), k = c.concepto ?? (c.tipo ? '' : concepto), m = c.periodo ?? periodo;
     setTipo(t); setPersona(q); setConcepto(k); setPeriodo(m); setCompra('');
-    if (!mov) setMonto(falta(t, q, k, m) ?? 0);
+    // Antes de que partan los gastos fijos no se espera ninguno: el que se registre viene con su monto de siempre.
+    if (!mov) setMonto(falta(t, q, k, m) ?? (t === 'gasto_fijo' && m < datos.ajustes.fijosDesde ? datos.fijos.find(f => f.nombre === k)?.monto ?? 0 : 0));
   };
 
   const guardar = async (valor = monto) => {

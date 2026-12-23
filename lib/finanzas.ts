@@ -58,17 +58,24 @@ export interface PersonaFin {
 }
 export interface DatosFinanzas {
   hoy: string;
-  /** `desde`: el primer mes que se cuenta («2026-12»). */
-  ajustes: { ppmPct: number; tasaRentaPct: number; desde: string };
+  ajustes: {
+    ppmPct: number; tasaRentaPct: number;
+    /** El primer mes que se cuenta («2026-12») y, dentro de él, el primer día (fase 42). */
+    desde: string; dia: string;
+    /** El mes en que parten los sueldos y los gastos fijos: antes solo cuenta lo que se registre (fase 42). */
+    fijosDesde: string;
+    /** Los trabajos (cotizaciones) que no entran en las cuentas (fase 42). */
+    fuera: string[];
+  };
   /** La facturación por abono está activa: el IVA sale de los documentos emitidos. */
   porDocumentos: boolean;
   abonos: { id: string; cotizacion_id: string; fecha: string; monto: number; ivaRatio: number; nombre: string; detalle: string }[];
   documentos: (Pick<DocVenta, 'tipo' | 'fecha' | 'neto' | 'exento' | 'iva' | 'total'> & { cotizacion_id: string | null })[];
   /** `signo`: −1 la nota de crédito. `credito`: su IVA se descuenta. */
-  compras: { id: string; fecha: string; nombre: string; detalle: string; neto: number; iva: number; total: number; signo: 1 | -1; credito: boolean; pagada: boolean; vencimiento: string | null }[];
-  gastos: { id: string; fecha: string; monto: number }[];
+  compras: { id: string; cotizacion_id: string | null; fecha: string; nombre: string; detalle: string; neto: number; iva: number; total: number; signo: 1 | -1; credito: boolean; pagada: boolean; vencimiento: string | null }[];
+  gastos: { id: string; cotizacion_id: string | null; fecha: string; monto: number }[];
   /** Mano de obra externa: lo que recibe cada uno y lo que se retiene para el SII. */
-  externos: { id: string; fecha: string; nombre: string; liquido: number; retencion: number; pagado: boolean }[];
+  externos: { id: string; cotizacion_id: string | null; fecha: string; nombre: string; liquido: number; retencion: number; pagado: boolean }[];
   personas: PersonaFin[];
   fijos: { nombre: string; monto: number; desde?: string }[];
   movimientos: Movimiento[];
@@ -153,25 +160,32 @@ export const mesDelMovimiento = (m: Pick<Movimiento, 'estado' | 'periodo'>, hoy:
 /** Neto e IVA de un monto que viene con factura. */
 export const conFactura = (total: number) => { const neto = Math.round(total / 1.19); return { neto, iva: Math.round(total) - neto }; };
 
+/** Solo lo que se cuenta: desde el día en que parte la cuenta y sin los trabajos que quedan fuera. */
+export function loQueCuenta(d: DatosFinanzas): DatosFinanzas {
+  const fuera = new Set(d.ajustes.fuera);
+  const cuenta = (x: { fecha: string; cotizacion_id: string | null }) => x.fecha.slice(0, 10) >= d.ajustes.dia && !(x.cotizacion_id && fuera.has(x.cotizacion_id));
+  // La factura de un gasto fijo registrado a mano cuenta siempre: alguien dijo que va.
+  const registradas = new Set(d.movimientos.map(m => m.compra_id));
+  return { ...d, abonos: d.abonos.filter(cuenta), documentos: d.documentos.filter(cuenta), compras: d.compras.filter(c => cuenta(c) || registradas.has(c.id)),
+    gastos: d.gastos.filter(cuenta), externos: d.externos.filter(cuenta) };
+}
+
 /** Los meses desde que se lleva la cuenta hasta `hasta` (o el actual), en orden: cada uno sigue del anterior. */
-export function mesesFinanzas(d: DatosFinanzas, hasta: string): MesFinanzas[] {
-  const actual = mesDe(d.hoy), { desde } = d.ajustes;
-  const abonos = d.abonos.filter(a => mesDe(a.fecha) >= desde);
-  const documentos = d.documentos.filter(x => mesDe(x.fecha) >= desde);
+export function mesesFinanzas(datos: DatosFinanzas, hasta: string): MesFinanzas[] {
+  const d = loQueCuenta(datos), actual = mesDe(d.hoy), { desde } = d.ajustes;
   const porMes = new Map<string, Movimiento[]>();
   for (const m of d.movimientos) { const k = mesDelMovimiento(m, d.hoy); porMes.set(k, [...(porMes.get(k) || []), m]); }
 
   const meses: MesFinanzas[] = [];
   for (let mes = desde; mes <= hasta; mes = moverMes(mes, 1)) {
     const antes = meses[meses.length - 1];
-    meses.push(calcularMes({ d, mes, actual, abonos, documentos, movs: porMes.get(mes) || [], antes }));
+    meses.push(calcularMes({ d, mes, actual, movs: porMes.get(mes) || [], antes }));
   }
   return meses;
 }
 
-function calcularMes({ d, mes, actual, abonos, documentos, movs, antes }: {
-  d: DatosFinanzas; mes: string; actual: string; abonos: DatosFinanzas['abonos']; documentos: DatosFinanzas['documentos']; movs: Movimiento[]; antes?: MesFinanzas;
-}): MesFinanzas {
+function calcularMes({ d, mes, actual, movs, antes }: { d: DatosFinanzas; mes: string; actual: string; movs: Movimiento[]; antes?: MesFinanzas }): MesFinanzas {
+  const { abonos, documentos } = d, conFijos = mes >= d.ajustes.fijosDesde;
   const filas: FilaMes[] = [];
   const del = <T extends { fecha: string }>(l: T[]) => l.filter(x => mesDe(x.fecha) === mes);
   const pon = (f: Omit<FilaMes, 'neto' | 'iva' | 'fecha' | 'vence'> & Partial<Pick<FilaMes, 'neto' | 'iva' | 'fecha' | 'vence'>>) =>
@@ -215,7 +229,7 @@ function calcularMes({ d, mes, actual, abonos, documentos, movs, antes }: {
   for (const m of deTipo('compra')) pon({ ...plan(m), clave: m.id, grupo: 'gastos', nombre: m.concepto || 'Compra', total: m.monto, iva: m.con_iva ? conFactura(m.monto).iva : 0 });
   for (const f of d.fijos) {
     const pagos = deTipo('gasto_fijo').filter(m => m.concepto === f.nombre);
-    esperado({ clave: `fijo-${f.nombre}`, grupo: 'gastos', tipo: 'gasto_fijo', nombre: f.nombre, origen: 'Gasto fijo', monto: (f.desde || '') <= mes ? n(f.monto) : 0, vence: finMes, concepto: f.nombre, pagos });
+    esperado({ clave: `fijo-${f.nombre}`, grupo: 'gastos', tipo: 'gasto_fijo', nombre: f.nombre, origen: 'Gasto fijo', monto: conFijos && (f.desde || '') <= mes ? n(f.monto) : 0, vence: finMes, concepto: f.nombre, pagos });
   }
   // Un gasto fijo que se pagó y después se quitó de la lista (o cambió de nombre) sigue contando en su mes.
   for (const m of deTipo('gasto_fijo').filter(x => !x.compra_id && !d.fijos.some(f => f.nombre === x.concepto))) {
@@ -238,7 +252,7 @@ function calcularMes({ d, mes, actual, abonos, documentos, movs, antes }: {
   for (const p of d.personas) {
     const pagos = deTipo('sueldo').filter(m => m.trabajador_id === p.id);
     const bonos = deTipo('bono').filter(m => m.trabajador_id === p.id);
-    const seEspera = p.activa && p.desde <= mes;
+    const seEspera = conFijos && p.activa && p.desde <= mes;
     const sueldo = esperado({ clave: `sueldo-${p.id}`, grupo: 'sueldos', tipo: 'sueldo', nombre: p.nombre, origen: 'Sueldo líquido', monto: seEspera ? p.liquido : 0, vence: finMes, concepto: p.nombre, trabajador_id: p.id, pagos });
     liquidos += sueldo;
     // Las cotizaciones y el impuesto van en proporción a lo que se le paga (los bonos también son imponibles).
@@ -304,11 +318,11 @@ export interface Vencimiento { tipo: 'previred' | 'impuesto'; mes: string; vence
 /** Desde cuántos días antes se avisa en el Inicio. */
 const DIAS_AVISO = 5;
 /** Lo de los meses ya cerrados (hasta tres atrás) que vence pronto o ya venció y no está pagado. */
-export function vencimientosPendientes({ hoy, desde, pagados, conSueldos }: { hoy: string; desde: string; pagados: Pick<Movimiento, 'tipo' | 'periodo'>[]; conSueldos: boolean }): Vencimiento[] {
+export function vencimientosPendientes({ hoy, desde, fijosDesde, pagados, conSueldos }: { hoy: string; desde: string; fijosDesde: string; pagados: Pick<Movimiento, 'tipo' | 'periodo'>[]; conSueldos: boolean }): Vencimiento[] {
   const primero = moverMes(mesDe(hoy), -3), lista: Vencimiento[] = [];
   for (let mes = desde > primero ? desde : primero; mes < mesDe(hoy); mes = moverMes(mes, 1)) {
     for (const v of [{ tipo: 'previred' as const, mes, vence: vencePrevired(mes) }, { tipo: 'impuesto' as const, mes, vence: venceF29(mes) }]) {
-      if (v.tipo === 'previred' && !conSueldos) continue;
+      if (v.tipo === 'previred' && (!conSueldos || mes < fijosDesde)) continue;
       if (sumarDias(v.vence, -DIAS_AVISO) <= hoy && !pagados.some(p => p.tipo === v.tipo && mesDe(p.periodo) === mes)) lista.push(v);
     }
   }

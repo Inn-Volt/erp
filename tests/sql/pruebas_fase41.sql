@@ -20,7 +20,7 @@ SELECT set_config('request.jwt.claim.sub', '', false);
 CREATE TEMP TABLE ajustes_antes AS SELECT ppm_pct, tasa_renta_pct, contabilidad_desde FROM public.ajustes_cotizacion WHERE id = 1;
 
 -- ═══ 1. Las tasas: se ponen una vez y volver a correr el archivo no las pisa ═══
-INSERT INTO r (ok, txt) SELECT tasa_renta_pct = 12.5 AND ppm_pct = 0.125 AND contabilidad_desde = DATE '2026-12-01', 'Parte con 12,5 % de impuesto anual, 0,125 % de PPM y desde diciembre de 2026' FROM public.ajustes_cotizacion WHERE id = 1;
+INSERT INTO r (ok, txt) SELECT tasa_renta_pct = 12.5 AND ppm_pct = 0.125, 'Parte con 12,5 % de impuesto anual y 0,125 % de PPM' FROM public.ajustes_cotizacion WHERE id = 1;
 UPDATE public.ajustes_cotizacion SET ppm_pct = 0, tasa_renta_pct = 15 WHERE id = 1;
 \i /tmp/supabase_fase41_finanzas.sql
 INSERT INTO r (ok, txt) SELECT tasa_renta_pct = 15 AND ppm_pct = 0, 'Volver a correr la fase no cambia las tasas elegidas' FROM public.ajustes_cotizacion WHERE id = 1;

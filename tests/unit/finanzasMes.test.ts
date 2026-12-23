@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ENTRADA_VACIA, PARAMETROS_VIGENTES } from '../../lib/remuneraciones.ts';
-import { hojasFinanzas, mesDelMovimiento, mesesFinanzas, sueldoDeFicha, vencimientosPendientes, venceF29, vencePrevired, type DatosFinanzas, type Movimiento } from '../../lib/finanzas.ts';
+import { hojasFinanzas, loQueCuenta, mesDelMovimiento, mesesFinanzas, sueldoDeFicha, vencimientosPendientes, venceF29, vencePrevired, type DatosFinanzas, type Movimiento } from '../../lib/finanzas.ts';
 
 const minimo = sueldoDeFicha({ remuneracion: { ...ENTRADA_VACIA, modo: 'minimo' } } as Parameters<typeof sueldoDeFicha>[0], PARAMETROS_VIGENTES);
 const persona = (id: string, nombre: string) => ({ id, nombre, activa: true, desde: '2026-10', ...minimo });
@@ -11,11 +11,11 @@ const mov = (m: Partial<Movimiento> & Pick<Movimiento, 'tipo' | 'monto'>): Movim
   concepto: null, trabajador_id: null, cotizacion_id: null, compra_id: null, nota: null, ...m,
 });
 const vacio: DatosFinanzas = {
-  hoy: '2026-12-23', ajustes: { ppmPct: 0.125, tasaRentaPct: 12.5, desde: '2026-12' }, porDocumentos: false,
+  hoy: '2026-12-23', ajustes: { ppmPct: 0.125, tasaRentaPct: 12.5, desde: '2026-12', dia: '2026-12-01', fijosDesde: '2026-12', fuera: [] }, porDocumentos: false,
   abonos: [], documentos: [], compras: [], gastos: [], externos: [], personas: [], fijos: [], movimientos: [],
 };
 const abono = { id: 'a1', cotizacion_id: 'c1', fecha: '2026-12-10', monto: 3570000, ivaRatio: 0.19 / 1.19, nombre: 'Cliente de prueba', detalle: 'IV-0001' };
-const notebook = { id: 'k1', fecha: '2026-12-12', nombre: 'Tienda de prueba', detalle: 'Factura 10', neto: 647059, iva: 122941, total: 770000, signo: 1 as const, credito: true, pagada: true, vencimiento: null };
+const notebook = { id: 'k1', cotizacion_id: null, fecha: '2026-12-12', nombre: 'Tienda de prueba', detalle: 'Factura 10', neto: 647059, iva: 122941, total: 770000, signo: 1 as const, credito: true, pagada: true, vencimiento: null };
 const ejemplo: DatosFinanzas = { ...vacio, abonos: [abono], compras: [notebook], personas: [persona('p1', 'Ana'), persona('p2', 'Beto')] };
 const mesDe = (d: DatosFinanzas, mes = '2026-12') => mesesFinanzas(d, mes).at(-1)!;
 const cuadra = (m: ReturnType<typeof mesDe>) => assert.equal(m.entra.total + m.aportes - m.sale - m.sii.total - m.reserva, m.queda);
@@ -142,13 +142,13 @@ test('Gastos fijos: se esperan solos, y el que llegó con factura cuenta una vez
 });
 
 test('El gasto rendido que también se ingresó en Compras cuenta una vez', () => {
-  const m = mesDe({ ...vacio, compras: [notebook], gastos: [{ id: 'g1', fecha: '2026-12-13', monto: 770000 }, { id: 'g2', fecha: '2026-12-13', monto: 770000 }, { id: 'g3', fecha: '2026-12-14', monto: 5000 }] });
+  const m = mesDe({ ...vacio, compras: [notebook], gastos: [{ id: 'g1', cotizacion_id: null, fecha: '2026-12-13', monto: 770000 }, { id: 'g2', cotizacion_id: null, fecha: '2026-12-13', monto: 770000 }, { id: 'g3', cotizacion_id: null, fecha: '2026-12-14', monto: 5000 }] });
   assert.equal(m.gastos.total, 770000 + 770000 + 5000);
   assert.deepEqual(m.repetidos, { cuantos: 1, total: 770000 });
 });
 
 test('Externos con boleta: sale lo líquido y la retención va al SII; nota de crédito resta', () => {
-  const m = mesDe({ ...vacio, externos: [{ id: 'e1', fecha: '2026-12-15', nombre: 'Externo', liquido: 84750, retencion: 15250, pagado: false }],
+  const m = mesDe({ ...vacio, externos: [{ id: 'e1', cotizacion_id: null, fecha: '2026-12-15', nombre: 'Externo', liquido: 84750, retencion: 15250, pagado: false }],
     compras: [notebook, { ...notebook, id: 'k3', neto: 100000, iva: 19000, total: 119000, signo: -1 }] });
   assert.equal(m.gastos.total, 84750 + 770000 - 119000);
   assert.equal(m.sii.credito, 122941 - 19000);
@@ -179,13 +179,39 @@ test('El Excel: un mes por columna, con su total, y cada movimiento', () => {
 });
 
 test('Qué avisar en el Inicio: desde cinco días antes, sin lo pagado ni lo de antes de llevar la cuenta', () => {
-  const ver = (hoy: string, pagados: { tipo: 'previred' | 'impuesto'; periodo: string }[] = [], conSueldos = true) =>
-    vencimientosPendientes({ hoy, desde: '2026-12', pagados, conSueldos }).map(v => `${v.tipo} ${v.mes}`);
+  const ver = (hoy: string, pagados: { tipo: 'previred' | 'impuesto'; periodo: string }[] = [], conSueldos = true, fijosDesde = '2026-12') =>
+    vencimientosPendientes({ hoy, desde: '2026-12', fijosDesde, pagados, conSueldos }).map(v => `${v.tipo} ${v.mes}`);
   assert.deepEqual(ver('2026-12-31'), []);
   assert.deepEqual(ver('2027-01-07'), []);
   assert.deepEqual(ver('2027-01-08'), ['previred 2026-12']);
   assert.deepEqual(ver('2027-01-16'), ['previred 2026-12', 'impuesto 2026-12']);
   assert.deepEqual(ver('2027-01-16', [{ tipo: 'previred', periodo: '2026-12-01' }]), ['impuesto 2026-12']);
   assert.deepEqual(ver('2027-01-16', [], false), ['impuesto 2026-12']);
+  assert.deepEqual(ver('2027-01-16', [], true, '2027-01'), ['impuesto 2026-12'], 'sin sueldos en diciembre no hay Previred que avisar');
   assert.deepEqual(ver('2027-02-08', [{ tipo: 'previred', periodo: '2026-12-01' }]), ['impuesto 2026-12', 'previred 2027-01']);
+});
+
+test('Finanzas desde cero: ni lo de antes ni los trabajos de fuera; los sueldos, desde su mes', () => {
+  const d: DatosFinanzas = { ...ejemplo, hoy: '2026-12-28',
+    ajustes: { ...vacio.ajustes, dia: '2026-12-24', fijosDesde: '2027-01', fuera: ['c9'] },
+    abonos: [{ ...abono, id: 'viejo', fecha: '2026-12-10' }, { ...abono, id: 'de-fuera', cotizacion_id: 'c9', fecha: '2026-12-26' }, { ...abono, id: 'nuevo', fecha: '2026-12-26' }],
+    compras: [notebook, { ...notebook, id: 'k9', cotizacion_id: 'c9', fecha: '2026-12-27' }],
+    gastos: [{ id: 'g1', cotizacion_id: null, fecha: '2026-12-23', monto: 5000 }],
+    externos: [{ id: 'e1', cotizacion_id: 'c9', fecha: '2026-12-26', nombre: 'Externo', liquido: 84750, retencion: 15250, pagado: true }],
+    fijos: [{ nombre: 'Contador', monto: 60000 }, { nombre: 'Internet', monto: 20000 }],
+    movimientos: [mov({ tipo: 'gasto_fijo', monto: 60000, concepto: 'Contador' })],
+  };
+  const [dic, ene] = mesesFinanzas(d, '2027-01');
+  assert.deepEqual(dic.filas.filter(f => f.grupo !== 'sii').map(f => f.clave), ['abono-nuevo', 'm-gasto_fijo-60000']);
+  assert.deepEqual([dic.entra.total, dic.sale, dic.sii.ivaAPagar, dic.sii.ppm, dic.sueldos.total], [3570000, 60000, 570000, 3750, 0]);
+  cuadra(dic);
+  assert.deepEqual(ene.filas.filter(f => f.estado === 'pendiente' && f.grupo !== 'sii').map(f => f.nombre), ['Contador', 'Internet', 'Ana', 'Beto', 'Previred']);
+  // La factura de un gasto fijo que se enlazó a mano cuenta aunque sea de antes.
+  const enlazada = { ...d, movimientos: [mov({ tipo: 'gasto_fijo', monto: 770000, concepto: 'Contador', compra_id: 'k1' })] };
+  assert.deepEqual(loQueCuenta(enlazada).compras.map(c => c.id), ['k1']);
+});
+
+test('Facturando por abono, lo de fuera no se pide facturar', () => {
+  const d: DatosFinanzas = { ...vacio, porDocumentos: true, ajustes: { ...vacio.ajustes, fuera: ['c9'] }, abonos: [abono, { ...abono, id: 'a9', cotizacion_id: 'c9' }] };
+  assert.equal(mesDe(d).sii.sinFactura, 3570000);
 });

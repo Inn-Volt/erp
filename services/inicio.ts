@@ -42,7 +42,8 @@ type Cot = Pick<Cotizacion, 'id' | 'folio' | 'estado' | 'total' | 'enviada_at' |
 
 async function cuentas(hoy: string) {
   if (!(await faseAplicada(25))) return null;
-  const [trabajos, abonos, aj] = await Promise.all([cobranzaService.trabajos(), cobranzaService.abonos(), cobranzaService.ajustes()]);
+  const [trabajos, abonos, aj, fuera] = await Promise.all([cobranzaService.trabajos(), cobranzaService.abonos(), cobranzaService.ajustes(), cobranzaService.fuera()]);
+  const deLaEmpresa = abonos.filter(a => !fuera.has(a.cotizacion_id));
   // Sin la UF del día (los cobros en UF o dólares cuentan en 0): es un resumen; el detalle está en Cobranza.
   const filas = trabajos.map(t => ({ t, c: cuentaTrabajo({
     total: totalPesos(t), ivaRatio: ivaRatio(t), plan: planDeTrabajo(t, aj.plan), terminado: t.trabajo_estado === 'terminado',
@@ -50,10 +51,10 @@ async function cuentas(hoy: string) {
   }) }));
   const deTrabajo = new Map(trabajos.map(t => [t.id, t]));
   return {
-    facturar: aj.facturacionActiva && await faseAplicada(36) ? await seguro(porFacturar(hoy, trabajos.map(t => t.id), abonos), null) : null,
+    facturar: aj.facturacionActiva && await faseAplicada(36) ? await seguro(porFacturar(hoy, trabajos.map(t => t.id), deLaEmpresa), null) : null,
     porCobrar: filas.reduce((s, x) => s + x.c.saldo, 0),
     // Fase 28: lo que este mes hay que apartar para el SII (IVA y PPM de lo abonado).
-    aparta: abonos.filter(a => a.fecha.slice(0, 7) === hoy.slice(0, 7)).reduce((s, a) => {
+    aparta: deLaEmpresa.filter(a => a.fecha.slice(0, 7) === hoy.slice(0, 7)).reduce((s, a) => {
       const t = deTrabajo.get(a.cotizacion_id);
       return s + (t ? apartarParaSii(a.monto, ivaRatio(t), aj.ppmPct).total : 0);
     }, 0),
