@@ -9,7 +9,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CalendarDays, CheckCheck, ClipboardList, FileText, Inbox, ListTodo, Receipt, Wallet, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CheckCheck, ClipboardList, FileText, Inbox, Landmark, ListTodo, Receipt, Wallet, type LucideIcon } from 'lucide-react';
 import AvisosCelular from '@/components/AvisosCelular';
 import PageHeader from '@/components/PageHeader';
 import { Avance, Bloque, Chip, Cifra, Cifras, Fila, Vacio } from '@/components/Piezas';
@@ -23,7 +23,7 @@ import { fechaLocal, formatCLP, formatFolio } from '@/utils';
 import s from './inicio.module.css';
 
 const ICONO: Record<Pendiente['tipo'], LucideIcon> = {
-  cobro: Wallet, visita: CalendarDays, tarea: ListTodo, cotizacion: FileText, solicitud: Inbox, gasto: Receipt, informe: ClipboardList,
+  cobro: Wallet, visita: CalendarDays, tarea: ListTodo, cotizacion: FileText, solicitud: Inbox, gasto: Receipt, informe: ClipboardList, impuesto: Landmark,
 };
 const COLOR: Record<Tono, string> = { urgente: 'var(--danger)', hoy: 'var(--warning)', pendiente: 'var(--muted)' };
 const PALABRA: Record<Tono, string> = { urgente: 'Urgente', hoy: 'Para hoy', pendiente: 'Pendiente' };

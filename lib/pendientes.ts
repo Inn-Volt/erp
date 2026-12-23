@@ -6,10 +6,12 @@
 
 import { enlaceTrabajo } from '@/lib/enlaces';
 import type { AvisoMes } from '@/lib/facturacion';
+import type { Vencimiento } from '@/lib/finanzas';
+import { diaYMes, nombreMes } from '@/lib/meses';
 
 export type Tono = 'urgente' | 'hoy' | 'pendiente';
 export interface Pendiente {
-  clave: string; tono: Tono; tipo: 'cobro' | 'visita' | 'tarea' | 'cotizacion' | 'solicitud' | 'gasto' | 'informe';
+  clave: string; tono: Tono; tipo: 'cobro' | 'visita' | 'tarea' | 'cotizacion' | 'solicitud' | 'gasto' | 'informe' | 'impuesto';
   titulo: string; detalle: string; monto?: number; href: string; accion: string;
 }
 
@@ -25,6 +27,8 @@ export interface DatosPendientes {
   gastosObservados: number;
   /** Fase 36: lo cobrado sin factura (y de eso lo de meses anteriores); null sin facturación por abono. */
   facturar?: { pendiente: number; atrasado: number; diasQuedan: number; aviso: AvisoMes } | null;
+  /** Fase 41: Previred y F29 de los meses cerrados que vencen pronto o ya vencieron. */
+  impuestos?: Vencimiento[];
 }
 
 const f4 = (n: number) => String(n).padStart(4, '0');
@@ -49,6 +53,15 @@ export function pendientes(d: DatosPendientes): Pendiente[] {
       detalle: f.atrasado > 0 ? 'Hay abonos de meses anteriores sin factura' : f.diasQuedan === 0 ? 'Cobrado sin factura · hoy cierra el mes'
         : `Cobrado sin factura · el mes cierra en ${f.diasQuedan} día${f.diasQuedan === 1 ? '' : 's'}`,
       monto: f.pendiente, href: '/facturacion?vista=por_facturar', accion: 'Facturar',
+    });
+  }
+  for (const v of d.impuestos || []) {
+    const quedan = dias(hoy, v.vence);
+    pon(quedan < 0 ? 8 : quedan <= 1 ? 11 : 22, {
+      clave: `impuesto-${v.tipo}-${v.mes}`, tono: quedan <= 1 ? 'urgente' : 'hoy', tipo: 'impuesto',
+      titulo: `${v.tipo === 'previred' ? 'Pagar Previred' : 'Declarar y pagar el F29'} de ${nombreMes(v.mes).split(' ')[0]}`,
+      detalle: quedan < 0 ? `Venció el ${diaYMes(v.vence)}: mientras antes se pague, menos recargo` : quedan === 0 ? 'Vence hoy' : quedan === 1 ? 'Vence mañana' : `Vence el ${diaYMes(v.vence)}`,
+      href: `/finanzas?mes=${v.mes}`, accion: 'Ver cuánto es',
     });
   }
   if (d.gastosObservados > 0) pon(12, {

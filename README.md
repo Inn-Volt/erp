@@ -21,7 +21,7 @@ Storage) · **Netlify**. Producción: <https://innvolt-erp.netlify.app>.
 | Operación | Órdenes de trabajo, mis OT, bodega, gastos y anticipos, fondos, compras a proveedores | `/ordenes`, `/mis-ot`, `/bodega`, `/gastos`, `/compras` |
 | Cobranza | Abonos libres por trabajo, plan de cobro (%, $, UF, US$, «el resto»), lo que se aparta para el SII | `/facturacion` |
 | Mano de obra y costos | Un solo lugar para todos los costos: personas con su **sueldo real y su sueldo presupuestado** (contrato, honorarios o externos), gastos fijos, gastos de terreno y utilidad; de ahí salen **lo que vale la hora de cada uno**, el costo base de la empresa y **lo mínimo a facturar**. Incluye la calculadora HH (anteproyecto que se pasa al cotizador) | `/equipo` |
-| Contabilidad | Libros de ventas y compras, IVA y **F29 estimado** (con PPM y retenciones) | `/contabilidad` |
+| Finanzas del mes | Todo junto: **lo que entra, lo que sale, lo que hay que guardar para el SII y lo que queda**; pagos de sueldos, bonos, Previred e impuestos, planes («¿me alcanza?»), el año con su impuesto anual, y los libros de ventas y compras con Excel para el contador | `/finanzas` |
 | Administración | Usuarios, roles y permisos, personas y competencias, auditoría, configuración (empresa, factura electrónica, «pasar a empresa formal», IA) | `/usuarios`, `/roles`, `/personas`, `/auditoria`, `/configuracion` |
 
 Los permisos se manejan por rol (fase 1) y la base los hace cumplir con RLS. Un módulo cuyo SQL todavía
@@ -100,6 +100,7 @@ volver a correr) y **aditivos** (no borran datos).
 | 38 | `supabase_fase38_sueldo_presupuestado.sql` | Sueldo real y presupuestado, la hora de cada persona, el costo base de la empresa y todos los costos en un solo lugar (si se vuelve a correr la 26 o la 32, correr esta después) |
 | 39 | `supabase_fase39_propuesta_visita.sql` | La propuesta de visita técnica se acepta y se firma en línea, y llega como solicitud (si se vuelve a correr la 15, correr esta después) |
 | 40 | `supabase_fase40_portal_cliente.sql` | El enlace de la propuesta es el portal del cliente: se registra sin clave, queda su ficha y su solicitud aunque no firme, y ve en qué va su visita (si se vuelve a correr la 15 o la 39, correr esta después) |
+| 41 | `supabase_fase41_finanzas.sql` | Finanzas del mes: pagos y planes de la empresa, y las tasas de impuestos |
 
 La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL. Si se vuelve a correr la 20 o la 26, hay que correr la 32 después.
 

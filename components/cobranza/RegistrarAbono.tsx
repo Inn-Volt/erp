@@ -18,18 +18,20 @@ import { fechaLocal, formatCLP } from '@/utils';
 
 const lbl = { display: 'block', marginBottom: 4 } as const;
 
-export default function RegistrarAbono({ cotId, folio, abono, saldo, atrasado, ivaRatio = 0, ppmPct = 0, onCerrar, onListo }: {
+export default function RegistrarAbono({ cotId, folio, abono, saldo, atrasado, ivaRatio = 0, ppmPct = 0, montoInicial = 0, onCerrar, onListo }: {
   cotId: string; folio: string;
   /** Fase 28: para decir cuánto de este abono apartar para el SII (IVA de la cotización y PPM). */
   ivaRatio?: number; ppmPct?: number;
   /** Para corregir uno ya anotado. */
   abono?: Abono | null;
   saldo: number; atrasado: number;
+  /** Fase 41: lo que se había planificado que llegaría. */
+  montoInicial?: number;
   onCerrar: () => void; onListo: () => void;
 }) {
   const { success, error: toastError } = useToast();
   const hoy = fechaLocal();
-  const [monto, setMonto] = useState<number>(abono ? Number(abono.monto) : 0);
+  const [monto, setMonto] = useState<number>(abono ? Number(abono.monto) : montoInicial);
   const [fecha, setFecha] = useState(abono?.fecha || hoy);
   const [medio, setMedio] = useState<MedioAbono>(abono?.medio || 'transferencia');
   const [referencia, setReferencia] = useState(abono?.referencia || '');

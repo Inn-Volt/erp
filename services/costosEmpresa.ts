@@ -57,7 +57,7 @@ let pedidoModelo: Promise<ModeloBD | null> | null = null;
 let pedidoDetalle: Promise<ModeloCostos | null> | null = null;
 
 const limpiarGastos = (g: GastoFijo[]): GastoFijo[] => g.filter(x => x.nombre.trim())
-  .map(x => ({ nombre: x.nombre.trim(), monto: num(x.monto), ...(x.moneda === 'UF' ? { moneda: 'UF' as const } : {}) }));
+  .map(x => ({ nombre: x.nombre.trim(), monto: num(x.monto), ...(x.moneda === 'UF' ? { moneda: 'UF' as const } : {}), ...(x.desde ? { desde: x.desde } : {}) }));
 const limpiarOperacion = (o: ItemOperacion[]): ItemOperacion[] => o.filter(x => x.nombre.trim())
   .map(x => ({ nombre: x.nombre.trim(), monto: Math.round(num(x.monto)), ...(x.porPersona ? { porPersona: true } : {}) }));
 

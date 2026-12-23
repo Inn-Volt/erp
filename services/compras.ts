@@ -65,6 +65,11 @@ export const comprasService = {
     if (error) throw error;
     return data;
   },
+  async una(id: string): Promise<Compra> {
+    const { data, error } = await supabase.from('compras').select('*').eq('id', id).single();
+    if (error) throw error;
+    return data as Compra;
+  },
   /** Las impagas de cualquier mes (para «Por pagar»). */
   async porPagar(): Promise<Compra[]> {
     const { data, error } = await supabase.from('compras').select('*').eq('pagada', false).neq('tipo_doc', 'nota_credito').order('vencimiento', { ascending: true, nullsFirst: false });

@@ -24,6 +24,8 @@ const nextConfig = {
       // Los levantamientos se reemplazaron por la OT de visita técnica (fase 6).
       { source: '/levantamiento', destination: '/ordenes', permanent: false },
       { source: '/levantamiento/:ruta*', destination: '/ordenes', permanent: false },
+      // La contabilidad son los libros de Finanzas (fase 41).
+      { source: '/contabilidad', destination: '/finanzas?ver=libros', permanent: false },
       // Sueldos, costos, utilidad y calculadora HH: una sola pantalla (fase 38).
       { source: '/costos-empresa', destination: '/equipo', permanent: false },
       { source: '/cotizador/utilidad', destination: '/equipo', permanent: false },

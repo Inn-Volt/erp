@@ -26,6 +26,7 @@ export interface Trabajador {
   remuneracion?: EntradaRemuneracion | null; costo_empresa_mes?: number | null; descuenta_vacaciones?: boolean;
   /** Fase 38: el líquido que debería ganar cada mes y lo que costaría a la empresa (vacío = igual al real). */
   liquido_presupuestado?: number | null; costo_presupuestado_mes?: number | null;
+  created_at?: string;
 }
 export type NuevoTrabajador = Omit<Trabajador, 'id'>;
 

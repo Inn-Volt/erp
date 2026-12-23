@@ -3,7 +3,8 @@
 /**
  * Finanzas → Compras a proveedores (fase 15). Cada factura, boleta o nota de crédito de lo que
  * se compra, con su neto e IVA (libro de compras), a qué trabajo o proyecto va (costo real) y si
- * ya se pagó. Desde un trabajo se llega con ?trabajo=<id>.
+ * ya se pagó. Desde un trabajo se llega con ?trabajo=<id>; desde Finanzas (fase 41), con ?plan=<id> (la
+ * compra que se había planificado) o ?fijo=<nombre>&mes=2026-12 (la factura de un gasto fijo).
  * Con la fase 20: la partida del trabajo (opcional) y el tipo de costo (material por omisión), y
  * «Leer con IA» la foto o el PDF del documento (prellena; lo leído queda en amarillo para revisar).
  */
@@ -11,7 +12,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { BarraLista, Chip, Cifra, Cifras, Segmentos, Vacio } from '@/components/Piezas';
 import { cobranzaService } from '@/services/cobranza';
-import { useSearchParams } from 'next/navigation';
+import { finanzasService } from '@/services/finanzas';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Download, FileText, Loader2, Paperclip, Pencil, Plus, ShoppingCart, Trash2, X } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
@@ -42,14 +44,14 @@ import { confirmar } from '@/components/Dialogos';
 interface Destino { valor: string; etiqueta: string; grupo: 'Trabajos' | 'Proyectos' }
 const lbl = { display: 'block', marginBottom: 5 } as const;
 
-function FormCompra({ compra, destinos, proveedores, destinoInicial, onClose, onListo }: {
-  compra: Compra | null; destinos: Destino[]; proveedores: { nombre: string; rut: string | null }[]; destinoInicial: string;
-  onClose: () => void; onListo: () => void;
+function FormCompra({ compra, inicial, destinos, proveedores, destinoInicial, onClose, onListo }: {
+  compra: Compra | null; /** Lo que ya se sabe de una compra nueva. */ inicial?: Partial<NuevaCompra>; destinos: Destino[]; proveedores: { nombre: string; rut: string | null }[]; destinoInicial: string;
+  onClose: () => void; onListo: (id: string) => void;
 }) {
   const { success, error: toastError } = useToast();
   const [d, setD] = useState<NuevaCompra>(() => compra ? { ...compra } : {
     fecha: fechaLocal(), tipo_doc: 'factura', folio: '', proveedor_rut: '', proveedor_nombre: '', neto: 0, exento: 0, iva: 0, total: 0,
-    categoria: 'Materiales eléctricos', descripcion: '', cotizacion_id: null, proyecto_id: null, pagada: false, fecha_pago: null, vencimiento: null, archivo_path: null,
+    categoria: 'Materiales eléctricos', descripcion: '', cotizacion_id: null, proyecto_id: null, pagada: false, fecha_pago: null, vencimiento: null, archivo_path: null, ...inicial,
   });
   const [destino, setDestino] = useState(() => compra?.cotizacion_id ? `cot:${compra.cotizacion_id}` : compra?.proyecto_id ? `proy:${compra.proyecto_id}` : destinoInicial);
   const [archivo, setArchivo] = useState<File | null>(null);
@@ -119,7 +121,7 @@ function FormCompra({ compra, destinos, proveedores, destinoInicial, onClose, on
       });
       await anteproyectoService.guardarLineas({ compra_id: id }, destino.startsWith('cot:') ? lineas : []);
       success(compra ? 'Compra actualizada' : 'Compra ingresada');
-      onListo();
+      onListo(id);
     } catch (e) { toastError(mensajeCompra(e)); }
     finally { setGuardando(false); }
   };
@@ -226,7 +228,7 @@ function FormCompra({ compra, destinos, proveedores, destinoInicial, onClose, on
 function ComprasContent() {
   const { puede } = usePermisos();
   const { success, error: toastError } = useToast();
-  const params = useSearchParams();
+  const params = useSearchParams(), router = useRouter();
   const trabajoParam = params.get('trabajo');
   const gestiona = puede('compras.gestionar');
   const [mes, setMes] = useState(() => (trabajoParam ? '' : mesDe(fechaLocal())));
@@ -240,7 +242,35 @@ function ComprasContent() {
   const [cargando, setCargando] = useState(true);
   const [falta, setFalta] = useState(false);
   // ?nueva=1 (accesos rápidos) abre el formulario.
-  const [form, setForm] = useState<{ compra: Compra | null } | null>(() => (params.get('nueva') === '1' ? { compra: null } : null));
+  const [form, setForm] = useState<{ compra: Compra | null; inicial?: Partial<NuevaCompra>; alGuardar?: (id: string) => Promise<void> } | null>(() => (params.get('nueva') === '1' ? { compra: null } : null));
+
+  // Desde Finanzas: la compra planificada (al ingresarla, el plan se borra) o la factura de un gasto fijo (queda enlazada a su mes).
+  const plan = params.get('plan'), fijo = params.get('fijo'), mesFijo = params.get('mes'), montoFijo = Number(params.get('monto')) || 0;
+  useEffect(() => {
+    if (!gestiona) return;
+    if (plan) {
+      finanzasService.movimiento(plan).then(m => {
+        if (!m) return;
+        const montos = m.con_iva ? { tipo_doc: 'factura' as const, ...desdeTotal(m.monto, 0) } : { tipo_doc: 'boleta' as const, total: m.monto };
+        setForm({ compra: null, inicial: { ...montos, descripcion: m.concepto, categoria: 'Otro', pagada: true, fecha_pago: fechaLocal() }, alGuardar: () => finanzasService.eliminar(m.id) });
+      }).catch(() => toastError('No se pudo leer lo planificado'));
+    } else if (fijo && mesFijo) {
+      setForm({ compra: null, inicial: { ...desdeTotal(montoFijo, 0), descripcion: fijo, categoria: 'Servicios básicos', pagada: true, fecha_pago: fechaLocal() }, alGuardar: async id => {
+        const c = await comprasService.una(id);
+        await finanzasService.guardar({ tipo: 'gasto_fijo', estado: 'hecho', periodo: `${mesFijo}-01`, fecha: c.fecha_pago, monto: Number(c.total), con_iva: false, completo: true,
+          concepto: fijo, trabajador_id: null, cotizacion_id: null, compra_id: id, nota: null });
+      } });
+    }
+  }, [plan, fijo, mesFijo, montoFijo, gestiona, toastError]);
+  const alListo = async (id: string) => {
+    const seguir = form?.alGuardar;
+    setForm(null);
+    if (seguir) {
+      try { await seguir(id); router.push(`/finanzas${mesFijo ? `?mes=${mesFijo}` : ''}`); return; }
+      catch (e) { toastError(`La compra quedó ingresada, pero no se pudo actualizar Finanzas: ${(e as { message?: string } | null)?.message || ''}`); }
+    }
+    cargar();
+  };
 
   const cargar = useCallback(async () => {
     try {
@@ -314,8 +344,8 @@ function ComprasContent() {
 
   return (
     <div className="anim-in">
-      {form && <FormCompra compra={form.compra} destinos={destinos} proveedores={proveedores} destinoInicial={destinoF.startsWith('cot:') || destinoF.startsWith('proy:') ? destinoF : ''}
-        onClose={() => setForm(null)} onListo={() => { setForm(null); cargar(); }} />}
+      {form && <FormCompra compra={form.compra} inicial={form.inicial} destinos={destinos} proveedores={proveedores} destinoInicial={destinoF.startsWith('cot:') || destinoF.startsWith('proy:') ? destinoF : ''}
+        onClose={() => setForm(null)} onListo={alListo} />}
       <PageHeader title="Compras a proveedores"
         subtitle="Facturas y boletas de lo que se compra: IVA crédito, costo real de cada trabajo y lo que falta pagar."
         actions={<>

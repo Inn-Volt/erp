@@ -29,8 +29,11 @@ export const gananciaDesdeUtilidad = (u: number) => {
 export const utilidadDesdeGanancia = (g: number | null | undefined) =>
   g === null || g === undefined || g <= -100 ? 0 : (1 - 1 / (1 + g / 100)) * 100;
 
-/** Un gasto fijo del mes; `moneda` 'UF' (fase 32) = el monto está en UF (sin moneda = pesos). */
-export interface GastoFijo { nombre: string; monto: number; moneda?: 'CLP' | 'UF' }
+/**
+ * Un gasto fijo del mes; `moneda` 'UF' (fase 32) = el monto está en UF (sin moneda = pesos). `desde` (fase 41):
+ * el mes en que se agregó («2027-03»): en Finanzas no se espera su pago en los meses de antes.
+ */
+export interface GastoFijo { nombre: string; monto: number; moneda?: 'CLP' | 'UF'; desde?: string }
 /** Lo que se guarda en ajustes_cotizacion.estructura_costos: lo configura «Mano de obra y costos» (services/costosEmpresa.ts). */
 export interface EstructuraCostos {
   gastos: GastoFijo[]; horas_facturables: number; operacion: import('@/lib/costosEmpresa').ItemOperacion[]; operacion_dia: number; valor_km: number;

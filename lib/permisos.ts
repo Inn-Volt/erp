@@ -179,7 +179,8 @@ export const PERMISO_DE_RUTA: { prefijo: string; permisos: string[] }[] = [
   { prefijo: '/compras', permisos: ['compras.ver', 'compras.gestionar'] },
   // Una sola pantalla para sueldos, costos y la calculadora HH: cada parte se muestra según lo que la persona puede ver.
   { prefijo: '/equipo', permisos: ['gastos.aprobar', 'configuracion.gestionar', 'cotizaciones.aprobar', 'hh.ver', 'hh.configurar'] },
-  { prefijo: '/contabilidad', permisos: ['compras.ver', 'compras.gestionar', 'facturacion.gestionar'] },
+  // Mes y Año (con sueldos) para quien paga o configura; Libros para quien ve compras o factura.
+  { prefijo: '/finanzas', permisos: ['gastos.aprobar', 'configuracion.gestionar', 'compras.ver', 'compras.gestionar', 'facturacion.gestionar'] },
   { prefijo: '/bodega', permisos: ['bodega.ver', 'bodega.mover'] },
   { prefijo: '/gastos', permisos: ['gastos.crear', 'gastos.ver_todos', 'gastos.aprobar'] },
   { prefijo: '/usuarios', permisos: ['usuarios.ver', 'usuarios.gestionar'] },
