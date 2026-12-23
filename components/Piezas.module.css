@@ -23,6 +23,12 @@ a.cifra:hover, button.cifra:hover { border-color: rgb(var(--content-faint)); }
 .cifraDetalle { font-size: var(--fs-xs); color: rgb(var(--content-muted)); }
 /* Seis números: tres y tres, sin dejar uno solo en la segunda fila. */
 @media (min-width: 641px) { .cifras:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 1fr); } }
+/* Cinco que no caben en una línea: tres arriba y dos abajo, sin dejar una sola. */
+@media (min-width: 641px) and (max-width: 1210px) {
+  .cifras:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6, 1fr); }
+  .cifras:has(> :nth-child(5):last-child) > * { grid-column: span 2; }
+  .cifras:has(> :nth-child(5):last-child) > :nth-child(n + 4) { grid-column: span 3; }
+}
 /* En el celular van de a dos: con una por fila, la lista quedaba bajo tres pantallas de números. */
 @media (max-width: 640px) {
   .cifras { grid-template-columns: 1fr 1fr; gap: 0.5rem; }

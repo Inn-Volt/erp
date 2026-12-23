@@ -97,10 +97,11 @@ export default function Planificar({ carga, mes, mov, onCerrar, onListo }: { car
       {que !== 'otro' && <label className={s.check}><input type="checkbox" checked={conIva} onChange={e => setConIva(e.target.checked)} />
         {que === 'venta' ? 'Lleva IVA' : 'Con factura a nombre de InnVolt'}{conIva && monto > 0 && <span className={s.ayuda}>neto {pesos(iva.neto)} + IVA {pesos(iva.iva)}</span>}</label>}
       {antes && despues && monto > 0 && fecha && <div className={s.quedaria}>
-        <span>Con esto, {nombreMes(despues.mes)} quedaría en</span>
-        <b style={despues.queda < 0 ? { color: 'var(--danger)' } : undefined}>{pesos(despues.queda)}</b>
-        <span>Hoy va en {pesos(antes.queda)}. Para el SII: de {pesos(antes.sii.total)} a {pesos(despues.sii.total)}.</span>
-        {despues.queda < 0 && antes.queda >= 0 && <span style={{ color: 'var(--danger)' }}>No alcanza con lo que entra ese mes.</span>}
+        <span>Con esto, {nombreMes(despues.mes)} terminaría con</span>
+        <b style={despues.disponible < 0 ? { color: 'var(--danger)' } : undefined}>{pesos(despues.disponible)}</b>
+        <span>Sin esto, con {pesos(antes.disponible)}{despues.anterior !== 0 && <> (contando {pesos(despues.anterior)} del mes anterior)</>}. {antes.sii.total === despues.sii.total ? 'Lo del SII no cambia.' : `Para el SII: de ${pesos(antes.sii.total)} a ${pesos(despues.sii.total)}.`}</span>
+        {que === 'venta' && despues.filas.some(f => f.clave === 'nuevo' && f.origen.includes('ya facturado')) && <span>Ya está facturado: cuando llegue no suma IVA de nuevo.</span>}
+        {despues.disponible < 0 && antes.disponible >= 0 && <span style={{ color: 'var(--danger)' }}>No alcanza con lo que habrá ese mes.</span>}
       </div>}
     </Modal>
   );

@@ -72,9 +72,10 @@ function Contenido() {
   }, [verMes, puede, toastError]);
   useEffect(() => { cargar(); }, [cargar]);
 
-  // Los libros se pueden mirar hacia atrás; las cuentas del mes, desde que se llevan y un año hacia adelante.
+  // Los libros se pueden mirar hacia atrás; las cuentas del mes, desde que se llevan y un año hacia adelante (el año, hasta hoy).
   const desde = carga?.datos.ajustes.desde;
-  const mes = vista === 'libros' ? (elegido > actual ? actual : elegido) : desde && elegido < desde ? desde : elegido;
+  const hasta = vista !== 'mes' && elegido > actual ? actual : elegido;
+  const mes = vista !== 'libros' && desde && hasta < desde ? desde : hasta;
   const ano = mes.slice(0, 4);
   const meses = useMemo(() => (carga ? mesesFinanzas(carga.datos, mes > actual ? mes : actual) : []), [carga, mes, actual]);
   const delMes = meses.find(m => m.mes === mes);

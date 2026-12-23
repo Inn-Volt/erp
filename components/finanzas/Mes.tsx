@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { Info, SlidersHorizontal } from 'lucide-react';
 import { Bloque, Chip, Cifra, Cifras } from '@/components/Piezas';
 import type { FilaMes, GrupoFila, MesFinanzas, Movimiento } from '@/lib/finanzas';
-import { diaYMes, mesDe, nombreMes } from '@/lib/meses';
+import { diaYMes, mesDe, moverMes, nombreMes } from '@/lib/meses';
 import { pesos } from '@/lib/pesos';
 import type { CargaFinanzas } from '@/services/finanzas';
 import s from './finanzas.module.css';
@@ -37,6 +37,8 @@ function estadoDe(f: FilaMes, hoy: string): { texto: string; color: string } {
   return { texto: f.vence && mesDe(f.vence) !== mesDe(hoy) ? `Vence ${diaYMes(f.vence, true)}` : 'Por pagar', color: 'var(--warning)' };
 }
 
+const mesCorto = (mes: string) => nombreMes(mes).split(' ')[0];
+
 function Cuenta({ filas, total }: { filas: [string, number][]; total: [string, number] }) {
   return (
     <dl className={s.cuenta}>
@@ -55,6 +57,7 @@ function Reparto({ m }: { m: MesFinanzas }) {
   const total = partes.reduce((t, p) => t + p.monto, 0);
   if (!total) return null;
   const pct = (v: number) => Math.round((v / total) * 100);
+  const usa = Math.min(Math.max(m.anterior, 0), Math.max(-m.queda, 0));
   return (
     <Bloque titulo={m.queda >= 0 ? 'A dónde va cada peso que entra' : 'En qué se va la plata'} relleno>
       <div className={s.reparto}>
@@ -66,7 +69,8 @@ function Reparto({ m }: { m: MesFinanzas }) {
         </div>
         <ul className={s.leyenda}>{partes.map(p => <li key={p.clave}><span><i style={{ background: `var(--${p.clave})` }} aria-hidden />{p.nombre}</span><b>{pesos(p.monto)}</b></li>)}</ul>
       </div>
-      {m.queda < 0 && <p className={s.nota} style={{ marginTop: 10 }}>Lo que entra no alcanza: faltan <b style={{ color: 'var(--danger)' }}>{pesos(-m.queda)}</b>.</p>}
+      {m.queda < 0 && <p className={s.nota} style={{ marginTop: 10 }}>Lo que entra este mes no alcanza: {usa > 0 && <><b>{pesos(usa)}</b> salen de lo que venía de {mesCorto(moverMes(m.mes, -1))}</>}
+        {usa > 0 && -m.queda > usa && ' y '}{-m.queda > usa && <>faltan <b style={{ color: 'var(--danger)' }}>{pesos(-m.queda - usa)}</b></>}.</p>}
     </Bloque>
   );
 }
@@ -125,7 +129,10 @@ function Movimientos({ m, hoy, puedeAbonar, puedeComprar, onAccion }: { m: MesFi
 
 export default function Mes({ m, carga, puede, onAccion }: { m: MesFinanzas; carga: CargaFinanzas; puede: (c: string) => boolean; onAccion: (a: Accion) => void }) {
   const { datos, sinAcceso } = carga;
-  const { sii } = m, mes = nombreMes(m.mes).split(' ')[0];
+  const { sii } = m, mes = mesCorto(m.mes), siguiente = mesCorto(moverMes(m.mes, 1)), anterior = mesCorto(moverMes(m.mes, -1));
+  const conAnterior = m.anterior !== 0;
+  // Lo que se pagó de más o de menos que lo reservado para el impuesto anual.
+  const diferenciaRenta = m.queda - (m.entra.total + m.aportes - m.sale - sii.total - m.reserva);
   const porPagar = m.filas.filter(f => f.estado === 'pendiente' && f.grupo !== 'sii').reduce((t, f) => t + f.total, 0);
   // Fase 42: qué no está en estos números, para que nadie lo eche de menos.
   const { dia, desde, fijosDesde, fuera } = datos.ajustes;
@@ -139,20 +146,31 @@ export default function Mes({ m, carga, puede, onAccion }: { m: MesFinanzas; car
     sinAcceso.length > 0 && <>Tu rol no puede ver {sinAcceso.join(' ni ')}: no están en estos números.</>,
     !datos.personas.some(p => p.activa && p.liquido > 0) && <>No hay sueldos anotados. Agrégalos en <Link href="/equipo">Mano de obra y costos</Link> y salen aquí cada mes, con su Previred.</>,
     sii.sinFactura > 0 && <>Hay <b>{pesos(sii.sinFactura)}</b> cobrados sin factura: su IVA ya está contado este mes. <Link href="/facturacion?vista=por_facturar">Facturar</Link></>,
+    sii.porCobrar.total > 0 && <>Tienes <b>{pesos(sii.porCobrar.total)}</b> ya facturados que todavía no te pagan. Su IVA (<b>{pesos(sii.porCobrar.iva)}</b>) se declara igual en el mes de la factura.</>,
     m.repetidos.cuantos > 0 && <>{m.repetidos.cuantos === 1 ? 'Un gasto rendido' : `${m.repetidos.cuantos} gastos rendidos`} por <b>{pesos(m.repetidos.total)}</b> ya {m.repetidos.cuantos === 1 ? 'está' : 'están'} en Compras: se cuenta una sola vez.</>,
   ].filter(Boolean);
   return <>
     <Cifras>
+      {conAnterior && <Cifra titulo={`Viene de ${anterior}`} valor={pesos(m.anterior)} color={m.anterior < 0 ? 'var(--danger)' : undefined} detalle={m.anterior < 0 ? 'Lo que faltó por cubrir' : 'Lo que quedó disponible'} />}
       <Cifra titulo="Entra" valor={pesos(m.entra.total + m.aportes)} detalle={m.aportes > 0 ? `${pesos(m.aportes)} son aportes de socios` : m.entra.iva > 0 ? `${pesos(m.entra.neto)} + IVA` : 'Sin IVA'} />
       <Cifra titulo="Sale" valor={pesos(m.sale)} detalle={porPagar > 0 ? `faltan ${pesos(porPagar)} por pagar` : 'Compras, gastos y sueldos'} />
       <Cifra titulo="Guardar para el SII" valor={pesos(sii.total)} color={sii.pagado ? undefined : 'var(--warning)'} detalle={sii.pagado ? 'Ya está pagado' : `vence el ${diaYMes(sii.vence)}`} />
-      <Cifra titulo="Queda para InnVolt" valor={pesos(m.queda)} color={m.queda < 0 ? 'var(--danger)' : 'var(--success)'} detalle="Con el impuesto anual ya reservado" />
+      <Cifra titulo="Queda para InnVolt" valor={pesos(m.disponible)} color={m.disponible < 0 ? 'var(--danger)' : 'var(--success)'} detalle={conAnterior ? `Solo este mes: ${pesos(m.queda)}` : `Pasa a ${siguiente}`} />
     </Cifras>
     {avisos.length > 0 && <ul className={s.avisos}>{avisos.map((a, i) => <li key={i}><Info size={13} aria-hidden /><span>{a}</span></li>)}</ul>}
     <Reparto m={m} />
     <div className={s.columnas}>
       <Movimientos m={m} hoy={datos.hoy} puedeAbonar={puede('facturacion.gestionar')} puedeComprar={puede('compras.gestionar')} onAccion={onAccion} />
       <div className={s.lado}>
+        <Bloque titulo={`Lo que pasa a ${siguiente}`}>
+          <Cuenta filas={[
+            ...(conAnterior ? [[`Viene de ${anterior}`, m.anterior] as [string, number]] : []),
+            ['Entra', m.entra.total + m.aportes], ['Sale', -m.sale], ['Para el SII', -sii.total],
+            ...(m.reserva !== 0 ? [[m.reserva > 0 ? 'Reservado para el impuesto anual' : 'Se libera del impuesto anual', -m.reserva] as [string, number]] : []),
+            ...(diferenciaRenta !== 0 ? [['Diferencia con el impuesto anual reservado', diferenciaRenta] as [string, number]] : []),
+          ]} total={['Queda disponible', m.disponible]} />
+          <p className={s.pie}>{m.disponible < 0 ? `Lo que falta también pasa: ${siguiente} parte con esa deuda.` : `Con todo pagado, ${siguiente} parte con esto.`}</p>
+        </Bloque>
         <Bloque titulo={`Impuestos de ${mes}`} accion={<button type="button" className="btn btn-ghost btn-xs" onClick={() => onAccion({ que: 'ajustes' })}><SlidersHorizontal size={12} /> Tasas</button>}>
           <Cuenta filas={[
             ['IVA de tus ventas', sii.debito], ['IVA de tus compras', -sii.credito],
@@ -161,7 +179,7 @@ export default function Mes({ m, carga, puede, onAccion }: { m: MesFinanzas; car
             ...(sii.retenciones > 0 ? [['Retenciones', sii.retenciones] as [string, number]] : []),
             ...(sii.remanente > 0 ? [['Pasa a favor del mes siguiente', sii.remanente] as [string, number]] : []),
           ]} total={['A pagar al SII', sii.ivaAPagar + sii.ppm + sii.retenciones]} />
-          <p className={s.pie}>F29 estimado, vence el {diaYMes(sii.vence)}. Lo confirma tu contador.</p>
+          <p className={s.pie}>F29 estimado, vence el {diaYMes(sii.vence)}. Lo confirma tu contador.{!datos.porDocumentos && <> El IVA se calcula con lo que te pagan: si facturas antes de cobrar, activa la facturación en <Link href="/configuracion/empresa">Configuración → Empresa</Link>.</>}</p>
         </Bloque>
         <Bloque titulo="Resultado, sin IVA">
           <Cuenta filas={[
