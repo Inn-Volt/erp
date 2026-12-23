@@ -28,7 +28,7 @@ test('el menú no repite direcciones y queda en 16 opciones para el administrado
 
 test('cada rol ve solo lo suyo', () => {
   const tecnico = etiquetas('tecnico');
-  for (const no of ['Resultados', 'Cobranza', 'Contabilidad']) assert.ok(!tecnico.includes(no), no);
+  for (const no of ['Resultados', 'Cobranza', 'Finanzas del mes']) assert.ok(!tecnico.includes(no), no);
   for (const si of ['Inicio', 'Agenda', 'Trabajos', 'Informes', 'Gastos']) assert.ok(tecnico.includes(si), si);
   assert.deepEqual(visibles(CONFIGURACION, como('tecnico')).flatMap(g => g.items).map(o => o.label), ['Biblioteca de precios']);
 });

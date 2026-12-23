@@ -13,7 +13,8 @@ import { operacionDelDia, pareceSueldo, type GastoFijo, type ItemOperacion } fro
 import { GASTOS_SUGERIDOS, montoGastoCLP, TIPOS, totalGastosFijos } from '@/lib/cotizador/utilidad';
 import { retencionLegal } from '@/lib/manoObra';
 import type { ParametrosCostos } from '@/services/costosEmpresa';
-import { formatCLP } from '@/utils';
+import { mesDe } from '@/lib/meses';
+import { fechaLocal, formatCLP } from '@/utils';
 import s from './manoObra.module.css';
 
 const OPERACION_SUGERIDA: ItemOperacion[] = [
@@ -34,6 +35,7 @@ export default function GastosEmpresa({ par, onPar, uf, conUF, retencion, onRete
   retencion: number | null; onRetencion: (v: number) => void;
 }) {
   const setGasto = (i: number, x: Partial<GastoFijo>) => onPar({ gastos: par.gastos.map((g, j) => (j === i ? { ...g, ...x } : g)) });
+  const agregar = (nombre: string) => onPar({ gastos: [...par.gastos, { nombre, monto: 0, desde: mesDe(fechaLocal()) }] });
   const setOperacion = (i: number, x: Partial<ItemOperacion>) => onPar({ operacion: par.operacion.map((g, j) => (j === i ? { ...g, ...x } : g)) });
   const faltan = <T extends string>(todos: T[], hay: { nombre: string }[]) => todos.filter(t => !hay.some(h => h.nombre.trim().toLowerCase() === t.toLowerCase()));
   const uno = operacionDelDia(par.operacion, 1), dos = operacionDelDia(par.operacion, 2);
@@ -55,8 +57,8 @@ export default function GastosEmpresa({ par, onPar, uf, conUF, retencion, onRete
             {pareceSueldo(g.nombre) && g.monto > 0 && <small className={s.ojo}>Parece un sueldo: si esa persona está arriba y cobra horas, se contaría dos veces.</small>}
           </div>
         ))}
-        <Sugeridos nombres={faltan(GASTOS_SUGERIDOS, par.gastos)} onAgregar={nombre => onPar({ gastos: [...par.gastos, { nombre, monto: 0 }] })} />
-        <button type="button" className={`btn btn-ghost btn-sm ${s.agregar}`} onClick={() => onPar({ gastos: [...par.gastos, { nombre: '', monto: 0 }] })}><Plus size={13} /> Otro gasto fijo</button>
+        <Sugeridos nombres={faltan(GASTOS_SUGERIDOS, par.gastos)} onAgregar={agregar} />
+        <button type="button" className={`btn btn-ghost btn-sm ${s.agregar}`} onClick={() => agregar('')}><Plus size={13} /> Otro gasto fijo</button>
       </div>
     </Bloque>
 

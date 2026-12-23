@@ -55,3 +55,12 @@ test('saludo y enlaces', () => {
   assert.equal(enlaceCotizacion({ id: 'x', estado: 'Aprobada' }), '/trabajos/x');
   assert.equal(enlaceCotizacion({ id: 'x', estado: 'Enviada' }), '/cotizador?edit=x');
 });
+
+test('Los impuestos del mes cerrado: urgente si venció o vence mañana, y lleva a su mes', () => {
+  const con = (hoy: string) => pendientes({ ...base, hoy, impuestos: [{ tipo: 'previred', mes: '2026-12', vence: '2027-01-13' }, { tipo: 'impuesto', mes: '2026-12', vence: '2027-01-20' }] });
+  const [previred, f29] = con('2027-01-14');
+  assert.deepEqual([previred.titulo, previred.tono, previred.href], ['Pagar Previred de diciembre', 'urgente', '/finanzas?mes=2026-12']);
+  assert.match(previred.detalle, /^Venció el 13 de enero/);
+  assert.deepEqual([f29.titulo, f29.tono, f29.detalle], ['Declarar y pagar el F29 de diciembre', 'hoy', 'Vence el 20 de enero']);
+  assert.equal(con('2027-01-20').find(p => p.titulo.includes('F29'))?.detalle, 'Vence hoy');
+});

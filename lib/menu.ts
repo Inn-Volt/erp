@@ -8,7 +8,7 @@
  */
 
 import {
-  BarChart3, Boxes, Building2, CalendarDays, ClipboardCheck, ClipboardList, Cog,
+  Banknote, BarChart3, Boxes, Building2, CalendarDays, ClipboardCheck, ClipboardList, Cog,
   FileCog, FileText, FolderKanban, HandCoins, HardHat, History, Home, Inbox, Landmark, ListTodo, MapPinned, MonitorCog, Network,
   NotebookPen, Receipt, Settings, ShieldCheck, ShoppingCart, SlidersHorizontal, UserCog, UserPlus, Users, Wallet, Wrench,
   type LucideIcon,
@@ -79,10 +79,11 @@ export const MENU: Grupo[] = [
     { href: '/bodega', label: 'Bodega', icono: Boxes, ayuda: 'Stock de materiales por bodega, entradas, salidas y equipos con serie.', permisos: ['bodega.ver', 'bodega.mover'], modulo: 'bodega' },
   ] },
   { grupo: 'Finanzas', items: [
+    { href: '/finanzas', label: 'Finanzas del mes', icono: Landmark, ayuda: 'Lo que entra, lo que sale, los impuestos y lo que queda cada mes; y los libros para el contador.',
+      permisos: ['gastos.aprobar', 'configuracion.gestionar', 'compras.ver', 'compras.gestionar', 'facturacion.gestionar'] },
     { href: '/facturacion', label: 'Cobranza', icono: Wallet, ayuda: 'Lo que te deben de cada trabajo: abonos, saldos y atrasos.', permisos: ['facturacion.ver', 'facturacion.gestionar'] },
     { href: '/gastos', label: 'Gastos', icono: Receipt, ayuda: 'Rendir gastos con boleta, anticipos y fondos del equipo.', permisos: ['gastos.crear', 'gastos.ver_todos', 'gastos.aprobar'] },
     { href: '/compras', label: 'Compras', icono: ShoppingCart, ayuda: 'Facturas y boletas de proveedores: IVA crédito y lo que falta pagar.', permisos: ['compras.ver', 'compras.gestionar'] },
-    { href: '/contabilidad', label: 'Contabilidad', icono: Landmark, ayuda: 'Libro de ventas, libro de compras e IVA del mes, para el contador.', permisos: ['compras.ver', 'compras.gestionar', 'facturacion.gestionar'] },
     { href: '/equipo', label: 'Mano de obra y costos', icono: HardHat, ayuda: 'Sueldos, externos, gastos fijos y de terreno: lo que vale la hora, lo mínimo que hay que facturar y la calculadora HH.',
       permisos: ['gastos.aprobar', 'configuracion.gestionar', 'cotizaciones.aprobar', 'hh.ver', 'hh.configurar'] },
   ] },
@@ -102,6 +103,7 @@ export const CREAR: Accion[] = [
   { titulo: 'Gasto', href: '/gastos?nuevo=1', icono: Receipt, permisos: ['gastos.crear'], claves: 'boleta rendicion rendir nuevo', principal: true },
   { titulo: 'Propuesta de visita técnica', href: '/cotizador/propuesta-visita', icono: MapPinned, permisos: ['cotizaciones.crear', 'cotizaciones.ver'], claves: 'enviar mandar evaluacion terreno valor precio whatsapp' },
   { titulo: 'Cliente', href: '/clientes?nuevo=1', icono: UserPlus, permisos: ['clientes.crear'], claves: 'empresa contacto nuevo' },
+  { titulo: 'Pago de la empresa', href: '/finanzas?pagar=1', icono: Banknote, permisos: ['gastos.aprobar', 'configuracion.gestionar'], claves: 'sueldo bono previred impuesto f29 iva retiro gasto fijo pagar' },
   { titulo: 'Compra a proveedor', href: '/compras?nueva=1', icono: ShoppingCart, permisos: ['compras.gestionar'], claves: 'factura proveedor ingresar nueva' },
   { titulo: 'Tarea', href: '/tareas?nueva=1', icono: ListTodo, permisos: [], claves: 'pendiente recordatorio nueva' },
 ];

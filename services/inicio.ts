@@ -14,6 +14,7 @@ import type { DatosPendientes } from '@/lib/pendientes';
 import { cobranzaService, ivaRatio, planDeTrabajo, totalPesos } from '@/services/cobranza';
 import { costosEmpresaService } from '@/services/costosEmpresa';
 import { documentosService } from '@/services/documentosVenta';
+import { finanzasService, PERMISOS_FINANZAS } from '@/services/finanzas';
 import { necesitaSeguimiento } from '@/services/cotizaciones';
 import { anticiposService } from '@/services/fase5';
 import { fondosService } from '@/services/fondos';
@@ -80,7 +81,7 @@ export async function cargarInicio({ uid, hoy, puede, comercial, nombres }: {
     .gte('fecha', sumarDias(hoy, -1)).lte('fecha', sumarDias(hoy, 7)).neq('estado', 'Cancelada').order('fecha').order('hora_inicio', { nullsFirst: true }).limit(60);
   if (!(comercial && puede('agenda.ver'))) visitas = visitas.eq('tecnico_id', uid);
 
-  const [ag, so, co, tr, ta, inf, cta, meta, fondo] = await Promise.all([
+  const [ag, so, co, tr, ta, inf, cta, meta, fondo, impuestos] = await Promise.all([
     visitas,
     puede('solicitudes.ver') && comercial
       ? supabase.from('solicitudes').select('id, folio, descripcion, estado, created_at, clientes(nombre_cliente)')
@@ -104,6 +105,7 @@ export async function cargarInicio({ uid, hoy, puede, comercial, nombres }: {
       const a = (await anticiposService.listar(uid)).filter(x => x.estado === 'entregado');
       return a.length ? { disponible: a.reduce((s, x) => s + Number(x.saldo ?? x.monto), 0), debemos: 0, en_revision: 0 } : null;
     }), null),
+    PERMISOS_FINANZAS.some(puede) ? seguro(finanzasService.vencimientos(hoy), []) : [],
   ]);
 
   const citas = (ag.data || []) as unknown as Cita[];
@@ -123,6 +125,7 @@ export async function cargarInicio({ uid, hoy, puede, comercial, nombres }: {
       informes: ((inf.data || []) as { id: string; folio: number; titulo: string; cliente_nombre: string }[]).map(i => ({ id: i.id, folio: i.folio, titulo: i.titulo, cliente: i.cliente_nombre })),
       gastosObservados: fondo?.en_revision || 0,
       facturar: cta?.facturar ?? null,
+      impuestos,
     },
     proximas: citas.filter(c => c.fecha > hoy && c.estado !== 'Realizada'),
     trabajos: curso.map(t => ({ id: t.id, folio: t.folio, titulo: t.titulo, trabajo_estado: t.trabajo_estado, cliente: t.clientes?.nombre_cliente || null, cobrado: cta ? cta.pct.get(t.id) ?? 0 : null })),
