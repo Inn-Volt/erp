@@ -157,11 +157,57 @@ test('Externos con boleta: sale lo líquido y la retención va al SII; nota de c
   cuadra(m);
 });
 
-test('Socios: retiros y aportes mueven lo que queda, no el resultado; el impuesto anual ya estaba reservado', () => {
-  const m = mesDe({ ...ejemplo, movimientos: [mov({ tipo: 'retiro', monto: 300000, concepto: 'Ana' }), mov({ tipo: 'aporte', monto: 100000, concepto: 'Beto' }), mov({ tipo: 'renta', monto: 90000 })] });
+test('Socios: retiros y aportes mueven lo que queda, no el resultado', () => {
+  const m = mesDe({ ...ejemplo, movimientos: [mov({ tipo: 'retiro', monto: 300000, concepto: 'Ana' }), mov({ tipo: 'aporte', monto: 100000, concepto: 'Beto' })] });
   assert.equal(m.resultado, 874539);
   assert.equal(m.queda, 765222 - 300000 + 100000);
   cuadra(m);
+});
+
+test('Lo que queda pasa al mes siguiente, también cuando falta', () => {
+  const [dic, ene, feb] = mesesFinanzas(ejemplo, '2027-02');
+  assert.deepEqual([dic.anterior, dic.disponible], [0, 765222]);
+  // Enero solo tiene los sueldos: parte con lo de diciembre y queda en rojo.
+  assert.equal(ene.anterior, 765222);
+  assert.equal(ene.queda, -1478402);
+  assert.equal(ene.disponible, 765222 - 1478402);
+  assert.equal(feb.anterior, ene.disponible);
+  // Lo que viene de antes no es una venta: no paga IVA ni PPM, ni cambia la ganancia.
+  assert.deepEqual([ene.entra.total, ene.sii.total, ene.resultado], [0, 0, -1478402]);
+});
+
+test('El impuesto anual sale de lo reservado: solo la diferencia cambia lo disponible', () => {
+  const con = (...montos: number[]) => mesesFinanzas({ ...vacio, abonos: [abono], hoy: '2027-05-03',
+    movimientos: montos.map((monto, i) => mov({ id: `r${i}`, tipo: 'renta', monto, periodo: `2027-0${4 + i}-01`, fecha: `2027-0${4 + i}-28` })) }, '2027-05').at(-1)!.disponible;
+  const reservado = mesDe({ ...vacio, abonos: [abono] }).anual.porPagar, base = con();
+  assert.equal(reservado, 371250);
+  assert.equal(con(reservado), base);
+  assert.equal(con(reservado + 10000), base - 10000);
+  assert.equal(con(reservado - 10000), base + 10000);
+  assert.equal(con(200000, reservado - 200000), base);
+  // Sin nada reservado, se paga con lo disponible.
+  assert.equal(mesDe({ ...vacio, movimientos: [mov({ tipo: 'renta', monto: 90000 })] }).disponible, -90000);
+});
+
+test('Facturar todo y cobrar la mitad: el IVA completo es del mes de la factura, y la otra mitad llega sin IVA', () => {
+  const mitad = 1785000, factura = { tipo: 33 as const, fecha: '2026-12-28', neto: 3000000, exento: 0, iva: 570000, total: 3570000, cotizacion_id: 'c1' };
+  const d: DatosFinanzas = { ...vacio, hoy: '2026-12-28', porDocumentos: true, abonos: [{ ...abono, fecha: '2026-12-28', monto: mitad }], documentos: [factura],
+    compras: [{ ...notebook, fecha: '2026-12-28' }], fijos: [{ nombre: 'Contador', monto: 60000 }] };
+  const otraMitad = mov({ tipo: 'venta', estado: 'previsto', periodo: '2027-01-01', fecha: '2027-01-15', monto: mitad, con_iva: true, concepto: 'La otra mitad', cotizacion_id: 'c1' });
+  const [dic, ene] = mesesFinanzas({ ...d, movimientos: [otraMitad] }, '2027-01');
+  assert.deepEqual([dic.sii.debito, dic.sii.ivaAPagar, dic.sii.ppm], [570000, 570000 - 122941, 3750]);
+  assert.deepEqual(dic.sii.porCobrar, { total: mitad, iva: 285000 });
+  assert.equal(dic.sii.sinFactura, 0);
+  assert.equal(dic.disponible, mitad - 770000 - 60000 - (447059 + 3750) - dic.reserva);
+  cuadra(dic);
+  assert.deepEqual([ene.anterior, ene.entra.total, ene.sii.debito, ene.sii.ppm], [dic.disponible, mitad, 0, 0]);
+  assert.match(ene.filas[0].origen, /ya facturado/);
+  // Al llegar de verdad, da lo mismo que planificada.
+  const cobrada = mesesFinanzas({ ...d, hoy: '2027-01-15', abonos: [...d.abonos, { ...abono, id: 'a2', fecha: '2027-01-15', monto: mitad }] }, '2027-01').at(-1)!;
+  assert.deepEqual([cobrada.sii.total, cobrada.disponible, cobrada.sii.porCobrar.total], [ene.sii.total, ene.disponible, 0]);
+  // Si se planifica más de lo facturado, el IVA de la diferencia sí se suma.
+  const demas = mesesFinanzas({ ...d, movimientos: [{ ...otraMitad, monto: mitad + 1190000 }] }, '2027-01').at(-1)!;
+  assert.equal(demas.sii.debito, 190000);
 });
 
 test('La ficha sin calculadora también da su líquido y su Previred', () => {

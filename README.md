@@ -21,7 +21,7 @@ Storage) · **Netlify**. Producción: <https://innvolt-erp.netlify.app>.
 | Operación | Órdenes de trabajo, mis OT, bodega, gastos y anticipos, fondos, compras a proveedores | `/ordenes`, `/mis-ot`, `/bodega`, `/gastos`, `/compras` |
 | Cobranza | Abonos libres por trabajo, plan de cobro (%, $, UF, US$, «el resto»), lo que se aparta para el SII | `/facturacion` |
 | Mano de obra y costos | Un solo lugar para todos los costos: personas con su **sueldo real y su sueldo presupuestado** (contrato, honorarios o externos), gastos fijos, gastos de terreno y utilidad; de ahí salen **lo que vale la hora de cada uno**, el costo base de la empresa y **lo mínimo a facturar**. Incluye la calculadora HH (anteproyecto que se pasa al cotizador) | `/equipo` |
-| Finanzas del mes | Todo junto: **lo que entra, lo que sale, lo que hay que guardar para el SII y lo que queda**; pagos de sueldos, bonos, Previred e impuestos, planes («¿me alcanza?»), el año con su impuesto anual, y los libros de ventas y compras con Excel para el contador | `/finanzas` |
+| Finanzas del mes | Todo junto: **lo que entra, lo que sale, lo que hay que guardar para el SII y lo que queda**, que pasa al mes siguiente; pagos de sueldos, bonos, Previred e impuestos, planes («¿me alcanza?»), el año con su impuesto anual, y los libros de ventas y compras con Excel para el contador | `/finanzas` |
 | Administración | Usuarios, roles y permisos, personas y competencias, auditoría, configuración (empresa, factura electrónica, «pasar a empresa formal», IA) | `/usuarios`, `/roles`, `/personas`, `/auditoria`, `/configuracion` |
 
 Los permisos se manejan por rol (fase 1) y la base los hace cumplir con RLS. Un módulo cuyo SQL todavía

@@ -131,7 +131,7 @@ export default function RegistrarPago({ datos, meses, mes, mov, inicial, onCerra
         <NumeroInput className="input" prefijo="$" decimales={0} ariaLabel="Monto" value={monto} onChange={v => setMonto(Math.max(0, Math.round(v)))} />
         {esperado !== undefined && esperado > 0 && <span className={s.ayuda}>Se esperaban {pesos(esperado)}.{tipo === 'sueldo' ? ' Previred va aparte.' : tipo === 'previred' || tipo === 'impuesto' ? ' Pon lo que salió en la planilla.' : ''}</span>}
         {yaPagado && <span className={s.ayuda} style={{ color: 'var(--warning)' }}>En {nombreMes(periodo)} ya no queda nada por pagar de esto: si lo registras, se suma.</span>}
-        {tipo === 'renta' && <span className={s.ayuda}>Sale de lo que se reservó el año anterior: no baja lo que queda este mes.</span>}
+        {tipo === 'renta' && <span className={s.ayuda}>Sale de lo que se reservó el año anterior: solo la diferencia cambia lo que queda este mes.</span>}
       </div>}
       {!compra && esperado !== undefined && monto > 0 && monto < esperado && (
         <label className={s.check}><input type="checkbox" checked={resto} onChange={e => setResto(e.target.checked)} /> Los {pesos(esperado - monto)} que faltan se pagan después</label>

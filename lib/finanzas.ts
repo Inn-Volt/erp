@@ -11,12 +11,14 @@
  *   Sale             compras, gastos, externos, gastos fijos, sueldos, bonos, Previred y retiros.
  *   SII del mes      IVA (ventas − compras con factura − remanente anterior) + PPM + retenciones (F29).
  *                    El IVA de las ventas sale de las facturas emitidas más lo cobrado que falta facturar;
- *                    sin la facturación activa, de los abonos.
+ *                    sin la facturación activa, de los abonos. Una factura emitida antes de cobrar paga todo
+ *                    su IVA en su mes: lo que llegue después ya no suma IVA.
  *   Resultado        lo que entra − lo que sale, todo sin IVA. Es la base del impuesto anual: el régimen
  *                    Pro Pyme (14 D N°3) paga por lo cobrado menos lo pagado, y lo comprado se rebaja entero.
  *   Impuesto anual   tasa × resultado acumulado del año − los PPM ya pagados. Se reserva mes a mes: un mes
  *                    con pérdida devuelve parte de lo reservado.
  *   Queda            Entra − Sale − SII − la reserva del impuesto anual.
+ *   Disponible       lo que venía del mes anterior + lo que queda: pasa al mes siguiente.
  *
  * Es una estimación para manejar la empresa: los impuestos los confirma el contador.
  * Sin React ni Supabase (pruebas: tests/unit/finanzasMes.test.ts).
@@ -108,6 +110,8 @@ export interface MesFinanzas {
     total: number; vence: string; pagado: boolean;
     /** Lo cobrado que todavía no tiene factura (su IVA ya está contado). */
     sinFactura: number;
+    /** Lo ya facturado que el cliente todavía no paga, y su IVA (que se declara igual). Solo en el mes de hoy. */
+    porCobrar: { total: number; iva: number };
   };
   /** Lo que se gana en el mes, sin IVA y antes del impuesto anual. */
   resultado: number;
@@ -116,6 +120,10 @@ export interface MesFinanzas {
   /** El año hasta este mes: la declaración de abril. */
   anual: { resultado: number; impuesto: number; ppm: number; porPagar: number };
   queda: number;
+  /** Lo que venía del mes anterior y lo que pasa al siguiente (anterior + queda). */
+  anterior: number; disponible: number;
+  /** Lo reservado en años anteriores para su impuesto anual, mientras no se paga. */
+  apartado: number;
   /** Gastos rendidos que son la misma compra ya ingresada: se cuentan una vez. */
   repetidos: { cuantos: number; total: number };
 }
@@ -170,21 +178,36 @@ export function loQueCuenta(d: DatosFinanzas): DatosFinanzas {
     gastos: d.gastos.filter(cuenta), externos: d.externos.filter(cuenta) };
 }
 
+/** De cada venta planificada, cuánto está ya facturado (la factura se emitió antes de cobrar): eso no suma IVA de nuevo. */
+function yaFacturado(d: DatosFinanzas): Map<string, number> {
+  const cubierto = new Map<string, number>(), libre = new Map<string, number>();
+  if (!d.porDocumentos) return cubierto;
+  for (const m of d.movimientos.filter(x => x.tipo === 'venta' && x.cotizacion_id).sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''))) {
+    const id = m.cotizacion_id!;
+    const queda = libre.get(id) ?? estadoFacturacion(d.abonos.filter(a => a.cotizacion_id === id), d.documentos.filter(x => x.cotizacion_id === id), mesDe(d.hoy)).adelantado;
+    const usa = Math.min(queda, m.monto);
+    cubierto.set(m.id, usa); libre.set(id, queda - usa);
+  }
+  return cubierto;
+}
+
 /** Los meses desde que se lleva la cuenta hasta `hasta` (o el actual), en orden: cada uno sigue del anterior. */
 export function mesesFinanzas(datos: DatosFinanzas, hasta: string): MesFinanzas[] {
   const d = loQueCuenta(datos), actual = mesDe(d.hoy), { desde } = d.ajustes;
-  const porMes = new Map<string, Movimiento[]>();
+  const facturado = yaFacturado(d), porMes = new Map<string, Movimiento[]>();
   for (const m of d.movimientos) { const k = mesDelMovimiento(m, d.hoy); porMes.set(k, [...(porMes.get(k) || []), m]); }
 
   const meses: MesFinanzas[] = [];
   for (let mes = desde; mes <= hasta; mes = moverMes(mes, 1)) {
     const antes = meses[meses.length - 1];
-    meses.push(calcularMes({ d, mes, actual, movs: porMes.get(mes) || [], antes }));
+    meses.push(calcularMes({ d, mes, actual, movs: porMes.get(mes) || [], antes, facturado }));
   }
   return meses;
 }
 
-function calcularMes({ d, mes, actual, movs, antes }: { d: DatosFinanzas; mes: string; actual: string; movs: Movimiento[]; antes?: MesFinanzas }): MesFinanzas {
+function calcularMes({ d, mes, actual, movs, antes, facturado }: {
+  d: DatosFinanzas; mes: string; actual: string; movs: Movimiento[]; antes?: MesFinanzas; facturado: Map<string, number>;
+}): MesFinanzas {
   const { abonos, documentos } = d, conFijos = mes >= d.ajustes.fijosDesde;
   const filas: FilaMes[] = [];
   const del = <T extends { fecha: string }>(l: T[]) => l.filter(x => mesDe(x.fecha) === mes);
@@ -214,7 +237,10 @@ function calcularMes({ d, mes, actual, movs, antes }: { d: DatosFinanzas; mes: s
   for (const a of del(abonos)) {
     pon({ clave: `abono-${a.id}`, grupo: 'entra', nombre: a.nombre, origen: a.detalle, total: n(a.monto), iva: n(a.monto * a.ivaRatio), estado: 'listo', fecha: a.fecha, href: enlaceTrabajo(a.cotizacion_id, 'cobranza') });
   }
-  for (const m of deTipo('venta')) pon({ ...plan(m), clave: m.id, grupo: 'entra', nombre: m.concepto || 'Venta', total: m.monto, iva: m.con_iva ? conFactura(m.monto).iva : 0 });
+  for (const m of deTipo('venta')) {
+    const p = plan(m);
+    pon({ ...p, clave: m.id, grupo: 'entra', nombre: m.concepto || 'Venta', origen: facturado.get(m.id) ? `${p.origen} · ya facturado` : p.origen, total: m.monto, iva: m.con_iva ? conFactura(m.monto).iva : 0 });
+  }
   for (const m of deTipo('aporte', 'retiro')) {
     pon({ clave: m.id, grupo: 'socios', nombre: `${NOMBRE_TIPO[m.tipo]}: ${m.concepto}`, origen: m.nota || 'Socios', total: m.monto, estado: 'listo', fecha: m.fecha, mov: m, ...(m.estado === 'previsto' ? plan(m) : {}) });
   }
@@ -273,18 +299,26 @@ function calcularMes({ d, mes, actual, movs, antes }: { d: DatosFinanzas; mes: s
 
   // ── El SII del mes ──
   let ventasIva = entra.iva, ventasNetas = entra.neto, sinFactura = 0;
+  const porCobrar = { total: 0, iva: 0 };
   if (d.porDocumentos) {
-    const previstas = filas.filter(f => f.grupo === 'entra' && f.estado === 'previsto');
+    // De lo planificado, solo lo que falta facturar.
+    const previstas = filas.filter(f => f.grupo === 'entra' && f.estado === 'previsto').map(f => {
+      const parte = f.total > 0 ? 1 - (facturado.get(f.clave) || 0) / f.total : 1;
+      return { iva: n(f.iva * parte), neto: n(f.neto * parte) };
+    });
     const docs = del(documentos);
     ventasIva = suma(previstas, f => f.iva) + suma(docs, x => signoDoc(x.tipo) * n(x.iva));
     ventasNetas = suma(previstas, f => f.neto) + suma(docs, x => signoDoc(x.tipo) * (n(x.neto) + n(x.exento)));
     // Lo cobrado sin factura (de este mes o de antes) se factura ahora: su IVA cae en el mes de hoy.
     if (mes === actual) {
-      for (const id of new Set(abonos.map(a => a.cotizacion_id))) {
-        const suyos = abonos.filter(a => a.cotizacion_id === id && mesDe(a.fecha) <= actual);
-        const { pendiente } = estadoFacturacion(suyos, documentos.filter(x => x.cotizacion_id === id), actual);
+      for (const id of new Set([...abonos, ...documentos].map(a => a.cotizacion_id))) {
+        if (!id) continue;
+        const suyos = abonos.filter(a => a.cotizacion_id === id && mesDe(a.fecha) <= actual), suyas = documentos.filter(x => x.cotizacion_id === id);
+        const { pendiente, adelantado } = estadoFacturacion(suyos, suyas, actual);
         const iva = n(pendiente * (suyos[0]?.ivaRatio || 0));
         sinFactura += pendiente; ventasIva += iva; ventasNetas += pendiente - iva;
+        const emitido = suma(suyas, x => signoDoc(x.tipo) * n(x.total));
+        if (adelantado > 0) { porCobrar.total += adelantado; porCobrar.iva += n((adelantado * suma(suyas, x => signoDoc(x.tipo) * n(x.iva))) / emitido); }
       }
     }
   }
@@ -293,8 +327,9 @@ function calcularMes({ d, mes, actual, movs, antes }: { d: DatosFinanzas; mes: s
   const pagosF29 = deTipo('impuesto');
   const sii = esperado({ clave: 'f29', grupo: 'sii', tipo: 'impuesto', nombre: 'F29: IVA, PPM y retenciones', origen: f29.total > 0 ? 'Impuestos del mes' : 'Sin pago, pero hay que declararlo igual',
     monto: f29.total, vence: venceF29(mes), pagos: pagosF29, aunqueCero: true });
-  // El impuesto anual se paga con lo que se reservó durante el año anterior: se muestra, pero no se vuelve a restar.
-  for (const m of deTipo('renta')) pon({ clave: m.id, grupo: 'renta', nombre: 'Impuesto anual', origen: 'Sale de lo reservado el año anterior', total: m.monto, estado: 'listo', fecha: m.fecha, mov: m });
+  // El impuesto anual se paga con lo que se reservó durante el año anterior: solo baja (o sube) lo que queda la diferencia.
+  const rentas = deTipo('renta');
+  for (const m of rentas) pon({ clave: m.id, grupo: 'renta', nombre: 'Impuesto anual', origen: 'Sale de lo reservado el año anterior', total: m.monto, estado: 'listo', fecha: m.fecha, mov: m });
 
   // ── Resultado, impuesto anual y lo que queda ──
   const resultado = entra.neto - gastos.neto - liquidos - previred - n(retenciones);
@@ -303,13 +338,16 @@ function calcularMes({ d, mes, actual, movs, antes }: { d: DatosFinanzas; mes: s
   const impuesto = n((Math.max(delAno.resultado, 0) * d.ajustes.tasaRentaPct) / 100);
   const porPagar = Math.max(impuesto - delAno.ppm, 0);
   const reserva = porPagar - (mismoAno?.porPagar || 0);
+  const guardado = antes ? antes.apartado + (mismoAno ? 0 : antes.anual.porPagar) : 0;
+  const diferenciaRenta = rentas.length ? guardado - suma(rentas, m => m.monto) : 0;
   const sale = gastos.total + liquidos + previred + retiros;
+  const queda = entra.total + aportes - sale - sii - reserva + diferenciaRenta, anterior = antes?.disponible || 0;
   return {
     mes, filas, entra, aportes, gastos, sueldos: { liquidos, previred, total: liquidos + previred }, retiros, sale,
     sii: { debito: f29.debito, credito: f29.credito, remanenteAnterior, ivaAPagar: f29.ivaAPagar, remanente: f29.remanente, ppm: f29.ppm, retenciones: f29.retenciones,
-      total: sii, vence: venceF29(mes), pagado: pagosF29.some(p => p.completo), sinFactura },
+      total: sii, vence: venceF29(mes), pagado: pagosF29.some(p => p.completo), sinFactura, porCobrar },
     resultado, reserva, anual: { ...delAno, impuesto, porPagar },
-    queda: entra.total + aportes - sale - sii - reserva,
+    queda, anterior, disponible: anterior + queda, apartado: rentas.length ? 0 : guardado,
     repetidos: { cuantos: repetidos.length, total: suma(repetidos, g => n(g.monto)) },
   };
 }
@@ -337,14 +375,16 @@ export function hojasFinanzas(meses: MesFinanzas[], ajustes: DatosFinanzas['ajus
     ['IVA débito (ventas)', m => m.sii.debito], ['IVA crédito (compras)', m => m.sii.credito], ['Remanente del mes anterior', m => m.sii.remanenteAnterior],
     ['IVA a pagar', m => m.sii.ivaAPagar], ['Remanente para el mes siguiente', m => m.sii.remanente], [`PPM (${String(ajustes.ppmPct).replace('.', ',')} %)`, m => m.sii.ppm],
     ['Total del F29', m => m.sii.total], [`Reserva del impuesto anual (${String(ajustes.tasaRentaPct).replace('.', ',')} %)`, m => m.reserva],
-    ['Aportes de los socios', m => m.aportes], ['Retiros de los socios', m => m.retiros], ['Queda para la empresa', m => m.queda],
+    ['Aportes de los socios', m => m.aportes], ['Retiros de los socios', m => m.retiros], ['Queda del mes', m => m.queda],
+    ['Viene del mes anterior', m => m.anterior], ['Disponible: pasa al mes siguiente', m => m.disponible],
   ];
+  // Lo que pasa de un mes a otro: sumarlo no dice nada.
+  const seArrastra = /^(Remanente|Viene|Disponible)/;
   const estados = { listo: 'Listo', pendiente: 'Por pagar', previsto: 'Planificado' };
   const grupos: Record<GrupoFila, string> = { entra: 'Entra', gastos: 'Compras y gastos', sueldos: 'Sueldos y Previred', sii: 'Impuestos del mes', socios: 'Socios', renta: 'Impuesto anual' };
   return [
     { nombre: 'Resumen', filas: conceptos.map(([Concepto, f]) => ({ Concepto, ...Object.fromEntries(meses.map(m => [nombreMes(m.mes), f(m)])),
-      // El remanente pasa de un mes a otro: sumarlo no dice nada.
-      ...(meses.length > 1 ? { Total: Concepto.startsWith('Remanente') ? '' : suma(meses, f) } : {}) })) },
+      ...(meses.length > 1 ? { Total: seArrastra.test(Concepto) ? '' : suma(meses, f) } : {}) })) },
     { nombre: 'Movimientos', filas: meses.flatMap(m => m.filas.map(f => ({ Mes: nombreMes(m.mes), Fecha: f.fecha || '', Vence: f.vence || '', Tipo: grupos[f.grupo], Detalle: f.nombre, Origen: f.origen,
       Neto: f.neto, IVA: f.iva, Total: f.total, Estado: estados[f.estado] }))) },
   ];

@@ -18,7 +18,7 @@ import { enlaceCliente } from '@/lib/enlaces';
 import { rutSII } from '@/lib/dte';
 import { rutValido } from '@/lib/rut';
 import {
-  COD_REF, folioValido, montosDocumento, restanteDe, textoDocumento, tipoSugerido, TIPOS_DOC, TIPOS_VENTA,
+  COD_REF, facturadoDe, folioValido, montosDocumento, restanteDe, textoDocumento, tipoSugerido, TIPOS_DOC, TIPOS_VENTA,
   type CodRef, type TipoDoc,
 } from '@/lib/facturacion';
 import { documentosService, type DocumentoVenta, type TrabajoFactura } from '@/services/documentosVenta';
@@ -128,6 +128,8 @@ export default function EmitirDocumento({ cotId, monto: montoInicial, pendiente,
     !rutValido(c?.rut) && 'RUT', !c?.giro?.trim() && 'giro', !c?.direccion?.trim() && 'dirección', !c?.comuna?.trim() && 'comuna',
   ].filter(Boolean) as string[] : [];
   const conVenta = !referencia && (t.partidas || []).some(p => p.tipo === 'venta');
+  // Lo que falta para facturar el trabajo entero (hay clientes que piden una sola factura).
+  const todo = referencia ? 0 : Math.max(Math.round(Number(t.total_clp ?? t.total ?? 0)) - facturadoDe(docs), 0);
   const adelanta = !referencia && pendiente !== undefined && montoDoc > pendiente ? montoDoc - pendiente : 0;
   const automatico = conOpenFactura && tipo !== 39;
   const error = montoDoc <= 0 ? 'El monto tiene que ser mayor a cero.'
@@ -209,6 +211,8 @@ export default function EmitirDocumento({ cotId, monto: montoInicial, pendiente,
             ? <b style={{ fontSize: 'var(--fs-lg)', color: 'var(--text)' }}>{formatCLP(restante)}</b>
             : <NumeroInput className="input" value={monto} onChange={v => setMonto(Math.max(Math.round(v), 0))} />}
         </label>
+        {todo > 0 && todo !== monto && <button type="button" className="btn btn-ghost btn-xs" style={{ alignSelf: 'flex-start' }} onClick={() => setMonto(todo)}>
+          {docs.length ? 'Todo lo que falta' : 'Todo el trabajo'}: {formatCLP(todo)}</button>}
         <div className={s.desglose}>
           {montos.neto > 0 && <span>Neto <b>{formatCLP(montos.neto)}</b></span>}
           {montos.exento > 0 && <span>Exento <b>{formatCLP(montos.exento)}</b></span>}

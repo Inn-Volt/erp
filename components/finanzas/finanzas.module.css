@@ -6,7 +6,7 @@
 .avisos { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .avisos li { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-sm); color: var(--muted); }
 .avisos svg { flex-shrink: 0; margin-top: 2px; }
-.avisos a, .nota a, .vacioGrupo a, .enlace { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.avisos a, .nota a, .pie a, .vacioGrupo a, .enlace { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .enlace { padding: 0; border: none; background: none; font: inherit; cursor: pointer; }
 .avisos b { color: var(--text); font-variant-numeric: tabular-nums; }
 
