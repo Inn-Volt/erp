@@ -9,21 +9,12 @@
 
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { cargarPorToken, esTokenValido, vigencia } from '@/lib/cotizacionPublica';
+import { cargarPorToken, esTokenValido, firmaValida, limpio, vigencia } from '@/lib/cotizacionPublica';
 import { normalizarEstado } from '@/lib/cotizador/tipos';
 import { MOTIVOS_PERDIDA } from '@/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const limpio = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
-
-/** Firma como PNG en base64 (data URI). Cualquier otra cosa se descarta. */
-const FIRMA_MAX = 250_000;
-function firmaValida(v: unknown): string | null {
-  if (typeof v !== 'string' || v.length > FIRMA_MAX) return null;
-  return /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(v) ? v : null;
-}
 
 export async function POST(req: Request, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params;
