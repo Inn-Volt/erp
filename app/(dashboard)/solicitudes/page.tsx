@@ -3,6 +3,7 @@
 import { BarraLista, Chip, Fila, Segmentos, Vacio } from '@/components/Piezas';
 import { encendido } from '@/lib/modulos';
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Inbox, Plus, Search, X, Loader2, Sparkles, Wand2, CalendarPlus,
@@ -373,11 +374,18 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
       .then(({ data }) => setOtsSol((data || []) as { id: string; folio: number; estado: string }[]));
   }, [sol.id]);
 
-  // La que firmó el cliente en línea, si llegó por la propuesta de visita técnica.
-  const [firmada, setFirmada] = useState<EnvioVisita | null>(null);
+  // La propuesta de visita técnica por la que llegó: la firmó, o solo dejó sus datos.
+  const [propuesta, setPropuesta] = useState<EnvioVisita | null>(null);
   useEffect(() => {
-    if (sol.origen === 'Propuesta de visita') propuestaVisitaService.deSolicitud(sol.id).then(setFirmada);
+    if (sol.origen === 'Propuesta de visita') propuestaVisitaService.deSolicitud(sol.id).then(setPropuesta);
   }, [sol.id, sol.origen]);
+
+  // Sus visitas de la agenda: desde ahí se hace el informe, con los datos del cliente puestos.
+  const [visitas, setVisitas] = useState<{ id: string; fecha: string; estado: string }[]>([]);
+  useEffect(() => {
+    supabase.from('agendamientos').select('id, fecha, estado').eq('solicitud_id', sol.id).neq('estado', 'Cancelada').order('fecha')
+      .then(({ data }) => setVisitas((data || []) as { id: string; fecha: string; estado: string }[]));
+  }, [sol.id]);
 
   const generarBorrador = () => {
     // Reutiliza el cotizador existente; el enganche vincula la cotización.
@@ -385,6 +393,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
   };
 
   const a = sol.analisis_ia;
+  const quien = [sol.clientes?.empresa, sol.clientes?.nombre_cliente].filter(Boolean).join(' · ') || 'Sin cliente';
 
   return (
     <div className="sol-detail" onClick={onClose}>
@@ -403,7 +412,8 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
 
           <div>
             <p className="label-muted" style={{ fontSize: 'var(--fs-xs)', marginBottom: '0.15rem' }}>Cliente</p>
-            <p style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', fontWeight: 600 }}>{sol.clientes?.nombre_cliente || 'Sin cliente'}{sol.contacto ? ` · ${sol.contacto}` : ''}</p>
+            <p style={{ fontSize: 'var(--fs-md)', color: 'var(--text)', fontWeight: 600 }}>{sol.clientes && puede('clientes.ver') ? <Link href={`/clientes/${sol.clientes.id}`} style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}>{quien}</Link> : quien}
+              {sol.contacto && sol.contacto !== sol.clientes?.nombre_cliente ? ` · ${sol.contacto}` : ''}</p>
             {(sol.contacto_telefono || sol.contacto_email || sol.direccion || sol.origen) && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.8rem', marginTop: 6, fontSize: 'var(--fs-sm)' }}>
                 {sol.contacto_telefono && <>
@@ -413,7 +423,7 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
                 {sol.contacto_email && <a href={`mailto:${sol.contacto_email}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text)' }}><Mail size={12} /> {sol.contacto_email}</a>}
                 {sol.direccion && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--muted)' }}><MapPin size={12} /> {sol.direccion}</span>}
                 {sol.origen && <span style={{ color: 'var(--muted)' }}>Llegó por: <b style={{ color: 'var(--text)' }}>{sol.origen}</b></span>}
-                {firmada && <a href={`${enlaceVisita(firmada.token)}?interno=1`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--y)' }}><FileSignature size={12} /> Ver la propuesta firmada</a>}
+                {propuesta && <a href={`${enlaceVisita(propuesta.token)}?interno=1`} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--y)' }}><FileSignature size={12} /> {propuesta.estado === 'Aceptada' ? 'Ver la propuesta firmada' : 'Ver su propuesta (sin firmar)'}</a>}
               </div>
             )}
           </div>
@@ -559,8 +569,13 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
               <CalendarPlus size={13} /> Crear OT de visita técnica
             </button>
           )}
+          {visitas.map(v => (
+            <button key={v.id} onClick={() => router.push(`/visita/${v.id}`)} className="btn btn-ghost btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
+              <FileText size={13} /> Visita e informe del {formatDate(v.fecha)} ({v.estado.toLowerCase()})
+            </button>
+          ))}
           <button onClick={() => router.push(`/agenda?solicitud=${sol.id}${sol.cliente_id ? `&cliente=${sol.cliente_id}` : ''}${sol.contacto ? `&contacto=${encodeURIComponent(sol.contacto)}` : ''}${sol.contacto_telefono ? `&telefono=${encodeURIComponent(sol.contacto_telefono)}` : ''}${sol.direccion ? `&direccion=${encodeURIComponent(sol.direccion)}` : ''}`)} className="btn btn-ghost btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
-            <CalendarPlus size={13} /> Agendar visita
+            <CalendarPlus size={13} /> {visitas.length ? 'Agendar otra visita' : 'Agendar visita'}
           </button>
           {sol.cotizacion_id && (
             <button onClick={() => router.push(`/cotizador?edit=${sol.cotizacion_id}`)} className="btn btn-ghost btn-sm" style={{ width: '100%', justifyContent: 'center' }}>

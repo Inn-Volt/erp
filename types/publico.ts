@@ -5,7 +5,8 @@ import type { HitoCobro } from '@/lib/cotizador/tipos';
 import type { Cliente, CotizacionItem, Moneda, Partida } from '@/types';
 import type { EstadoCot, QueVe, Seccion } from '@/lib/cotizador/tipos';
 import type { EmpresaInfo } from '@/types';
-import type { DatosAceptacion, PropuestaVisita, UfDelDia } from '@/lib/propuestaVisita';
+import type { PasoPortal } from '@/lib/portalVisita';
+import type { DatosRegistro, PropuestaVisita, UfDelDia } from '@/lib/propuestaVisita';
 
 export interface FotoPublica { url: string; caption: string; }
 
@@ -73,8 +74,14 @@ export interface PropuestaPublica {
   fecha: string;
   vence: string | null;
   vigente: boolean;
-  /** Lo que escribió quien la aceptó, y cuándo. */
-  aceptacion: (DatosAceptacion & { fecha: string }) | null;
+  /** Se puede registrar antes de firmar (fase 40). */
+  registra: boolean;
+  /** Los datos que dejó el cliente. */
+  registro: DatosRegistro | null;
+  /** Qué valor aceptó, con su firma. */
+  aceptacion: { valor_id: string; firma: string; fecha: string } | null;
+  /** En qué va su visita; vacío si no se ha registrado. */
+  seguimiento: PasoPortal[];
   empresa: EmpresaInfo;
   vendedor: CotizacionPublica['vendedor'];
   diseno: { color?: string; mostrar_banco?: boolean };

@@ -1,10 +1,11 @@
 'use client';
 
 /**
- * Propuesta de visita técnica para el CLIENTE (/v/<token>).
- * Sin login: el token del enlace es la llave. La lee, baja el PDF y la acepta: escribe sus datos, dónde
- * es la visita y qué necesita, y la firma con el dedo. Con eso InnVolt recibe la solicitud y la agenda.
- * El PDF que baja después lleva sus datos y su firma.
+ * El portal del CLIENTE (/v/<token>), que parte de la propuesta de visita técnica.
+ * Sin clave: el token del enlace es la llave. La lee, baja el PDF y la pide en dos pasos:
+ *   1. Sus datos, dónde es la visita y qué necesita. Con eso queda registrado como cliente (fase 40).
+ *   2. Su firma, con el dedo; la puede dejar para después.
+ * El PDF lleva sus datos y su firma, y el mismo enlace le muestra en qué va: la visita y su cotización.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -12,14 +13,16 @@ import { useParams } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Clock, FileText, Loader2 } from 'lucide-react';
 import FirmaPad from '@/components/FirmaPad';
 import TextoFormato from '@/components/TextoFormato';
-import { Aviso, BarraFija, BotonAceptar, btnSec, C, Contacto, Espera, Estado, Hoja, input, Tarjeta, TarjetaPlegable } from '@/components/publico/Piezas';
+import { Aviso, BarraFija, BotonAceptar, btnSec, C, Contacto, Espera, Estado, Hoja, input, Seguimiento, Tarjeta, TarjetaPlegable } from '@/components/publico/Piezas';
 import { formatMonto } from '@/lib/cotizador/calculo';
 import { textoImportante } from '@/lib/empresa';
-import { equivalenteVisita, faltaParaAceptar, lineasDe, montosVisita, totalVisita, type DatosAceptacion, type ValorVisita } from '@/lib/propuestaVisita';
+import {
+  equivalenteVisita, faltaParaAceptar, faltaParaRegistrar, lineasDe, montosVisita, totalVisita, type DatosAceptacion, type DatosRegistro, type ValorVisita,
+} from '@/lib/propuestaVisita';
 import type { PropuestaPublica } from '@/types/publico';
 import { formatDate, nombreArchivo } from '@/utils';
 
-const VACIO: DatosAceptacion = { nombre: '', rut: '', telefono: '', correo: '', direccion: '', necesita: '', horario: '', valor_id: '', firma: '' };
+const VACIO: DatosAceptacion = { nombre: '', empresa: '', rut: '', telefono: '', correo: '', direccion: '', necesita: '', horario: '', valor_id: '', firma: '' };
 const TEXTO = { fontSize: 14, lineHeight: 1.6, color: '#333' };
 
 const Lista = ({ texto }: { texto: string }) => (
@@ -30,7 +33,7 @@ export default function PropuestaClientePage() {
   const { token } = useParams<{ token: string }>();
   const [d, setD] = useState<PropuestaPublica | null>(null);
   const [error, setError] = useState('');
-  const [modo, setModo] = useState<'ver' | 'aceptar' | 'listo'>('ver');
+  const [modo, setModo] = useState<'ver' | 'datos' | 'firma' | 'listo'>('ver');
   const [f, setF] = useState(VACIO);
   const [conforme, setConforme] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -45,13 +48,13 @@ export default function PropuestaClientePage() {
       const res = await fetch(`/api/publico/visita/${token}${interno ? '?interno=1' : ''}`, { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) { setError(data?.error || 'No se pudo cargar la propuesta.'); return; }
-      const { propuesta: { valores } } = data as PropuestaPublica;
+      const { propuesta: { valores }, registro } = data as PropuestaPublica;
       setD(data);
-      if (valores.length === 1) setF(x => ({ ...x, valor_id: valores[0].id }));
+      setF(x => ({ ...x, ...registro, ...(valores.length === 1 ? { valor_id: valores[0].id } : {}) }));
     } catch { setError('Error de conexión. Revisa tu internet e intenta de nuevo.'); }
   }, [token]);
   useEffect(() => { cargar(); }, [cargar]);
-  useEffect(() => { if (modo !== 'ver') window.scrollTo({ top: modo === 'aceptar' ? (formulario.current?.offsetTop || 0) - 12 : 0, behavior: 'smooth' }); }, [modo]);
+  useEffect(() => { if (modo !== 'ver') window.scrollTo({ top: modo === 'listo' ? 0 : (formulario.current?.offsetTop || 0) - 12, behavior: 'smooth' }); }, [modo]);
 
   if (error || !d) return <Espera error={error} />;
   const { propuesta: p, empresa, aceptacion } = d;
@@ -60,6 +63,8 @@ export default function PropuestaClientePage() {
   const elegido = p.valores.find(v => v.id === f.valor_id);
   const fmt = (v: number) => formatMonto(v, p.moneda);
   const poner = (x: Partial<DatosAceptacion>) => setF(a => ({ ...a, ...x }));
+  // El lienzo parte en blanco: la firma hecha antes no cuenta.
+  const irAFirmar = () => { poner({ firma: '' }); setModo('firma'); };
 
   const descargarPDF = async () => {
     setGenPDF(true);
@@ -73,21 +78,30 @@ export default function PropuestaClientePage() {
     finally { setGenPDF(false); }
   };
 
-  const aceptar = async () => {
-    const falta = faltaParaAceptar(f, p.valores) || (conforme ? null : 'Marca que aceptas la propuesta.');
-    if (falta) { setAviso(falta); return; }
+  /** Manda lo escrito y recarga la propuesta. Devuelve si resultó. */
+  const mandar = async (accion: 'registrar' | 'aceptar', falta: string | null) => {
+    if (falta) { setAviso(falta); return false; }
     setEnviando(true); setAviso('');
     try {
-      const res = await fetch(`/api/publico/visita/${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f) });
+      const res = await fetch(`/api/publico/visita/${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...f, accion }) });
       const data = await res.json();
-      if (!res.ok) { setAviso(data?.error || 'No se pudo registrar tu firma.'); return; }
+      if (!res.ok) { setAviso(data?.error || 'No se pudo enviar. Intenta nuevamente.'); return false; }
       await cargar();
-      setModo('listo');
-    } catch { setAviso('No hay conexión. Revisa tu internet e intenta nuevamente.'); }
+      return true;
+    } catch { setAviso('No hay conexión. Revisa tu internet e intenta nuevamente.'); return false; }
     finally { setEnviando(false); }
   };
+  const registrar = async () => {
+    const falta = faltaParaRegistrar(f);
+    // Sin la fase 40 los datos se mandan junto con la firma.
+    if (d.registra ? await mandar('registrar', falta) : !falta) irAFirmar();
+    else if (falta) setAviso(falta);
+  };
+  const aceptar = async () => {
+    if (await mandar('aceptar', faltaParaAceptar(f, p.valores) || (conforme ? null : 'Marca que aceptas la propuesta.'))) setModo('listo');
+  };
 
-  const campo = (k: 'nombre' | 'rut' | 'telefono' | 'correo' | 'direccion' | 'horario', rotulo: string, x: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+  const campo = (k: Exclude<keyof DatosRegistro, 'necesita'>, rotulo: string, x: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>{rotulo}
       <input {...x} style={{ ...input, marginTop: 5, fontWeight: 400 }} value={f[k]} onChange={e => poner({ [k]: e.target.value })} />
     </label>
@@ -114,19 +128,21 @@ export default function PropuestaClientePage() {
           <BarraFija>
             <button type="button" style={{ ...btnSec, flex: '0 0 auto', padding: '0 14px' }} onClick={descargarPDF} disabled={genPDF} aria-label="Descargar PDF" title="Descargar PDF">
               {genPDF ? <Loader2 size={18} className="iv-spin" /> : <FileText size={18} />}</button>
-            <BotonAceptar onClick={() => setModo('aceptar')}>Aceptar y firmar</BotonAceptar>
+            <BotonAceptar onClick={() => (d.registro ? irAFirmar() : setModo('datos'))}>{d.registro ? 'Firmar la propuesta' : 'Pedir la visita'}</BotonAceptar>
           </BarraFija>
         )}
         <Aviso texto={aviso} onCerrar={() => setAviso('')} />
       </>}>
       {aceptacion ? (
         <Estado tono="ok" icono={<CheckCircle2 size={22} />}>
-          <strong>{modo === 'listo' ? '¡Gracias! Recibimos tu aceptación.' : `Aceptada y firmada por ${aceptacion.nombre} el ${formatDate(aceptacion.fecha)}.`}</strong>
-          {modo === 'listo' && ' Te contactaremos para coordinar el día y la hora. Puedes descargar el PDF firmado más abajo.'}
+          <strong>{modo === 'listo' ? '¡Gracias! Recibimos tu aceptación.' : `Aceptada y firmada por ${d.registro?.nombre} el ${formatDate(aceptacion.fecha)}.`}</strong>
+          {modo === 'listo' && ' Te contactaremos para coordinar el día y la hora. Guarda este enlace: aquí verás en qué va tu visita.'}
         </Estado>
       ) : d.estado === 'Anulada' ? <Estado tono="gris">Esta propuesta ya no está disponible. Escríbenos y te enviamos otra.</Estado>
         : !d.vigente ? <Estado tono="mal" icono={<AlertTriangle size={18} />}>Esta propuesta venció el {formatDate(d.vence)}. Escríbenos y te enviamos otra.</Estado>
         : d.vence && <Estado tono="aviso" icono={<Clock size={16} />}>Propuesta válida hasta el <strong>{formatDate(d.vence)}</strong></Estado>}
+
+      {d.seguimiento.length > 0 && (modo === 'ver' || modo === 'listo') && <Tarjeta titulo="En qué va"><Seguimiento pasos={d.seguimiento} /></Tarjeta>}
 
       {pideTransferencia && (
         <Tarjeta titulo="Datos para transferencia">
@@ -159,44 +175,62 @@ export default function PropuestaClientePage() {
         <TarjetaPlegable titulo="Aclaraciones y garantías" abierta={verMas} onAlternar={() => setVerMas(v => !v)}><TextoFormato texto={d.aclaraciones!} style={TEXTO} /></TarjetaPlegable>
       )}
 
-      {modo === 'aceptar' && porAceptar && (
+      {porAceptar && (modo === 'datos' || modo === 'firma') && (
         <div ref={formulario}>
-          <Tarjeta titulo="Aceptar y firmar">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {p.valores.length > 1 && (
-                <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-                  <legend style={{ fontSize: 14, fontWeight: 600, marginBottom: 6, padding: 0 }}>¿Qué visita quieres?</legend>
-                  {p.valores.map(v => (
-                    <label key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', borderRadius: 8, fontSize: 14, cursor: 'pointer', border: `1px solid ${f.valor_id === v.id ? C.ink : C.line}` }}>
-                      <input type="radio" name="valor" checked={f.valor_id === v.id} onChange={() => poner({ valor_id: v.id })} style={{ accentColor: C.ink }} />
-                      <span style={{ flex: 1 }}>{v.nombre}</span><strong>{totalVisita(v, p.moneda)}</strong>
-                    </label>
-                  ))}
-                </fieldset>
-              )}
-              {campo('nombre', 'Nombre y apellido', { autoComplete: 'name' })}
-              {campo('telefono', 'Teléfono', { type: 'tel', autoComplete: 'tel' })}
-              {campo('direccion', 'Dirección de la visita', { autoComplete: 'street-address', placeholder: 'Calle, número y comuna' })}
-              <label style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>¿Qué necesitas revisar?
-                <textarea style={{ ...input, marginTop: 5, resize: 'vertical', fontWeight: 400 }} rows={3} value={f.necesita} onChange={e => poner({ necesita: e.target.value })} />
-              </label>
-              {campo('horario', 'Día y horario que te acomoda (opcional)')}
-              {campo('correo', 'Correo (opcional)', { type: 'email', autoComplete: 'email' })}
-              {campo('rut', 'RUT, para la boleta o factura (opcional)')}
-              <div>
-                <p style={{ fontSize: 14, fontWeight: 600, margin: '0 0 6px' }}>Firma</p>
-                <FirmaPad onChange={firma => poner({ firma })} colorBorde="#c4c4c0" colorTexto={C.muted} />
+          {modo === 'datos' ? (
+            <Tarjeta titulo="Paso 1 de 2: tus datos">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {campo('nombre', 'Nombre y apellido', { autoComplete: 'name' })}
+                {campo('empresa', 'Empresa (opcional)', { autoComplete: 'organization' })}
+                {campo('rut', 'RUT, para la boleta o factura (opcional)')}
+                {campo('telefono', 'Teléfono', { type: 'tel', autoComplete: 'tel' })}
+                {campo('correo', 'Correo (opcional)', { type: 'email', autoComplete: 'email' })}
+                {campo('direccion', 'Dirección de la visita', { autoComplete: 'street-address', placeholder: 'Calle, número y comuna' })}
+                <label style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>¿Qué necesitas revisar?
+                  <textarea style={{ ...input, marginTop: 5, resize: 'vertical', fontWeight: 400 }} rows={3} value={f.necesita} onChange={e => poner({ necesita: e.target.value })} />
+                </label>
+                {campo('horario', 'Día y horario que te acomoda (opcional)')}
+                <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: C.muted }}>Usamos tus datos solo para coordinar la visita y preparar tu informe y tu cotización.</p>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" style={{ ...btnSec, flex: '0 0 auto', padding: '0 18px' }} onClick={() => setModo('ver')}>Volver</button>
+                  <BotonAceptar enviando={enviando} onClick={registrar}>{d.registra ? 'Guardar y seguir' : 'Seguir'}</BotonAceptar>
+                </div>
               </div>
-              <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14, color: C.muted }}>
-                <input type="checkbox" checked={conforme} onChange={e => setConforme(e.target.checked)} style={{ marginTop: 3 }} />
-                <span>Acepto la propuesta{elegido ? ` «${elegido.nombre}»${elegido.neto ? ` por ${totalVisita(elegido, p.moneda)} con IVA` : ', sin costo,'}` : ''} y sus condiciones.</span>
-              </label>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" style={{ ...btnSec, flex: '0 0 auto', padding: '0 18px' }} onClick={() => setModo('ver')}>Volver</button>
-                <BotonAceptar enviando={enviando} onClick={aceptar}>Firmar y enviar</BotonAceptar>
+            </Tarjeta>
+          ) : (
+            <Tarjeta titulo="Paso 2 de 2: tu firma">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ background: C.bg, borderRadius: 8, padding: '10px 12px', fontSize: 14, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
+                  <strong>{f.empresa || f.nombre}</strong>
+                  <span style={{ display: 'block', color: C.muted }}>{[f.empresa && f.nombre, f.telefono, f.direccion].filter(Boolean).join(' · ')}</span>
+                  <button type="button" onClick={() => setModo('datos')} style={{ background: 'none', border: 'none', padding: '6px 0 0', fontSize: 14, fontWeight: 700, color: C.ink, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', fontFamily: 'inherit' }}>Corregir mis datos</button>
+                </div>
+                {p.valores.length > 1 && (
+                  <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+                    <legend style={{ fontSize: 14, fontWeight: 600, marginBottom: 6, padding: 0 }}>¿Qué visita quieres?</legend>
+                    {p.valores.map(v => (
+                      <label key={v.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', borderRadius: 8, fontSize: 14, cursor: 'pointer', border: `1px solid ${f.valor_id === v.id ? C.ink : C.line}` }}>
+                        <input type="radio" name="valor" checked={f.valor_id === v.id} onChange={() => poner({ valor_id: v.id })} style={{ accentColor: C.ink }} />
+                        <span style={{ flex: 1 }}>{v.nombre}</span><strong>{totalVisita(v, p.moneda)}</strong>
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
+                <div>
+                  <p style={{ fontSize: 14, fontWeight: 600, margin: '0 0 6px' }}>Firma</p>
+                  <FirmaPad onChange={firma => poner({ firma })} colorBorde="#c4c4c0" colorTexto={C.muted} />
+                </div>
+                <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14, color: C.muted }}>
+                  <input type="checkbox" checked={conforme} onChange={e => setConforme(e.target.checked)} style={{ marginTop: 3 }} />
+                  <span>Acepto la propuesta{elegido ? ` «${elegido.nombre}»${elegido.neto ? ` por ${totalVisita(elegido, p.moneda)} con IVA` : ', sin costo,'}` : ''} y sus condiciones.</span>
+                </label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" style={{ ...btnSec, flex: '0 0 auto', padding: '0 14px' }} onClick={() => setModo(d.registro ? 'ver' : 'datos')}>{d.registro ? 'Firmar después' : 'Volver'}</button>
+                  <BotonAceptar enviando={enviando} onClick={aceptar}>Firmar y enviar</BotonAceptar>
+                </div>
               </div>
-            </div>
-          </Tarjeta>
+            </Tarjeta>
+          )}
         </div>
       )}
 

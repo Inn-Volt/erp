@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cambiarMoneda, equivalenteVisita, esPropuestaBase, faltaEnPropuesta, faltaParaAceptar, leerPropuesta, limpiarPropuesta, lineasDe, montosVisita,
+  cambiarMoneda, equivalenteVisita, esPropuestaBase, faltaEnPropuesta, faltaParaAceptar, faltaParaRegistrar, leerPropuesta, limpiarPropuesta, lineasDe, montosVisita,
   PROPUESTA_BASE, totalVisita, venceVisita, type DatosAceptacion, type PropuestaVisita,
 } from '@/lib/propuestaVisita';
 
@@ -82,7 +82,7 @@ test('la validez corre desde que se manda', () => {
 });
 
 test('para aceptarla: datos, un valor de la propuesta y la firma', () => {
-  const d: DatosAceptacion = { nombre: 'Ana Prueba', rut: '', telefono: '+56 9 1111 1111', correo: '', direccion: 'Calle Uno 123', necesita: 'Se corta la luz', horario: '', valor_id: 'visita', firma: 'x' };
+  const d: DatosAceptacion = { nombre: 'Ana Prueba', empresa: '', rut: '', telefono: '+56 9 1111 1111', correo: '', direccion: 'Calle Uno 123', necesita: 'Se corta la luz', horario: '', valor_id: 'visita', firma: 'x' };
   const falta = (x: Partial<DatosAceptacion>) => faltaParaAceptar({ ...d, ...x }, PROPUESTA_BASE.valores);
   assert.equal(falta({}), null);
   assert.equal(falta({ rut: '76.543.210-K', correo: 'ana@ejemplo.cl' }), falta({ rut: '76.543.210-K' }));
@@ -94,6 +94,9 @@ test('para aceptarla: datos, un valor de la propuesta y la firma', () => {
   assert.match(falta({ direccion: '' })!, /dirección/);
   assert.match(falta({ necesita: ' ' })!, /necesitas/);
   assert.match(falta({ firma: '' })!, /firma/);
+  // Para registrarse basta con los datos: la firma puede venir después.
+  assert.equal(faltaParaRegistrar({ ...d, empresa: 'Panadería Prueba' }), null);
+  assert.match(faltaParaRegistrar({ ...d, telefono: '' })!, /teléfono/);
 });
 
 test('una lista acepta viñetas propias y líneas en blanco', () => {

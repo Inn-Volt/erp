@@ -140,24 +140,35 @@ export const lineasDe = (texto: string) => texto.split('\n').map(x => x.replace(
 /** Hasta cuándo vale lo que se manda ese día (AAAA-MM-DD), o null si no tiene fecha. */
 export const venceVisita = (p: PropuestaVisita, fecha: string) => (p.dias_validez > 0 ? sumarDias(fecha, p.dias_validez) : null);
 
-/** Lo que escribe quien la acepta en línea: ahí recién se sabe quién es. */
-export interface DatosAceptacion {
-  nombre: string; rut: string; telefono: string; correo: string;
-  direccion: string; necesita: string; horario: string;
+/** Lo que escribe el cliente al registrarse desde el enlace: ahí recién se sabe quién es. Con eso se arma su ficha (fase 40). */
+export interface DatosRegistro {
+  nombre: string;
+  /** Vacía si es una persona. */
+  empresa: string;
+  rut: string; telefono: string; correo: string;
+  /** Dónde es la visita. */
+  direccion: string;
+  necesita: string; horario: string;
+}
+export interface DatosAceptacion extends DatosRegistro {
   /** Cuál de los valores elige. */
   valor_id: string;
   /** PNG (data URI). */
   firma: string;
 }
 
-/** Qué falta para aceptarla (null = está completa). Lo revisan la página del cliente y el servidor. */
-export function faltaParaAceptar(d: DatosAceptacion, valores: ValorVisita[]): string | null {
-  if (!valores.some(v => v.id === d.valor_id)) return 'Elige qué visita quieres.';
+/** Qué falta para registrarse (null = está completo). Lo revisan la página del cliente y el servidor. */
+export function faltaParaRegistrar(d: DatosRegistro): string | null {
   if (d.nombre.trim().length < 3) return 'Escribe tu nombre y apellido.';
   if (d.rut.trim() && !rutValido(d.rut)) return 'Revisa el RUT: el dígito verificador no calza.';
   if (d.telefono.replace(/\D/g, '').length < 8) return 'Escribe un teléfono para coordinar la visita.';
   if (d.correo.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo.trim())) return 'Revisa el correo.';
   if (d.direccion.trim().length < 4) return 'Escribe la dirección de la visita.';
-  if (d.necesita.trim().length < 4) return 'Cuéntanos qué necesitas revisar.';
-  return d.firma ? null : 'Falta tu firma.';
+  return d.necesita.trim().length < 4 ? 'Cuéntanos qué necesitas revisar.' : null;
+}
+
+/** Qué falta para aceptarla y firmarla. */
+export function faltaParaAceptar(d: DatosAceptacion, valores: ValorVisita[]): string | null {
+  if (!valores.some(v => v.id === d.valor_id)) return 'Elige qué visita quieres.';
+  return faltaParaRegistrar(d) || (d.firma ? null : 'Falta tu firma.');
 }
