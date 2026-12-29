@@ -53,10 +53,12 @@ done
 
 for t in tests/sql/pruebas_*.sql; do
   copiar "$t"
-  res=$(docker exec "$C" psql -U postgres -h 127.0.0.1 -d postgres -q -f "/tmp/$(basename "$t")" 2>&1 | grep -E "^ (OK|FALLA) |OK / ")
+  todo=$(docker exec "$C" psql -U postgres -h 127.0.0.1 -d postgres -q -f "/tmp/$(basename "$t")" 2>&1)
+  res=$(echo "$todo" | grep -E "^ (OK|FALLA) |OK / ")
   echo "$res"
-  echo "$res" | grep -q "FALLA" && fallo=1
-  echo "$res" | grep -q " 0 fallas" || fallo=1
+  if echo "$res" | grep -q "FALLA" || ! echo "$res" | grep -q " 0 fallas"; then
+    fallo=1; echo "$todo" | grep -A2 "ERROR:" | head -30   # el motivo que dio la base
+  fi
 done
 
 docker rm -f "$C" >/dev/null 2>&1
