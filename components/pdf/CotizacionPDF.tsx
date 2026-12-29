@@ -8,7 +8,8 @@
  *      a la siguiente): resumen por partida, inversión total, forma de pago e «Importante».
  *   4. DETALLE DE LA COTIZACIÓN (hoja nueva) según «Qué ve el cliente». Cada partida va entera
  *      (si no cabe, pasa completa a la hoja siguiente; una más larga que una hoja repite su nombre y
- *      los títulos de las columnas en cada hoja); el cuadro de totales va con lo último.
+ *      los títulos de las columnas en cada hoja); el cuadro de totales va con lo último. Los materiales
+ *      que no se cobran van después de los totales, en su lista: cantidades, sin precios.
  *   5. Cierre, en UN bloque que no se corta: aclaraciones y garantías, «Cómo aceptar», datos
  *      para transferir y firmas. Si cabe, sigue a los totales; si no, pasa entero a la hoja
  *      siguiente. Con aclaraciones largas, la letra baja lo justo (hasta 6,6 pt) para que todo quepa en
@@ -34,7 +35,8 @@ import { datoEncabezadoVisible, TITULO_VALORIZACION, type DatoEncabezado, type H
 import { planActivo, planEnPalabras } from '@/lib/cotizador/planCobro';
 import type { PropuestaVisita } from '@/lib/propuestaVisita';
 export { DATOS_ENCABEZADO, type DatoEncabezado } from '@/lib/cotizador/tipos';
-import { calcular, cantidadLegible, filasDelCliente, formatMonto, type Resultado } from '@/lib/cotizador/calculo';
+import { calcular, cantidadLegible, filasDelCliente, formatMonto, partidasConPrecio, sinCobro, type Resultado } from '@/lib/cotizador/calculo';
+import { materialesSinCobro, NOTA_SIN_COBRO, TITULO_SIN_COBRO } from '@/lib/cotizador/herramientas';
 import { formatDate, nombreArchivo as archivoSeguro } from '@/utils';
 import { logoDocumento } from '@/lib/logoMarca';
 
@@ -111,12 +113,16 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   const colMateriales = (dz.col_materiales || '').trim() || 'Materiales e insumos';
   const colManoObra = (dz.col_mano_obra || '').trim() || 'Mano de obra y servicios';
 
-  const partidas = doc.partidas || [];
+  // Lo que no se cobra sale solo en su lista, sin precio: no como filas en $0.
+  const partidas = partidasConPrecio(doc.partidas || [], doc.items);
+  const listaMateriales = materialesSinCobro(doc.items, doc.partidas || []);
   const lineasDe = (pid: string) => doc.items.filter(l => l.partidaId === pid);
-  const sueltas = doc.items.filter(l => !l.partidaId || !partidas.some(x => x.id === l.partidaId));
+  const sueltas = doc.items.filter(l => !sinCobro(l) && (!l.partidaId || !(doc.partidas || []).some(x => x.id === l.partidaId)));
   const conDescuento = r.totales.descuento > 0;
   // La columna «DESC.» solo si alguna línea trae el suyo (el de la partida va bajo su nombre).
-  const conDescLineas = (doc.items || []).some(l => (Number(l.descuento) || 0) > 0);
+  const conDescLineas = (doc.items || []).some(l => !sinCobro(l) && (Number(l.descuento) || 0) > 0);
+  /** Si no se cobra ningún material, sobra su columna. */
+  const conMateriales = (doc.items || []).some(l => l.categoria === 'material' && !sinCobro(l));
   /** Bajo el nombre de una partida con descuento: cuánto se descontó (el de sus líneas y el suyo). */
   const notaDescuento = (pt: PartidaCot) => {
     const pc = r.partidas.get(pt.id);
@@ -249,7 +255,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
   const ColsInstalacion = ({ fixed }: { fixed?: boolean }) => (
     <View style={s.thRow} fixed={fixed || undefined}>
       <Text style={[s.th, { width: 40 }]}>CANT.</Text><Text style={[s.th, { flex: 1 }]}>DESCRIPCIÓN</Text>
-      <Text style={[s.th, { width: 76, textAlign: 'right' }]} hyphenationCallback={sinCortar}>{enDosLineas(colMateriales.toUpperCase())}</Text>
+      {conMateriales && <Text style={[s.th, { width: 76, textAlign: 'right' }]} hyphenationCallback={sinCortar}>{enDosLineas(colMateriales.toUpperCase())}</Text>}
       <Text style={[s.th, { width: 76, textAlign: 'right' }]} hyphenationCallback={sinCortar}>{enDosLineas(colManoObra.toUpperCase())}</Text>
       {conDescLineas && <Text style={[s.th, { width: 40, textAlign: 'right' }]}>DESC.</Text>}
       <Text style={[s.th, { width: 80, textAlign: 'right' }]}>TOTAL</Text>
@@ -264,14 +270,14 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
           <View key={f.principal.id} style={s.tr} wrap={false}>
             <Text style={[s.td, { width: 40 }]}>{cantidadLegible(f.cantidad)} {f.unidad}</Text>
             <Text style={[s.td, { flex: 1, paddingRight: 6 }]}>{f.descripcion}</Text>
-            <Text style={[s.td, { width: 76, textAlign: 'right' }]}>{f.equipo === null ? '' : f.equipoUnitario !== null ? fmt(f.equipoUnitario, true) : '—'}</Text>
+            {conMateriales && <Text style={[s.td, { width: 76, textAlign: 'right' }]}>{f.equipo === null ? '' : f.equipoUnitario !== null ? fmt(f.equipoUnitario, true) : '—'}</Text>}
             <Text style={[s.td, { width: 76, textAlign: 'right' }]}>{f.hh === null ? '' : f.hhUnitario !== null ? fmt(f.hhUnitario, true) : '—'}</Text>
             {conDescLineas && <Text style={[s.td, { width: 40, textAlign: 'right' }]}>{f.descuentoPct ? `${f.descuentoPct} %` : f.descuento ? fmt(f.descuento) : ''}</Text>}
             <Text style={[s.td, { width: 80, textAlign: 'right', fontFamily: 'Helvetica-Bold' }]}>{fmt(f.neto)}</Text>
           </View>
       ));
     }
-    return lineas.map(l => {
+    return lineas.filter(l => !sinCobro(l)).map(l => {
         const c = r.lineas.get(l.id)!;
         return (
           <View key={l.id} style={s.tr} wrap={false}>
@@ -309,8 +315,8 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
     const instal = esInstalacion(pt);
     const Cols = instal ? ColsInstalacion : ColsVenta;
     const filas = filasDe(lineas, pt);
-    const altos = (instal ? filasDelCliente(lineas, r).map(f => f.descripcion) : lineas.map(l => l.descripcion))
-      .map(d => altoFila(d, (instal ? 235 : 315) - (conDescLineas ? 40 : 0)));
+    const altos = (instal ? filasDelCliente(lineas, r).map(f => f.descripcion) : lineas.filter(l => !sinCobro(l)).map(l => l.descripcion))
+      .map(d => altoFila(d, (instal ? (conMateriales ? 235 : 311) : 315) - (conDescLineas ? 40 : 0)));
     const texto = descripcion ? <View style={{ padding: '4 8' }}><TextoFormato estilo={{ ...s.texto, fontSize: 7.8 }} texto={descripcion} /></View> : null;
     const alto = 54 + (descripcion ? altoTexto(descripcion, 7.8, 1.55, 515) + 8 : 0) + suma(altos);
     if (filas.length <= 2 || alto + (i === 0 ? ALTO_TITULO : 0) + (ultima ? ALTO_TOTALES : 0) <= ALTO_UTIL) {
@@ -408,13 +414,39 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
       <Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>DETALLE DE LA COTIZACIÓN</Text>
       {conColumnas && (
         <Text style={{ fontSize: 7.2, color: MUTED, lineHeight: 1.45, marginTop: -3, marginBottom: 9 }}>
-          Valores por unidad. {colMateriales}: lo que se suministra (equipos, materiales y accesorios). {colManoObra}: la
-          instalación y los servicios de cada ítem. El total de la fila incluye ambos.
+          {conMateriales ? `Valores por unidad. ${colMateriales}: lo que se suministra (equipos, materiales y accesorios). ${colManoObra}: la instalación y los servicios de cada ítem. El total de la fila incluye ambos.`
+            : `Valores por unidad. ${colManoObra}: la instalación y los servicios de cada ítem.`}
         </Text>
       )}
       {doc.que_ve_cliente === 'detalle' ? partidasDetalle() : tablaPartidas()}
     </View>
   );
+
+  /**
+   * Los materiales que no se cobran: cantidad, unidad y nombre, sin precios. Con pocos va entera; una
+   * lista larga sigue en otra hoja repitiendo sus títulos (el título nunca queda solo: va con las primeras).
+   */
+  const ListaMateriales = () => {
+    const filas = listaMateriales.map((x, i) => (
+      <View key={i} style={s.tr} wrap={false}>
+        <Text style={[s.td, { width: 24, color: MUTED }]}>{i + 1}</Text>
+        <Text style={[s.td, { flex: 1, paddingRight: 6 }]}>{x.descripcion}</Text>
+        <Text style={[s.td, { width: 60, textAlign: 'right' }]}>{cantidadLegible(x.cantidad)}</Text>
+        <Text style={[s.td, { width: 60, textAlign: 'center' }]}>{x.unidad}</Text>
+      </View>
+    ));
+    const cabe = 70 + suma(listaMateriales.map(x => altoFila(x.descripcion, 380))) <= ALTO_UTIL;
+    const cabecera = <>
+      <Text style={[s.bloqueTitulo, { borderBottomColor: acento }]}>{TITULO_SIN_COBRO.toUpperCase()}</Text>
+      <Text style={{ fontSize: 7.2, color: MUTED, lineHeight: 1.45, marginTop: -3, marginBottom: 9 }}>{NOTA_SIN_COBRO}</Text>
+      <View style={s.thRow}>
+        <Text style={[s.th, { width: 24 }]}>#</Text><Text style={[s.th, { flex: 1 }]}>MATERIAL</Text>
+        <Text style={[s.th, { width: 60, textAlign: 'right' }]}>CANTIDAD</Text><Text style={[s.th, { width: 60, textAlign: 'center' }]}>UNIDAD</Text>
+      </View>
+    </>;
+    return cabe ? <View wrap={false} style={{ marginTop: 18 }}>{cabecera}{filas}</View>
+      : <View break><View fixed>{cabecera}</View>{filas.slice(0, -2)}<View wrap={false}>{filas.slice(-2)}</View></View>;
+  };
 
   // El cierre (aclaraciones + cómo aceptar + transferencia + firmas) va en una sola hoja. Si las
   // aclaraciones son largas, con letra un poco menor; solo si ni así caben, se deja cortar.
@@ -478,6 +510,7 @@ export default function CotizacionPDF(p: CotizacionPDFProps) {
             portada sin más texto queda sola en su hoja. */}
         <View break={!!portada && !hayIntro && textos.length === 0} style={{ marginTop: algoAntes ? 10 : 0 }}><Valorizacion /></View>
         <View break><Detalle /></View>
+        {listaMateriales.length > 0 && <ListaMateriales />}
         {/* Si el cierre no cabe en una hoja ni con letra menor, parte en hoja nueva y sigue en la otra. */}
         <View style={{ marginTop: letraCierre ? 18 : 0 }} break={!letraCierre}><HojaFinal /></View>
         <Pie />

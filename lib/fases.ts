@@ -49,6 +49,8 @@ const MARCAS: Record<number, () => Promise<boolean>> = {
   41: async () => !(await supabase.from('movimientos_empresa').select('id', { head: true, count: 'exact' }).limit(1)).error,
   // Fase 42 (supabase_fase42_finanzas_desde.sql): desde qué día se cuenta y qué queda fuera de Finanzas.
   42: async () => !(await supabase.from('ajustes_cotizacion').select('trabajos_fuera').limit(1)).error,
+  // Fase 43 (supabase_fase43_en_vivo.sql): una cotización entre varios, en vivo.
+  43: async () => !(await supabase.rpc('es_canal_de_cotizacion', { p_canal: '' })).error,
 };
 
 const cache = new Map<number, Promise<boolean>>();

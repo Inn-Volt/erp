@@ -102,6 +102,7 @@ volver a correr) y **aditivos** (no borran datos).
 | 40 | `supabase_fase40_portal_cliente.sql` | El enlace de la propuesta es el portal del cliente: se registra sin clave, queda su ficha y su solicitud aunque no firme, y ve en qué va su visita (si se vuelve a correr la 15 o la 39, correr esta después) |
 | 41 | `supabase_fase41_finanzas.sql` | Finanzas del mes: pagos y planes de la empresa, y las tasas de impuestos |
 | 42 | `supabase_fase42_finanzas_desde.sql` | Finanzas desde cero: el día en que parte la cuenta, desde cuándo van los sueldos y los trabajos que quedan fuera |
+| 43 | `supabase_fase43_en_vivo.sql` | Una cotización entre varios, en vivo: los permisos del canal, invitar a alguien del equipo, y el descuento de lo que no se cobra (si se vuelve a correr la 17, correr esta después) |
 
 La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL. Si se vuelve a correr la 20 o la 26, hay que correr la 32 después.
 

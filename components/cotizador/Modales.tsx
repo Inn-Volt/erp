@@ -30,7 +30,9 @@ export function RevisarYEnviar({ avisos, para, telefono, mensajeWhatsapp, asunto
   const rojos = avisos.filter(a => a.nivel === 'rojo' && !(a.confirmar === 'perdida' && conPerdida));
   const ambar = avisos.filter(a => a.nivel === 'ambar');
   const [canal, setCanal] = useState<Canal>(telefono ? 'whatsapp' : para ? 'correo' : 'descarga');
-  const [d, setD] = useState({ para, telefono, mensajeWhatsapp, asunto, mensajeCorreo });
+  // Lo escrito a mano manda; el resto se rehace si otro cambia la cotización con esta ventana abierta.
+  const [aMano, setAMano] = useState<Partial<Record<'para' | 'telefono' | 'mensajeWhatsapp' | 'asunto' | 'mensajeCorreo', string>>>({});
+  const d = { para, telefono, mensajeWhatsapp, asunto, mensajeCorreo, ...aMano };
   const [ocupado, setOcupado] = useState(false);
   const enviar = async () => { setOcupado(true); try { await onEnviar(canal, d); } finally { setOcupado(false); } };
   const CANALES: { c: Canal; t: string; ayuda: string; icono: React.ReactNode }[] = [
@@ -80,16 +82,16 @@ export function RevisarYEnviar({ avisos, para, telefono, mensajeWhatsapp, asunto
           {(canal === 'whatsapp' || canal === 'ambos') && (
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: 4 }}>WhatsApp de</label>
-              <input aria-label="WhatsApp de" className="input" value={d.telefono} onChange={e => setD({ ...d, telefono: e.target.value })} placeholder="+56 9 …" />
-              <textarea aria-label="Mensaje de WhatsApp" className="input" rows={4} value={d.mensajeWhatsapp} onChange={e => setD({ ...d, mensajeWhatsapp: e.target.value })} style={{ marginTop: 6, fontSize: 'var(--fs-md)' }} />
+              <input aria-label="WhatsApp de" className="input" value={d.telefono} onChange={e => setAMano({ ...aMano, telefono: e.target.value })} placeholder="+56 9 …" />
+              <textarea aria-label="Mensaje de WhatsApp" className="input" rows={4} value={d.mensajeWhatsapp} onChange={e => setAMano({ ...aMano, mensajeWhatsapp: e.target.value })} style={{ marginTop: 6, fontSize: 'var(--fs-md)' }} />
             </div>
           )}
           {(canal === 'correo' || canal === 'ambos') && (
             <div>
               <label className="label-muted" style={{ display: 'block', marginBottom: 4 }}>Para</label>
-              <input aria-label="Para" className="input" value={d.para} onChange={e => setD({ ...d, para: e.target.value })} placeholder="correo@cliente.cl" />
-              <input aria-label="Asunto del correo" className="input" value={d.asunto} onChange={e => setD({ ...d, asunto: e.target.value })} style={{ marginTop: 6 }} />
-              <textarea aria-label="Mensaje del correo" className="input" rows={5} value={d.mensajeCorreo} onChange={e => setD({ ...d, mensajeCorreo: e.target.value })} style={{ marginTop: 6, fontSize: 'var(--fs-md)' }} />
+              <input aria-label="Para" className="input" value={d.para} onChange={e => setAMano({ ...aMano, para: e.target.value })} placeholder="correo@cliente.cl" />
+              <input aria-label="Asunto del correo" className="input" value={d.asunto} onChange={e => setAMano({ ...aMano, asunto: e.target.value })} style={{ marginTop: 6 }} />
+              <textarea aria-label="Mensaje del correo" className="input" rows={5} value={d.mensajeCorreo} onChange={e => setAMano({ ...aMano, mensajeCorreo: e.target.value })} style={{ marginTop: 6, fontSize: 'var(--fs-md)' }} />
             </div>
           )}
           <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: 0 }}>

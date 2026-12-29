@@ -121,11 +121,12 @@ export const trabajosService = {
     if (error) return [];
     if (data?.length) return data as MaterialTrabajo[];
     const { data: c } = await supabase.from('cotizaciones').select('items').eq('id', cotId).maybeSingle();
-    const items = ((c as { items?: { id: string; descripcion: string; categoria?: string; esMaterial?: boolean; cantidad: number; unidad?: string }[] } | null)?.items || [])
+    const items = ((c as { items?: { id: string; descripcion: string; categoria?: string; esMaterial?: boolean; cantidad: number; unidad?: string; sinCobro?: boolean }[] } | null)?.items || [])
       .filter(i => (i.categoria ? i.categoria === 'material' : i.esMaterial) && i.descripcion?.trim() && Number(i.cantidad) > 0);
     if (!items.length) return [];
     const { data: nuevos, error: e2 } = await supabase.from('trabajo_materiales')
-      .upsert(items.map(i => ({ cotizacion_id: cotId, linea_id: i.id, descripcion: i.descripcion.trim(), unidad: i.unidad || null, cantidad: Number(i.cantidad) })),
+      .upsert(items.map(i => ({ cotizacion_id: cotId, linea_id: i.id, descripcion: i.descripcion.trim(), unidad: i.unidad || null, cantidad: Number(i.cantidad),
+        nota: i.sinCobro ? 'No va en el valor cotizado: confirma quién lo trae' : null })),
         { onConflict: 'cotizacion_id,linea_id', ignoreDuplicates: true })
       .select('*');
     if (e2) return [];

@@ -16,7 +16,8 @@ import type { CotizacionPublica } from '@/types/publico';
 import { MOTIVOS_PERDIDA } from '@/types';
 import { formatMoneda, formatDate, formatFolio } from '@/utils';
 import TextoFormato from '@/components/TextoFormato';
-import { calcular } from '@/lib/cotizador/calculo';
+import { calcular, cantidadLegible, partidasConPrecio, sinCobro } from '@/lib/cotizador/calculo';
+import { materialesSinCobro, NOTA_SIN_COBRO, TITULO_SIN_COBRO } from '@/lib/cotizador/herramientas';
 import type { CotizacionDoc } from '@/lib/cotizador/tipos';
 import FirmaPad from '@/components/FirmaPad';
 import { Aviso, BarraFija, BotonAceptar, btnPrim, btnSec, C, Contacto, Espera, Estado, Hoja, input, Tarjeta, TarjetaPlegable } from '@/components/publico/Piezas';
@@ -114,7 +115,8 @@ export default function CotizacionClientePage() {
 
   const pendiente = cot.estado === 'Enviada' && cot.responde_en_linea;
   const aceptada = cot.estado === 'Aprobada';
-  const sueltos = cot.items.filter(i => !i.partidaId);
+  const sueltos = cot.items.filter(i => !i.partidaId && !sinCobro(i));
+  const listaMateriales = materialesSinCobro(cot.items, cot.partidas);
 
   return (
     <Hoja empresa={cot.empresa} titulo={`Cotización ${formatFolio(cot.folio)}`} conBarra={pendiente && cot.vigente && modo === 'ver'}
@@ -160,8 +162,8 @@ export default function CotizacionClientePage() {
         {/* Detalle: tarjetas apiladas (se leen bien en celular) */}
         <Tarjeta titulo="Detalle">
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {cot.partidas.map(p => {
-              const its = cot.items.filter(i => i.partidaId === p.id);
+            {partidasConPrecio(cot.partidas, cot.items).map(p => {
+              const its = cot.items.filter(i => i.partidaId === p.id && !sinCobro(i));
               // Lo que paga por la partida, con sus descuentos (el de cada línea y el de la partida).
               const pc = t.r.partidas.get(p.id);
               const bruto = pc?.neto || 0;
@@ -207,6 +209,19 @@ export default function CotizacionClientePage() {
             </div>
           </div>
         </Tarjeta>
+
+        {listaMateriales.length > 0 && (
+          <Tarjeta titulo={TITULO_SIN_COBRO}>
+            <p style={{ fontSize: 13, color: C.muted, margin: '0 0 8px' }}>{NOTA_SIN_COBRO}</p>
+            <ul style={{ margin: 0, padding: 0, listStyle: 'none', fontSize: 14 }}>
+              {listaMateriales.map((x, i) => (
+                <li key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderTop: i ? `1px solid ${C.line}` : 'none' }}>
+                  <span>{x.descripcion}</span><strong style={{ whiteSpace: 'nowrap' }}>{cantidadLegible(x.cantidad)} {x.unidad}</strong>
+                </li>
+              ))}
+            </ul>
+          </Tarjeta>
+        )}
 
         {cot.fotos.length > 0 && (
           <Tarjeta titulo="Registro fotográfico de la visita">

@@ -16,6 +16,8 @@
  * entre lo afecto y lo exento de la partida (así el IVA sigue cuadrando).
  * Totales: Subtotal − Descuento = Neto (= afecto + exento); IVA = afecto × 19 %; Neto + IVA = Total
  * (Descuento = el de las líneas + el de las partidas).
+ * Un material «sin cobro» (la cotización cobra solo la mano de obra) sigue en la lista con su costo y su
+ * precio guardados, pero vale 0 en todas las cuentas: ni se vende ni es un costo de InnVolt.
  * Cada pieza ya está redondeada y las cuentas son sumas: siempre cuadran.
  * En UF el precio unitario va a 0,0001 y los montos a 0,01.
  */
@@ -43,6 +45,8 @@ export const qm = (v: number, m: Moneda) => q(v, CUANTO[m]);
 export const qp = (v: number, m: Moneda) => q(v, CUANTO_PRECIO[m]);
 
 export const esExenta = (l: Linea) => (l.iva ?? IVA) === 0;
+/** Un material que queda en la lista sin cobrarse (solo los materiales: la mano de obra siempre se cobra). */
+export const sinCobro = (l: Pick<Linea, 'sinCobro' | 'categoria'>) => !!l.sinCobro && l.categoria === 'material';
 /** Cuánto IVA traen adentro el costo y el precio escritos (1 = son netos). */
 export const factorIva = (l: Linea) => (l.ivaIncluido && !esExenta(l) ? 1 + IVA / 100 : 1);
 
@@ -83,7 +87,14 @@ export interface LineaCalculada {
   ganancia: number | null;
 }
 
+const NADA: LineaCalculada = { precio: 0, subtotal: 0, descuento: 0, neto: 0, costoTotal: 0, costoConImprevistos: 0, utilidad: 0, margenReal: null, ganancia: null };
+
 export function calcularLinea(l: Linea, moneda: Moneda): LineaCalculada {
+  return sinCobro(l) ? NADA : valorDeLinea(l, moneda);
+}
+
+/** Lo que vale la línea, se cobre o no (para mostrar cuánto suman los materiales que quedaron fuera). */
+export function valorDeLinea(l: Linea, moneda: Moneda): LineaCalculada {
   const cantidad = Number(l.cantidad) || 0;
   const f = factorIva(l);
   const precio = f === 1 ? precioDeLinea(l, moneda) : qp(precioDeLinea(l, moneda) / f, moneda);
@@ -183,6 +194,7 @@ export function calcular(lineas: Linea[], partidas: PartidaCot[], moneda: Moneda
   const acc = new Map<CategoriaItem, [number, number, number]>();
   const pctDe = new Map(partidas.map(p => [p.id, p.tipo === 'cargo' ? 0 : Math.min(Math.max(Number(p.descuento) || 0, 0), 100)]));
   for (const l of lineas) {
+    if (sinCobro(l)) continue;
     const c = calc.get(l.id)!;
     const cat = CATEGORIAS.includes(l.categoria) ? l.categoria : 'material';
     const a = acc.get(cat) || [0, 0, 0];
@@ -211,6 +223,41 @@ export function calcular(lineas: Linea[], partidas: PartidaCot[], moneda: Moneda
     },
   };
 }
+
+// ── Cobrar solo la mano de obra, con los materiales en la lista ──
+export interface CobroMateriales {
+  /** `todo`: se cobran todos los materiales; `nada`: ninguno (solo la mano de obra); `parte`: algunos. */
+  que: 'todo' | 'parte' | 'nada';
+  materiales: number;
+  fuera: number;
+  /** Lo que valdrían los que no se cobran, con sus descuentos de línea (neto). */
+  neto: number;
+}
+
+export function cobroDeMateriales(lineas: Linea[], moneda: Moneda): CobroMateriales {
+  const materiales = lineas.filter(l => l.categoria === 'material');
+  const fuera = materiales.filter(sinCobro);
+  return {
+    que: !fuera.length ? 'todo' : fuera.length === materiales.length ? 'nada' : 'parte',
+    materiales: materiales.length, fuera: fuera.length,
+    neto: qm(fuera.reduce((s, l) => s + valorDeLinea(l, moneda).neto, 0), moneda),
+  };
+}
+
+/** Deja de cobrar (o vuelve a cobrar) los materiales de unas líneas. Conservan su costo y su precio. */
+export const cobrarMateriales = (lineas: Linea[], cobrar: boolean): Linea[] =>
+  lineas.map(l => (l.categoria === 'material' && sinCobro(l) === cobrar ? { ...l, sinCobro: !cobrar } : l));
+
+/** Lo que se agrega sigue a lo que hay: si no se cobra ningún material, el nuevo tampoco. */
+export const comoSeCobra = (nuevas: Linea[], lineas: Linea[]): Linea[] =>
+  (lineas.some(sinCobro) && lineas.every(l => l.categoria !== 'material' || l.sinCobro) ? cobrarMateriales(nuevas, false) : nuevas);
+
+/** Las partidas que el cliente lee con precio: sin las que solo traen materiales que no se cobran. */
+export const partidasConPrecio = <P extends Pick<PartidaCot, 'id'>>(partidas: P[], lineas: Linea[]): P[] =>
+  partidas.filter(p => {
+    const suyas = lineas.filter(l => l.partidaId === p.id);
+    return !suyas.length || suyas.some(l => !sinCobro(l));
+  });
 
 // ── Cargos operacionales calculados como % ──
 /**
@@ -276,17 +323,19 @@ export function agrupar(lineas: Linea[]): { cabeza: Linea; ligadas: Linea[] }[] 
 
 export function filasDelCliente(lineas: Linea[], r: Resultado): FilaCliente[] {
   const m = r.moneda;
-  return agrupar(lineas).map(({ cabeza, ligadas }) => {
+  // Un material sin cobro sale aquí solo si lleva mano de obra (se cobra instalarlo); los demás van en su lista.
+  return agrupar(lineas).filter(g => !sinCobro(g.cabeza) || g.ligadas.length > 0).map(({ cabeza, ligadas }) => {
     const c = r.lineas.get(cabeza.id)!;
     const cantidad = Number(cabeza.cantidad) || 0;
     const propio = c.subtotal;
     const deLaMano = ligadas.reduce((s, x) => s + r.lineas.get(x.id)!.subtotal, 0);
     const esMaterial = cabeza.categoria === 'material';
-    const equipo = esMaterial ? propio : null;
+    const fuera = sinCobro(cabeza);
+    const equipo = esMaterial && !fuera ? propio : null;
     const hh = esMaterial ? (ligadas.length ? deLaMano : null) : propio + deLaMano;
     const subtotal = propio + deLaMano;
     const todas = [cabeza, ...ligadas];
-    const pcts = new Set(todas.map(x => x.descuento || 0));
+    const pcts = new Set((fuera ? ligadas : todas).map(x => x.descuento || 0));
     return {
       principal: cabeza, ligadas,
       descripcion: cabeza.descripcion, unidad: cabeza.unidad, cantidad,

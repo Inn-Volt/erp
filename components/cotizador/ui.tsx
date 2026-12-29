@@ -18,11 +18,13 @@ export function EstadoPill({ estado, vencida }: { estado: string; vencida?: bool
   );
 }
 
-export function BloquePlegable({ id, titulo, resumen, abierto, onAlternar, children, marcado }: {
+export function BloquePlegable({ id, titulo, resumen, abierto, onAlternar, children, marcado, vivo }: {
   id: string; titulo: string; resumen?: string; abierto: boolean; onAlternar: () => void; children: React.ReactNode; marcado?: boolean;
+  /** Su nombre en la edición en vivo (lib/cotizador/enVivo.ts). */
+  vivo?: string;
 }) {
   return (
-    <section id={id} className="panel-y" style={{ border: marcado ? '1px solid var(--danger)' : undefined }}>
+    <section id={id} data-vivo={vivo} className="panel-y" style={{ border: marcado ? '1px solid var(--danger)' : undefined }}>
       <button type="button" onClick={onAlternar} aria-expanded={abierto}
         style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, padding: '0.75rem 1rem', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
         {abierto ? <ChevronDown size={15} color="var(--muted)" /> : <ChevronRight size={15} color="var(--muted)" />}
@@ -38,9 +40,11 @@ export function BloquePlegable({ id, titulo, resumen, abierto, onAlternar, child
  * Menú ⋯ que se cierra al tocar fuera. `children` recibe `cerrar`.
  * Se dibuja sobre toda la página (portal, posición fija): una tabla con scroll o una
  * tarjeta con `overflow: hidden` no lo recortan. Se abre hacia abajo, o hacia arriba
- * si no cabe.
+ * si no cabe. `boton`: lo que lleva el botón en vez de «⋯».
  */
-export function MenuAcciones({ etiqueta, children, ancho = 230 }: { etiqueta: string; children: (cerrar: () => void) => React.ReactNode; ancho?: number }) {
+export function MenuAcciones({ etiqueta, children, ancho = 230, boton: contenido }: {
+  etiqueta: string; children: (cerrar: () => void) => React.ReactNode; ancho?: number; boton?: React.ReactNode;
+}) {
   const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; maxH: number } | null>(null);
   const boton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -82,8 +86,8 @@ export function MenuAcciones({ etiqueta, children, ancho = 230 }: { etiqueta: st
   return (
     <>
       <button ref={boton} type="button" aria-label={etiqueta} title={etiqueta} aria-expanded={abierto} aria-haspopup="menu"
-        onClick={() => (abierto ? cerrar() : abrir())} className="btn btn-ghost btn-xs" style={{ padding: '0.25rem 0.4rem' }}>
-        <MoreHorizontal size={14} />
+        onClick={() => (abierto ? cerrar() : abrir())} className="btn btn-ghost btn-xs" style={contenido ? undefined : { padding: '0.25rem 0.4rem' }}>
+        {contenido ?? <MoreHorizontal size={14} />}
       </button>
       {pos && createPortal(
         <div ref={menu} role="menu" className="menu-cot" style={{
