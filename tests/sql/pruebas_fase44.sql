@@ -2,6 +2,8 @@
 \set QUIET 1
 -- Pruebas de la fase 44 (gastos en un informe o una tarea): se rinden ahí, el de un informe de un trabajo
 -- suma a su costo, el destino sigue siendo obligatorio y borrar el informe no borra lo que se debe.
+-- Las pruebas de la fase 19 la vuelven a correr (y con ella sus reglas de gastos): después va la 44, como dice su archivo.
+\i /tmp/supabase_fase44_gastos_informe_tarea.sql
 CREATE TEMP TABLE r (n SERIAL, ok BOOLEAN, txt TEXT);
 GRANT ALL ON r TO authenticated; GRANT ALL ON SEQUENCE r_n_seq TO authenticated;
 CREATE OR REPLACE FUNCTION pg_temp.como(uid TEXT) RETURNS VOID LANGUAGE sql AS $$ SELECT set_config('request.jwt.claim.sub', uid, false); $$;
