@@ -350,11 +350,13 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 /* ── Opciones de <select> nativas ────────────────────────
    El popup nativo no hereda el tema: sin esto, en oscuro las
-   opciones salen texto claro sobre popup blanco (ilegibles). */
-select option {
+   opciones y los títulos de grupo salen texto claro sobre
+   popup blanco (ilegibles). */
+select :is(option, optgroup) {
   background: rgb(var(--surface));
   color: rgb(var(--content));
 }
+select optgroup { color: rgb(var(--content-muted)); }
 
 /* ── Inputs ─────────────────────────────────────────────── */
 .input {
