@@ -11,14 +11,16 @@ import EditorFormato from '@/components/EditorFormato';
 import NumeroInput from '@/components/NumeroInput';
 import { textoPlano } from '@/lib/textoFormato';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Clock, Copy, CornerDownRight, HardHat, Layers, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleDollarSign, Clock, Copy, CornerDownRight, HardHat, Layers, Plus, Trash2 } from 'lucide-react';
 import BuscadorCatalogo from './BuscadorCatalogo';
 import { MenuAcciones, opcionMenu, campoChico } from './ui';
 import type { ArticuloCatalogo, CargoPorcentaje, Linea, Moneda, PartidaCot, QueVe, TipoPartida } from '@/lib/cotizador/tipos';
 import { gananciaParaUtilidad } from '@/lib/cotizador/margenes';
 import { CARGOS_RAPIDOS, IVA, UNIDADES_ITEM, UNIDADES_PARTIDA } from '@/lib/cotizador/tipos';
 import { CATEGORIA_COLORS, CATEGORIA_LABELS } from '@/types';
-import { agrupar, cantidadLegible, factorIva, filasDelCliente, formatMonto, porcentaje, q, qp, type Resultado } from '@/lib/cotizador/calculo';
+import {
+  agrupar, cantidadLegible, factorIva, filasDelCliente, formatMonto, porcentaje, q, qp, sinCobro, valorDeLinea, type Resultado,
+} from '@/lib/cotizador/calculo';
 import type { RecetaCompleta } from '@/lib/cotizador/recetas';
 import tp from './TarjetaPartida.module.css';
 
@@ -38,6 +40,8 @@ export interface AccionesPartida {
   onCargo?: (descripcion: string, cargo?: CargoPorcentaje | null) => void;
   onDeshacerReceta?: () => void;
   onTraslado?: () => void;
+  /** Deja de cobrar (o vuelve a cobrar) los materiales de la partida: siguen en la lista. */
+  onCobrarMateriales?: (cobrar: boolean) => void;
   /** Copia la partida con todas sus líneas, justo debajo (piso 1 → piso 2…). */
   onDuplicar?: () => void;
   /** Elegir quiénes van y cuántos días. */
@@ -80,6 +84,8 @@ export default function TarjetaPartida(props: {
   contextoIA?: () => string;
   /** El descuento máximo de quien cotiza (%): lo que lo pasa se marca en rojo. null: sin tope. */
   descuentoMax?: number | null;
+  /** Otra persona está escribiendo la descripción (en vivo): se espera a que termine. */
+  descripcionOcupada?: boolean;
 }) {
   const { partida: p, indice, total, lineas, calc, moneda, valorUf, queVe, verCostos, editable, acciones, lineaAcc } = props;
   const tipoActual = p.tipo || 'instalacion';
@@ -120,7 +126,15 @@ export default function TarjetaPartida(props: {
   };
   // Las líneas están hechas para «base» unidades de la partida (p. ej. 3 puertas). Si la partida pasa
   // a 5, se ofrece multiplicarlas × 5/3 (como el cotizador de antes); se puede deshacer.
+  // Solo se ofrece a quien cambió la cantidad: si la cambió otra persona (en vivo), lo decide ella.
   const [base, setBase] = useState(Number(p.cantidad) || 1);
+  const [escrita, setEscrita] = useState(p.cantidad);
+  const [vista, setVista] = useState(p.cantidad);
+  if (p.cantidad !== vista) {
+    setVista(p.cantidad);
+    if (p.cantidad !== escrita) setBase(Number(p.cantidad) || 1);
+  }
+  const cambiarCantidad = (cantidad: number) => { setEscrita(cantidad); acciones.onCambiar({ cantidad }); };
   const [antesEscala, setAntesEscala] = useState<{ base: number; factor: number; lineas: { id: string; cantidad: number }[] } | null>(null);
   useEffect(() => { if (!lineas.length) setBase(Number(p.cantidad) || 1); }, [lineas.length, p.cantidad]);
   const cantP = Number(p.cantidad) || 0;
@@ -136,9 +150,11 @@ export default function TarjetaPartida(props: {
     if (!antesEscala) return;
     for (const x of antesEscala.lineas) lineaAcc.cambiar(x.id, { cantidad: x.cantidad });
     setBase(antesEscala.base);
-    acciones.onCambiar({ cantidad: antesEscala.base });
+    cambiarCantidad(antesEscala.base);
     setAntesEscala(null);
   };
+  const materiales = lineas.filter(l => l.categoria === 'material');
+  const conCobro = materiales.some(l => !sinCobro(l));
   const [desplegadas, setDesplegadas] = useState<Set<string>>(new Set());
   const pc = calc.partidas.get(p.id);
   const grupos = agrupar(lineas);
@@ -155,7 +171,7 @@ export default function TarjetaPartida(props: {
   const th: React.CSSProperties = { fontSize: 'var(--fs-xs)', fontWeight: 700, color: 'var(--muted)', textAlign: 'right' };
 
   return (
-    <div id={`cot-partida-${p.id}`} style={{ border: '1px solid var(--border2)', borderLeft: '4px solid var(--y-brand)', borderRadius: 12, background: 'var(--bg2)' }}>
+    <div id={`cot-partida-${p.id}`} data-vivo={`p:${p.id}`} style={{ border: '1px solid var(--border2)', borderLeft: '4px solid var(--y-brand)', borderRadius: 12, background: 'var(--bg2)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '0.5rem 0.75rem', background: 'var(--bg3)', borderBottom: '1px solid var(--border2)', borderTopRightRadius: 11 }}>
         <span style={{ fontFamily: 'monospace', fontSize: 'var(--fs-xs)', fontWeight: 700, background: 'var(--bg2)', borderRadius: 6, padding: '0.1rem 0.4rem', color: 'var(--text)' }}>{indice + 1}</span>
         <input value={p.nombre} disabled={!editable} autoFocus={props.recienCreada} maxLength={200}
@@ -194,6 +210,8 @@ export default function TarjetaPartida(props: {
               {acciones.onTraslado && <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)' }} onClick={() => { cerrar(); acciones.onTraslado!(); }}>Agregar traslado (por km)</button>}
               {acciones.onManoObra && !esCargo && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onManoObra!(); }}>Mano de obra del equipo</button>}
               {acciones.onTrabajoHH && !esCargo && <button type="button" style={opcionMenu} onClick={() => { cerrar(); acciones.onTrabajoHH!(); }}>Trabajo con tarifa HH</button>}
+              {acciones.onCobrarMateriales && materiales.length > 0 && <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)' }}
+                onClick={() => { cerrar(); acciones.onCobrarMateriales!(!conCobro); }}>{conCobro ? 'No cobrar los materiales (quedan en la lista)' : 'Volver a cobrar los materiales'}</button>}
               <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)' }} disabled={indice === 0} onClick={() => { cerrar(); acciones.onMover(-1); }}>↑ Subir</button>
               <button type="button" style={opcionMenu} disabled={indice === total - 1} onClick={() => { cerrar(); acciones.onMover(1); }}>↓ Bajar</button>
               <button type="button" style={{ ...opcionMenu, borderTop: '1px solid var(--border2)', color: 'var(--danger)' }} onClick={() => { cerrar(); acciones.onQuitar(); }}>Quitar la partida</button>
@@ -212,13 +230,13 @@ export default function TarjetaPartida(props: {
           <div style={{ display: 'grid', gridTemplateColumns: '100px 120px', gap: 8, marginTop: 8 }}>
             <label><span className="label-muted" style={{ display: 'block', fontSize: 'var(--fs-xs)' }} title="Para el valor unitario del PDF: «3 puertas»">Cantidad</span>
               <NumeroInput className="input" style={campoChico} min={0} decimales={3} disabled={!editable} value={p.cantidad}
-                onChange={v => acciones.onCambiar({ cantidad: v })} /></label>
+                onChange={cambiarCantidad} /></label>
             <label><span className="label-muted" style={{ display: 'block', fontSize: 'var(--fs-xs)' }}>Unidad</span>
               <input className="input" style={campoChico} list={`unidades-${p.id}`} maxLength={20} disabled={!editable} value={p.unidad}
                 onChange={e => acciones.onCambiar({ unidad: e.target.value })} /></label>
           </div>
-          <div style={{ marginTop: 8 }}>
-            <EditorFormato valor={p.descripcion || ''} editable={editable} onCambiar={t => acciones.onCambiar({ descripcion: t })} alto={70}
+          <div data-vivo={`p:${p.id}:descripcion`} style={{ marginTop: 8 }}>
+            <EditorFormato valor={p.descripcion || ''} editable={editable && !props.descripcionOcupada} onCambiar={t => acciones.onCambiar({ descripcion: t })} alto={70}
               etiqueta="Descripción para el cliente" placeholder="Lo que lee el cliente bajo el nombre (en el PDF va a todo el ancho)."
               ia={{ tipo: 'partida', contexto: () => [props.contextoIA?.(), `Partida: ${p.nombre || 'sin nombre'}${p.cantidad > 1 ? ` (${p.cantidad} ${p.unidad})` : ''}`,
                 lineas.length > 0 && `Incluye:\n${lineas.slice(0, 15).map(l => `· ${l.descripcion}${l.cantidad ? ` (${l.cantidad} ${l.unidad || ''})`.replace(' )', ')') : ''}`).join('\n')}`].filter(Boolean).join('\n') }} />
@@ -435,7 +453,9 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
   producto: Linea | null; verCostos: boolean; editable: boolean; primera: boolean; ultima: boolean; partidas: PartidaCot[]; acc: AccionesLinea;
   esCargo: boolean; bases: { x: PartidaCot; i: number }[]; descPartida: number; descuentoMax: number | null;
 }) {
-  const c = calc.lineas.get(l.id);
+  // Un material que no se cobra: se ve su costo y su precio (por si vuelve a cobrarse), pero no suma.
+  const fuera = sinCobro(l);
+  const c = fuera ? valorDeLinea(l, moneda) : calc.lineas.get(l.id);
   const deAntes = !l.itemId && !l.fuera;
   // En una partida de cargo, todo es «solo de esta cotización»: no hace falta decirlo.
   // Fuera del catálogo y sin artículo: existe solo aquí (lo del catálogo con la utilidad del proyecto no).
@@ -445,14 +465,17 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
   const sinBase = !!pctCargo && pctCargo.base !== 'total' && pctCargo.base !== 'mano_obra' && !bases.some(b => b.x.id === pctCargo.base);
   // Descuento efectivo de la línea (el suyo y el de su partida) contra el máximo de quien cotiza.
   const descEfectivo = (1 - (1 - (Number(l.descuento) || 0) / 100) * (1 - descPartida / 100)) * 100;
-  const pasaMax = descuentoMax !== null && descEfectivo > descuentoMax + 1e-9;
-  const exenta = (l.iva ?? IVA) === 0;
+  const pasaMax = !fuera && descuentoMax !== null && descEfectivo > descuentoMax + 1e-9;
+  const exenta = ((fuera && ligadas[0] ? ligadas[0] : l).iva ?? IVA) === 0;
   // Líneas guardadas antes con «costo con IVA»: se siguen calculando con su neto.
   const costoConIva = !!l.ivaIncluido && !exenta;
   const bajoCosto = c?.margenReal !== null && c?.margenReal !== undefined && c.margenReal < 0;
   // Plegada, el descuento del producto vale también para su mano de obra.
   const delGrupo = conMano && !desplegada;
-  const variosDesc = delGrupo && ligadas.some(m => (m.descuento || 0) !== (l.descuento || 0));
+  const variosDesc = delGrupo && (fuera ? ligadas : [l, ...ligadas]).some((m, _, todas) => (m.descuento || 0) !== (todas[0].descuento || 0));
+  // De un material que no se cobra, el descuento y el IVA son los de su instalación (si la lleva).
+  const propias = fuera ? ligadas : [l, ...ligadas];
+  const nadaQueCobrar = fuera && !delGrupo;
   // Lo que suma la fila: con la instalación plegada, el producto más su mano de obra.
   const netoFila = delGrupo && fila ? fila.neto : c?.neto;
   const brutoFila = delGrupo && fila ? fila.subtotal : c?.subtotal;
@@ -463,7 +486,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
   const unidades = UNIDADES_ITEM.includes(l.unidad) || !l.unidad ? UNIDADES_ITEM : [l.unidad, ...UNIDADES_ITEM];
 
   return (
-    <div className={`${tp.grilla} ${tp.fila}`} style={{ padding: '0.5rem 0.7rem', background: esLigada ? 'var(--bg3)' : undefined,
+    <div data-vivo={`i:${l.id}`} className={`${tp.grilla} ${tp.fila} ${fuera ? tp.sinCobro : ''}`} style={{ padding: '0.5rem 0.7rem', background: esLigada ? 'var(--bg3)' : undefined,
       // Cada tipo con su color: material, mano de obra, servicio, operación.
       borderLeft: `3px solid ${CATEGORIA_COLORS[l.categoria] || 'transparent'}` }}>
       {/* Descripción */}
@@ -489,6 +512,10 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
           ) : (
             <span style={{ ...etiqueta, color: CATEGORIA_COLORS[l.categoria], border: `1px solid color-mix(in srgb, ${CATEGORIA_COLORS[l.categoria]} 40%, transparent)`, fontWeight: 700 }}>{CATEGORIA_LABELS[l.categoria]}</span>
           )}
+          {fuera && <span style={{ ...etiqueta, background: 'var(--bg3)', color: 'var(--text)' }}
+            title="Queda en la lista de materiales, con su cantidad y sin precio, y no suma al total">No se cobra
+            {editable && <button type="button" onClick={() => acc.cambiar(l.id, { sinCobro: false })} style={{ marginLeft: 4, background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: 'var(--fs-xs)', fontWeight: 400 }}>↺ volver a cobrarlo</button>}
+          </span>}
           {l.codigo && !nueva && <span style={{ fontFamily: 'monospace' }}>{l.codigo}</span>}
           {nueva && <span title="No está en la biblioteca: existe solo en esta cotización y no se agrega a la biblioteca."
             style={{ ...etiqueta, background: 'rgba(217,119,6,.15)', color: 'var(--warning)', cursor: 'help' }}>Solo en esta cotización</span>}
@@ -497,7 +524,7 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
             {editable && l.itemId && <button type="button" onClick={() => acc.alCatalogo(l.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: 'var(--fs-xs)', fontWeight: 400 }}>↺ volver al de la biblioteca</button>}
           </span>}
           {deAntes && <span style={{ ...etiqueta, background: 'var(--bg3)', fontWeight: 400 }}>Línea de antes</span>}
-          {nueva && (l.costo || 0) > 0 && (l.ganancia === null || l.ganancia === undefined) &&
+          {nueva && !fuera && (l.costo || 0) > 0 && (l.ganancia === null || l.ganancia === undefined) &&
             <span style={{ color: 'var(--warning)' }} title="Ponle utilidad para que no se venda a costo">sin utilidad: se vende a costo</span>}
           {pctCargo && (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
@@ -601,21 +628,23 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
 
       {/* Subtotal: precio × cantidad, antes del descuento (en la ficha sale solo si hay descuento) */}
       <span data-celda="Subtotal" data-igual={Math.abs((brutoFila ?? 0) - (netoFila ?? 0)) < 0.005 ? '' : undefined} className={tp.valor} style={{ ...der, color: esLigada ? 'var(--muted)' : 'var(--text)' }}>
-        {formatMonto(brutoFila, moneda)}
-        {delGrupo && fila && <span style={nota}>con instalación</span>}
+        {nadaQueCobrar ? '—' : formatMonto(brutoFila, moneda)}
+        {delGrupo && fila && <span style={nota}>{fuera ? 'solo instalación' : 'con instalación'}</span>}
       </span>
 
       {/* Descuento */}
       <span data-celda="Desc.">
         {esCargo ? (
           <span className={tp.valor} style={{ ...der, display: 'block', color: 'var(--muted)' }} title="Un cargo operacional no lleva descuento">—</span>
+        ) : nadaQueCobrar ? (
+          <span className={tp.valor} style={{ ...der, display: 'block', color: 'var(--muted)' }}>—</span>
         ) : variosDesc ? (
           <button type="button" onClick={onDesplegar} title="El producto y su instalación llevan distinto descuento: despliégala para cambiar cada uno"
             style={{ width: '100%', border: '1px dashed var(--border2)', borderRadius: 6, background: 'none', fontSize: 'var(--fs-xs)', color: 'var(--muted)', cursor: 'pointer', padding: '0.4rem 0.3rem' }}>varios</button>
         ) : (
-          <NumeroInput className="input" min={0} max={100} sufijo="%" disabled={!editable} value={l.descuento || 0} ariaLabel="% de descuento"
+          <NumeroInput className="input" min={0} max={100} sufijo="%" disabled={!editable} value={(delGrupo ? propias[0] : l).descuento || 0} ariaLabel="% de descuento"
             onChange={v => {
-              if (delGrupo) [l, ...ligadas].forEach(x => acc.cambiar(x.id, { descuento: v })); else acc.cambiar(l.id, { descuento: v });
+              if (delGrupo) propias.forEach(x => acc.cambiar(x.id, { descuento: v })); else acc.cambiar(l.id, { descuento: v });
             }} style={{ ...campoChico, textAlign: 'right', ...(pasaMax ? rojo : {}) }}
             title={pasaMax ? `Con el de la partida queda en ${porcentaje(Math.round(descEfectivo * 10) / 10)}: pasa tu máximo (${porcentaje(descuentoMax)})` : undefined} />
         )}
@@ -623,20 +652,20 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
 
       {/* Total de la línea: con su descuento (neto; el IVA se suma en el total de la cotización) */}
       <span data-celda="Total" className={tp.valor} style={{ ...der, fontWeight: esLigada ? 400 : 700, color: esLigada ? 'var(--muted)' : 'var(--text)' }}>
-        {formatMonto(netoFila, moneda)}
+        {nadaQueCobrar ? '—' : formatMonto(netoFila, moneda)}
       </span>
 
       {/* IVA: lleva IVA o es exento */}
-      <label data-celda="IVA" className={tp.iva} style={{ cursor: editable ? 'pointer' : 'default' }}
+      {nadaQueCobrar ? <span data-celda="IVA" className={tp.iva} style={{ color: 'var(--muted)' }}>—</span> : <label data-celda="IVA" className={tp.iva} style={{ cursor: editable ? 'pointer' : 'default' }}
         title={exenta ? 'Exento: va al total sin IVA. Márcalo para que lleve IVA 19 %' : 'Lleva IVA 19 %. Desmárcalo si es exento'}>
         <input type="checkbox" disabled={!editable} aria-label="Lleva IVA" checked={!exenta}
           onChange={e => {
-            if (delGrupo) [l, ...ligadas].forEach(x => acc.cambiar(x.id, { iva: e.target.checked ? 19 : 0 }));
+            if (delGrupo) propias.forEach(x => acc.cambiar(x.id, { iva: e.target.checked ? 19 : 0 }));
             else acc.cambiar(l.id, { iva: e.target.checked ? 19 : 0 });
           }}
           style={{ accentColor: 'var(--y-brand)', width: 16, height: 16 }} />
         <span style={{ fontSize: 'var(--fs-xs)', color: exenta ? 'var(--warning)' : 'var(--muted)', whiteSpace: 'nowrap' }}>{exenta ? 'exento' : '19 %'}</span>
-      </label>
+      </label>}
 
       {/* Más acciones (y Quitar a la vista) */}
       <span className={tp.acciones}>
@@ -648,6 +677,10 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
                 <button type="button" style={opcion} disabled={ultima} onClick={() => { cerrar(); acc.mover(l.id, 1); }}><ArrowDown size={13} style={iconoMenu} /> Bajar</button>
                 <button type="button" style={opcion} onClick={() => { cerrar(); acc.duplicar(l.id); }}><Copy size={13} style={iconoMenu} /> {ligadas.length ? 'Duplicar (con su instalación)' : 'Duplicar'}</button>
               </>}
+              {l.categoria === 'material' && !esCargo && (
+                <button type="button" style={opcion} title="Sigue en la lista de materiales, con su cantidad y sin precio" onClick={() => { cerrar(); acc.cambiar(l.id, { sinCobro: !fuera }); }}>
+                  <CircleDollarSign size={13} style={iconoMenu} /> {fuera ? 'Volver a cobrarlo' : 'No cobrarlo (queda en la lista)'}</button>
+              )}
               {!esLigada && partidas.length > 0 && (
                 <div style={{ borderTop: '1px solid var(--border2)', padding: '0.35rem 0' }}>
                   <span style={{ display: 'block', padding: '0.2rem 0.85rem', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Mover a la partida…</span>

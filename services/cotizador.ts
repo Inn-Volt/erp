@@ -162,11 +162,18 @@ export const cotizadorService = {
     lanzar(error);
     return aDoc(data as Record<string, unknown>);
   },
-  async guardar(id: string, fila: Record<string, unknown>): Promise<CotizacionDoc> {
-    const { data, error } = await supabase.from('cotizaciones').update({ ...fila, updated_at: new Date().toISOString() })
-      .eq('id', id).select('*, clientes(*)').single();
+  /** Guarda si nadie la cambió desde `leida` (su updated_at). Si alguien la cambió, no guarda y devuelve null. */
+  async guardar(id: string, fila: Record<string, unknown>, leida?: string): Promise<CotizacionDoc | null> {
+    let q = supabase.from('cotizaciones').update({ ...fila, updated_at: new Date().toISOString() }).eq('id', id);
+    if (leida) q = q.eq('updated_at', leida);
+    const { data, error } = await q.select('*, clientes(*)').maybeSingle();
     lanzar(error);
-    return aDoc(data as Record<string, unknown>);
+    return data ? aDoc(data as Record<string, unknown>) : null;
+  },
+  /** Fase 43: avisa a alguien del equipo para editarla entre los dos. */
+  async invitar(id: string, usuario: string) {
+    const { error } = await supabase.rpc('cot_invitar', { p_cot: id, p_usuario: usuario });
+    lanzar(error);
   },
   async enviar(id: string, canal: string, para?: string | null): Promise<string> {
     const { data, error } = await supabase.rpc('cot_enviar', { p_id: id, p_canal: canal, p_para: para || null });

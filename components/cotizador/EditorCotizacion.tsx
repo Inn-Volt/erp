@@ -8,6 +8,8 @@
  *   Derecha: lo que paga el cliente, lo interno (con «Ver costos»), «Antes de enviar»
  *   y agregar partida.
  * Solo un Borrador se edita; el estado cambia solo con sus botones (lo exige la base).
+ * Un borrador se puede editar entre varios a la vez (useEnVivo): por eso todo cambio parte de lo que hay
+ * en ese momento (setD con función) y guardar suma lo mío a lo que otro haya guardado.
  */
 
 import { fotosDeInforme, resumenInforme, type InformeLleno } from '@/services/informes';
@@ -32,7 +34,7 @@ import { useCostosCotizar } from '@/hooks/useCostosCotizar';
 import { repartoTrabajo } from '@/lib/costosEmpresa';
 import { lineaDeOperacion } from '@/lib/cotizador/rapida';
 import EditorFormato from '@/components/EditorFormato';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAncho } from '@/hooks/useAncho';
 import { useAltoLibre } from '@/hooks/useAltoLibre';
 import Link from 'next/link';
@@ -69,9 +71,12 @@ import {
   type HitoCobro, type Plantilla, type Seccion, type TipoPartida,
 } from '@/lib/cotizador/tipos';
 import {
-  aMoneda, calcular, cantidadLegible, formatMonto, precioDeLinea, lineaFuera, lineasDeArticulo, montoDeCargo, nuevoId, porcentaje, q, sinDescuentoGlobal,
+  aMoneda, calcular, cantidadLegible, cobrarMateriales, cobroDeMateriales, comoSeCobra, formatMonto, precioDeLinea, lineaFuera, lineasDeArticulo, montoDeCargo, nuevoId, porcentaje, q, sinDescuentoGlobal,
 } from '@/lib/cotizador/calculo';
 import { revisar, llenarMensaje } from '@/lib/cotizador/revision';
+import { aplicar, diferencias, juntar, type Cambio } from '@/lib/cotizador/enVivo';
+import { useEnVivo } from '@/hooks/useEnVivo';
+import { destellar, MarcasEnVivo, PersonasEnVivo } from './EnVivo';
 import type { RecetaCompleta, Respuestas } from '@/lib/cotizador/recetas';
 import { abrirVentana } from '@/lib/abrirVentana';
 import {
@@ -110,12 +115,11 @@ type InformeDelChat = InformeEnChat & { id: string; folio: number };
 const informeParaChat = (i: InformeServicio, empezar: boolean): InformeDelChat =>
   ({ id: i.id, folio: i.folio, texto: textoParaIA(i), etiqueta: etiquetaInforme(i), empezar });
 
-/** Lo que importa para saber si hay cambios sin guardar. */
-const huella = (d: CotizacionDoc) => JSON.stringify([
-  d.titulo, d.cliente_id, d.sucursal_id, d.contacto_id, d.empresa_id, d.plantilla_id, d.items, d.partidas, d.moneda, d.valor_uf,
-  d.fecha_valor_uf, d.que_ve_cliente, d.titulo_valorizacion, d.descripcion_general, d.aclaraciones, d.secciones, d.valida_hasta,
-  d.valida_hasta_a_mano, d.incluir_fotos, d.proyecto_id, d.vendedor_id,
-]);
+/** Como viene de la base → como se edita: los descuentos de antes pasan a cada línea. */
+const paraEditar = (doc: CotizacionDoc): CotizacionDoc => ({
+  ...doc, items: doc.estado === 'Borrador' ? sinDescuentoGlobal(doc.items, doc.descuento_global) : doc.items, descuento_global: 0,
+  partidas: doc.partidas.map(p => ({ ...p, tipo: p.tipo || 'instalacion' })),
+});
 
 export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicitudInicial, otInicial, visitaInicial, proyectoInicial, hhInicial, informeInicial, rapidaInicial }: {
   id: string | null; clonarDe?: string | null; clienteInicial?: string | null; solicitudInicial?: string | null; otInicial?: string | null; visitaInicial?: string | null; proyectoInicial?: string | null;
@@ -148,7 +152,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const [falta, setFalta] = useState(false);
   const [cot, setCot] = useState<CotizacionDoc | null>(null);      // lo guardado
   const [d, setD] = useState<CotizacionDoc>(docVacio);             // lo que se edita
-  const [guardadaHuella, setGuardadaHuella] = useState(huella(docVacio()));
+  const [base, setBase] = useState<CotizacionDoc>(d);              // lo guardado, como se edita: contra esto se sabe qué falta guardar
   const guardadas = useRef<Set<string>>(new Set());                // líneas ya guardadas: su precio quedó congelado
   const [guardando, setGuardando] = useState(false);
 
@@ -185,9 +189,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   // Receta nueva armada desde una partida (para usarla solo aquí o guardarla en la biblioteca).
   const [recetaNuevaPara, setRecetaNuevaPara] = useState<string | null>(null);
   const recordadas = useRef<Map<string, Respuestas>>(new Map());
-  const [recetaAgregada, setRecetaAgregada] = useState<{ partidaId: string; nombre: string; cuantas: number; antes: Linea[]; ids: string[] } | null>(null);
+  const [recetaAgregada, setRecetaAgregada] = useState<{ partidaId: string; nombre: string; cuantas: number; ids: string[] } | null>(null);
   const [recienCreada, setRecienCreada] = useState<string | null>(null);
-  const [deshacerPlantilla, setDeshacerPlantilla] = useState<{ texto: string; antes: CotizacionDoc } | null>(null);
+  const [deshacerPlantilla, setDeshacerPlantilla] = useState<{ texto: string; antes: Partial<CotizacionDoc> } | null>(null);
   const [cambioMoneda, setCambioMoneda] = useState<Moneda | null>(null);
   const [trayendoUF, setTrayendoUF] = useState(false);
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
@@ -197,8 +201,11 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   useEffect(() => { proyectosService.listar().then(setProyectos).catch(() => setProyectos([])); }, []);
 
   const editable = puedeEditar && d.estado === 'Borrador';
-  const sucio = editable && huella(d) !== guardadaHuella;
+  const sucio = useMemo(() => editable && diferencias(base, d).length > 0, [editable, base, d]);
   const set = useCallback((patch: Partial<CotizacionDoc>) => setD(x => ({ ...x, ...patch })), []);
+  /** Lo de este momento, para lo que sigue después de esperar a la base. */
+  const actual = useRef({ cot, d, base, sucio });
+  useLayoutEffect(() => { actual.current = { cot, d, base, sucio }; });
 
   useEffect(() => { try { setVerCostos(localStorage.getItem(VER_COSTOS) === '1'); } catch { /* sin almacenamiento */ } }, []);
   useEffect(() => { marcarSinGuardar(sucio); return () => marcarSinGuardar(false); }, [sucio]);
@@ -211,6 +218,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
 
   const catMap = useMemo(() => new Map(catalogo.map(a => [a.id, a])), [catalogo]);
   const calc = useMemo(() => calcular(d.items, d.partidas, d.moneda, d.valor_uf), [d.items, d.partidas, d.moneda, d.valor_uf]);
+  const cobro = useMemo(() => cobroDeMateriales(d.items, d.moneda), [d.items, d.moneda]);
   const cliente = useMemo(() => clientes.find(c => c.id === d.cliente_id) || d.clientes || null, [clientes, d.cliente_id, d.clientes]);
   const empresa = useMemo(() => empresas.find(e => e.id === d.empresa_id) || empresas.find(e => e.id === perfil?.empresa_id) || empresas[0] || null,
     [empresas, d.empresa_id, perfil?.empresa_id]);
@@ -232,10 +240,12 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const cargarDoc = useCallback(async (cid: string) => {
     const doc = await cotizadorService.get(cid);
     if (!doc) { toastError('No existe esa cotización o no tienes acceso.'); return null; }
-    const lineas = doc.estado === 'Borrador' ? sinDescuentoGlobal(doc.items, doc.descuento_global) : doc.items;
-    const limpio = { ...doc, items: lineas, descuento_global: 0, partidas: doc.partidas.map(p => ({ ...p, tipo: p.tipo || 'instalacion' })) };
-    guardadas.current = new Set(doc.items.map(l => l.id));
-    setCot(doc); setD(limpio); setGuardadaHuella(huella(limpio));
+    const limpio = paraEditar(doc);
+    const antes = actual.current.base;
+    doc.items.forEach(l => guardadas.current.add(l.id));
+    // Lo que estaba sin guardar se conserva, mientras siga en borrador.
+    setD(x => (x.id === limpio.id && x.estado === 'Borrador' && limpio.estado === 'Borrador' ? juntar(antes, x, limpio) : limpio));
+    setCot(doc); setBase(limpio);
     cotizadorService.envios(cid).then(setEnvios).catch(() => setEnvios([]));
     return limpio;
   }, [toastError]);
@@ -358,7 +368,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             titulo: nuevo.titulo || tituloCorto(visita.titulo),
           });
         }
-        setD(nuevo); setGuardadaHuella(huella({ ...nuevo, partidas: [] }));
+        setD(nuevo); setBase({ ...nuevo, partidas: [] });
         if (abrirIA) setModal('ia');
       } catch (e) {
         if (faltaFase4(e)) setFalta(true); else toastError('No se pudo abrir el cotizador: ' + (e instanceof Error ? e.message : ''));
@@ -401,6 +411,42 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     }).catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.cliente_id]);
+
+  // ── Entre varios (fase 43) ──
+  const nombrePropio = perfil ? equipo[perfil.id]?.nombre || perfil.nombre || 'Alguien del equipo' : '';
+  const yoVivo = useMemo(() => (perfil?.id && nombrePropio ? { id: perfil.id, nombre: nombrePropio } : null), [perfil?.id, nombrePropio]);
+  const vivo = useEnVivo({
+    id: cot?.id ?? null, usuario: yoVivo, escribe: puedeEditar || puedeAprobar, edita: editable, doc: d, guardado: base,
+    onCambios: (cambios: Cambio[]) => { setD(x => aplicar(x, cambios)); destellar(cambios); },
+    onGuardada: async (quien, alDia) => {
+      const mia = actual.current.cot;
+      const doc = mia && await cotizadorService.get(mia.id).catch(() => null);
+      if (!doc || (actual.current.cot?.updated_at || '') >= (doc.updated_at || '')) return;
+      const deLaBase = paraEditar(doc);
+      if (doc.estado !== actual.current.d.estado) {
+        // Lo que cambié y no quedó en lo guardado (muchas veces ya lo guardó el otro).
+        const perdido = diferencias(deLaBase, juntar(actual.current.base, actual.current.d, deLaBase)).length > 0;
+        await cargarDoc(doc.id);
+        warning(`${quien || 'Alguien'} la dejó en «${doc.estado}».${perdido ? ' Lo último que cambiaste no alcanzó a guardarse.' : ''}`);
+        return;
+      }
+      doc.items.forEach(l => guardadas.current.add(l.id));
+      alDia(deLaBase);
+      setCot(doc); setBase(deLaBase);
+    },
+  });
+  /** Cambió de estado (o se pidió su aprobación): se vuelve a leer, y los demás también. */
+  const recargarParaTodos = async () => {
+    const visto = vivo.marca();
+    const doc = cot && await cargarDoc(cot.id);
+    vivo.avisarGuardada(visto);
+    return doc;
+  };
+  const invitar = async (uid: string, nombre: string) => {
+    if (!cot) return;
+    try { await cotizadorService.invitar(cot.id, uid); success(`Le llegó el aviso a ${nombre}`); }
+    catch (e) { toastError('No se pudo invitar: ' + (e instanceof Error ? e.message : '')); }
+  };
 
   // ── Líneas y partidas ──
   const setItems = useCallback((f: (items: Linea[]) => Linea[]) => setD(x => ({ ...x, items: f(x.items) })), []);
@@ -505,8 +551,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     // el precio sale solo del costo y la utilidad (con utilidad 0 % se vende a su costo).
     const sinImprevistos = nuevasSin.map(l => ((l.imprevistos || 0) ? { ...l, imprevistos: 0 } : l));
     // Con la utilidad del proyecto, también lo del catálogo (un cargo operacional va tal cual).
-    const nuevas = d.partidas.find(p => p.id === pid)?.tipo === 'cargo' ? sinImprevistos : conUtilidadDelProyecto(sinImprevistos, utilProyecto);
+    const conUtilidad = d.partidas.find(p => p.id === pid)?.tipo === 'cargo' ? sinImprevistos : conUtilidadDelProyecto(sinImprevistos, utilProyecto);
     setItems(items => {
+      const nuevas = comoSeCobra(conUtilidad, items);
       // Al final de su partida (para que queden juntas en el orden del documento).
       let ultima = -1;
       items.forEach((l, i) => { if (l.partidaId === pid) ultima = i; });
@@ -669,7 +716,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       ...x,
       // Las partidas vacías que había (la inicial) se reemplazan.
       partidas: [...x.partidas.filter(p => x.items.some(l => l.partidaId === p.id) || p.nombre.trim()), ...conv.partidas],
-      items: [...x.items, ...conv.items],
+      items: [...x.items, ...comoSeCobra(conv.items, x.items)],
     }));
     setModal(null);
     success(`${conv.partidas.length} partida${conv.partidas.length === 1 ? '' : 's'} de la IA. Revisa precios y cantidades.`);
@@ -722,22 +769,17 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   };
 
   // ── Guardar ──
+  /** Lo del catálogo que todavía no se guardaba toma el precio de hoy (y queda congelado). */
+  const conPrecioDeHoy = (x: CotizacionDoc): CotizacionDoc => ({ ...x, items: x.items.map(l => {
+    if (!l.itemId || l.fuera || guardadas.current.has(l.id)) return l;
+    const a = catMap.get(l.itemId);
+    return a && a.precio_venta !== null ? { ...l, costo: aMoneda(a.costo || 0, x.moneda, x.valor_uf, true), precio: aMoneda(a.precio_venta, x.moneda, x.valor_uf) } : l;
+  }) });
   const filaParaGuardar = (x: CotizacionDoc) => {
-    // Lo del catálogo que todavía no se guardaba toma el precio de hoy (y queda congelado).
-    const items = x.items.map(l => {
-      const c = calc.lineas.get(l.id);
-      let linea = { ...l };
-      if (l.itemId && !l.fuera && !guardadas.current.has(l.id)) {
-        const a = catMap.get(l.itemId);
-        if (a && a.precio_venta !== null) linea = { ...linea, costo: aMoneda(a.costo || 0, x.moneda, x.valor_uf, true), precio: aMoneda(a.precio_venta, x.moneda, x.valor_uf) };
-      } else if (c) {
-        linea.precio = precioDeLinea(l, x.moneda);
-      }
-      return linea;
-    });
+    const items = x.items.map(l => ({ ...l, precio: precioDeLinea(l, x.moneda) }));
     const r = calcular(items, x.partidas, x.moneda, x.valor_uf);
     return {
-      titulo: x.titulo.trim() || 'Cotización', cliente_id: x.cliente_id, sucursal_id: x.sucursal_id || null, contacto_id: x.contacto_id || null,
+      titulo: x.titulo.trim() ? x.titulo : 'Cotización', cliente_id: x.cliente_id, sucursal_id: x.sucursal_id || null, contacto_id: x.contacto_id || null,
       empresa_id: x.empresa_id || empresa?.id || null, plantilla_id: x.plantilla_id || null, plantilla_version: x.plantilla_version || null,
       // Sin valor, la base pone a quien la crea.
       ...(x.vendedor_id || perfil?.id ? { vendedor_id: x.vendedor_id || perfil?.id } : {}),
@@ -759,19 +801,45 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     };
   };
 
+  /**
+   * Guarda lo que hay en la pantalla. Si otro guardó entre medio (en vivo o no), a lo suyo se le suma lo mío.
+   * Lo que se escriba mientras tanto sigue ahí, sin guardar.
+   */
+  const subir = async (): Promise<CotizacionDoc> => {
+    const visto = vivo.marca();
+    const { cot: leida, d: vista, base: antes } = actual.current;
+    const mia = conPrecioDeHoy(vista);
+    let queda = mia, previa = leida!;
+    for (let intento = 0; intento < 5; intento++) {
+      const guardada = await cotizadorService.guardar(previa.id, filaParaGuardar(queda), previa.updated_at);
+      if (guardada) {
+        guardada.items.forEach(l => guardadas.current.add(l.id));
+        setD(x => juntar(vista, x, queda)); setBase(queda); setCot(guardada);
+        vivo.avisarGuardada(visto);
+        return paraEditar(guardada);
+      }
+      const otra = await cotizadorService.get(previa.id);
+      if (!otra) throw new Error('ya no existe, o no tienes acceso a ella.');
+      if (otra.updated_at === previa.updated_at) throw new Error('no tienes permiso para cambiarla.');
+      if (otra.estado !== 'Borrador') { await cargarDoc(otra.id); throw new Error(`otra persona la dejó en «${otra.estado}», y así ya no se edita.`); }
+      otra.items.forEach(l => guardadas.current.add(l.id));
+      queda = juntar(antes, mia, paraEditar(otra));
+      previa = otra;
+    }
+    throw new Error('otra persona está guardando al mismo tiempo. Prueba de nuevo.');
+  };
+
   const guardar = async (silencioso = false): Promise<CotizacionDoc | null> => {
     if (!d.titulo.trim()) { toastError('Ponle un título a la cotización: sin él no se puede guardar.'); document.getElementById('cot-titulo')?.focus(); return null; }
     if (!d.cliente_id) { toastError('Elige el cliente: sin él no se puede guardar.'); setAbierto(a => ({ ...a, cliente: true })); return null; }
     setGuardando(true);
     try {
-      const fila = filaParaGuardar(d);
       if (cot?.id) {
-        await cotizadorService.guardar(cot.id, fila);
-        const nuevo = await cargarDoc(cot.id);
+        const guardada = await subir();
         if (!silencioso) success('Cotización guardada');
-        return nuevo;
+        return guardada;
       }
-      const creada = await cotizadorService.crear(fila);
+      const creada = await cotizadorService.crear(filaParaGuardar(conPrecioDeHoy(d)));
       if (d.solicitud_id) {
         solicitudesService.getById(d.solicitud_id).then(sol => sol && solicitudesService.vincularCotizacion(sol.id, creada.id, creada.folio, sol.historial)).catch(() => {});
       }
@@ -786,22 +854,22 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   };
   const porGuardar = editable && (sucio || !cot);
 
+  // Se guarda solo a los 20 segundos sin cambios, o al minuto si no paran (entre varios, siempre hay alguien
+  // escribiendo). Entre varios guarda uno: los demás esperan su turno y, al enterarse, ya no les hace falta.
   const [autoguardado, setAutoguardado] = useState<Date | null>(null);
+  const sinGuardarDesde = useRef(0);
   useEffect(() => {
-    if (!editable || !cot?.id || !sucio || guardando || !d.titulo.trim() || !d.cliente_id) return;
-    const t = setTimeout(async () => {
-      const foto = d;
-      const fila = filaParaGuardar(foto);
-      try {
-        await cotizadorService.guardar(cot.id, fila);
-        (fila.items as Linea[]).forEach(l => guardadas.current.add(l.id));
-        setGuardadaHuella(huella(foto));
-        setAutoguardado(new Date());
-      } catch { /* si falla, queda «Guardar cambios» como siempre */ }
-    }, 20000);
+    if (!sucio) { sinGuardarDesde.current = 0; return; }
+    if (!cot?.id || guardando || !d.titulo.trim() || !d.cliente_id) return;
+    sinGuardarDesde.current ||= Date.now();
+    const espera = Math.max(1_000, Math.min(20_000, sinGuardarDesde.current + 60_000 - Date.now())) + vivo.turno * 5_000;
+    const t = setTimeout(() => {
+      sinGuardarDesde.current = 0;
+      subir().then(() => setAutoguardado(new Date())).catch(() => { /* si falla, queda «Guardar cambios» como siempre */ });
+    }, espera);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, sucio, editable, cot?.id, guardando]);
+  }, [d, base, sucio, cot?.id, guardando, vivo.turno]);
 
   // Ctrl+S (⌘S en Mac) guarda la cotización en vez de abrir «Guardar página» del navegador.
   useEffect(() => {
@@ -912,9 +980,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     empresa: empresa?.nombre || 'InnVolt',
   });
 
-  // El mensaje se muestra ya escrito; el enlace se pone al enviar, si la cotización todavía no lo tiene.
-  const mensajeEscrito = (plantilla: string, doc: CotizacionDoc) => {
-    const m = datosMensaje(doc);
+  // El mensaje se muestra ya escrito, con lo que hay en pantalla; el enlace se pone al enviar, si la cotización todavía no lo tiene.
+  const mensajeEscrito = (plantilla: string) => {
+    const m = datosMensaje(editable ? { ...d, total: calc.totales.total } : d);
     return llenarMensaje(plantilla, { ...m, enlace: m.enlace || '{enlace}' });
   };
 
@@ -934,9 +1002,11 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
 
   const enviar = async (canal: Canal, datos: { para: string; telefono: string; mensajeWhatsapp: string; asunto: string; mensajeCorreo: string }) => {
     if (!cot) return;
+    // Entre varios, alguien pudo cambiar algo con esta ventana ya abierta: se envía lo que se está viendo.
+    if (sucio && !(await guardar(true))) return;
     try {
       const envioId = await cotizadorService.enviar(cot.id, canal, canal === 'whatsapp' ? datos.telefono : datos.para || datos.telefono);
-      const doc = await cargarDoc(cot.id);
+      const doc = await recargarParaTodos();
       if (!doc) return;
       const blob = await armarPDF(doc, null);
       try { await cotizadorService.pdfDelEnvio(envioId, blob, doc.id, nombrePDF(doc)); } catch { warning('Quedó enviada, pero no se pudo guardar la copia del PDF.'); }
@@ -983,7 +1053,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo armar el PDF'); }
   };
 
-  const recargar = async () => { if (cot) await cargarDoc(cot.id); setModal(null); };
+  const recargar = async () => { await recargarParaTodos(); setModal(null); };
 
   // ── Plantilla ──
   const elegirPlantilla = async (pid: string) => {
@@ -996,14 +1066,16 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     const aclaraciones = !d.aclaraciones.trim() || deUnaPlantilla ? base : d.aclaraciones;
     const escritos = [d.descripcion_general.trim() && 'la introducción', d.secciones.length && 'las secciones'].filter(Boolean);
     if (escritos.length && !(await confirmar(`Cambiar de plantilla reemplaza ${escritos.join(', ')} por los de «${pl?.nombre || 'Sin plantilla'}». ¿Seguir? (puedes deshacer hasta guardar)`))) return;
-    setDeshacerPlantilla({ texto: `Se usó «${pl?.nombre || 'Sin plantilla'}».`, antes: d });
-    if (!pl) set({ plantilla_id: null, plantilla_version: null, aclaraciones });
-    else set({
+    const trae: Partial<CotizacionDoc> = !pl ? { plantilla_id: null, plantilla_version: null, aclaraciones } : {
       plantilla_id: pl.id, plantilla_version: pl.version, descripcion_general: pl.descripcion || '', aclaraciones,
       que_ve_cliente: pl.que_ve_cliente, titulo_valorizacion: pl.titulo_valorizacion,
-      secciones: ajustes?.usa_presentacion ? pl.secciones || [] : d.secciones,
+      ...(ajustes?.usa_presentacion ? { secciones: pl.secciones || [] } : {}),
       ...(pl.plan_cobro && pl.plan_cobro.length ? { plan_cobro: pl.plan_cobro.map(h => ({ ...h })) } : {}),
-    });
+    };
+    // Deshacer devuelve solo lo que trajo la plantilla: lo demás pudo cambiar (también otra persona).
+    setDeshacerPlantilla({ texto: `Se usó «${pl?.nombre || 'Sin plantilla'}».`,
+      antes: Object.fromEntries((Object.keys(trae) as (keyof CotizacionDoc)[]).map(k => [k, d[k]])) });
+    set(trae);
   };
   const plantillaActual = plantillas.find(p => p.id === d.plantilla_id);
   const versionNueva = editable && plantillaActual && d.plantilla_version && plantillaActual.version > d.plantilla_version ? plantillaActual : null;
@@ -1039,10 +1111,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     if (!asistente) return;
     const { receta, partidaId } = asistente;
     recordadas.current.set(receta.id, resp);
-    const antes = d.items;
     agregarLineas(partidaId, lineas);
     setPartidas(ps => ps.map(p => (p.id === partidaId && !p.nombre.trim() ? { ...p, nombre: receta.nombre } : p)));
-    setRecetaAgregada({ partidaId, nombre: receta.nombre, cuantas: lineas.length, antes, ids: lineas.map(l => l.id) });
+    setRecetaAgregada({ partidaId, nombre: receta.nombre, cuantas: lineas.length, ids: lineas.map(l => l.id) });
     setAsistente(null);
   };
   // «Deshacer» vale mientras la partida siga como quedó.
@@ -1114,6 +1185,19 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
         </div>
         {d.moneda === 'UF' && <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: '6px 0 0' }}>
           {calc.totales.totalClp !== null ? <>En pesos: {formatMonto(calc.totales.totalClp, 'CLP')} (UF {Number(d.valor_uf).toLocaleString('es-CL')})</> : 'Falta el valor de la UF.'}</p>}
+        {cobro.materiales > 0 && (editable || cobro.fuera > 0) && (
+          <div style={{ borderTop: '1px solid var(--border2)', marginTop: 10, paddingTop: 10 }}>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 'var(--fs-md)', color: 'var(--text)', cursor: editable ? 'pointer' : 'default' }}>
+              <input type="checkbox" checked={cobro.que === 'nada'} disabled={!editable} style={{ accentColor: 'var(--y-brand)', width: 16, height: 16, marginTop: 2, flexShrink: 0 }}
+                onChange={e => { const cobrar = !e.target.checked; setItems(items => cobrarMateriales(items, cobrar)); }} />
+              Cobrar solo la mano de obra
+            </label>
+            <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: '4px 0 0' }}>
+              {cobro.fuera === 0 ? 'Los materiales quedan en la lista, con sus cantidades y sin precio.'
+                : <>{cobro.que === 'nada' ? 'Los materiales van' : `${cobro.fuera} de ${cobro.materiales} materiales van`} en la lista, sin precio. No se cobran {formatMonto(cobro.neto, d.moneda)} netos.</>}
+            </p>
+          </div>
+        )}
       </div>
       {puedeCostos && verCostos && <CuadroInterno internos={calc.internos} moneda={d.moneda} />}
       {puedeCostos && verCostos && fase27 && (
@@ -1163,7 +1247,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   }
 
   return (
-    <div className="anim-in" style={editable ? { paddingBottom: 76 } : undefined}>
+    <div className="anim-in" style={editable ? { paddingBottom: 76 } : undefined} onBlur={() => vivo.estoyEn(null)}
+      onFocus={e => vivo.estoyEn(e.target.closest<HTMLElement>('[data-vivo]')?.dataset.vivo ?? null)}>
+      <MarcasEnVivo vivo={vivo} />
       {/* Abajo a la derecha, siempre a mano: el total (en pantallas sin la columna del resumen) y Guardar (y Ctrl+S). */}
       {(editable || d.items.length > 0) && (
         <div className="barra-flotante">
@@ -1203,6 +1289,8 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             {cot ? [cliente?.nombre_cliente, `creada el ${formatDate(cot.created_at)}`, vendedor ? `responsable: ${vendedor.nombre}` : '', cot.origen_id ? 'copia de otra cotización' : ''].filter(Boolean).join(' · ')
               : 'Todavía no tiene N°: lo toma al guardarla por primera vez.'}
           </p>
+          <PersonasEnVivo vivo={vivo} equipo={editable ? usuarios.flatMap(u => (u.id && u.id !== perfil?.id ? [{ id: u.id, nombre: u.nombre }] : [])) : null} onInvitar={invitar}
+            onCopiar={() => { navigator.clipboard?.writeText(location.href); success('Enlace copiado: lo abre quien tenga cuenta en InnVolt'); }} />
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           {cot && <button className="btn btn-ghost" onClick={() => setModal('historial')}><History size={14} /> Historial</button>}
@@ -1236,9 +1324,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           <Link className="btn btn-primary" href={enlaceTrabajo(cot.id)}>Abrir el trabajo <ArrowRight size={14} aria-hidden /></Link>
         </div>
       )}
-      {cot && fase15 && <BannerAprobacion cot={cot} autoriza={autoriza} onCambio={() => cargarDoc(cot.id)} />}
+      {cot && fase15 && <BannerAprobacion cot={cot} autoriza={autoriza} onCambio={recargarParaTodos} />}
       {pedirAprobacion && cot && <PedirAprobacion cotId={cot.id} folio={folioDe(cot.folio)} motivo={pedirAprobacion}
-        onCerrar={() => setPedirAprobacion(null)} onListo={() => { setPedirAprobacion(null); cargarDoc(cot.id); }} />}
+        onCerrar={() => setPedirAprobacion(null)} onListo={() => { setPedirAprobacion(null); recargarParaTodos(); }} />}
       {cot && d.estado !== 'Borrador' && <EstadoActual d={d} envios={envios} equipo={equipo} onAbrir={async p => { const u = await cotizadorService.urlArchivo(p); if (u) abrirVentana(u); }} />}
       {!puedeEditar && <p style={{ fontSize: 'var(--fs-md)', color: 'var(--muted)', marginBottom: 10 }}>Solo lectura: no tienes permiso para editar cotizaciones.</p>}
 
@@ -1246,15 +1334,16 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
         style={{ display: 'grid', gap: 16, gridTemplateColumns: resumenAlLado ? 'minmax(0,1fr) 17rem' : 'minmax(0,1fr)', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
           {/* Título */}
-          <fieldset disabled={!editable} style={{ border: 'none', margin: 0, padding: 0 }}>
+          <fieldset data-vivo="titulo" disabled={!editable} style={{ border: 'none', margin: 0, padding: 0 }}>
             <label htmlFor="cot-titulo" style={etiqueta}>Título de la cotización (lo lee el cliente)</label>
             <input id="cot-titulo" className="input" value={d.titulo} maxLength={200} onChange={e => set({ titulo: e.target.value })}
+              onBlur={() => { if (d.titulo !== d.titulo.trim()) set({ titulo: d.titulo.trim() }); }}
               placeholder="Por ejemplo: Normalización eléctrica, salas de tableros pisos 17, 22 y 23"
               style={{ fontSize: 'var(--fs-lg)', fontWeight: 700, padding: '0.75rem 1rem' }} />
           </fieldset>
 
           {/* Plantilla */}
-          <section className="panel-y" style={{ padding: '0.6rem 1rem', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+          <section data-vivo="plantilla" className="panel-y" style={{ padding: '0.6rem 1rem', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
             <span className="pg-eyebrow" style={{ margin: 0 }}>Plantilla</span>
             <select aria-label="Plantilla" className="input" style={{ maxWidth: 320 }} disabled={!editable} value={d.plantilla_id || ''} onChange={e => elegirPlantilla(e.target.value)}>
               <option value="">Sin plantilla</option>
@@ -1267,7 +1356,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             {deshacerPlantilla && (
               <div style={{ width: '100%', display: 'flex', gap: 10, fontSize: 'var(--fs-md)', background: 'var(--bg3)', borderRadius: 8, padding: '0.4rem 0.7rem' }}>
                 <span style={{ flex: 1 }}>{deshacerPlantilla.texto}</span>
-                <button type="button" onClick={() => { setD(deshacerPlantilla.antes); setDeshacerPlantilla(null); }} style={{ background: 'none', border: 'none', color: 'var(--y)', textDecoration: 'underline', cursor: 'pointer' }}>Deshacer</button>
+                <button type="button" onClick={() => { set(deshacerPlantilla.antes); setDeshacerPlantilla(null); }} style={{ background: 'none', border: 'none', color: 'var(--y)', textDecoration: 'underline', cursor: 'pointer' }}>Deshacer</button>
                 <button type="button" onClick={() => setDeshacerPlantilla(null)} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer' }}>✕</button>
               </div>
             )}
@@ -1282,7 +1371,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           )}
 
           {/* 1. Cliente */}
-          <BloquePlegable id="cot-bloque-cliente" titulo="Cliente" resumen={resumenCliente} abierto={abierto.cliente}
+          <BloquePlegable id="cot-bloque-cliente" vivo="cliente" titulo="Cliente" resumen={resumenCliente} abierto={abierto.cliente}
             onAlternar={() => setAbierto(a => ({ ...a, cliente: !a.cliente }))} marcado={!d.cliente_id && !!cot}>
             <fieldset disabled={!editable} style={{ border: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: 12 }}>
               <div style={{ gridColumn: '1 / -1', position: 'relative' }}>
@@ -1364,7 +1453,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           </BloquePlegable>
 
           {/* 2. Cotización */}
-          <BloquePlegable id="cot-bloque-cotizacion" titulo="Cotización" resumen={resumenCot} abierto={abierto.cotizacion}
+          <BloquePlegable id="cot-bloque-cotizacion" vivo="cotizacion" titulo="Cotización" resumen={resumenCot} abierto={abierto.cotizacion}
             onAlternar={() => setAbierto(a => ({ ...a, cotizacion: !a.cotizacion }))}>
             <fieldset disabled={!editable} style={{ border: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: 12 }}>
               <div>
@@ -1437,10 +1526,10 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           </BloquePlegable>
 
           {/* 3. Introducción */}
-          <BloquePlegable id="cot-bloque-descripcion" titulo="Introducción" resumen={textoPlano(d.descripcion_general).slice(0, 100) || 'Sin introducción'}
+          <BloquePlegable id="cot-bloque-descripcion" vivo="descripcion" titulo="Introducción" resumen={textoPlano(d.descripcion_general).slice(0, 100) || 'Sin introducción'}
             abierto={abierto.descripcion} onAlternar={() => setAbierto(a => ({ ...a, descripcion: !a.descripcion }))}>
             <span style={etiqueta}>Introducción (la lee el cliente al comienzo, antes de la valorización)</span>
-            <EditorFormato valor={d.descripcion_general} editable={editable} onCambiar={t => set({ descripcion_general: t })} alto={130} etiqueta="Introducción"
+            <EditorFormato valor={d.descripcion_general} editable={editable && !vivo.ocupado('descripcion')} onCambiar={t => set({ descripcion_general: t })} alto={130} etiqueta="Introducción"
               ia={{ tipo: 'introduccion', contexto: () => contextoIA(false) }}
               placeholder="De qué trata el trabajo: qué necesita el cliente, qué proponemos y qué resultado tendrá." />
           </BloquePlegable>
@@ -1454,12 +1543,13 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                   : 'Las secciones siguen a la introducción; la valorización empieza en una hoja nueva.'}
                 {!ajustes?.usa_presentacion && ' La presentación está apagada: estas secciones se conservan y se imprimen, pero no se agregan otras.'}
               </p>
-              <EditorSecciones secciones={d.secciones} editable={editable} puedeAgregar={!!ajustes?.usa_presentacion} tituloCot={d.titulo} onCambiar={setSecciones} contextoIA={contextoIA} />
+              <EditorSecciones secciones={d.secciones} editable={editable} puedeAgregar={!!ajustes?.usa_presentacion} tituloCot={d.titulo} onCambiar={setSecciones} contextoIA={contextoIA}
+                ocupada={clave => !!vivo.ocupado(`s:${clave}`)} />
             </BloquePlegable>
           )}
 
           {/* 5. Valorización */}
-          <div id="cot-valorizacion" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '0.4rem 0' }}>
+          <div id="cot-valorizacion" data-vivo="valorizacion" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '0.4rem 0' }}>
             <span style={{ flex: 1, height: 1, background: 'var(--border2)' }} />
             <span className="pg-eyebrow" style={{ margin: 0 }}>Valorización · título en el PDF</span>
             <input aria-label="Título de la valorización" className="input" value={d.titulo_valorizacion || ''} disabled={!editable} maxLength={80} onChange={e => set({ titulo_valorizacion: e.target.value })}
@@ -1478,6 +1568,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
               <TarjetaPartida key={p.id} partida={p} indice={i} total={d.partidas.length} lineas={d.items.filter(l => l.partidaId === p.id)}
                 calc={calc} moneda={d.moneda} valorUf={d.valor_uf} queVe={d.que_ve_cliente} verCostos={puedeCostos && verCostos} editable={editable}
                 catalogo={catalogo} recetas={recetas} partidas={d.partidas} recienCreada={recienCreada === p.id} descuentoMax={descuentoMax}
+                descripcionOcupada={!!vivo.ocupado(`p:${p.id}:descripcion`)}
                 recetaAgregada={recetaAgregada?.partidaId === p.id ? recetaAgregada : null}
                 lineaAcc={lineaAcc} contextoIA={() => [d.titulo.trim() && `Cotización: ${d.titulo.trim()}`, cliente && `Cliente: ${cliente.empresa || cliente.nombre_cliente}`].filter(Boolean).join('\n')}
                 acciones={{
@@ -1489,8 +1580,13 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                     setD(x => ({ ...x, partidas: x.partidas.filter(y => y.id !== p.id), items: x.items.filter(l => l.partidaId !== p.id) }));
                   },
                   onMover: dir => setPartidas(ps => {
-                    const j = i + dir; if (j < 0 || j >= ps.length) return ps;
-                    const out = [...ps]; [out[i], out[j]] = [out[j], out[i]]; return out;
+                    const de = ps.findIndex(x => x.id === p.id), a = de + dir;
+                    if (de < 0 || a < 0 || a >= ps.length) return ps;
+                    const out = [...ps]; [out[de], out[a]] = [out[a], out[de]]; return out;
+                  }),
+                  onCobrarMateriales: cobrar => setItems(items => {
+                    const suyas = new Map(cobrarMateriales(items.filter(l => l.partidaId === p.id), cobrar).map(l => [l.id, l]));
+                    return items.map(l => suyas.get(l.id) ?? l);
                   }),
                   onAgregarDebajo: t => agregarPartida(t, p.id),
                   onArticulo: (a, n) => agregarArticulo(p, a, n),
@@ -1505,7 +1601,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
                     setRecetaNuevaPara(p.id);
                   },
                   onCargo: (texto, cargo) => agregarCargo(p.id, texto, cargo),
-                  onDeshacerReceta: () => { if (recetaAgregada) { setItems(() => recetaAgregada.antes); setRecetaAgregada(null); } },
+                  onDeshacerReceta: () => { if (recetaAgregada) { setItems(items => items.filter(l => !recetaAgregada.ids.includes(l.id))); setRecetaAgregada(null); } },
                   onTraslado: () => setTrasladoPara(p.id),
                   onManoObra: () => setManoObraPara(p.id),
                   onTrabajoHH: puede('hh.ver') || puede('hh.configurar') ? () => setTrabajoHHPara(p.id) : undefined,
@@ -1546,10 +1642,10 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           </section>
 
           {/* 7. Aclaraciones */}
-          <BloquePlegable id="cot-bloque-aclaraciones" titulo="Aclaraciones y garantías" resumen={textoPlano(d.aclaraciones).slice(0, 100) || 'Sin aclaraciones'}
+          <BloquePlegable id="cot-bloque-aclaraciones" vivo="aclaraciones" titulo="Aclaraciones y garantías" resumen={textoPlano(d.aclaraciones).slice(0, 100) || 'Sin aclaraciones'}
             abierto={abierto.aclaraciones} onAlternar={() => setAbierto(a => ({ ...a, aclaraciones: !a.aclaraciones }))}>
             <span style={etiqueta}>Aclaraciones y garantías (las lee el cliente al final, antes de la firma)</span>
-            <EditorFormato valor={d.aclaraciones} editable={editable} onCambiar={t => set({ aclaraciones: t })} alto={170} etiqueta="Aclaraciones y garantías"
+            <EditorFormato valor={d.aclaraciones} editable={editable && !vivo.ocupado('aclaraciones')} onCambiar={t => set({ aclaraciones: t })} alto={170} etiqueta="Aclaraciones y garantías"
               ia={{ tipo: 'aclaraciones', contexto: () => contextoIA() }}
               placeholder="La garantía de los equipos y de la mano de obra, lo que no incluye, los horarios, la forma de pago." />
             {editable && <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', margin: '6px 0 0' }}>
@@ -1567,7 +1663,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           tituloInicial={d.titulo} tipoInicial={d.tipo_trabajo} onCerrar={() => setModal(null)}
           onCrear={rr => {
             setD(x => ({ ...x, titulo: x.titulo || rr.titulo, tipo_trabajo: x.tipo_trabajo || rr.tipo_trabajo,
-              partidas: [...x.partidas, ...rr.partidas], items: [...x.items, ...rr.items] }));
+              partidas: [...x.partidas, ...rr.partidas], items: [...x.items, ...comoSeCobra(rr.items, x.items)] }));
             setModal(null);
             success('Partidas creadas: ajústalas como cualquier otra');
           }} />
@@ -1577,9 +1673,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {(modal === 'revisar' || modal === 'reenviar') && cot && (
         <RevisarYEnviar avisos={modal === 'reenviar' ? [] : avisos} reenvio={modal === 'reenviar'}
           para={contacto?.email || cliente?.email || ''} telefono={contacto?.telefono || cliente?.telefono || ''}
-          mensajeWhatsapp={mensajeEscrito(ajustes?.mensaje_whatsapp || 'Hola {cliente}, te envío la cotización {numero}: {titulo}, por {total}. Puedes verla y aceptarla aquí: {enlace}', cot)}
-          asunto={mensajeEscrito(ajustes?.asunto_correo || 'Cotización {numero} · {empresa}', cot)}
-          mensajeCorreo={mensajeEscrito(ajustes?.mensaje_correo || 'Hola {cliente}:\n\nTe envío la cotización {numero}: {titulo}, por {total}. Puedes verla y responder aquí: {enlace}\n\n{vendedor}', cot)}
+          mensajeWhatsapp={mensajeEscrito(ajustes?.mensaje_whatsapp || 'Hola {cliente}, te envío la cotización {numero}: {titulo}, por {total}. Puedes verla y aceptarla aquí: {enlace}')}
+          asunto={mensajeEscrito(ajustes?.asunto_correo || 'Cotización {numero} · {empresa}')}
+          mensajeCorreo={mensajeEscrito(ajustes?.mensaje_correo || 'Hola {cliente}:\n\nTe envío la cotización {numero}: {titulo}, por {total}. Puedes verla y responder aquí: {enlace}\n\n{vendedor}')}
           onIrA={irA} onCerrar={() => setModal(null)} onEnviar={enviar} />
       )}
       {modal === 'aprobar' && cot && <AprobarModal cot={d} vencida={vencida} plan={planDe(d)} onCerrar={() => setModal(null)} onListo={() => { success('Aprobada: nació su orden de trabajo'); recargar(); }} />}
@@ -1695,9 +1791,11 @@ function EstadoActual({ d, envios, equipo, onAbrir }: { d: CotizacionDoc; envios
   );
 }
 
-function EditorSecciones({ secciones, editable, puedeAgregar, tituloCot, onCambiar, contextoIA }: {
+function EditorSecciones({ secciones, editable, puedeAgregar, tituloCot, onCambiar, contextoIA, ocupada }: {
   secciones: Seccion[]; editable: boolean; puedeAgregar: boolean; tituloCot: string; onCambiar: (f: (s: Seccion[]) => Seccion[]) => void;
   contextoIA?: () => string;
+  /** Otra persona está escribiendo esa sección (en vivo): su texto espera. */
+  ocupada: (clave: string) => boolean;
 }) {
   const cambiar = (clave: string, patch: Partial<Seccion>) => onCambiar(ss => ss.map(s => (s.clave === clave ? { ...s, ...patch } : s)));
   const mover = (i: number, dir: -1 | 1) => onCambiar(ss => {
@@ -1709,7 +1807,7 @@ function EditorSecciones({ secciones, editable, puedeAgregar, tituloCot, onCambi
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {secciones.map((s, i) => (
-        <div key={s.clave} style={{ border: '1px solid var(--border2)', borderRadius: 10, padding: '0.7rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div key={s.clave} data-vivo={`s:${s.clave}`} style={{ border: '1px solid var(--border2)', borderRadius: 10, padding: '0.7rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <span className="badge" style={{ background: 'var(--bg3)', color: 'var(--muted)' }}>{s.tipo === 'portada' ? 'Portada' : `Sección ${conPortada ? i : i + 1}`}</span>
             <input aria-label="Título de la sección" className="input" disabled={!editable} value={s.titulo} onChange={e => cambiar(s.clave, { titulo: e.target.value })}
@@ -1721,7 +1819,7 @@ function EditorSecciones({ secciones, editable, puedeAgregar, tituloCot, onCambi
             {editable && <button type="button" className="btn btn-ghost btn-xs" onClick={() => onCambiar(ss => ss.filter(x => x.clave !== s.clave))} aria-label="Quitar">✕</button>}
           </div>
           {s.tipo === 'portada' && <input aria-label="Subtítulo de la portada" className="input" disabled={!editable} value={s.subtitulo || ''} onChange={e => cambiar(s.clave, { subtitulo: e.target.value })} placeholder="Subtítulo (opcional)" />}
-          <EditorFormato valor={s.texto} editable={editable} onCambiar={t => cambiar(s.clave, { texto: t })} alto={s.tipo === 'portada' ? 60 : 100}
+          <EditorFormato valor={s.texto} editable={editable && !ocupada(s.clave)} onCambiar={t => cambiar(s.clave, { texto: t })} alto={s.tipo === 'portada' ? 60 : 100}
             etiqueta={s.titulo || 'Texto de la sección'}
             ia={{ tipo: s.tipo === 'portada' ? 'portada' : 'presentacion',
               contexto: () => [s.tipo !== 'portada' && `Sección: ${s.titulo || 'sin título'}`, s.tipo === 'portada' && s.subtitulo && `Subtítulo de la portada: ${s.subtitulo}`, contextoIA?.()].filter(Boolean).join('\n') }}

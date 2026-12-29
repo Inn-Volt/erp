@@ -6,7 +6,7 @@
  */
 
 import { IVA, type CotizacionDoc, type Linea, type PartidaCot } from './tipos';
-import type { Resultado } from './calculo';
+import { sinCobro, type Resultado } from './calculo';
 import { TIPOS } from './utilidad';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -52,6 +52,11 @@ export function materialesConsolidados(lineas: Linea[], partidas: PartidaCot[]):
   }
   return [...mapa.values()];
 }
+
+/** Los materiales que no se cobran, sumados: la lista que lee el cliente, con cantidades y sin precios. */
+export const materialesSinCobro = (lineas: Linea[], partidas: PartidaCot[]) => materialesConsolidados(lineas.filter(sinCobro), partidas);
+export const TITULO_SIN_COBRO = 'Materiales no incluidos en el valor';
+export const NOTA_SIN_COBRO = 'Son necesarios para el trabajo, pero esta cotización no los cobra: los aporta el cliente o se acuerdan aparte.';
 
 // ── La cotización como Excel ──
 const TIPO_NOMBRE = Object.fromEntries(TIPOS.map(t => [t.clave, t.nombre])) as Record<string, string>;
@@ -107,6 +112,7 @@ export function hojasExcel(doc: Pick<CotizacionDoc, 'titulo' | 'descripcion_gene
         'Subtotal': c?.subtotal ?? 0,
         'Total neto': c?.neto ?? 0,
         'Lleva IVA': (l.iva ?? IVA) === 0 ? 'No (exento)' : 'Sí',
+        'Se cobra': sinCobro(l) ? 'No (solo en la lista)' : 'Sí',
         'Tipo de partida': g.p ? TIPO_PARTIDA[g.p.tipo || 'instalacion'] : '',
         'Desc. partida %': i === 0 && g.p && g.p.tipo !== 'cargo' ? Number(g.p.descuento) || '' : '',
       });

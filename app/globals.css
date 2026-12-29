@@ -122,6 +122,8 @@
   --danger-soft:  rgba(229,72,77,0.10);
   --success-soft: rgba(18,161,80,0.10);
   --info-soft:    rgba(58,109,240,0.10);
+  /* Cada persona en una cotización en vivo: con letra blanca encima, en claro y en oscuro. */
+  --vivo-0: #2f5fd8; --vivo-1: #be185d; --vivo-2: #0f766e; --vivo-3: #7c3aed; --vivo-4: #a14408;
   --purple-soft:  rgba(122,90,240,0.10);
 
   /* Tipografías de la marca (las del sitio), auto-hospedadas por next/font (ver app/layout.tsx) */

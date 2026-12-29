@@ -1,0 +1,10 @@
+/* Quiénes tienen abierta la cotización (el color de cada persona, --vivo-0…, está en globals.css). */
+.quienes { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.estado { display: inline-flex; align-items: center; gap: 6px; }
+.estado:empty { margin-right: -8px; }
+.punto { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+.persona { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: var(--fs-xs); font-weight: 700; }
+.persona + .persona { margin-left: -10px; box-shadow: 0 0 0 2px var(--bg); }
+.texto { font-size: var(--fs-sm); color: var(--muted); }
+.texto b { color: var(--text); }
+.ayuda { margin: 0; padding: 0.6rem 0.85rem; font-size: var(--fs-xs); color: var(--muted); border-bottom: 1px solid var(--border2); }

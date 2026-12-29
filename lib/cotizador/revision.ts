@@ -5,7 +5,7 @@
 
 import type { Cliente } from '@/types';
 import type { CotizacionDoc } from './tipos';
-import type { Resultado } from './calculo';
+import { cobroDeMateriales, sinCobro, type Resultado } from './calculo';
 import { revisarPlan } from './planCobro';
 import { textoSemaforo, type Rentabilidad } from './rentabilidad';
 import { pesos } from '@/lib/pesos';
@@ -27,7 +27,11 @@ export function revisar(doc: CotizacionDoc, r: Resultado, cliente: Cliente | nul
   const a: Aviso[] = [];
   const lineas = doc.items || [];
   if (!lineas.length) a.push({ nivel: 'rojo', texto: 'La cotización no tiene ninguna línea.', ir: 'cot-presupuesto' });
-  if (lineas.length && !(r.totales.total > 0)) a.push({ nivel: 'rojo', texto: 'El total da $0.', ir: 'cot-presupuesto' });
+  const cobro = cobroDeMateriales(lineas, doc.moneda);
+  if (lineas.length && !(r.totales.total > 0)) a.push({ nivel: 'rojo', ir: 'cot-presupuesto',
+    texto: cobro.fuera ? 'El total da $0: los materiales no se cobran y falta la mano de obra.' : 'El total da $0.' });
+  else if (cobro.fuera) a.push({ nivel: 'ambar', ir: 'cot-presupuesto', texto: `${cobro.que === 'nada' ? 'Se cobra solo la mano de obra' : 'Hay materiales que no se cobran'}: ${
+    cobro.fuera === 1 ? '1 material va en la lista, sin precio' : `${cobro.fuera} materiales van en la lista, sin precio`}.` });
   if (doc.moneda === 'UF' && !(Number(doc.valor_uf) > 0)) a.push({ nivel: 'rojo', texto: 'Está en UF y falta el valor de la UF.', ir: 'cot-bloque-cotizacion' });
   if (doc.valida_hasta_a_mano && doc.valida_hasta && doc.valida_hasta < extra.hoy) a.push({ nivel: 'rojo', texto: 'La «válida hasta» escrita a mano ya pasó.', ir: 'cot-bloque-cotizacion' });
   if (!cliente) a.push({ nivel: 'rojo', texto: 'Falta el cliente.', ir: 'cot-bloque-cliente' });
@@ -42,6 +46,7 @@ export function revisar(doc: CotizacionDoc, r: Resultado, cliente: Cliente | nul
     const c = r.lineas.get(l.id);
     const nombre = l.descripcion?.trim() || 'Una línea sin descripción';
     if (!l.descripcion?.trim()) a.push({ nivel: 'ambar', texto: 'Una línea no tiene descripción.', ir: `cot-partida-${l.partidaId}` });
+    if (sinCobro(l)) continue;   // va en la lista, sin precio: no hay nada que revisarle
     // Una línea en $0 (sin precio o con 100 % de descuento) no sale: o se le pone precio o se quita.
     if (c && !(c.neto > 0)) a.push({ nivel: 'rojo', texto: `«${nombre}» sale en $0${c.precio > 0 ? ' (100 % de descuento)' : ''}: ponle precio o quítala.`, ir: `cot-partida-${l.partidaId}` });
     // Bajo el costo con todos los descuentos (el de la línea y el de su partida): se envía solo confirmándolo.
@@ -74,8 +79,9 @@ export function revisar(doc: CotizacionDoc, r: Resultado, cliente: Cliente | nul
   }
   // Fase 28: con la facturación activa, lo exento de IVA se confirma (como IV-0080, exenta porque no se facturaba).
   if (extra.facturacionActiva) {
-    const exentas = lineas.filter(l => !l.cargo && Number(l.iva) === 0);
-    if (exentas.length) a.push({ nivel: 'ambar', ir: 'cot-presupuesto', texto: exentas.length === lineas.length
+    const cobradas = lineas.filter(l => !sinCobro(l));
+    const exentas = cobradas.filter(l => !l.cargo && Number(l.iva) === 0);
+    if (exentas.length) a.push({ nivel: 'ambar', ir: 'cot-presupuesto', texto: exentas.length === cobradas.length
       ? 'Toda la cotización va exenta de IVA y la facturación está activa: ¿de verdad es exenta?'
       : `${exentas.length} línea${exentas.length === 1 ? '' : 's'} exenta${exentas.length === 1 ? '' : 's'} de IVA y la facturación está activa: ¿de verdad ${exentas.length === 1 ? 'es exenta' : 'son exentas'}?` });
   }

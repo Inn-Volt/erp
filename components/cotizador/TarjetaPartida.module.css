@@ -39,6 +39,9 @@
   .fila > :empty, .fila > [data-celda][data-igual] { display: none; }
 }
 
+/* Un material que no se cobra: se lee, pero se nota que no suma. */
+.sinCobro > [data-celda]:not([data-celda="Cantidad"]) { opacity: 0.6; }
+
 /* Horas propias o externas (fase 27): en una sola fila, del alto de los demás campos. */
 .recurso { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; padding-left: 4px; }
 .recursoSelect { width: auto; min-width: 160px; padding: 0.35rem 0.5rem; font-size: var(--fs-sm); }

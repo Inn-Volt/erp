@@ -53,6 +53,8 @@ export interface CotizacionItem {
   precio: number;         // precio venta unitario NETO (calculado)
   iva: number;            // % IVA aplicado a este ítem (ej. 19 = 19%)
   descuento?: number;     // % descuento sobre el precio de venta de esta línea
+  /** Un material que no se cobra: sigue en la lista con su cantidad, pero fuera del total (lib/cotizador/calculo.ts). */
+  sinCobro?: boolean;
 
   // ── Partidas de proyecto (agrupación comercial, opcional) ──
   /** Partida a la que pertenece este ítem. Sin esto es un "ítem suelto" (comportamiento clásico). */
