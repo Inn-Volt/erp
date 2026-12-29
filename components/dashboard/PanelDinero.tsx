@@ -13,6 +13,7 @@
 
 import { useEffect, useState } from 'react';
 import { Bloque, Cifra, Cifras } from '@/components/Piezas';
+import { sinFactura } from '@/lib/facturaGasto';
 import { supabase } from '@/lib/supabase';
 import { leerTodo } from '@/lib/leerTodo';
 import { finDeMes, mesDe } from '@/lib/meses';
@@ -52,7 +53,7 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
     (async () => {
       const [pf, gastos, compras, comprasImpagas, res, ajustes] = await Promise.all([
         verCobros ? leerTodo((a, b) => supabase.from('por_facturar').select('etapa, monto, monto_pagado, fecha_pago, fecha_factura, vencimiento, created_at').order('id').range(a, b)) : Promise.resolve({ data: null }),
-        verCostos ? supabase.from('gastos').select('monto').gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazado') : Promise.resolve({ data: null }),
+        verCostos ? supabase.from('gastos').select('*').gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazado') : Promise.resolve({ data: null }),
         supabase.from('compras').select('tipo_doc, neto, exento, total').gte('fecha', desde).lte('fecha', hasta),
         supabase.from('compras').select('total, vencimiento').eq('pagada', false).neq('tipo_doc', 'nota_credito'),
         verCostos ? leerTodo((a, b) => supabase.from('cotizacion_resultado').select('*').order('cotizacion_id').range(a, b)) : Promise.resolve({ data: null }),
@@ -129,7 +130,7 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
 
       setD({
         ...cobros, minimo,
-        gastosMes: ((gastos.data || []) as { monto: number }[]).reduce((s, g) => s + Number(g.monto), 0),
+        gastosMes: sinFactura((gastos.data || []) as { monto: number; compra_id?: string | null }[]).reduce((s, g) => s + Number(g.monto), 0),
         comprasMes: compras.error ? null : ((compras.data || []) as { tipo_doc: string; neto: number; exento: number; total: number }[]).reduce((s, c) => s + costoCompra(c), 0),
         sale30: comprasImpagas.error ? null : ((comprasImpagas.data || []) as { total: number; vencimiento: string | null }[])
           .filter(c => !c.vencimiento || c.vencimiento <= en30).reduce((s, c) => s + Number(c.total), 0) + gastosFijos,

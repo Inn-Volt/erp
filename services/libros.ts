@@ -6,6 +6,7 @@
 
 import { supabase } from '@/lib/supabase';
 import { desglosarCobro, f29Estimado, ivaDelMes, type Desglose } from '@/lib/contabilidad';
+import { sinFactura } from '@/lib/facturaGasto';
 import { signoDoc, TIPOS_DOC } from '@/lib/facturacion';
 import { cobranzaService, type AjustesCobranza } from '@/services/cobranza';
 import { comprasService, tipoDoc, type Compra } from '@/services/compras';
@@ -60,13 +61,13 @@ async function ventas(desde: string, hasta: string): Promise<{ filas: VentaLibro
 export async function cargarLibros({ desde, hasta, verCompras }: { desde: string; hasta: string; verCompras: boolean }): Promise<Libros> {
   const [v, compras, g, mo, ajustes] = await Promise.all([
     ventas(desde, hasta), verCompras ? comprasService.listar({ desde, hasta }) : [],
-    supabase.from('gastos').select('monto').gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazado'),
+    supabase.from('gastos').select('*').gte('fecha', desde).lte('fecha', hasta).neq('estado', 'rechazado'),
     supabase.from('mano_obra').select('costo, monto_liquido').eq('honorarios', true).gte('fecha', desde).lte('fecha', hasta),
     cobranzaService.ajustes(),
   ]);
   return {
     ventas: v.filas, porDocumentos: v.porDocumentos, compras, sinCompras: !verCompras, ajustes,
-    gastos: ((g.data || []) as { monto: number }[]).reduce((s, x) => s + Number(x.monto), 0),
+    gastos: sinFactura((g.data || []) as { monto: number; compra_id?: string | null }[]).reduce((s, x) => s + Number(x.monto), 0),
     retenciones: mo.error ? null : ((mo.data || []) as { costo: number; monto_liquido: number | null }[]).reduce((s, x) => s + Math.max(Number(x.costo) - Number(x.monto_liquido ?? x.costo), 0), 0),
   };
 }

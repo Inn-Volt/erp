@@ -13,6 +13,7 @@ import { mesDe, moverMes } from '@/lib/meses';
 import { indicadoresDelDia } from '@/hooks/useValoresDia';
 import { cobranzaService, ivaRatio, planDeTrabajo, totalPesos } from '@/services/cobranza';
 import { comprasService, tipoDoc } from '@/services/compras';
+import { sinFactura } from '@/lib/facturaGasto';
 import { costosEmpresaService } from '@/services/costosEmpresa';
 import { documentosService } from '@/services/documentosVenta';
 import { manoObraService } from '@/services/manoObra';
@@ -58,7 +59,7 @@ export const finanzasService = {
       cobranzaService.trabajos(), verCobranza ? cobranzaService.abonos() : [], cobranzaService.ajustes(),
       porDocumentos ? documentosService.listar({ desde }) : [],
       verCompras ? comprasService.listar({ desde }) : [],
-      leerTodo<{ id: string; cotizacion_id: string | null; fecha: string; monto: number }>((a, b) => supabase.from('gastos').select('id, cotizacion_id, fecha, monto').gte('fecha', desde).neq('estado', 'rechazado').order('fecha').order('id').range(a, b)),
+      leerTodo<{ id: string; cotizacion_id: string | null; fecha: string; monto: number; compra_id?: string | null }>((a, b) => supabase.from('gastos').select('*').gte('fecha', desde).neq('estado', 'rechazado').order('fecha').order('id').range(a, b)),
       leerTodo<{ id: string; cotizacion_id: string | null; fecha: string; nombre: string; costo: number; monto_liquido: number | null; pagado: boolean }>((a, b) =>
         supabase.from('mano_obra').select('id, cotizacion_id, fecha, nombre, costo, monto_liquido, pagado').neq('tipo', 'interno').gte('fecha', desde).order('fecha').order('id').range(a, b)),
       manoObraService.equipo(), remuneracionesService.parametros(), costosEmpresaService.parametros(), indicadoresDelDia(),
@@ -81,7 +82,7 @@ export const finanzasService = {
           return { id: c.id, cotizacion_id: c.cotizacion_id, fecha: c.fecha, nombre: c.proveedor_nombre, detalle: [`${t.nombre}${c.folio ? ` ${c.folio}` : ''}`, c.descripcion || c.categoria].filter(Boolean).join(' · '),
             neto: num(c.neto) + num(c.exento), iva: num(c.iva), total: num(c.total), signo: c.tipo_doc === 'nota_credito' ? -1 as const : 1 as const, credito: t.conIva, pagada: c.pagada, vencimiento: c.vencimiento };
         }),
-        gastos: gastos.data.map(g => ({ ...g, monto: num(g.monto) })),
+        gastos: sinFactura(gastos.data).map(g => ({ id: g.id, cotizacion_id: g.cotizacion_id, fecha: g.fecha, monto: num(g.monto) })),
         externos: externos.data.map(e => {
           const liquido = num(e.monto_liquido ?? e.costo);
           return { id: e.id, cotizacion_id: e.cotizacion_id, fecha: e.fecha, nombre: e.nombre, liquido, retencion: Math.max(num(e.costo) - liquido, 0), pagado: e.pagado };

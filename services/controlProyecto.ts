@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import {
   opcionesDePartida, type CobroCP, type CompraCP, type DocumentoLineaCP, type FlujoPlan, type GastoCP, type HoraCP, type ManoObraCP, type PartidaOpcion,
 } from '@/lib/controlProyecto';
+import { sinFactura } from '@/lib/facturaGasto';
 import { anteproyectoService, type LineaPresupuestoBD } from '@/services/anteproyecto';
 import { cobranzaService } from '@/services/cobranza';
 import type { HitoCobro, Linea, Moneda, PartidaCot } from '@/lib/cotizador/tipos';
@@ -49,7 +50,7 @@ export const controlProyectoService = {
       supabase.from('cotizaciones')
         .select('id, folio, titulo, items, partidas, moneda, valor_uf, total, total_clp, plan_cobro, flujo_plan, trabajo_inicio, aceptada_at, trabajo_estado')
         .eq('id', cotId).single(),
-      supabase.from('gastos').select('id, fecha, monto, categoria, descripcion, estado, partida_id, usuario_id').eq('cotizacion_id', cotId),
+      supabase.from('gastos').select('*').eq('cotizacion_id', cotId),
       supabase.from('compras')
         .select('id, fecha, tipo_doc, folio, proveedor_nombre, proveedor_rut, neto, exento, iva, total, pagada, fecha_pago, partida_id, tipo_costo, descripcion')
         .eq('cotizacion_id', cotId),
@@ -63,8 +64,11 @@ export const controlProyectoService = {
     ]);
     for (const r of [c, g, k, m, h]) lanzar(r.error);
     // Sin permiso para ver compras o mano de obra, la base no devuelve filas: igual que cotizacion_resultado.
-    const gastos = (g.data || []) as GastoCP[], compras = (k.data || []) as CompraCP[];
-    const lineas = await anteproyectoService.lineasDeDocumentos(compras.map(x => x.id), gastos.map(x => x.id));
+    // Un gasto rendido con factura cuenta como su compra (fase 45): su detalle también.
+    const rendidos = (g.data || []) as (GastoCP & { compra_id?: string | null })[], compras = (k.data || []) as CompraCP[];
+    const gastos = sinFactura(rendidos), compraDe = new Map(rendidos.filter(x => x.compra_id).map(x => [x.id, x.compra_id!]));
+    const lineas = (await anteproyectoService.lineasDeDocumentos(compras.map(x => x.id), rendidos.map(x => x.id)))
+      .map(l => (l.gasto_id && compraDe.has(l.gasto_id) ? { ...l, compra_id: compraDe.get(l.gasto_id)!, gasto_id: null } : l));
     const manoObra = ((m.data || []) as ManoObraCP[]).map(x => ({
       ...x, horas: x.horas === null ? null : Number(x.horas), jornadas: x.jornadas === null || x.jornadas === undefined ? null : Number(x.jornadas),
       monto_liquido: x.monto_liquido === null ? null : Number(x.monto_liquido), costo: Number(x.costo),

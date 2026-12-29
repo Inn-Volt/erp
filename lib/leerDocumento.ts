@@ -23,6 +23,8 @@ export interface LecturaDocumento {
   leidos: (keyof DocumentoLeido)[];
   /** Lo que hay que revisar: RUT que no calza, montos que no suman el total. */
   avisos: string[];
+  /** A nombre de quién está (vacío si no aparece): una factura a otro RUT no sirve para el IVA. */
+  receptor_rut?: string;
 }
 
 /** Lo más grande que se manda a leer (la foto se achica antes en el navegador). */
@@ -37,6 +39,7 @@ export const ESQUEMA_DOCUMENTO: GeminiSchema = {
     fecha: { type: 'STRING', description: 'Fecha de emisión en formato AAAA-MM-DD' },
     proveedor_nombre: { type: 'STRING', description: 'Razón social de quien emite el documento' },
     proveedor_rut: { type: 'STRING', description: 'RUT de quien emite el documento, ej. 76.123.456-7' },
+    receptor_rut: { type: 'STRING', description: 'RUT del cliente a quien se emite el documento (vacío si no aparece)' },
     neto: { type: 'NUMBER', description: 'Monto neto en pesos (0 si no aparece)' },
     iva: { type: 'NUMBER', description: 'IVA en pesos (0 si no aparece)' },
     exento: { type: 'NUMBER', description: 'Monto exento en pesos (0 si no aparece)' },
@@ -62,7 +65,7 @@ export const ESQUEMA_DOCUMENTO: GeminiSchema = {
 export const INSTRUCCIONES_DOCUMENTO = `Lees documentos tributarios chilenos (facturas, facturas exentas, boletas, notas de crédito) de fotos o PDF.
 Devuelve los datos tal como aparecen en el documento, sin inventar:
 - tipo_doc: factura, factura_exenta, boleta, nota_credito u otro (voucher, guía, cotización…).
-- proveedor: quien EMITE el documento (el de arriba, con su RUT), no el cliente.
+- proveedor: quien EMITE el documento (el de arriba, con su RUT), no el cliente. receptor_rut: el RUT del cliente («Señor(es)»), si aparece.
 - Montos en pesos chilenos como números enteros (el punto separa miles: 1.234.567 = 1234567).
 - Si un dato no aparece o no se lee, deja el texto vacío o el número en 0.
 - descripcion: un resumen corto de lo comprado (máximo 80 caracteres).
@@ -146,5 +149,5 @@ export function normalizarDocumento(raw: unknown): LecturaDocumento {
     const v = doc[k];
     return k === 'tipo_doc' ? r.tipo_doc !== undefined && r.tipo_doc !== '' : Array.isArray(v) ? v.length > 0 : typeof v === 'number' ? v > 0 : !!v;
   });
-  return { doc, leidos, avisos };
+  return { doc, leidos, avisos, receptor_rut: texto(r.receptor_rut, 20) };
 }

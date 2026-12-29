@@ -9,6 +9,7 @@
 
 import { supabase } from '@/lib/supabase';
 import { comprimirImagen, pathNuevo } from '@/services/fotos';
+import type { FacturaGasto } from '@/lib/facturaGasto';
 import { faseAplicada } from '@/lib/fases';
 import { columnasDestino } from '@/lib/destinoGasto';
 
@@ -119,6 +120,8 @@ export interface Gasto {
   informe_id?: string | null; tarea_id?: string | null;
   /** Fase 20: de qué partida de la cotización es (vacío = «Sin partida»). */
   partida_id?: string | null;
+  /** Fase 45: lo de la factura y la compra que la base creó con ella (así cuenta en el trabajo y en el IVA). */
+  factura?: FacturaGasto | null; compra_id?: string | null;
   ordenes_trabajo?: { folio: number } | null;
   cotizaciones?: { folio: number; titulo: string | null } | null;
   proyectos?: { folio: number; nombre: string } | null;
