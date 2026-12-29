@@ -39,6 +39,14 @@ export async function comprimirImagen(file: Blob, maxLado = MAX_LADO): Promise<B
   }
 }
 
+/** Una imagen como texto, para ponerla en un PDF. */
+export const aDataUri = (b: Blob) => new Promise<string>((ok, mal) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result as string);
+  r.onerror = () => mal(r.error);
+  r.readAsDataURL(b);
+});
+
 /** Un nombre nuevo para una foto en esa carpeta. */
 export const pathNuevo = (carpeta: string, ext = 'jpg') => `${carpeta}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
 

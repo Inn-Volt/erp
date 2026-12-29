@@ -51,6 +51,8 @@ const MARCAS: Record<number, () => Promise<boolean>> = {
   42: async () => !(await supabase.from('ajustes_cotizacion').select('trabajos_fuera').limit(1)).error,
   // Fase 43 (supabase_fase43_en_vivo.sql): una cotización entre varios, en vivo.
   43: async () => !(await supabase.rpc('es_canal_de_cotizacion', { p_canal: '' })).error,
+  // Fase 44 (supabase_fase44_gastos_informe_tarea.sql): un gasto se rinde también en un informe o una tarea.
+  44: async () => !(await supabase.from('gastos').select('informe_id, tarea_id').limit(1)).error,
 };
 
 const cache = new Map<number, Promise<boolean>>();

@@ -15,6 +15,8 @@ import FaltaSQL from '@/components/FaltaSQL';
 import { faltaFase2, folioOT, otService, tareasService, type OrdenTrabajo, type Tarea } from '@/services/operacion';
 import { vendedoresService } from '@/services/vendedores';
 import AvancesTarea from '@/components/AvancesTarea';
+import GastosDe from '@/components/gastos/GastosDe';
+import { useFase } from '@/lib/fases';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatDate } from '@/utils';
@@ -85,6 +87,8 @@ export default function TareasPage() {
   const [verHechas, setVerHechas] = useState(false);
   const [nueva, setNueva] = useState(false);
   const [abierta, setAbierta] = useState<string | null>(null);
+  // Fase 44: un gasto se rinde también en una tarea.
+  const conGastos = useFase(44);
 
   const cargar = useCallback(async () => {
     try {
@@ -159,9 +163,12 @@ export default function TareasPage() {
                     {t.ot_id && <Link href={`/ordenes/${t.ot_id}`}>{folioOT(t.ordenes_trabajo?.folio)}</Link>}
                     {t.clientes?.nombre_cliente && <span>{t.clientes.nombre_cliente}</span>}
                     <button type="button" onClick={() => setAbierta(abierta === t.id ? null : t.id)} style={{ background: 'none', border: 'none', color: 'var(--y)', cursor: 'pointer', fontSize: 'var(--fs-xs)', padding: '6px 4px', margin: '-6px -4px' }}>
-                      {abierta === t.id ? 'Ocultar avances' : 'Avances'}</button>
+                      {abierta === t.id ? 'Ocultar' : conGastos ? 'Avances y gastos' : 'Avances'}</button>
                   </span>
-                  {abierta === t.id && <AvancesTarea tareaId={t.id} equipo={equipo} />}
+                  {abierta === t.id && <>
+                    <AvancesTarea tareaId={t.id} equipo={equipo} />
+                    {conGastos && <div className="mt-2.5"><GastosDe destino={{ valor: `tar:${t.id}`, etiqueta: t.titulo, grupo: 'Tareas' }} /></div>}
+                  </>}
                 </span>
               </div>
             );

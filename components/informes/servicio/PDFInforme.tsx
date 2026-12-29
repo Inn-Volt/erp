@@ -6,7 +6,7 @@ import { FileDown, Loader2, Share2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { folioServicio, pathsInforme, type InformeServicio } from '@/lib/informeServicio';
 import { colaFotos } from '@/services/colaFotos';
-import { comprimirImagen, fotosService } from '@/services/fotos';
+import { aDataUri, comprimirImagen, fotosService } from '@/services/fotos';
 import { vendedoresService } from '@/services/vendedores';
 import { sePuedeCompartir, useEntregarPDF, type Entrega } from '@/hooks/useEntregarPDF';
 import { useToast } from '@/hooks/useToast';
@@ -15,13 +15,6 @@ import type { EmpresaInfo } from '@/types';
 
 /** A este tamaño se ven nítidas impresas y el PDF se puede mandar por WhatsApp. */
 const LADO_PDF = 900;
-
-const aDataUri = (b: Blob) => new Promise<string>((ok, mal) => {
-  const r = new FileReader();
-  r.onload = () => ok(r.result as string);
-  r.onerror = () => mal(r.error);
-  r.readAsDataURL(b);
-});
 
 /** Las imágenes listas para el PDF, por su path. De a pocas: un informe puede traer decenas y es un teléfono. */
 async function imagenes(d: InformeServicio): Promise<Record<string, string>> {

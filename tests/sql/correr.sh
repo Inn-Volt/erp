@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pruebas de la base: levanta un Postgres de Supabase desechable (Docker), corre todas las
-# migraciones en orden (como en producción: esquema → datos de antes → fases 1 a 43 (la 28, la 30 y la 31 no tienen SQL), cada una desde la 15
+# migraciones en orden (como en producción: esquema → datos de antes → fases 1 a 44 (la 28, la 30 y la 31 no tienen SQL), cada una desde la 15
 # dos veces para probar que es idempotente) y después las pruebas. Sale con error si algo falla.
 # Uso: bash tests/sql/correr.sh            (desde la raíz del repo; necesita Docker)
 set -uo pipefail
@@ -47,16 +47,18 @@ insert into public.cotizaciones (id, cliente_id, estado, total) values
 
 for n in 1_usuarios_permisos 2_operacion 3_cotizador 4_cotizador_tecapp 5_tecapp_operacion 6_ot_terreno 7_flujo 8_informes \
          9_planillas 10_visita_tecnico 11_levantamientos 12_avisos_agenda 13_utilidad 14_push 15_revision 15_revision 16_aperturas 16_aperturas 17_descuentos 17_descuentos 18_imprevistos 18_imprevistos 19_fondos 19_fondos 20_control_proyecto 20_control_proyecto 21_anteproyecto 21_anteproyecto \
-         22_analisis_proyecto 22_analisis_proyecto 23_calculo_hh 23_calculo_hh 24_forma_pago 24_forma_pago 25_cobranza 25_cobranza 26_costos_empresa 26_costos_empresa 27_margenes_proyecto 27_margenes_proyecto 29_cierre_trabajo 29_cierre_trabajo 32_remuneraciones 32_remuneraciones 33_empresa_unica 33_empresa_unica 34_informes_servicio 34_informes_servicio 35_tarifas_mercado 35_tarifas_mercado 36_facturacion 36_facturacion 37_informe_cotizacion 37_informe_cotizacion 38_sueldo_presupuestado 38_sueldo_presupuestado 39_propuesta_visita 39_propuesta_visita 40_portal_cliente 40_portal_cliente 41_finanzas 41_finanzas 42_finanzas_desde 42_finanzas_desde 43_en_vivo 43_en_vivo; do
+         22_analisis_proyecto 22_analisis_proyecto 23_calculo_hh 23_calculo_hh 24_forma_pago 24_forma_pago 25_cobranza 25_cobranza 26_costos_empresa 26_costos_empresa 27_margenes_proyecto 27_margenes_proyecto 29_cierre_trabajo 29_cierre_trabajo 32_remuneraciones 32_remuneraciones 33_empresa_unica 33_empresa_unica 34_informes_servicio 34_informes_servicio 35_tarifas_mercado 35_tarifas_mercado 36_facturacion 36_facturacion 37_informe_cotizacion 37_informe_cotizacion 38_sueldo_presupuestado 38_sueldo_presupuestado 39_propuesta_visita 39_propuesta_visita 40_portal_cliente 40_portal_cliente 41_finanzas 41_finanzas 42_finanzas_desde 42_finanzas_desde 43_en_vivo 43_en_vivo 44_gastos_informe_tarea 44_gastos_informe_tarea; do
   echo "== supabase_fase$n.sql"; correr "supabase_fase$n.sql"
 done
 
 for t in tests/sql/pruebas_*.sql; do
   copiar "$t"
-  res=$(docker exec "$C" psql -U postgres -h 127.0.0.1 -d postgres -q -f "/tmp/$(basename "$t")" 2>&1 | grep -E "^ (OK|FALLA) |OK / ")
+  todo=$(docker exec "$C" psql -U postgres -h 127.0.0.1 -d postgres -q -f "/tmp/$(basename "$t")" 2>&1)
+  res=$(echo "$todo" | grep -E "^ (OK|FALLA) |OK / ")
   echo "$res"
-  echo "$res" | grep -q "FALLA" && fallo=1
-  echo "$res" | grep -q " 0 fallas" || fallo=1
+  if echo "$res" | grep -q "FALLA" || ! echo "$res" | grep -q " 0 fallas"; then
+    fallo=1; echo "$todo" | grep -A2 "ERROR:" | head -30   # el motivo que dio la base
+  fi
 done
 
 docker rm -f "$C" >/dev/null 2>&1

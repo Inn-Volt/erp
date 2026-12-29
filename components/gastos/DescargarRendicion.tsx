@@ -14,8 +14,10 @@ import { Modal } from '@/components/cotizador/ui';
 import RendicionPDF, { type GastoRendido } from '@/components/pdf/RendicionPDF';
 import type { EmpresaInfo } from '@/types';
 import { fondosService } from '@/services/fondos';
-import { archivosOT, CATEGORIAS_GASTO, gastosService } from '@/services/operacion';
-import { folioProyecto } from '@/services/fase5';
+import { archivosOT, CATEGORIAS_GASTO, esPdf, gastosService } from '@/services/operacion';
+import { pdfAImagen } from '@/services/leerConIA';
+import { aDataUri } from '@/services/fotos';
+import { folioDestino } from '@/lib/destinoGasto';
 import { libroDelFondo, type FilaLibro } from '@/lib/fondos';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
@@ -28,6 +30,19 @@ export function saldosAl(libro: FilaLibro[], hasta: string): { fondo: number; de
   return { fondo: ultima?.saldoFondo ?? 0, deuda: ultima?.saldoDeuda ?? 0 };
 }
 const diaAnterior = (iso: string) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); };
+
+/** Las boletas listas para la rendición: un PDF se convierte en imagen. La que no se pueda, queda fuera. */
+async function comoImagenes(urls: Record<string, string>): Promise<Record<string, string>> {
+  const listas: Record<string, string> = {};
+  for (const [path, url] of Object.entries(urls)) {
+    if (!esPdf(path)) { listas[path] = url; continue; }
+    try {
+      const res = await fetch(url);
+      if (res.ok) listas[path] = await aDataUri(await pdfAImagen(new File([await res.blob()], 'boleta.pdf', { type: 'application/pdf' })));
+    } catch { /* se marca «En PDF aparte» en la tabla */ }
+  }
+  return listas;
+}
 
 export default function DescargarRendicion({ uid, nombre, onCerrar }: { uid: string; nombre: string; onCerrar: () => void }) {
   const { success, error: toastError } = useToast();
@@ -56,12 +71,13 @@ export default function DescargarRendicion({ uid, nombre, onCerrar }: { uid: str
       const fin = saldosAl(libro, hasta);
       const delPeriodo = propios.filter(g => g.fecha >= desde && g.fecha <= hasta && g.estado !== 'rechazado').sort((a, b) => a.fecha.localeCompare(b.fecha));
       const urls = await archivosOT.urls(delPeriodo.map(g => g.boleta_path).filter((p): p is string => !!p)).catch(() => ({} as Record<string, string>));
+      const imagenes = await comoImagenes(urls);
       const filas: GastoRendido[] = delPeriodo.map(g => ({
         id: g.id, fecha: g.fecha, categoria: CATEGORIAS_GASTO.find(c => c.clave === g.categoria)?.nombre || g.categoria, descripcion: g.descripcion,
-        destino: g.cotizaciones ? `IV-${String(g.cotizaciones.folio).padStart(4, '0')}` : g.proyectos ? folioProyecto(g.proyectos.folio) : g.ot_id ? 'OT' : '—',
+        destino: folioDestino(g),
         monto: Number(g.monto), delFondo: Number(g.monto_fondo) || 0, propio: Number(g.monto_propio) || 0,
         empresa: g.pagado_con === 'empresa', observado: g.estado === 'observado', sinBoleta: !!g.sin_boleta,
-        boleta: g.boleta_path ? urls[g.boleta_path] || null : null,
+        boleta: g.boleta_path ? imagenes[g.boleta_path] || null : null, enPdf: !!g.boleta_path && !imagenes[g.boleta_path],
       }));
       const blob = await pdf(
         <RendicionPDF empresa={empresa} datos={{
