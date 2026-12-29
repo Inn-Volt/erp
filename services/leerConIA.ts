@@ -15,7 +15,7 @@ import { MAX_BYTES_DOCUMENTO } from '@/lib/leerDocumento';
 const PAGINAS_ESCANEADO = 2;
 
 /** Las primeras páginas de un PDF, una bajo la otra, como una imagen PNG (unpdf, cargado solo aquí). */
-async function pdfAImagen(pdf: File): Promise<File> {
+export async function pdfAImagen(pdf: File): Promise<File> {
   const { getDocumentProxy, renderPageAsImage } = await import('unpdf');
   const doc = await getDocumentProxy(new Uint8Array(await pdf.arrayBuffer()));
   try {

@@ -11,7 +11,8 @@ import { HandCoins, Loader2, Plus, X } from 'lucide-react';
 import { Chip } from '@/components/Piezas';
 import NumeroInput from '@/components/NumeroInput';
 import { anticiposService, type Anticipo } from '@/services/fase5';
-import type { DestinoGasto } from '@/components/gastos/NuevoGasto';
+import type { DestinoGasto } from '@/lib/destinoGasto';
+import OpcionesDestino from '@/components/gastos/OpcionesDestino';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
 import type { Vendedor } from '@/types';
@@ -60,7 +61,7 @@ export default function Anticipos({ anticipos, equipo, destinos, aprueba, yo, on
           <label><span className="label-muted">Fecha</span><input className="input" type="date" value={nuevo.fecha} onChange={e => setNuevo({ ...nuevo, fecha: e.target.value })} /></label>
           <label><span className="label-muted">Trabajo o proyecto (opcional)</span>
             <select className="input" value={nuevo.destino} onChange={e => setNuevo({ ...nuevo, destino: e.target.value })}>
-              <option value="">—</option>{destinos.map(d => <option key={d.valor} value={d.valor}>{d.etiqueta}</option>)}</select></label>
+              <option value="">—</option><OpcionesDestino destinos={destinos.filter(d => d.grupo === 'Trabajos' || d.grupo === 'Proyectos')} /></select></label>
           <label style={{ gridColumn: '1 / -1' }}><span className="label-muted">Para qué</span><input className="input" value={nuevo.motivo} onChange={e => setNuevo({ ...nuevo, motivo: e.target.value })} placeholder="Bencina y peajes de la semana" /></label>
           <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <button className="btn btn-ghost" onClick={() => setNuevo(null)}><X size={13} /> Cancelar</button>

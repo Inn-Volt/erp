@@ -2,26 +2,30 @@
 
 /**
  * Finanzas → Gastos y anticipos (sin aprobar ni rechazar).
- * Cada uno rinde sus gastos con la foto de la boleta, siempre en un trabajo (cotización
- * aprobada) o un proyecto: el gasto suma al costo real y se compara con lo cotizado. Lo
+ * Cada uno rinde sus gastos con su boleta (foto o archivo), en un trabajo (cotización aprobada),
+ * un proyecto, un informe o una tarea: lo del trabajo suma a su costo real. Lo
  * pagado de su bolsillo (sin anticipo) se le reembolsa: quien paga lo marca «Pagado».
  * Con la fase 19 («Fondos y rendiciones»): cada persona tiene su fondo; los anticipos y
  * «Rendiciones por pagar» pasan a «Mi fondo» y «Fondos del equipo», quien paga puede
  * observar un gasto y cada uno descarga su rendición en PDF.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BarraLista, Chip, Cifra, Cifras, Segmentos, Vacio } from '@/components/Piezas';
-import { useFase } from '@/lib/fases';
-import { Camera, Check, Pencil, Plus, Receipt, Trash2 } from 'lucide-react';
+import { faseAplicada, useFase } from '@/lib/fases';
+import { Camera, Check, FileText, Pencil, Plus, Receipt, Trash2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { enlaceTrabajo } from '@/lib/enlaces';
 import FaltaSQL from '@/components/FaltaSQL';
-import NuevoGasto, { type DestinoGasto } from '@/components/gastos/NuevoGasto';
+import NuevoGasto from '@/components/gastos/NuevoGasto';
+import OpcionesDestino from '@/components/gastos/OpcionesDestino';
+import { destinoInforme, esDeDestino, folioDestino, type DestinoGasto } from '@/lib/destinoGasto';
 import { trabajosService } from '@/services/trabajos';
+import { informesServicio } from '@/services/informesServicio';
+import { abrirVentana } from '@/lib/abrirVentana';
 import {
-  archivosOT, CATEGORIAS_GASTO, faltaFase2, folioOT, gastosService,
+  archivosOT, CATEGORIAS_GASTO, esPdf, faltaFase2, gastosService, tareasService,
   type Gasto,
 } from '@/services/operacion';
 import { vendedoresService } from '@/services/vendedores';
@@ -47,7 +51,26 @@ const ESTADOS: Record<Gasto['estado'], { nombre: string; color: string }> = {
   observado: { nombre: 'Observado', color: 'var(--danger)' },
 };
 const categoria = (c: string) => CATEGORIAS_GASTO.find(x => x.clave === c)?.nombre || c;
-const destinoDe = (g: Gasto) => (g.cotizacion_id ? `cot:${g.cotizacion_id}` : g.proyecto_id ? `proy:${g.proyecto_id}` : g.ot_id ? `ot:${g.ot_id}` : '');
+
+/** Informes y tareas que se ofrecen al rendir (fase 44): los últimos informes y las tareas sin terminar. */
+async function informesYTareas(): Promise<DestinoGasto[]> {
+  if (!(await faseAplicada(44))) return [];
+  const [informes, tareas] = await Promise.all([informesServicio.listar().catch(() => []), tareasService.listar().catch(() => [])]);
+  return [
+    ...informes.slice(0, 60).map(destinoInforme),
+    ...tareas.filter(t => ['pendiente', 'en_progreso'].includes(t.estado)).map(t => ({ valor: `tar:${t.id}`, etiqueta: [t.titulo, t.clientes?.nombre_cliente].filter(Boolean).join(' · '), grupo: 'Tareas' as const })),
+  ];
+}
+/** Los enlaces a lo que corresponde un gasto: el de un informe de un trabajo lleva a los dos. */
+function DestinoDelGasto({ g }: { g: Gasto }) {
+  const enlaces = [
+    g.informe_id && <Link key="inf" href={`/informes/${g.informe_id}`}>{folioDestino(g)}</Link>,
+    g.tarea_id && <Link key="tar" href="/tareas">{g.tareas?.titulo || 'Tarea'}</Link>,
+    g.cotizacion_id && <Link key="cot" href={enlaceTrabajo(g.cotizacion_id, 'costos')}>{g.cotizaciones?.folio ? formatFolio(g.cotizaciones.folio) : 'Trabajo'}</Link>,
+    g.proyecto_id && <Link key="proy" href={`/proyectos/${g.proyecto_id}`}>{folioProyecto(g.proyectos?.folio ?? 0)}</Link>,
+  ].filter(Boolean);
+  return enlaces.length ? enlaces.map((e, i) => <Fragment key={i}> · {e}</Fragment>) : g.ot_id ? <> · {folioDestino(g)}</> : null;
+}
 const porPagar = (g: Gasto) => ['rendido', 'aprobado', 'pendiente'].includes(g.estado) && !g.anticipo_id;
 
 export default function GastosPage() {
@@ -91,9 +114,10 @@ export default function GastosPage() {
     try {
       const [g, e] = await Promise.all([gastosService.listar(verTodos ? null : perfil.id), vendedoresService.mapa()]);
       setGastos(g); setEquipo(e);
-      Promise.all([trabajosService.listar().catch(() => []), proyectosService.listar().catch(() => [])]).then(([t, p]) => setDestinos([
+      Promise.all([trabajosService.listar().catch(() => []), proyectosService.listar().catch(() => []), informesYTareas()]).then(([t, p, otros]) => setDestinos([
         ...t.map(x => ({ valor: `cot:${x.id}`, etiqueta: `IV-${String(x.folio).padStart(4, '0')} · ${x.titulo || 'Cotización'}${x.clientes?.nombre_cliente ? ` · ${x.clientes.nombre_cliente}` : ''}`, grupo: 'Trabajos' as const })),
         ...p.filter(x => !['terminado', 'cancelado'].includes(x.estado)).map(x => ({ valor: `proy:${x.id}`, etiqueta: `${folioProyecto(x.folio)} · ${x.nombre}`, grupo: 'Proyectos' as const })),
+        ...otros,
       ]));
       anticiposService.listar(verTodos ? null : perfil.id).then(setAnticipos).catch(() => setAnticipos([]));
       if (fondos) {
@@ -109,7 +133,7 @@ export default function GastosPage() {
   const lista = useMemo(() => gastos
     .filter(g => vista === 'mios' ? g.usuario_id === perfil?.id : true)
     .filter(g => !persona || g.usuario_id === persona)
-    .filter(g => !destinoFiltro || destinoDe(g) === destinoFiltro), [gastos, vista, persona, destinoFiltro, perfil]);
+    .filter(g => !destinoFiltro || esDeDestino(g, destinoFiltro)), [gastos, vista, persona, destinoFiltro, perfil]);
 
   // Por pagar: lo rendido de su bolsillo (sin anticipo) que aún no se reembolsa, por persona.
   const rendicion = useMemo(() => {
@@ -144,7 +168,9 @@ export default function GastosPage() {
 
   const verBoleta = async (path: string) => {
     const u = await archivosOT.urls([path]);
-    if (u[path]) setUrlBoleta(u[path]); else toastError('No se pudo abrir la boleta');
+    if (!u[path]) toastError('No se pudo abrir la boleta');
+    else if (esPdf(path)) abrirVentana(u[path]);
+    else setUrlBoleta(u[path]);
   };
 
   if (falta) return <div className="anim-in"><PageHeader title="Rendiciones" /><FaltaSQL /></div>;
@@ -163,7 +189,7 @@ export default function GastosPage() {
           <img src={urlBoleta} alt="Boleta" style={{ maxWidth: '92vw', maxHeight: '88vh', borderRadius: 8 }} />
         </div>
       )}
-      <PageHeader title={fondos ? 'Fondos y rendiciones' : 'Gastos y anticipos'} subtitle="Rinde cada gasto con su boleta en el trabajo o el proyecto: suma al costo real y se compara con lo cotizado."
+      <PageHeader title={fondos ? 'Fondos y rendiciones' : 'Gastos y anticipos'} subtitle="Rinde cada gasto con su boleta en el trabajo, el proyecto, el informe o la tarea que corresponda."
         actions={puede('gastos.crear') ? <button className="btn btn-primary" onClick={() => { setDestinoInicial(''); setNuevo(true); }}><Plus size={14} /> Rendir gasto</button> : null} />
       {fase15 && (puede('compras.gestionar') || puede('compras.ver')) && (
         <p style={{ margin: '-4px 0 12px', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
@@ -214,8 +240,8 @@ export default function GastosPage() {
               <option value="">Todas las personas</option>{Object.values(equipo).map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
           )}
-          <select aria-label="Filtrar por trabajo o proyecto" className="input" style={{ maxWidth: 300 }} value={destinoFiltro} onChange={e => setDestinoFiltro(e.target.value)}>
-            <option value="">Todos los trabajos y proyectos</option>{destinos.map(d => <option key={d.valor} value={d.valor}>{d.etiqueta}</option>)}
+          <select aria-label="Filtrar por trabajo, proyecto, informe o tarea" className="input" style={{ maxWidth: 300 }} value={destinoFiltro} onChange={e => setDestinoFiltro(e.target.value)}>
+            <option value="">Todo</option><OpcionesDestino destinos={destinos} />
           </select>
         </BarraLista>
         {cargando ? <div style={{ padding: '1.5rem' }}><div className="skeleton" style={{ height: 120 }} /></div>
@@ -226,9 +252,7 @@ export default function GastosPage() {
                 <span style={{ display: 'block', fontWeight: 600, color: 'var(--text)', fontSize: 'var(--fs-md)' }}>{categoria(g.categoria)}{g.descripcion ? ` · ${g.descripcion}` : ''}</span>
                 <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                   {formatDate(g.fecha)}{g.usuario_id !== perfil?.id ? ` · ${equipo[g.usuario_id]?.nombre || ''}` : ''}
-                  {g.cotizacion_id ? <> · <Link href={enlaceTrabajo(g.cotizacion_id, 'costos')}>{g.cotizaciones?.folio ? formatFolio(g.cotizaciones.folio) : 'Trabajo'}</Link></>
-                    : g.proyecto_id ? <> · <Link href={`/proyectos/${g.proyecto_id}`}>{folioProyecto(g.proyectos?.folio ?? 0)}</Link></>
-                    : g.ot_id ? <> · {folioOT(g.ordenes_trabajo?.folio)}</> : ''}
+                  <DestinoDelGasto g={g} />
                   {g.pagado_con === 'empresa' ? ' · tarjeta de la empresa'
                     : g.pagado_con === 'mixto' ? ` · ${formatCLP(Number(g.monto_fondo) || 0)} del fondo y ${formatCLP(Number(g.monto_propio) || 0)} de su bolsillo`
                     : g.pagado_con === 'propio' ? ' · de su bolsillo' : g.pagado_con === 'fondo' ? ' · del fondo'
@@ -237,7 +261,7 @@ export default function GastosPage() {
                 </span>
                 {g.estado === 'observado' && g.motivo_rechazo && <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>Observado: {g.motivo_rechazo}</span>}
               </span>
-              {g.boleta_path && <button className="btn btn-ghost btn-sm" onClick={() => verBoleta(g.boleta_path!)}><Camera size={13} /> Boleta</button>}
+              {g.boleta_path && <button className="btn btn-ghost btn-sm" onClick={() => verBoleta(g.boleta_path!)}>{esPdf(g.boleta_path) ? <FileText size={13} /> : <Camera size={13} />} Boleta</button>}
               <strong style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text)' }}>{formatCLP(Number(g.monto))}</strong>
               <Chip color={ESTADOS[g.estado].color}>{ESTADOS[g.estado].nombre}</Chip>
               {fondos && g.usuario_id === perfil?.id && ['rendido', 'observado'].includes(g.estado) && (

@@ -8,7 +8,9 @@
  */
 
 import { supabase } from '@/lib/supabase';
-import { comprimirImagen } from '@/services/fotos';
+import { comprimirImagen, pathNuevo } from '@/services/fotos';
+import { faseAplicada } from '@/lib/fases';
+import { columnasDestino } from '@/lib/destinoGasto';
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 export type EstadoOT = 'por_coordinar' | 'coordinada' | 'en_progreso' | 'en_pausa' | 'ejecutada' | 'cerrada' | 'anulada';
@@ -113,11 +115,15 @@ export interface Gasto {
   anticipo_id?: string | null;
   /** Fase 7: el trabajo (cotización aprobada) o el proyecto al que va el gasto. */
   cotizacion_id?: string | null; proyecto_id?: string | null;
+  /** Fase 44: el informe de servicio o la tarea al que va el gasto. */
+  informe_id?: string | null; tarea_id?: string | null;
   /** Fase 20: de qué partida de la cotización es (vacío = «Sin partida»). */
   partida_id?: string | null;
   ordenes_trabajo?: { folio: number } | null;
   cotizaciones?: { folio: number; titulo: string | null } | null;
   proyectos?: { folio: number; nombre: string } | null;
+  informes_servicio?: { folio: number; titulo: string } | null;
+  tareas?: { titulo: string } | null;
 }
 
 export interface Tarea {
@@ -140,12 +146,17 @@ export const faltaFase2 = (e: unknown) => {
 const lanzar = (error: unknown) => { if (error) throw error; };
 
 export const BUCKET_OT = 'ot-archivos';
+/** ¿Ese archivo guardado es un PDF? (los demás son imágenes) */
+export const esPdf = (path: string) => /\.pdf$/i.test(path);
 export const archivosOT = {
-  /** Sube una imagen (comprimida a JPEG) o un PNG (firma) a la carpeta indicada. */
+  /** Sube una imagen (comprimida a JPEG), un PDF o un PNG (firma) a la carpeta indicada. */
   async subir(carpeta: string, archivo: Blob, png = false): Promise<string> {
-    const blob = png ? archivo : await comprimirImagen(archivo as File);
-    const path = `${carpeta}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${png ? 'png' : 'jpg'}`;
-    const { error } = await supabase.storage.from(BUCKET_OT).upload(path, blob, { contentType: png ? 'image/png' : 'image/jpeg' });
+    const [ext, tipo] = png ? ['png', 'image/png'] : archivo.type === 'application/pdf' ? ['pdf', 'application/pdf'] : ['jpg', 'image/jpeg'];
+    const blob = ext === 'jpg' ? await comprimirImagen(archivo as File) : archivo;
+    if (ext === 'pdf' && blob.size > 10 * 1024 * 1024) throw new Error('El PDF pesa más de 10 MB: sube uno más liviano o una foto.');
+    if (ext === 'jpg' && !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(blob.type)) throw new Error('Este archivo no se puede mostrar después: sube una foto JPG o PNG, o un PDF.');
+    const path = pathNuevo(carpeta, ext);
+    const { error } = await supabase.storage.from(BUCKET_OT).upload(path, blob, { contentType: tipo });
     if (error) {
       if (/bucket not found/i.test(error.message)) throw new Error('Falta ejecutar supabase_fase2_operacion.sql (archivos de operación).');
       throw error;
@@ -277,18 +288,22 @@ export const bodegaService = {
 // ── Gastos ────────────────────────────────────────────────────────────────────
 export const gastosService = {
   async listar(soloMios: string | null): Promise<Gasto[]> {
-    // Con la fase 7, cada gasto trae su trabajo (cotización) o su proyecto; sin ella, la consulta de antes.
     const consulta = (sel: string) => {
       let q = supabase.from('gastos').select(sel).order('fecha', { ascending: false }).limit(500);
       if (soloMios) q = q.eq('usuario_id', soloMios);
       return q;
     };
-    let r = await consulta('*, ordenes_trabajo(folio), cotizaciones(folio, titulo), proyectos(folio, nombre)');
+    // Cada gasto trae el nombre de su destino: trabajo y proyecto (fase 7), informe y tarea (fase 44).
+    const nuevos = await faseAplicada(44) ? ', informes_servicio(folio, titulo), tareas(titulo)' : '';
+    let r = await consulta(`*, ordenes_trabajo(folio), cotizaciones(folio, titulo), proyectos(folio, nombre)${nuevos}`);
     if (r.error) r = await consulta('*, ordenes_trabajo(folio)');
     lanzar(r.error); return (r.data || []) as unknown as Gasto[];
   },
-  async deOT(otId: string): Promise<Gasto[]> {
-    const { data, error } = await supabase.from('gastos').select('*').eq('ot_id', otId).order('fecha');
+  async deOT(otId: string): Promise<Gasto[]> { return this.de(`ot:${otId}`); },
+  /** Los gastos de un destino («inf:<id>», «tar:<id>»…): los que la persona puede ver. */
+  async de(destino: string): Promise<Gasto[]> {
+    const { data, error } = await supabase.from('gastos').select('*')
+      .match(Object.fromEntries(Object.entries(columnasDestino(destino, true)).filter(([, id]) => id))).order('fecha');
     lanzar(error); return (data || []) as Gasto[];
   },
   /** Devuelve el id del gasto (para guardar su detalle, fase 21). */

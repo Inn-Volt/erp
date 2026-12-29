@@ -16,8 +16,8 @@ import { pesos } from '@/lib/pesos';
 export interface GastoRendido {
   id: string; fecha: string; categoria: string; descripcion: string | null; destino: string;
   monto: number; delFondo: number; propio: number; empresa: boolean; observado: boolean; sinBoleta: boolean;
-  /** URL firmada de la foto de la boleta (o null). */
-  boleta: string | null;
+  /** La imagen de la boleta (o null). `enPdf`: tiene respaldo, pero no se pudo poner como imagen. */
+  boleta: string | null; enPdf?: boolean;
 }
 export interface DatosRendicion {
   persona: string; desde: string; hasta: string; generada: string;
@@ -65,7 +65,7 @@ export default function RendicionPDF({ datos, empresa }: { datos: DatosRendicion
               { titulo: 'Del fondo', ancho: 58, alinea: 'right' }, { titulo: 'Puso', ancho: 58, alinea: 'right' }, { titulo: 'Total', ancho: 60, alinea: 'right' }]}
             filas={gastos.map(g => [String(g.n), fecha(g.fecha),
               [g.categoria, g.descripcion, g.empresa && 'tarjeta de la empresa', g.observado && 'OBSERVADO'].filter(Boolean).join(' · '),
-              g.destino, g.boleta ? 'Adjunta' : g.sinBoleta ? 'Sin boleta' : '—', g.delFondo ? pesos(g.delFondo) : '', g.propio ? pesos(g.propio) : '',
+              g.destino, g.boleta ? 'Adjunta' : g.enPdf ? 'En la app' : g.sinBoleta ? 'Sin boleta' : '—', g.delFondo ? pesos(g.delFondo) : '', g.propio ? pesos(g.propio) : '',
               <Text key="t" style={{ fontFamily: NEGRITA, textAlign: 'right' }}>{pesos(g.monto)}</Text>])}
             total={['', '', 'Total del período', '', '', pesos(suma('delFondo')), pesos(suma('propio')), pesos(suma('monto'))]} />}
 

@@ -7,9 +7,10 @@
  */
 
 import { useState } from 'react';
-import { Camera, CheckCircle2, Loader2, Paperclip } from 'lucide-react';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/cotizador/ui';
 import NumeroInput from '@/components/NumeroInput';
+import FotoOArchivo from '@/components/FotoOArchivo';
 import { MEDIOS_ABONO, type MedioAbono } from '@/lib/cobranza';
 import { apartarParaSii } from '@/lib/contabilidad';
 import { cobranzaService, type Abono } from '@/services/cobranza';
@@ -89,14 +90,7 @@ export default function RegistrarAbono({ cotId, folio, abono, saldo, atrasado, i
       <div><label className="label-muted" style={lbl}>N° de operación o de cheque (opcional)</label>
         <input aria-label="N° de operación o de cheque (opcional)" className="input" value={referencia} maxLength={60} onChange={e => setReferencia(e.target.value)} /></div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}>
-          <Camera size={14} /> Foto del comprobante
-          <input type="file" hidden accept="image/*" capture="environment" onChange={e => setArchivo(e.target.files?.[0] || null)} />
-        </label>
-        <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}>
-          <Paperclip size={14} /> Archivo
-          <input type="file" hidden accept="image/*,application/pdf" onChange={e => setArchivo(e.target.files?.[0] || null)} />
-        </label>
+        <FotoOArchivo onElegir={setArchivo} />
         {(archivo || abono?.comprobante_path) && (
           <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', alignSelf: 'center', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>
             {archivo ? archivo.name : 'Ya tiene comprobante'}</span>

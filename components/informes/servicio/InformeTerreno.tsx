@@ -21,6 +21,8 @@ import PasoCierre from './PasoCierre';
 import PasoInforme from './PasoInforme';
 import PasoFirma from './PasoFirma';
 import InformeLectura from './InformeLectura';
+import { RendirAqui } from '@/components/gastos/GastosDe';
+import { destinoInforme } from '@/lib/destinoGasto';
 
 type Paso = 'datos' | 'puntos' | 'cierre' | 'informe' | 'firma';
 
@@ -80,6 +82,7 @@ export function PantallaInforme({ inf, onCerrar }: { inf: InformeAbierto; onCerr
             <p className={`m-0 truncate text-[13px] ${alerta ? 'font-semibold text-[var(--danger)]' : 'text-content-muted'}`} role="status">
               {alerta && <CloudOff size={13} className="mr-1 inline align-[-2px]" />}{d ? `${folioServicio(d.folio)} · ${estado}` : ''}</p>
           </div>
+          {d && edita && <RendirAqui destino={destinoInforme(d)} texto="Gasto" className="btn btn-ghost h-11 shrink-0 px-3" />}
         </div>
         {edita && (
           <nav className="flex px-3 pb-2.5" aria-label="Pasos del informe">

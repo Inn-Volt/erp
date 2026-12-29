@@ -9,6 +9,8 @@ import { formatDate } from '@/utils';
 import FotosPunto from './FotosPunto';
 import PDFInforme from './PDFInforme';
 import CotizarInforme from './CotizarInforme';
+import GastosDe from '@/components/gastos/GastosDe';
+import { destinoInforme } from '@/lib/destinoGasto';
 import { PuntoPrioridad } from './PasoPuntos';
 
 export default function InformeLectura({ d, verFoto, onReabrir }: { d: InformeServicio; verFoto: (path: string) => string; onReabrir?: () => void }) {
@@ -29,6 +31,7 @@ export default function InformeLectura({ d, verFoto, onReabrir }: { d: InformeSe
       )}
       <CotizarInforme d={d} />
       <PDFInforme d={d} />
+      <GastosDe destino={destinoInforme(d)} />
       <header>
         <p className="m-0 text-sm text-content-muted">{d.subtitulo?.trim() || def.nombre}</p>
         <h1 className="m-0 text-[1.35rem] font-bold leading-tight">{d.titulo || 'Informe técnico'}</h1>
