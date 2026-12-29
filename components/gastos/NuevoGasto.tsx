@@ -7,10 +7,12 @@
  * aprueba: queda «rendido».
  *   · Sin la fase 19: si la persona tiene un anticipo vigente, se rinde contra él.
  *   · Con la fase 19 (fondos): «¿Con qué pagaste?» sale del fondo lo que alcance y el resto se le
- *     debe; la boleta es obligatoria salvo «no me la dieron»; quien paga puede usar la tarjeta de
- *     la empresa. Con `gasto`, corrige uno ya rendido (lo observado vuelve a «rendido»).
+ *     debe; la boleta es obligatoria salvo que no le dieran nada; quien paga puede usar la tarjeta
+ *     de la empresa. Con `gasto`, corrige uno ya rendido (lo observado vuelve a «rendido»).
  *   · Con la fase 20: «Partida (opcional)» del trabajo, para el control de presupuesto por partida, y
  *     «Leer con IA» la foto de la boleta (prellena monto, fecha y detalle; lo leído queda en amarillo).
+ *   · Con la fase 45, si le dieron factura, la base crea la compra: el IVA queda anotado y el trabajo
+ *     suma el neto, sin ingresarla otra vez en Compras.
  *   · Con `inicial` (fase 22) se abre ya llenado: desde «Registrar compra (IA)» (monto, detalle de lo
  *     comprado y la foto) o desde «Agregar gasto» del análisis (partida y categoría).
  */
@@ -20,13 +22,17 @@ import { Loader2, Plus, Receipt, X } from 'lucide-react';
 import NumeroInput from '@/components/NumeroInput';
 import FotoOArchivo from '@/components/FotoOArchivo';
 import OpcionesDestino from '@/components/gastos/OpcionesDestino';
+import DatosFactura from '@/components/gastos/DatosFactura';
+import { Segmentos } from '@/components/Piezas';
 import { archivosOT, CATEGORIAS_GASTO, gastosService, type CategoriaGasto, type Gasto } from '@/services/operacion';
 import type { Anticipo } from '@/services/fase5';
 import { fondosService } from '@/services/fondos';
 import { opcionesDePago, repartoPrevisto } from '@/lib/fondos';
 import { useFase } from '@/lib/fases';
 import { columnasDestino, destinoDe, opcionDe, type DestinoGasto } from '@/lib/destinoGasto';
+import { avisoReceptor, conMontos, facturaLeida, facturaVacia, faltaEnFactura, otrosDe, paraGuardar, type FacturaGasto, type Respaldo } from '@/lib/facturaGasto';
 import { partidaValida } from '@/lib/controlProyecto';
+import { INNVOLT_INFO } from '@/types';
 import SelectorPartida, { usePartidasDe } from '@/components/trabajos/SelectorPartida';
 import LeerDocumentoIA from '@/components/LeerDocumentoIA';
 import LineasDocumento, { nuevaLineaDocumento } from '@/components/LineasDocumento';
@@ -40,6 +46,8 @@ import { fechaLocal, formatCLP } from '@/utils';
 export interface InicialGasto {
   monto?: number; fecha?: string; descripcion?: string; categoria?: CategoriaGasto; partida_id?: string | null;
   lineas?: LineaDocumentoEdit[]; boleta?: File | null;
+  /** Lo que se compró venía con factura (fase 45). */
+  factura?: FacturaGasto;
 }
 
 export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto, inicial, onClose, onListo }: {
@@ -58,12 +66,20 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
     fecha: gasto?.fecha || inicial?.fecha || fechaLocal(), monto: gasto ? Number(gasto.monto) : inicial?.monto || 0,
     categoria: (gasto?.categoria || inicial?.categoria || 'combustible') as CategoriaGasto,
     descripcion: gasto?.descripcion || inicial?.descripcion || '', destino: gasto ? destinoDe(gasto) : destinoInicial, anticipo_id: vigentes[0]?.id || '',
-    pagado_con: (gasto?.pagado_con === 'empresa' ? 'empresa' : 'fondo') as 'fondo' | 'empresa', sin_boleta: !!gasto?.sin_boleta,
+    pagado_con: (gasto?.pagado_con === 'empresa' ? 'empresa' : 'fondo') as 'fondo' | 'empresa',
     partida_id: gasto?.partida_id || inicial?.partida_id || '',
   });
   // Fase 20: la partida del trabajo elegido (opcional).
   const fase20 = useFase(20);
   const fase44 = useFase(44);
+  // Fase 45: qué le dieron. Con factura, el neto y el IVA siguen al monto.
+  const fase45 = useFase(45);
+  const [respaldo, setRespaldo] = useState<Respaldo>(gasto?.factura || inicial?.factura ? 'factura' : gasto?.sin_boleta ? 'nada' : 'boleta');
+  const [factura, setFactura] = useState<FacturaGasto>(() => gasto?.factura || inicial?.factura || facturaVacia());
+  const [otros, setOtros] = useState(() => { const x = gasto?.factura || inicial?.factura; return x ? otrosDe(x, gasto ? Number(gasto.monto) : inicial?.monto || 0) : 0; });
+  const conFactura = fase45 && respaldo === 'factura';
+  const cambiarMonto = (monto: number) => { setF(x => ({ ...x, monto })); setFactura(x => conMontos(x, monto, otros)); };
+  const cambiarOtros = (v: number) => { setOtros(v); setFactura(x => conMontos(x, f.monto, v)); };
   const partidas = usePartidasDe(f.destino.startsWith('cot:') ? f.destino.slice(4) : null, fase20);
   // El detalle de lo comprado (por partida y material del presupuesto).
   const [lineas, setLineas] = useState<LineaDocumentoEdit[]>(() => inicial?.lineas || []);
@@ -77,11 +93,20 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
   const [deIA, setDeIA] = useState<Set<string>>(new Set());
   const [avisosIA, setAvisosIA] = useState<string[]>([]);
   const ia = (k: string): React.CSSProperties | undefined => (deIA.has(k) ? { background: 'var(--y-soft)' } : undefined);
-  const aplicarIA = ({ doc, avisos }: LecturaDocumento) => {
+  const aplicarIA = ({ doc, avisos, receptor_rut }: LecturaDocumento) => {
     const detalle = [doc.proveedor_nombre, doc.descripcion].filter(Boolean).join(' · ').slice(0, 120);
     setF(x => ({ ...x, ...(doc.total ? { monto: doc.total } : {}), ...(doc.fecha ? { fecha: doc.fecha } : {}), ...(detalle ? { descripcion: detalle } : {}) }));
     setDeIA(new Set([doc.total ? 'monto' : '', doc.fecha ? 'fecha' : '', detalle ? 'descripcion' : ''].filter(Boolean)));
-    setAvisosIA(avisos.filter(a => !/RUT/.test(a)));
+    const esFactura = fase45 && /^factura/.test(doc.tipo_doc) && doc.total > 0;
+    if (esFactura) {
+      const leida = facturaLeida(doc);
+      setRespaldo('factura'); setFactura(leida); setOtros(otrosDe(leida, doc.total));
+    } else if (respaldo === 'factura' && doc.total) setFactura(x => conMontos(x, doc.total, otros));
+    setAvisosIA([
+      ...(esFactura ? avisos : avisos.filter(a => !/RUT/.test(a))),
+      esFactura ? avisoReceptor(receptor_rut, INNVOLT_INFO) : null,
+      respaldo === 'factura' && !esFactura && doc.tipo_doc === 'boleta' ? 'Esto parece una boleta, no una factura: revisa qué te dieron.' : null,
+    ].filter((a): a is string => !!a));
     if (doc.lineas.length) {
       setLineas(doc.lineas.map(l => nuevaLineaDocumento({ descripcion: l.descripcion, cantidad: l.cantidad, unidad: l.unidad, monto: l.monto, tipo: f.categoria === 'materiales' ? 'material' : 'operacion' })));
     }
@@ -107,22 +132,25 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
   const guardar = async () => {
     if (!(f.monto > 0)) { toastError('Ingresa el monto'); return; }
     if (!f.destino) { toastError('Elige a qué corresponde el gasto'); return; }
-    if (fondos && !tieneBoleta && !f.sin_boleta) { toastError('Agrega la boleta, con foto o archivo (o marca que no te la dieron)'); return; }
+    if (fondos && !tieneBoleta && respaldo !== 'nada') { toastError(conFactura ? 'Agrega la factura, con foto o archivo' : 'Agrega la boleta, con foto o archivo (o elige «Nada»)'); return; }
+    const falta = conFactura ? faltaEnFactura(factura) : null;
+    if (falta) { toastError(falta); return; }
     if (fase20 && partidas.length && !partidaValida(f.partida_id, partidas)) { toastError('Esa partida ya no está en el trabajo: elige otra.'); return; }
     const deTrabajo = f.destino.startsWith('cot:');
     setGuardando(true);
     try {
-      const boleta_path = boleta ? await archivosOT.subir('gastos', boleta) : gasto?.boleta_path ?? null;
+      const boleta_path = boleta && respaldo !== 'nada' ? await archivosOT.subir('gastos', boleta) : gasto?.boleta_path ?? null;
       const datos = {
         fecha: f.fecha, monto: f.monto, categoria: f.categoria, descripcion: f.descripcion.trim() || null, boleta_path,
         ...columnasDestino(f.destino, fase44),
-        ...(fondos ? { pagado_con: f.pagado_con, sin_boleta: f.sin_boleta && !boleta_path } : f.anticipo_id && !gasto ? { anticipo_id: f.anticipo_id } : {}),
+        ...(fondos ? { pagado_con: f.pagado_con, sin_boleta: respaldo === 'nada' && !boleta_path } : f.anticipo_id && !gasto ? { anticipo_id: f.anticipo_id } : {}),
         ...(fase20 ? { partida_id: deTrabajo && f.partida_id ? f.partida_id : null } : {}),
+        ...(fase45 ? { factura: conFactura ? paraGuardar(factura) : null } : {}),
       } as Partial<Gasto>;
       let gastoId = gasto?.id || '';
       if (gasto) {
         await gastosService.actualizar(gasto.id, datos);
-        if (boleta && gasto.boleta_path) archivosOT.eliminar(gasto.boleta_path);
+        if (boleta && gasto.boleta_path && boleta_path !== gasto.boleta_path) archivosOT.eliminar(gasto.boleta_path);
         success(gasto.estado === 'observado' ? 'Gasto corregido: vuelve a «rendido»' : 'Gasto actualizado');
       } else {
         gastoId = await gastosService.crear(datos);
@@ -156,15 +184,32 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
             </select>
             {destinos.length === 0 && <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Aún no hay trabajos aprobados ni proyectos.</p>}
             {f.destino.startsWith('inf:') && <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Si el informe es de un trabajo, el gasto suma también a su costo.</p>}</div>
+          <div><p className="label-muted" style={{ ...lbl, marginTop: 0 }}>¿Qué te dieron?{fondos ? ' *' : ''}</p>
+            <Segmentos etiqueta="Qué te dieron" valor={respaldo === 'factura' && !fase45 ? 'boleta' : respaldo} onCambio={r => { setRespaldo(r); if (r === 'factura') setFactura(x => (otrosDe(x, f.monto) === otros ? x : conMontos(x, f.monto, otros))); }}
+              opciones={[{ clave: 'boleta' as Respaldo, texto: 'Boleta' }, ...(fase45 ? [{ clave: 'factura' as Respaldo, texto: 'Factura' }] : []), ...(fondos ? [{ clave: 'nada' as Respaldo, texto: 'Nada' }] : [])]} />
+            {respaldo !== 'nada' && <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
+              <FotoOArchivo resaltar={fondos && !tieneBoleta} onElegir={setBoleta} />
+              {tieneBoleta && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {boleta ? boleta.name : `Ya tiene su ${conFactura ? 'factura' : 'boleta'}: elige otra para cambiarla`}</span>}
+              <LeerDocumentoIA archivo={boleta} onLeido={aplicarIA} />
+            </div>}</div>
+          {deIA.size > 0 && (
+            <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--text)', background: 'var(--y-soft)', borderRadius: 8, padding: '0.45rem 0.7rem' }}>
+              La IA prellenó lo marcado en amarillo: revísalo antes de rendir.
+              {avisosIA.map(a => <span key={a} style={{ display: 'block', color: 'var(--danger)', marginTop: 2 }}>{a}</span>)}
+            </p>
+          )}
           {fase20 && <SelectorPartida partidas={partidas} value={f.partida_id} onChange={v => setF({ ...f, partida_id: v })} />}
           {f.destino.startsWith('cot:') && f.monto > 0 && (
             <LineasDocumento cotId={f.destino.slice(4)} partidas={partidas} partidaPorOmision={f.partida_id || null} lineas={lineas} onChange={setLineas}
-              costo={f.monto} total={f.monto} />
+              costo={conFactura ? f.monto - factura.iva : f.monto} total={f.monto} />
           )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div><label className="label-muted" style={lbl}>Monto *</label><NumeroInput ariaLabel="Monto" className="input" prefijo="$" style={ia('monto')} value={f.monto} onChange={v => setF({ ...f, monto: v })} /></div>
+            <div><label className="label-muted" style={lbl}>{conFactura ? 'Total con IVA *' : 'Monto *'}</label><NumeroInput ariaLabel="Monto" className="input" prefijo="$" style={ia('monto')} value={f.monto} onChange={cambiarMonto} /></div>
             <div><label className="label-muted" style={lbl}>Fecha</label><input aria-label="Fecha" className="input" type="date" style={ia('fecha')} value={f.fecha} onChange={e => setF({ ...f, fecha: e.target.value })} /></div>
           </div>
+          {conFactura && <DatosFactura factura={factura} otros={otros} combustible={f.categoria === 'combustible'} deIA={deIA.size > 0}
+            onCambio={x => setFactura(y => ({ ...y, ...x }))} onOtros={cambiarOtros} />}
           <div><label className="label-muted" style={lbl}>Tipo</label>
             <select aria-label="Tipo" className="input" value={f.categoria} onChange={e => setF({ ...f, categoria: e.target.value as CategoriaGasto })}>
               {CATEGORIAS_GASTO.map(c => <option key={c.clave} value={c.clave}>{c.nombre}</option>)}</select></div>
@@ -197,24 +242,6 @@ export default function NuevoGasto({ destinos, destinoInicial, anticipos, gasto,
               </select></div>
           )}
 
-          <div><p className="label-muted" style={{ ...lbl, marginTop: 0 }}>Boleta{fondos ? ' *' : ''}</p>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <FotoOArchivo resaltar={fondos && !tieneBoleta && !f.sin_boleta} onElegir={b => { setBoleta(b); setF(x => ({ ...x, sin_boleta: false })); }} />
-            {tieneBoleta && <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {boleta ? boleta.name : 'Ya tiene su boleta: elige otra para cambiarla'}</span>}
-            {fondos && !tieneBoleta && (
-              <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 'var(--fs-sm)', color: 'var(--muted)', cursor: 'pointer' }}>
-                <input type="checkbox" checked={f.sin_boleta} onChange={e => setF({ ...f, sin_boleta: e.target.checked })} style={{ accentColor: 'var(--y-brand)' }} />
-                No me entregaron boleta ni voucher</label>
-            )}
-            <LeerDocumentoIA archivo={boleta} onLeido={aplicarIA} />
-          </div></div>
-          {deIA.size > 0 && (
-            <p style={{ margin: 0, fontSize: 'var(--fs-sm)', color: 'var(--text)', background: 'var(--y-soft)', borderRadius: 8, padding: '0.45rem 0.7rem' }}>
-              La IA prellenó lo marcado en amarillo: revísalo antes de rendir.
-              {avisosIA.map(a => <span key={a} style={{ display: 'block', color: 'var(--danger)', marginTop: 2 }}>{a}</span>)}
-            </p>
-          )}
         </div>
         <div style={{ padding: '0.9rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>

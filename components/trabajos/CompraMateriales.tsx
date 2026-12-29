@@ -168,6 +168,7 @@ export default function CompraMateriales({ cotId, folio, analisis, partidas, pue
       monto: doc.total, fecha: doc.fecha || undefined, categoria: 'materiales',
       descripcion: [doc.proveedor_nombre, doc.descripcion].filter(Boolean).join(' · ').slice(0, 120),
       lineas: lineasDoc(), boleta: archivo,
+      ...(/^factura/.test(doc.tipo_doc) ? { factura: { proveedor: doc.proveedor_nombre, rut: doc.proveedor_rut, folio: doc.folio, neto: doc.neto, iva: doc.iva } } : {}),
     });
   };
 

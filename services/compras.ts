@@ -7,6 +7,7 @@
 
 import { supabase } from '@/lib/supabase';
 import { leerTodo } from '@/lib/leerTodo';
+import { desdeTotal } from '@/lib/facturaGasto';
 
 export type TipoDoc = 'factura' | 'factura_exenta' | 'boleta' | 'nota_credito' | 'otro';
 export const TIPOS_DOC: { clave: TipoDoc; nombre: string; corto: string; conIva: boolean }[] = [
@@ -49,8 +50,10 @@ export const mensajeCompra = (e: unknown) => {
 const IVA = 0.19;
 /** Desde el neto (y lo exento): IVA y total. */
 export const desdeNeto = (neto: number, exento: number) => { const iva = Math.round(neto * IVA); return { neto, exento, iva, total: neto + exento + iva }; };
-/** Desde el total con IVA (y lo exento): neto e IVA. */
-export const desdeTotal = (total: number, exento: number) => { const neto = Math.round(Math.max(0, total - exento) / (1 + IVA)); return { neto, exento, iva: Math.max(0, total - exento - neto), total }; };
+export { desdeTotal };
+
+/** La que rindió alguien del equipo (fase 45): se corrige desde Gastos, y su archivo está con las boletas. */
+export const esDeGasto = (c: Pick<Compra, 'archivo_path'>) => !!c.archivo_path?.startsWith('gastos/');
 
 export const comprasService = {
   async listar(f: { desde?: string; hasta?: string; cotizacionId?: string; proyectoId?: string } = {}): Promise<Compra[]> {
@@ -104,7 +107,7 @@ export const comprasService = {
     return path;
   },
   async urlArchivo(path: string): Promise<string | null> {
-    const { data } = await supabase.storage.from('compras').createSignedUrl(path, 3600);
+    const { data } = await supabase.storage.from(esDeGasto({ archivo_path: path }) ? 'ot-archivos' : 'compras').createSignedUrl(path, 3600);
     return data?.signedUrl || null;
   },
 };

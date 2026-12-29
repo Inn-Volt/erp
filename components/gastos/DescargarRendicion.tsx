@@ -73,7 +73,8 @@ export default function DescargarRendicion({ uid, nombre, onCerrar }: { uid: str
       const urls = await archivosOT.urls(delPeriodo.map(g => g.boleta_path).filter((p): p is string => !!p)).catch(() => ({} as Record<string, string>));
       const imagenes = await comoImagenes(urls);
       const filas: GastoRendido[] = delPeriodo.map(g => ({
-        id: g.id, fecha: g.fecha, categoria: CATEGORIAS_GASTO.find(c => c.clave === g.categoria)?.nombre || g.categoria, descripcion: g.descripcion,
+        id: g.id, fecha: g.fecha, categoria: CATEGORIAS_GASTO.find(c => c.clave === g.categoria)?.nombre || g.categoria,
+        descripcion: [g.descripcion, g.factura && `Factura ${g.factura.folio}`].filter(Boolean).join(' · ') || null,
         destino: folioDestino(g),
         monto: Number(g.monto), delFondo: Number(g.monto_fondo) || 0, propio: Number(g.monto_propio) || 0,
         empresa: g.pagado_con === 'empresa', observado: g.estado === 'observado', sinBoleta: !!g.sin_boleta,

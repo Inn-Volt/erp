@@ -13,13 +13,14 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { BarraLista, Chip, Cifra, Cifras, Segmentos, Vacio } from '@/components/Piezas';
 import { cobranzaService } from '@/services/cobranza';
 import { finanzasService } from '@/services/finanzas';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Download, FileText, Loader2, Paperclip, Pencil, Plus, ShoppingCart, Trash2, X } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import NumeroInput from '@/components/NumeroInput';
 import {
-  CATEGORIAS_COMPRA, TIPOS_DOC, comprasService, desdeNeto, desdeTotal, faltaFase15, mensajeCompra, tipoDoc,
+  CATEGORIAS_COMPRA, TIPOS_DOC, comprasService, desdeNeto, desdeTotal, esDeGasto, faltaFase15, mensajeCompra, tipoDoc,
   type Compra, type NuevaCompra, type TipoDoc,
 } from '@/services/compras';
 import { trabajosService } from '@/services/trabajos';
@@ -397,13 +398,14 @@ function ComprasContent() {
                 </span>
                 <span style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                   {c.tipo_doc !== 'nota_credito' && (
-                    <button type="button" className="chip-boton" disabled={!gestiona} onClick={() => togglePagada(c)} title={gestiona ? 'Cambiar' : undefined}><Chip color={c.pagada ? 'var(--success)' : vencida ? 'var(--danger)' : 'var(--warning)'}>
+                    <button type="button" className="chip-boton" disabled={!gestiona || esDeGasto(c)} onClick={() => togglePagada(c)} title={gestiona && !esDeGasto(c) ? 'Cambiar' : undefined}><Chip color={c.pagada ? 'var(--success)' : vencida ? 'var(--danger)' : 'var(--warning)'}>
                       {c.pagada ? `Pagada${c.fecha_pago ? ` ${formatDate(c.fecha_pago)}` : ''}` : vencida ? `Vencida ${formatDate(c.vencimiento)}` : c.vencimiento ? `Vence ${formatDate(c.vencimiento)}` : 'Por pagar'}</Chip></button>
                   )}
                   {c.archivo_path && <button className="btn btn-ghost btn-xs" aria-label="Ver respaldo" title="Ver respaldo"
                     onClick={async () => { const u = await comprasService.urlArchivo(c.archivo_path!); if (u) abrirVentana(u); }}><FileText size={13} /></button>}
-                  {gestiona && <button className="btn btn-ghost btn-xs" aria-label="Editar" onClick={() => setForm({ compra: c })}><Pencil size={13} /></button>}
-                  {gestiona && <button className="btn btn-ghost btn-xs" aria-label="Eliminar" onClick={() => eliminar(c)}><Trash2 size={13} /></button>}
+                  {esDeGasto(c) && <Link className="btn btn-ghost btn-xs" href="/gastos" title="La rindió alguien del equipo: se corrige desde Gastos">Rendida</Link>}
+                  {gestiona && !esDeGasto(c) && <button className="btn btn-ghost btn-xs" aria-label="Editar" onClick={() => setForm({ compra: c })}><Pencil size={13} /></button>}
+                  {gestiona && !esDeGasto(c) && <button className="btn btn-ghost btn-xs" aria-label="Eliminar" onClick={() => eliminar(c)}><Trash2 size={13} /></button>}
                 </span>
               </div>
             );

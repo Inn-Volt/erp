@@ -76,6 +76,7 @@ const porPagar = (g: Gasto) => ['rendido', 'aprobado', 'pendiente'].includes(g.e
 export default function GastosPage() {
   const { perfil, puede, puedeAlguno } = usePermisos();
   const fase15 = useFase(15);
+  const fase45 = useFase(45);
   // Fase 19: fondos por persona (las «Rendiciones 2.0» de TecApp).
   const fondos = useFase(19);
   const { success, error: toastError } = useToast();
@@ -193,7 +194,8 @@ export default function GastosPage() {
         actions={puede('gastos.crear') ? <button className="btn btn-primary" onClick={() => { setDestinoInicial(''); setNuevo(true); }}><Plus size={14} /> Rendir gasto</button> : null} />
       {fase15 && (puede('compras.gestionar') || puede('compras.ver')) && (
         <p style={{ margin: '-4px 0 12px', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
-          ¿Es una <b>factura</b> de un proveedor (no una boleta)? Ingrésala en <Link href="/compras">Compras a proveedores</Link>: así se recupera el IVA y queda en el libro de compras.</p>
+          {fase45 ? <>Si te dieron <b>factura</b>, elígelo al rendir: la compra y su IVA se anotan solos. En <Link href="/compras">Compras a proveedores</Link> van las que la empresa paga directo.</>
+            : <>¿Es una <b>factura</b> de un proveedor (no una boleta)? Ingrésala en <Link href="/compras">Compras a proveedores</Link>: así se recupera el IVA y queda en el libro de compras.</>}</p>
       )}
 
       <Cifras>
@@ -257,11 +259,11 @@ export default function GastosPage() {
                     : g.pagado_con === 'mixto' ? ` · ${formatCLP(Number(g.monto_fondo) || 0)} del fondo y ${formatCLP(Number(g.monto_propio) || 0)} de su bolsillo`
                     : g.pagado_con === 'propio' ? ' · de su bolsillo' : g.pagado_con === 'fondo' ? ' · del fondo'
                     : g.anticipo_id ? ' · contra anticipo' : ''}
-                  {g.sin_boleta ? ' · sin boleta' : ''}
+                  {g.sin_boleta ? ' · sin boleta' : ''}{g.factura ? ` · factura ${g.factura.folio} de ${g.factura.proveedor}` : ''}
                 </span>
                 {g.estado === 'observado' && g.motivo_rechazo && <span style={{ display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--danger)' }}>Observado: {g.motivo_rechazo}</span>}
               </span>
-              {g.boleta_path && <button className="btn btn-ghost btn-sm" onClick={() => verBoleta(g.boleta_path!)}>{esPdf(g.boleta_path) ? <FileText size={13} /> : <Camera size={13} />} Boleta</button>}
+              {g.boleta_path && <button className="btn btn-ghost btn-sm" onClick={() => verBoleta(g.boleta_path!)}>{esPdf(g.boleta_path) ? <FileText size={13} /> : <Camera size={13} />} {g.factura ? 'Factura' : 'Boleta'}</button>}
               <strong style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--text)' }}>{formatCLP(Number(g.monto))}</strong>
               <Chip color={ESTADOS[g.estado].color}>{ESTADOS[g.estado].nombre}</Chip>
               {fondos && g.usuario_id === perfil?.id && ['rendido', 'observado'].includes(g.estado) && (
