@@ -9,6 +9,33 @@ misma ERP, con las mismas pantallas, la misma base (PostgreSQL) y el mismo login
 - **Sin los límites del plan gratuito de Supabase.** 12 GB de RAM y 100 GB de disco solo para
   InnVolt.
 
+## Cómo está armado
+
+| Capa | Qué corre | Qué ve |
+|---|---|---|
+| Entrada | Caddy: HTTPS, límites de intentos, cabeceras | internet; lo único publicado (80 y 443) |
+| Web | el sitio innvolt.cl | **solo** a Caddy: ni la ERP ni la base |
+| Frontend | la ERP (Next.js), de solo lectura y sin privilegios | internet (IA, correo) y Caddy |
+| Backend | login, API, archivos, campanita, revisión de subidas, antivirus | la base |
+| Datos | PostgreSQL | nada: sin internet y sin puertos |
+
+Qué protege cada cosa:
+- **Archivos.** El sitio no recibe archivos. En la ERP, cada subida pide sesión, se comprueba que el
+  archivo sea lo que dice (PDF, foto, Office sin macros, plano…) y lo revisa **ClamAV**. Si el
+  antivirus no responde, el archivo no se guarda. Los domingos se revisa todo lo guardado.
+- **Contraseñas.** 20 intentos cada 5 minutos por dirección. Doble factor en *Mi cuenta*: desde que
+  alguien lo activa, su contraseña sola no sirve (ni por la ERP ni directo a la base).
+- **Código metido en una página.** La política de contenido (CSP) no deja correr nada que no sea de la
+  ERP, ni mandar datos a otro servidor.
+- **El servidor.** SSH solo con clave, parches automáticos, contenedores sin privilegios y sin acceso a
+  los datos internos de Oracle.
+- **Respaldos.** Cifrados: la clave para abrirlos no está en el servidor.
+- **Avisos.** `vigilancia.sh` mira cada 5 minutos y manda un correo si algo falla o si el antivirus frena algo.
+- **El código.** `.github/workflows/seguridad.yml` revisa dependencias, claves olvidadas y fallas conocidas.
+
+Ningún sistema es invulnerable: esto reduce el riesgo y el daño posible. Lo que depende de las personas:
+doble factor en **Oracle, GitHub, Netlify (el DNS), Google** y en la ERP para quienes administran.
+
 ## Una cuenta de Oracle solo para InnVolt
 
 InnVolt tiene su **propia cuenta** de Oracle. Los paraderos de VSX siguen en la suya: otra cuenta,
@@ -41,6 +68,9 @@ Luego, en la red → **Security Lists → Default Security List for innvolt-vcn 
 |---|---|---|
 | `0.0.0.0/0` | TCP | `80` |
 | `0.0.0.0/0` | TCP | `443` |
+
+La regla del puerto `22` (SSH) viene abierta a todos. Si tu internet tiene IP fija, edítala y deja solo
+`TU.IP/32`. Con IP variable déjala: solo se entra con la clave.
 
 ### 1.3 Servidor `innvolt-erp`
 ☰ → **Compute → Instances → Create instance** (compartimento `innvolt`):
@@ -87,7 +117,9 @@ ssh -i "C:\ruta\clave.key" -t ubuntu@IP "sudo bash /tmp/preparar-servidor.sh erp
 3. Muestra una **clave de solo lectura**: agrégala en GitHub → `Inn-Volt/erp` → *Settings → Deploy
    keys* sin «Allow write access».
 4. Genera las claves del servidor en `ops/oracle/.env` (solo quedan en el servidor).
-5. Crea la base con todas las fases SQL de siempre y programa el respaldo diario.
+5. Muestra **una sola vez** la clave privada de los respaldos (`AGE-SECRET-KEY-1…`). Guárdala en tu
+   gestor de contraseñas y en otro lugar: sin ella los respaldos no se pueden abrir.
+6. Crea la base con todas las fases SQL de siempre y programa el respaldo, la vigilancia y el antivirus.
 
 ## 3. Completar las claves de Netlify y levantar la ERP
 
@@ -103,7 +135,11 @@ contraseña se puede reponer con el enlace que genera **Usuarios**.
 ```bash
 sudo -u innvolt nano /opt/innvolt/erp/ops/oracle/.env
 sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/actualizar.sh      # la primera vez tarda ~10 minutos
+sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/vigilancia.sh --prueba   # debe llegar un correo a AVISO_CORREO
 ```
+
+El antivirus ocupa ~1,5 GB de memoria y la primera vez baja sus firmas: hasta que termina (unos
+minutos), la ERP no acepta archivos.
 
 ## 4. Traer los datos de Supabase
 
@@ -186,7 +222,9 @@ también una copia fuera:
    (termina en `/o/`) en `RESPALDO_PAR_URL` de `ops/oracle/.env`.
 
 Restaurar (aquí o en un servidor nuevo, después de `preparar-servidor.sh`):
-`bash ops/oracle/restaurar.sh ops/oracle/respaldos/innvolt-FECHA-datos.tgz [innvolt-FECHA-archivos.tgz]`.
+`bash ops/oracle/restaurar.sh ops/oracle/respaldos/innvolt-FECHA-datos.tgz.age [innvolt-FECHA-archivos.tgz.age]`.
+Pide la clave privada de los respaldos. Un servidor nuevo crea otra clave: para abrir un respaldo sirve la
+del servidor que lo hizo. **Prueba una restauración** después de migrar: un respaldo que nadie abrió no es un respaldo.
 
 ## 8. Vigía (Oracle apaga los servidores gratis que pasan 7 días sin uso)
 Con la base usando más del 20 % de la memoria, lo normal es que no pase. El vigía es la red de
@@ -219,8 +257,15 @@ seguridad: un usuario que **solo puede ver y encender** el servidor de InnVolt.
   → respaldo y restauración → sitio → cambio de dirección. También a mano: *Actions → Prueba del
   servidor (Oracle) → Run workflow*.
 - **Ver la base con DBeaver o pgAdmin:** túnel SSH
-  `ssh -i clave.key -L 5432:127.0.0.1:5432 ubuntu@IP` y conectar a `localhost:5432`, usuario
+  hacia la base, que no publica puertos. En el servidor, su dirección interna:
+  `sudo docker inspect -f '{{.NetworkSettings.Networks.innvolt_datos.IPAddress}}' innvolt-db-1`. Luego
+  `ssh -i clave.key -L 5432:ESA_DIRECCION:5432 ubuntu@IP` y conectar a `localhost:5432`, usuario
   `postgres`, con la clave `POSTGRES_PASSWORD` del `.env`.
+- **Alguien perdió su celular (doble factor):** *Usuarios → Quitar doble factor*. Si fue el único
+  Administrador, en el servidor (reemplaza el correo):
+  `sudo docker exec -it innvolt-db-1 psql -U supabase_admin -d postgres -c "delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'CORREO')"`.
+- **El antivirus frenó un archivo bueno:** se ve en `docker compose … logs archivos`. No hay que apagar
+  la revisión: convierte el archivo a PDF y súbelo de nuevo.
 
 ---
 

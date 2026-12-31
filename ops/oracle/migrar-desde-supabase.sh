@@ -84,9 +84,12 @@ echo "3/4 · Apuntando las direcciones guardadas a $URL_PUBLICA…"
 apuntar_direcciones "$ORIGEN_URL" "$URL_PUBLICA"
 
 echo "4/4 · Copiando los archivos…"
-docker run --rm --network innvolt_default -v "$PWD/ops/oracle:/s:ro" \
+docker run --rm --network innvolt_api -v "$PWD/ops/oracle:/s:ro" \
   -e ORIGEN_URL="$ORIGEN_URL" -e ORIGEN_CLAVE="$ORIGEN_CLAVE" -e DESTINO_URL=http://storage:5000 -e DESTINO_CLAVE="$SERVICE_ROLE_KEY" \
   node:22-alpine node /s/copiar-archivos.mjs
+
+echo "Revisando con el antivirus lo que se copió…"
+bash ops/oracle/revisar-archivos.sh || echo "OJO: mira lo anterior antes de seguir."
 
 echo
 if $FINAL; then echo "Migración lista. Ahora:"; else echo "Ensayo listo. Ahora:"; fi

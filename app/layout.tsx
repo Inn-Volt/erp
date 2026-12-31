@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
+import { headers } from 'next/headers';
 import { Archivo, Barlow } from 'next/font/google';
 import './globals.css';
 import PWARegister from '@/components/PWARegister';
@@ -60,12 +61,15 @@ const SIN_COMENTARIO_NETLIFY = `(function(){try{
   }
 }catch(e){}})();`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // En el servidor propio cada página lleva su código (CSP, ops/oracle/app/proxy.ts) y se arma al
+  // pedirla. En Netlify no: las páginas siguen saliendo hechas de antemano.
+  const nonce = process.env.SERVIDOR_PROPIO === 'si' ? (await headers()).get('x-nonce') ?? undefined : undefined;
   return (
     <html lang="es" suppressHydrationWarning className={`${archivo.variable} ${barlow.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: APLICAR_TEMA }} />
-        <Script id="sin-comentario-netlify" strategy="beforeInteractive">{SIN_COMENTARIO_NETLIFY}</Script>
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: APLICAR_TEMA }} />
+        <Script id="sin-comentario-netlify" nonce={nonce} strategy="beforeInteractive">{SIN_COMENTARIO_NETLIFY}</Script>
       </head>
       <body>
         {children}

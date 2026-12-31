@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { isAuthRetryableFetchError, type User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { faltaCodigo } from '@/lib/dobleFactor';
 
 export function useAuth(requireAuth = true) {
   const router = useRouter();
@@ -31,6 +32,9 @@ export function useAuth(requireAuth = true) {
         return;
       }
       setSinSenal(false);
+      // Entró con su contraseña pero falta el código del celular (lib/dobleFactor.ts).
+      if (requireAuth && data.session && await faltaCodigo()) { if (vivo) router.replace('/login'); return; }
+      if (!vivo) return;
       setUser(data.session?.user ?? null);
       setLoading(false);
       if (requireAuth && !data.session) router.replace('/login');

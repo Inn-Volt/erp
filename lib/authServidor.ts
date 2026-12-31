@@ -6,7 +6,7 @@
 // aquí se valida contra Supabase Auth con la anon key (no requiere service role).
 
 import { NextResponse } from 'next/server';
-import { createClient, type User } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 
 export async function usuarioAutenticado(req: Request): Promise<User | null> {
   const h = req.headers.get('authorization') || '';
@@ -18,7 +18,14 @@ export async function usuarioAutenticado(req: Request): Promise<User | null> {
   const sb = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await sb.auth.getUser(token);
   if (error || !data?.user) return null;
+  // Con doble factor activado, la contraseña sola no alcanza: falta el código del celular.
+  if (data.user.factors?.some(f => f.status === 'verified') && nivelDe(token) !== 'aal2') return null;
   return data.user;
+}
+
+/** El nivel de la sesión («aal2» = con código). Se lee del token, que getUser ya comprobó. */
+function nivelDe(token: string): string {
+  try { return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).aal ?? 'aal1'; } catch { return 'aal1'; }
 }
 
 export const noAutorizado = () =>
@@ -77,3 +84,14 @@ export function origenPublico(req: Request): string {
 /** ¿Tiene el permiso? (Sin Fase 1 en la base: sí, como antes.) */
 export const tienePermiso = (permisos: string[] | null, clave: string) =>
   permisos === null || permisos.includes('*') || permisos.includes(clave);
+
+/**
+ * Un enlace de acceso, o quitar el doble factor, sirve para entrar como esa persona: sobre un
+ * Administrador (permiso «*») solo puede hacerlo otro. Ante la duda (no se pudo leer), no.
+ */
+export async function soloAdminSobreAdmin(admin: SupabaseClient, permisos: string[], usuarioId: string): Promise<boolean> {
+  if (permisos.includes('*')) return true;
+  const { data, error } = await admin.from('usuario_roles').select('activo, roles!inner(permisos)').eq('usuario_id', usuarioId);
+  if (error || !data) return false;
+  return !(data as unknown as { roles: { permisos: string[] | null } }[]).some(x => x.roles.permisos?.includes('*'));
+}

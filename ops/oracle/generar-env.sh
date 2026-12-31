@@ -21,6 +21,7 @@ jwt() {   # jwt <rol>: la clave «anon» o «service_role», firmada con JWT_SEC
   f=$(printf '%s.%s' "$h" "$p" | openssl dgst -sha256 -hmac "$JWT_SECRET" -binary | b64url)
   echo "$h.$p.$f"
 }
+SERVICE_ROLE_KEY=$(jwt service_role)
 
 if [[ "$PRUEBA" == "--prueba-local" ]]; then
   URL="http://$DOMINIO:8088"; SITIO="http://$DOMINIO:8088"; HTTP="8088:8088"; HTTPS="8443:443"; BUFFERS=256MB; CACHE=1GB
@@ -44,7 +45,10 @@ PG_EFFECTIVE_CACHE=$CACHE
 POSTGRES_PASSWORD=$(azar 24)
 JWT_SECRET=$JWT_SECRET
 ANON_KEY=$(jwt anon)
-SERVICE_ROLE_KEY=$(jwt service_role)
+SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
+# Huella de la anterior (la usa la puerta de los archivos para reconocerla sin tenerla).
+SERVICE_ROLE_SHA256=$(printf %s "$SERVICE_ROLE_KEY" | openssl dgst -sha256 -r | cut -d' ' -f1)
+REALTIME_ENC_KEY=$(azar 8)
 SECRET_KEY_BASE=$(azar 32)
 
 # Correo de «Olvidé mi contraseña» (opcional). Gmail: smtp.gmail.com, 465, la cuenta y una «clave de
@@ -84,5 +88,11 @@ GOOGLE_PLACES_API_KEY=
 # Respaldo diario fuera del servidor: URL de escritura (PAR) del bucket «innvolt-respaldos» en Object
 # Storage, terminada en «/o/». Vacío: el respaldo queda solo en el servidor.
 RESPALDO_PAR_URL=
+# Los respaldos van cifrados con esta clave PÚBLICA (age1…). La privada no está en el servidor: la
+# muestra una sola vez preparar-servidor.sh y se guarda fuera (sin ella no se puede restaurar).
+RESPALDO_CLAVE_PUBLICA=
+
+# Correo al que vigilancia.sh avisa si algo falla (usa RESEND_API_KEY y CORREO_REMITENTE).
+AVISO_CORREO=
 EOF
 echo "Listo: ops/oracle/.env (solo legible por este usuario). Completa lo de Netlify antes de construir la app."

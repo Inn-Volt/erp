@@ -2,9 +2,11 @@
 // con @supabase/supabase-js. Variables: URL, ANON, SERVICE (las del servidor al que se habla).
 //
 //   node cliente.mjs sembrar     → en el «Supabase de origen»: cuentas, logo, archivo, aviso
+//   node cliente.mjs seguridad   → en el servidor nuevo: subidas peligrosas y doble factor
 //   node cliente.mjs verificar   → en el servidor nuevo: login, datos, logo, archivo, campanita, app
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 
 const { URL: URL_BASE, ANON, SERVICE } = process.env;
 if (!URL_BASE || !ANON || !SERVICE) throw new Error('Faltan URL, ANON o SERVICE');
@@ -111,9 +113,56 @@ async function verificar() {
   ok(api401.status === 401, 'sin sesión, la API responde 401', `HTTP ${api401.status}`);
 }
 
+/** El código de 6 números que mostraría la app del celular (TOTP, RFC 6238). */
+function codigoDe(secreto) {
+  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secreto].map(c => abc.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const clave = Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2)));
+  const paso = Buffer.alloc(8); paso.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const h = createHmac('sha1', clave).update(paso).digest(); const i = h[19] & 15;
+  return String((h.readUInt32BE(i) & 0x7fffffff) % 1e6).padStart(6, '0');
+}
+
+async function seguridad() {
+  const sb = createClient(URL_BASE, ANON, opciones);
+  exigir(await sb.auth.signInWithPassword({ email: 'cesar@prueba.cl', password: CLAVE }), 'entrar');
+  const subir = (nombre, datos) => sb.storage.from('compras').upload(`prueba/${nombre}`, new Blob([datos]), { contentType: 'application/pdf' });
+  const pdf = '%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n';
+  // EICAR: el archivo de prueba que todo antivirus reconoce (no hace nada). Partido, para que ningún antivirus marque este código.
+  const eicar = ['X5O!P%@AP[4\\PZX54(P^)7CC)7}$', 'EICAR-STANDARD-ANTIVIRUS-', 'TEST-FILE!$H+H*'].join('');
+  const bueno = await subir('boleta.pdf', pdf);
+  ok(!bueno.error, 'un PDF bueno se guarda', bueno.error?.message);
+  const baja = await sb.storage.from('compras').download('prueba/boleta.pdf');
+  ok(!baja.error && baja.data.type === 'application/pdf' && (await baja.data.text()) === pdf, 'y se descarga igual', baja.error?.message);
+  const virus = await sb.storage.from('dte').upload('prueba/factura.txt', new Blob([eicar]));
+  ok(/antivirus detectó/.test(virus.error?.message ?? ''), 'el antivirus frena un archivo con virus', virus.error?.message ?? 'se guardó');
+  const pagina = await subir('pagina.pdf', '<html><script>alert(1)</script></html>');
+  ok(!!pagina.error, 'una página web disfrazada de PDF no entra');
+  const directo = await fetch(`${URL_BASE}/storage/v1/object/compras/prueba/x.pdf`, { method: 'POST', body: pdf, headers: { apikey: ANON } });
+  ok(directo.status === 401, 'sin sesión no se sube nada', `HTTP ${directo.status}`);
+  const fn = await createClient(URL_BASE, ANON, opciones).rpc('cot_ultimo_numero');
+  ok(!!fn.error, 'sin sesión no responden las funciones de la base');
+
+  // Doble factor: activarlo y entrar solo con la contraseña.
+  const alta = exigir(await sb.auth.mfa.enroll({ factorType: 'totp' }), 'doble factor: alta');
+  exigir(await sb.auth.mfa.challengeAndVerify({ factorId: alta.id, code: codigoDe(alta.totp.secret) }), 'doble factor: activar');
+  ok((await sb.from('cotizaciones').select('id')).data?.length === 2, 'con el código se ve todo');
+  const sola = createClient(URL_BASE, ANON, opciones);
+  const s = exigir(await sola.auth.signInWithPassword({ email: 'cesar@prueba.cl', password: CLAVE }), 'entrar con la contraseña sola');
+  const cot = await sola.from('cotizaciones').select('id');
+  ok(!cot.data?.length, 'con la contraseña sola: ninguna cotización');
+  ok(!!(await sola.storage.from('compras').download('prueba/boleta.pdf')).error, 'con la contraseña sola: ningún archivo');
+  const api = await fetch(`${URL_BASE}/api/ia-estado`, { headers: { Authorization: `Bearer ${s.session.access_token}` } });
+  ok(api.status === 401, 'con la contraseña sola: la app tampoco la atiende', `HTTP ${api.status}`);
+  ok(!!(await sola.auth.mfa.unenroll({ factorId: alta.id })).error, 'con la contraseña sola no se puede quitar el doble factor');
+  const quita = await sb.auth.mfa.unenroll({ factorId: alta.id });
+  ok(!quita.error, 'con el código sí se puede quitar', quita.error?.message);
+}
+
 const modo = process.argv[2];
 if (modo === 'sembrar') await sembrar();
+else if (modo === 'seguridad') await seguridad();
 else if (modo === 'verificar') await verificar();
-else throw new Error('Uso: node cliente.mjs sembrar|verificar');
+else throw new Error('Uso: node cliente.mjs sembrar|seguridad|verificar');
 console.log(fallas ? `${fallas} fallas` : 'Todo OK');
 process.exit(fallas ? 1 : 0);

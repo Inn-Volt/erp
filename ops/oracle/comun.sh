@@ -14,22 +14,40 @@ set -a; source ops/oracle/.env; set +a
 LOCAL="postgresql://supabase_admin:${POSTGRES_PASSWORD}@localhost:5432/postgres"
 # Dónde están los datos (en .env la ruta es relativa a ops/oracle, como en docker-compose.yml).
 case "${DATOS:-./datos}" in /*) DIR_DATOS="$DATOS" ;; *) DIR_DATOS="$PWD/ops/oracle/${DATOS#./}" ;; esac
+# La imagen de la base también sirve de cliente (psql, pg_dump) para hablar con Supabase.
+IMAGEN_DB=supabase/postgres:17.6.1.139
 # Los archivos los escribe el servicio de Storage como root: se empaquetan desde un contenedor
 # (node:22-alpine, la misma imagen que copia los archivos al migrar: no hay que bajar otra).
-archivos_a_tgz() { docker run --rm -v "$DIR_DATOS:/d:ro" -v "$(dirname "$1"):/o" node:22-alpine tar -czf "/o/$(basename "$1")" -C /d storage; }
-tgz_a_archivos() {
-  docker run --rm -v "$DIR_DATOS:/d" -v "$(cd "$(dirname "$1")" && pwd):/o:ro" node:22-alpine \
-    sh -c "rm -rf /d/storage.antes; [ -d /d/storage ] && mv /d/storage /d/storage.antes; tar -xzf /o/$(basename "$1") -C /d"
+# Por la salida y la entrada, sin red: el paquete sin cifrar nunca toca el disco.
+archivos_a_tgz() { docker run --rm --network none -v "$DIR_DATOS:/d:ro" node:22-alpine tar -czf - -C /d storage; }
+tgz_a_archivos() {   # se desempaca aparte y se cambia solo si llegó completo
+  docker run --rm -i --network none -v "$DIR_DATOS:/d" node:22-alpine sh -c '
+    set -e; rm -rf /d/nuevo; mkdir /d/nuevo; tar -xzf - -C /d/nuevo; [ -d /d/nuevo/storage ]
+    rm -rf /d/storage.antes; mkdir -p /d/storage.antes /d/storage
+    # La carpeta misma se conserva (está montada en los contenedores): se cambia lo de adentro.
+    find /d/storage -mindepth 1 -maxdepth 1 -exec mv {} /d/storage.antes/ \;
+    find /d/nuevo/storage -mindepth 1 -maxdepth 1 -exec mv {} /d/storage/ \;
+    rm -rf /d/nuevo'
 }
 
-# psql dentro del contenedor de la base. Con -c (una consulta), sin entrada: «docker compose exec»
+# Un programa de PostgreSQL contra la base de aquí (dentro de su contenedor) o contra otra. La base de
+# aquí no tiene salida a internet: a Supabase se le habla desde un contenedor aparte, que dura lo que
+# dura la consulta. La conexión va por el entorno: no queda a la vista en la lista de procesos.
+pg_en() {   # pg_en <psql|pg_dump> <conexión> <argumentos…>
+  local programa="$1" conexion="$2"; shift 2
+  if [[ "$conexion" == "$LOCAL" ]]; then "${DC[@]}" exec -T db "$programa" "$conexion" "$@"
+  else CONEXION="$conexion" docker run --rm -i --network "${RED_ORIGEN:-bridge}" -e CONEXION --entrypoint sh "$IMAGEN_DB" \
+    -c 'p="$1"; shift; exec "$p" "$CONEXION" "$@"' sh "$programa" "$@"; fi
+}
+
+# psql. Con -c (una consulta), sin entrada: «docker compose exec»
 # se come lo que llega por la entrada, y en un script que después pregunta algo, se comería la respuesta.
 psql_en() {
   local a
   for a in "${@:2}"; do
-    [[ "$a" == -c ]] && { "${DC[@]}" exec -T db psql "$1" -v ON_ERROR_STOP=1 -q "${@:2}" < /dev/null; return; }
+    [[ "$a" == -c ]] && { pg_en psql "$1" -v ON_ERROR_STOP=1 -q "${@:2}" < /dev/null; return; }
   done
-  "${DC[@]}" exec -T db psql "$1" -v ON_ERROR_STOP=1 -q "${@:2}"
+  pg_en psql "$1" -v ON_ERROR_STOP=1 -q "${@:2}"
 }
 
 # Columnas comunes (no generadas) de una tabla de auth entre el origen y la base local.
@@ -41,7 +59,7 @@ columnas_comunes() {   # columnas_comunes <conexión origen> <tabla>
 # Saca los datos a <carpeta>/public.sql y <carpeta>/auth.sql.
 sacar_datos() {   # sacar_datos <conexión origen> <carpeta>
   local origen="$1" dir="$2" t cols
-  "${DC[@]}" exec -T db pg_dump "$origen" --data-only --no-owner --no-privileges -n public < /dev/null > "$dir/public.sql"
+  pg_en pg_dump "$origen" --data-only --no-owner --no-privileges -n public < /dev/null > "$dir/public.sql"
   : > "$dir/auth.sql"
   for t in users identities; do
     cols=$(columnas_comunes "$origen" "$t")
@@ -67,7 +85,7 @@ cargar_datos() {   # cargar_datos <carpeta>
       SELECT string_agg(format('%I.%I', schemaname, tablename), ', ') INTO t FROM pg_tables WHERE schemaname = 'public';
       IF t IS NOT NULL THEN EXECUTE 'TRUNCATE ' || t || ' RESTART IDENTITY CASCADE'; END IF;
     END \$\$;"
-    echo "DELETE FROM auth.identities; DELETE FROM auth.sessions; DELETE FROM auth.refresh_tokens; DELETE FROM auth.users;"
+    echo "DELETE FROM auth.mfa_challenges; DELETE FROM auth.mfa_factors; DELETE FROM auth.identities; DELETE FROM auth.sessions; DELETE FROM auth.refresh_tokens; DELETE FROM auth.users;"
     cat "$dir/public.sql" "$dir/auth.sql"
     echo "COMMIT;"
   } | psql_en "$LOCAL" > /dev/null   # sin el eco de cada setval; los errores sí salen

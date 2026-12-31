@@ -1,0 +1,62 @@
+# Seguridad: dependencias con fallas conocidas, claves escritas en el código y revisión del código
+# (CodeQL). En cada cambio y todos los lunes (las fallas nuevas aparecen sin que cambie nada aquí).
+name: Seguridad
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 10 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seguridad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependencias:
+    name: Dependencias
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # Lo que corre en el servidor: nada desde moderado. Las herramientas de desarrollo: desde alto.
+      - run: npm audit --omit=dev --audit-level=moderate
+      - run: npm audit --audit-level=high
+
+  claves:
+    name: Claves en el código
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Los cambios nuevos (en un pull request, los suyos; si no, los de la última semana).
+      - run: |
+          rango="--since=8.days"
+          [[ -z "$BASE" ]] || rango="$BASE..HEAD"
+          docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner --log-opts="$rango"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+
+  codigo:
+    name: Código (CodeQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript, actions
+      - uses: github/codeql-action/analyze@v4

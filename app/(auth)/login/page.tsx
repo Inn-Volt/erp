@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { Loader2, Eye, EyeOff, KeyRound } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { LogoImg } from '@/components/Logo';
+import CodigoDobleFactor from '@/components/CodigoDobleFactor';
+import { faltaCodigo } from '@/lib/dobleFactor';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,12 +19,15 @@ export default function LoginPage() {
   const [checking, setChecking] = useState(true);
   const [recuperar, setRecuperar] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [pideCodigo, setPideCodigo] = useState(false);
 
   useEffect(() => {
     let listo = false;
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      const codigo = !!data.session && await faltaCodigo();
       listo = true;
-      if (data.session) router.replace('/inicio');
+      if (codigo) { setPideCodigo(true); setChecking(false); }
+      else if (data.session) router.replace('/inicio');
       else setChecking(false);
     }).catch(() => { listo = true; setChecking(false); });
     // Red lenta / sin respuesta (típico en móvil): no dejar el spinner infinito.
@@ -42,6 +47,8 @@ export default function LoginPage() {
           ? 'Tu usuario está desactivado. Habla con el administrador.'
           : err.message);
       setLoading(false);
+    } else if (await faltaCodigo()) {
+      setPideCodigo(true); setPassword(''); setLoading(false);
     } else {
       router.replace('/inicio');
     }
@@ -86,7 +93,10 @@ export default function LoginPage() {
         </div>
 
         <div className="panel-y p-8">
-          {recuperar ? (
+          {pideCodigo ? (
+            <CodigoDobleFactor onListo={() => router.replace('/inicio')}
+              onSalir={async () => { await supabase.auth.signOut({ scope: 'local' }); setPideCodigo(false); }} />
+          ) : recuperar ? (
             <form onSubmit={handleRecuperar} className="flex flex-col gap-4">
               <div>
                 <h2 className="flex items-center gap-2 font-display text-lg font-bold text-content"><KeyRound size={17} /> Recuperar contraseña</h2>

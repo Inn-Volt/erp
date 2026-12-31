@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { UserPlus, Loader2, Link2, Copy, MessageCircle, X, ShieldCheck, UserX, UserCheck, ChevronDown } from 'lucide-react';
+import { UserPlus, Loader2, Link2, Copy, MessageCircle, X, ShieldCheck, UserX, UserCheck, ChevronDown, ShieldOff } from 'lucide-react';
 import { BarraLista, Chip, Vacio } from '@/components/Piezas';
 import PageHeader from '@/components/PageHeader';
 import { usuariosService, type Usuario, type Rol, type UsuarioRol, type EnlaceDeAcceso, type EmpresaBreve } from '@/services/usuarios';
@@ -238,6 +238,15 @@ function FichaUsuario({ u, roles, asignaciones, empresas, esYo, puedeGestionar, 
               onClick={() => correr('enlace', async () => { const r = await usuariosService.nuevoEnlace(u.id); if (r.enlace) setEnlace(r.enlace); })}>
               {ocupado === 'enlace' ? <Loader2 size={13} className="iv-spin" /> : <Link2 size={13} />} Nuevo enlace de acceso
             </button>
+            {!esYo && (
+              <button className="btn btn-ghost btn-sm" disabled={ocupado === 'factor'}
+                onClick={async () => {
+                  if (!(await confirmar(`¿Quitar el doble factor de ${u.nombre || u.email}? Hazlo solo si te lo pidió en persona o por teléfono (por ejemplo, perdió su celular). Entrará con su contraseña y podrá activarlo de nuevo.`))) return;
+                  correr('factor', async () => { await usuariosService.quitarDobleFactor(u.id); }, 'Ya no tiene doble factor');
+                }}>
+                {ocupado === 'factor' ? <Loader2 size={13} className="iv-spin" /> : <ShieldOff size={13} />} Quitar doble factor
+              </button>
+            )}
             {!esYo && (
               <button className={u.activo ? 'btn btn-danger btn-sm' : 'btn btn-primary btn-sm'} disabled={ocupado === 'activo'}
                 onClick={async () => {

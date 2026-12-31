@@ -18,8 +18,11 @@ if [[ -n "$SITIO_CODIGO" && -d "$SITIO_CODIGO/.git" ]]; then
   DC+=(--profile sitio)
 fi
 # Construye la app y, si está activo, el sitio.
-"${DC[@]}" build
+# --pull: las imágenes base con sus últimos parches de seguridad.
+"${DC[@]}" build --pull
 "${DC[@]}" up -d
+# El Caddyfile puede haber cambiado sin que cambie el contenedor.
+"${DC[@]}" restart caddy
 "${DC[@]}" ps --format 'table {{.Service}}\t{{.Status}}'
 nuevos=$(git diff --name-only "$antes" "$ahora" -- 'supabase_*.sql' 2>/dev/null || true)
 [[ -n "$nuevos" ]] && echo "SQL nuevo o cambiado desde la versión anterior (córrelo con migraciones.sh):" && echo "$nuevos"

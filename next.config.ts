@@ -1,5 +1,21 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
+  // Queda escrito al construir: cuando la app corre, NEXT_OUTPUT ya no está (lo usa app/layout.tsx).
+  env: { SERVIDOR_PROPIO: process.env.NEXT_OUTPUT === 'standalone' ? 'si' : 'no' },
+
+  async headers() {
+    return [{
+      source: '/:ruta*',
+      headers: [
+        { key: 'X-Frame-Options', value: 'DENY' },               // nadie mete la ERP dentro de otra página
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()' },
+      ],
+    }];
+  },
+
   // En el servidor propio (Oracle, ops/oracle) la app corre sola con `node server.js`: se arma
   // «standalone». En Netlify no se define y todo sigue como siempre.
   ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' as const } : {}),

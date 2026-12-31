@@ -3,19 +3,28 @@
 # si se pide, también los archivos. Sirve también para montar el sistema en un servidor nuevo:
 # preparar-servidor.sh y después esto.
 #
-#   sudo -u innvolt bash ops/oracle/restaurar.sh ops/oracle/respaldos/innvolt-2026-11-20-datos.tgz [archivos.tgz]
+#   sudo -u innvolt bash ops/oracle/restaurar.sh ops/oracle/respaldos/innvolt-2027-01-20-datos.tgz.age [archivos.tgz.age]
+#
+# Pide la clave PRIVADA de los respaldos (AGE-SECRET-KEY-1…): se usa en memoria y no queda guardada.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source ops/oracle/comun.sh
-DATOS_TGZ="${1:?Uso: restaurar.sh <innvolt-FECHA-datos.tgz> [innvolt-FECHA-archivos.tgz]}"
+DATOS_TGZ="${1:?Uso: restaurar.sh <innvolt-FECHA-datos.tgz.age> [innvolt-FECHA-archivos.tgz.age]}"
 ARCHIVOS_TGZ="${2:-}"
 read -r -p "Esto REEMPLAZA todos los datos actuales por los del respaldo. Escribe RESTAURAR: " ok || true
 [[ "$ok" == "RESTAURAR" ]] || { echo "Cancelado."; exit 1; }
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-tar -xzf "$DATOS_TGZ" -C "$TMP"
+read -r -s -p "Clave privada de los respaldos (AGE-SECRET-KEY-1…): " CLAVE || true; echo
+[[ "$CLAVE" == AGE-SECRET-KEY-1* ]] || { echo "Esa no es la clave privada de los respaldos."; exit 1; }
+descifrar() { age -d -i <(printf '%s\n' "$CLAVE") "$1"; }
+# Antes de tocar nada: los dos paquetes se pueden abrir y están enteros.
+descifrar "$DATOS_TGZ" | tar -xz -C "$TMP" || { echo "No se pudo abrir $DATOS_TGZ: no se cambió nada."; exit 1; }
+if [[ -n "$ARCHIVOS_TGZ" ]]; then
+  [[ -f "$TMP/storage.sql" ]] || { echo "Este respaldo no trae el registro de los archivos: restaura solo los datos."; exit 1; }
+  descifrar "$ARCHIVOS_TGZ" | tar -tz > /dev/null || { echo "No se pudo abrir $ARCHIVOS_TGZ: no se cambió nada."; exit 1; }
+fi
 cargar_datos "$TMP"
 if [[ -n "$ARCHIVOS_TGZ" ]]; then
-  [[ -f "$TMP/storage.sql" ]] || { echo "Este respaldo no trae el registro de los archivos (es anterior): restaura solo los datos."; exit 1; }
   "${DC[@]}" stop storage
   # Los archivos y su registro en la base van juntos (todo o nada en la base).
   {
@@ -29,7 +38,7 @@ if [[ -n "$ARCHIVOS_TGZ" ]]; then
     cat "$TMP/storage.sql"
     echo "COMMIT;"
   } | psql_en "$LOCAL" > /dev/null   # sin el eco de cada setval; los errores sí salen
-  tgz_a_archivos "$ARCHIVOS_TGZ"
+  descifrar "$ARCHIVOS_TGZ" | tgz_a_archivos
   "${DC[@]}" start storage
   echo "Archivos restaurados (los anteriores quedaron en storage.antes)."
 fi

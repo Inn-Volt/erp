@@ -5,7 +5,7 @@
 
 import { NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
-import { sesionConPermisos, tienePermiso, noAutorizado, sinPermiso, origenPublico } from '@/lib/authServidor';
+import { sesionConPermisos, tienePermiso, noAutorizado, sinPermiso, soloAdminSobreAdmin, origenPublico } from '@/lib/authServidor';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,6 +23,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   }
 
   const admin = getSupabaseAdmin();
+  if (!(await soloAdminSobreAdmin(admin, ses.permisos, id))) return sinPermiso();
   const { data: u, error: eu } = await admin.auth.admin.getUserById(id);
   if (eu || !u?.user?.email) return NextResponse.json({ error: 'Usuario no encontrado.' }, { status: 404 });
 

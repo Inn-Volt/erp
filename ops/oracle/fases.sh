@@ -42,6 +42,8 @@ MARCAS_FASES="
 43 es_canal_de_cotizacion()
 44 gastos.informe_id
 45 gastos.compra_id
+46 propuestas_visita.referencia
+47 sesion_completa()
 "
 
 # La consulta que dice, por fase, si la base la tiene: «15|t», «16|f»… (la 33 no sale).

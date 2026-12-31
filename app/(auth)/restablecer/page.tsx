@@ -14,6 +14,9 @@ import { KeyRound, Loader2, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { LogoImg } from '@/components/Logo';
 import ThemeToggle from '@/components/ThemeToggle';
+import CodigoDobleFactor from '@/components/CodigoDobleFactor';
+import { faltaCodigo } from '@/lib/dobleFactor';
+import { LARGO_CLAVE } from '@/lib/clave';
 
 export default function RestablecerPage() {
   const router = useRouter();
@@ -24,6 +27,7 @@ export default function RestablecerPage() {
   const [ver, setVer] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
+  const [pideCodigo, setPideCodigo] = useState(false);
 
   useEffect(() => {
     let resuelto = false;
@@ -49,9 +53,11 @@ export default function RestablecerPage() {
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (nueva.length < 8) { setError('La contraseña debe tener al menos 8 caracteres.'); return; }
+    if (nueva.length < LARGO_CLAVE) { setError(`La contraseña debe tener al menos ${LARGO_CLAVE} caracteres.`); return; }
     if (nueva !== repetir) { setError('Las dos contraseñas no coinciden.'); return; }
     setGuardando(true);
+    // Con doble factor, cambiar la contraseña también pide el código: el correo solo no basta.
+    if (await faltaCodigo()) { setGuardando(false); setPideCodigo(true); return; }
     const { error: err } = await supabase.auth.updateUser({ password: nueva });
     setGuardando(false);
     if (err) {
@@ -81,7 +87,8 @@ export default function RestablecerPage() {
           {estado === 'hecho' && (
             <p style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--success)', justifyContent: 'center', fontWeight: 600 }}><CheckCircle2 size={18} /> Contraseña guardada. Entrando…</p>
           )}
-          {estado === 'listo' && (
+          {estado === 'listo' && pideCodigo && <CodigoDobleFactor onListo={() => setPideCodigo(false)} />}
+          {estado === 'listo' && !pideCodigo && (
             <form onSubmit={guardar} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
                 <p style={{ fontSize: 'var(--fs-lg)', fontWeight: 700, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}><KeyRound size={17} /> Crea tu contraseña</p>
@@ -90,12 +97,12 @@ export default function RestablecerPage() {
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.5rem' }}>Contraseña nueva</label>
                 <div style={{ position: 'relative' }}>
-                  <input className="input" type={ver ? 'text' : 'password'} value={nueva} onChange={e => setNueva(e.target.value)} autoComplete="new-password" required minLength={8} style={{ paddingRight: '2.5rem' }} />
+                  <input className="input" type={ver ? 'text' : 'password'} value={nueva} onChange={e => setNueva(e.target.value)} autoComplete="new-password" required minLength={LARGO_CLAVE} style={{ paddingRight: '2.5rem' }} />
                   <button type="button" onClick={() => setVer(v => !v)} aria-label={ver ? 'Ocultar' : 'Mostrar'} style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)' }}>
                     {ver ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
-                <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 4 }}>Mínimo 8 caracteres.</p>
+                <p style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 4 }}>Mínimo {LARGO_CLAVE} caracteres.</p>
               </div>
               <div>
                 <label className="label-muted" style={{ display: 'block', marginBottom: '0.5rem' }}>Repítela</label>

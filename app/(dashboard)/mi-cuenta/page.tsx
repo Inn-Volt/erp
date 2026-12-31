@@ -10,6 +10,8 @@ import { useEffect, useState } from 'react';
 import { Award, Eye, EyeOff, KeyRound, Loader2, Save, UserRound } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import AvisosCelular from '@/components/AvisosCelular';
+import DobleFactor from '@/components/DobleFactor';
+import { LARGO_CLAVE } from '@/lib/clave';
 import { supabase } from '@/lib/supabase';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
@@ -46,7 +48,7 @@ export default function MiCuentaPage() {
   };
 
   const cambiarClave = async () => {
-    if (clave.nueva.length < 8) { toastError('La contraseña necesita al menos 8 caracteres'); return; }
+    if (clave.nueva.length < LARGO_CLAVE) { toastError(`La contraseña necesita al menos ${LARGO_CLAVE} caracteres`); return; }
     if (clave.nueva !== clave.repetir) { toastError('Las contraseñas no coinciden'); return; }
     setCambiando(true);
     try {
@@ -72,7 +74,7 @@ export default function MiCuentaPage() {
         </div>
         <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <p className="section-label" style={{ margin: 0 }}><KeyRound size={15} /> Cambiar mi contraseña</p>
-          <label><span className="label-muted">Nueva contraseña (8 caracteres o más)</span>
+          <label><span className="label-muted">Nueva contraseña ({LARGO_CLAVE} caracteres o más)</span>
             <div style={{ position: 'relative' }}>
               <input className="input" type={ver ? 'text' : 'password'} autoComplete="new-password" value={clave.nueva} onChange={e => setClave({ ...clave, nueva: e.target.value })} style={{ paddingRight: '2.5rem' }} />
               <button type="button" onClick={() => setVer(v => !v)} aria-label={ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña'} className="boton-icono" style={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)' }}>{ver ? <EyeOff size={15} /> : <Eye size={15} />}</button>
@@ -80,6 +82,7 @@ export default function MiCuentaPage() {
           <label><span className="label-muted">Repetir</span><input className="input" type={ver ? 'text' : 'password'} autoComplete="new-password" value={clave.repetir} onChange={e => setClave({ ...clave, repetir: e.target.value })} /></label>
           <button className="btn btn-primary" style={{ alignSelf: 'flex-end' }} onClick={cambiarClave} disabled={cambiando || !clave.nueva}>{cambiando ? <Loader2 size={14} className="iv-spin" /> : <KeyRound size={14} />} Cambiar</button>
         </div>
+        <DobleFactor />
         <AvisosCelular />
         {encendido('personas') && <div className="panel-y" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <p className="section-label" style={{ margin: 0 }}><Award size={15} /> Mis competencias</p>

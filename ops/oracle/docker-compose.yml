@@ -1,19 +1,35 @@
-# La ERP de InnVolt en su propio servidor (Oracle Cloud, región Santiago, plan gratuito).
-# Lo mismo que hoy da Supabase, autoalojado con sus imágenes oficiales, más la app y el HTTPS:
-#   db (PostgreSQL de Supabase, con pg_cron y pg_net) · auth (login) · rest (API) · storage (archivos)
-#   · realtime (la campanita en vivo) · app (Next.js) · caddy (HTTPS y una sola dirección para todo).
+# La ERP y el sitio de InnVolt en su propio servidor (Oracle Cloud, región Santiago, plan gratuito).
 # Todo se configura en ops/oracle/.env (lo crea generar-env.sh). Solo InnVolt: nada de VSX aquí.
+#
+# Por capas, y cada una ve solo lo que necesita (redes al final):
+#   entrada    caddy: HTTPS, límites de intentos y cabeceras. Lo único publicado en internet.
+#   web        sitio: innvolt.cl. No llega a la base ni a la API.
+#   frontend   app: erp.innvolt.cl (Next.js).
+#   backend    auth (login) · rest (API) · storage (archivos) · realtime (la campanita) · archivos
+#              (revisa cada subida) · clamav (antivirus).
+#   datos      db: PostgreSQL, en una red sin salida a internet y sin puertos publicados.
 #
 #   docker compose -f ops/oracle/docker-compose.yml --env-file ops/oracle/.env up -d
 
 name: innvolt
+
+# Registros que rotan (no llenan el disco) y sin forma de ganar privilegios dentro del contenedor.
+x-base: &base
+  restart: unless-stopped
+  pids_limit: 400
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+  security_opt: ["no-new-privileges:true"]
 
 x-db-url: &db-pass ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en ops/oracle/.env}
 
 services:
   db:
     image: supabase/postgres:17.6.1.139
-    restart: unless-stopped
+    <<: *base
+    mem_limit: 5g
+    networks: [datos, avisos]
     environment:
       POSTGRES_HOST: /var/run/postgresql
       PGPORT: 5432
@@ -41,9 +57,6 @@ services:
       - ./db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
       - ./db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:ro
       - db-config:/etc/postgresql-custom
-    # Solo para un túnel SSH (DBeaver, pgAdmin): nunca abierto a internet.
-    ports:
-      - "127.0.0.1:${PUERTO_DB:-5432}:5432"
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
       interval: 5s
@@ -52,13 +65,21 @@ services:
 
   auth:
     image: supabase/gotrue:v2.191.0
-    restart: unless-stopped
+    <<: *base
+    mem_limit: 256m
+    cap_drop: [ALL]
+    # «api» le da salida a internet: manda los correos de «Olvidé mi contraseña».
+    networks: [datos, api]
     depends_on:
       db: { condition: service_healthy }
     environment:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: 9999
       API_EXTERNAL_URL: ${URL_PUBLICA}/auth/v1
+      GOTRUE_PASSWORD_MIN_LENGTH: 10
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: "true"
       GOTRUE_DB_DRIVER: postgres
       GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
       GOTRUE_SITE_URL: ${URL_PUBLICA}
@@ -93,13 +114,19 @@ services:
 
   rest:
     image: postgrest/postgrest:v14.13
-    restart: unless-stopped
+    <<: *base
+    mem_limit: 512m
+    cap_drop: [ALL]
+    read_only: true
+    networks: [datos, api]
     depends_on:
       db: { condition: service_healthy }
     environment:
       PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
       PGRST_DB_SCHEMAS: public
       PGRST_DB_MAX_ROWS: 1000
+      # No publica la lista de tablas y funciones.
+      PGRST_OPENAPI_MODE: disabled
       PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
       PGRST_DB_ANON_ROLE: anon
       PGRST_JWT_SECRET: ${JWT_SECRET}
@@ -109,7 +136,11 @@ services:
 
   realtime:
     image: supabase/realtime:v2.148.3
-    restart: unless-stopped
+    <<: *base
+    mem_limit: 1g
+    # Su arranque usa sudo para BAJAR de privilegios: con no-new-privileges no parte.
+    security_opt: []
+    networks: [datos, api]
     depends_on:
       db: { condition: service_healthy }
     # El «inquilino» se reconoce por el nombre del servidor: realtime-dev (como en el oficial).
@@ -122,7 +153,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_NAME: postgres
       DB_AFTER_CONNECT_QUERY: SET search_path TO _realtime
-      DB_ENC_KEY: supabaserealtime
+      DB_ENC_KEY: ${REALTIME_ENC_KEY:?Falta REALTIME_ENC_KEY en ops/oracle/.env}
       API_JWT_SECRET: ${JWT_SECRET}
       SECRET_KEY_BASE: ${SECRET_KEY_BASE}
       METRICS_JWT_SECRET: ${JWT_SECRET}
@@ -136,7 +167,9 @@ services:
 
   storage:
     image: supabase/storage-api:v1.89.12
-    restart: unless-stopped
+    <<: *base
+    mem_limit: 768m
+    networks: [datos, api]
     depends_on:
       db: { condition: service_healthy }
       rest: { condition: service_started }
@@ -148,7 +181,7 @@ services:
       DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
       STORAGE_PUBLIC_URL: ${URL_PUBLICA}
       REQUEST_ALLOW_X_FORWARDED_PATH: "true"
-      FILE_SIZE_LIMIT: 52428800
+      FILE_SIZE_LIMIT: 26214400
       STORAGE_BACKEND: file
       GLOBAL_S3_BUCKET: stub
       FILE_STORAGE_BACKEND_PATH: /var/lib/storage
@@ -163,6 +196,37 @@ services:
       timeout: 5s
       retries: 20
 
+  # Todo lo que se sube pasa por aquí: sesión, tipo real del archivo y antivirus (archivos/servidor.mjs).
+  archivos:
+    build: { context: ./archivos }
+    image: innvolt-archivos:actual
+    <<: *base
+    mem_limit: 512m
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp"]
+    networks: [api, antivirus]
+    environment:
+      # Solo la huella de la clave del servidor: con ella se reconoce, pero no se puede usar.
+      SERVICE_ROLE_SHA256: ${SERVICE_ROLE_SHA256:?Falta SERVICE_ROLE_SHA256 en ops/oracle/.env}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/salud"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # El antivirus baja sus firmas la primera vez.
+      start_period: 600s
+
+  clamav:
+    image: clamav/clamav-debian:1.4.5
+    <<: *base
+    mem_limit: 3g
+    networks: [antivirus]
+    volumes:
+      - firmas:/var/lib/clamav
+      # Solo lectura: para revisar lo ya guardado (revisar-archivos.sh).
+      - ${DATOS:-./datos}/storage:/revisar:ro
+
   app:
     build:
       context: ../..
@@ -172,7 +236,12 @@ services:
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${ANON_KEY}
         NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY:-}
     image: innvolt-erp:actual
-    restart: unless-stopped
+    <<: *base
+    mem_limit: 1536m
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    networks: [frontend]
     depends_on:
       auth: { condition: service_healthy }
       storage: { condition: service_healthy }
@@ -229,7 +298,12 @@ services:
         NEXT_PUBLIC_EMAILJS_KEY: ${SITIO_EMAILJS_KEY:-}
         NEXT_PUBLIC_EMAILJS_AUTOREPLY: ${SITIO_EMAILJS_AUTOREPLY:-}
     image: innvolt-sitio:actual
-    restart: unless-stopped
+    <<: *base
+    mem_limit: 768m
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    networks: [web]
     environment:
       GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
     healthcheck:
@@ -239,9 +313,13 @@ services:
       start_period: 20s
 
   caddy:
-    image: caddy:2.10
-    restart: unless-stopped
-    depends_on: [app, auth, rest, storage, realtime]
+    build: { context: ./caddy }
+    image: innvolt-caddy:actual
+    <<: *base
+    mem_limit: 512m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    depends_on: [app, auth, rest, storage, realtime, archivos]
     environment:
       CADDY_SITIO: ${CADDY_SITIO}
       # Sin sitio: una dirección interna que nunca pide certificado.
@@ -254,9 +332,21 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ${DATOS:-./datos}/caddy:/data
     networks:
-      default:
-        # La app (en el servidor) llama a la misma dirección pública: llega directo a Caddy.
-        aliases: ["${DOMINIO}"]
+      web: {}
+      api: {}
+      # La app y la base (los avisos al celular) llaman a la dirección pública: llegan directo a Caddy.
+      frontend: { aliases: ["${DOMINIO}"] }
+      avisos: { aliases: ["${DOMINIO}"] }
+
+# Quién ve a quién. El sitio solo ve a Caddy: si alguien lo vulnerara, no llega a la ERP ni a la base.
+networks:
+  web:
+  frontend:
+  api:
+  antivirus:
+  datos: { internal: true }     # la base: sin internet
+  avisos: { internal: true }    # la base → Caddy, para los avisos al celular
 
 volumes:
   db-config:
+  firmas:

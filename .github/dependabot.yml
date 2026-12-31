@@ -1,0 +1,18 @@
+# Propone actualizaciones cada semana, juntas. Espera 7 días antes de proponer una versión nueva: así
+# no entra una recién publicada por alguien que se tomó un paquete. (Las de seguridad salen de inmediato.)
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups: { menores: { update-types: [minor, patch] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directories: [/, /ops/oracle/caddy, /ops/oracle/archivos]
+    schedule: { interval: weekly }
+  - package-ecosystem: docker-compose
+    directory: /ops/oracle
+    schedule: { interval: weekly }

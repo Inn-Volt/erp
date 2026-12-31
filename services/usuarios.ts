@@ -86,6 +86,11 @@ export const usuariosService = {
     return postJson<EnlaceDeAcceso>('/api/usuarios', datos);
   },
 
+  /** Quita el doble factor de alguien que perdió su celular (vuelve a entrar solo con la contraseña). */
+  async quitarDobleFactor(usuarioId: string): Promise<{ quitados: number }> {
+    return postJson<{ quitados: number }>(`/api/usuarios/${usuarioId}/doble-factor`, {});
+  },
+
   /** Enlace nuevo para entrar y crear (o cambiar) la contraseña. */
   async nuevoEnlace(usuarioId: string): Promise<EnlaceDeAcceso> {
     return postJson<EnlaceDeAcceso>(`/api/usuarios/${usuarioId}/enlace`, {});

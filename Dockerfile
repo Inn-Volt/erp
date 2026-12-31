@@ -19,7 +19,8 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
     NEXT_PUBLIC_VAPID_PUBLIC_KEY=$NEXT_PUBLIC_VAPID_PUBLIC_KEY \
     NEXT_OUTPUT=standalone \
     NEXT_TELEMETRY_DISABLED=1
-RUN npm run build
+# La política de contenido (CSP), solo en el servidor propio.
+RUN cp ops/oracle/app/proxy.ts proxy.ts && npm run build
 
 FROM node:22-alpine
 WORKDIR /app

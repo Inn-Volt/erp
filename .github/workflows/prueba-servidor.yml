@@ -16,6 +16,9 @@ on:
       - "supabase_*.sql"
       - ".github/workflows/prueba-servidor.yml"
 
+permissions:
+  contents: read
+
 concurrency:
   group: prueba-servidor
   cancel-in-progress: true
