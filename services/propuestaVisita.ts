@@ -22,8 +22,10 @@ export interface EnvioVisita {
   aceptada_at: string | null; nombre: string | null; telefono: string | null; solicitud_id: string | null;
   /** Fase 40: se registró, aunque no haya firmado. */
   registrada_at?: string | null; empresa?: string | null; cliente_id?: string | null;
+  /** Fase 46: el nombre con que se anotó al enviarla. Es interno: el cliente no lo ve. */
+  referencia?: string | null;
 }
-const campos = async () => `id, token, estado, created_at, vista_at, valida_hasta, aceptada_at, nombre, telefono, solicitud_id${await faseAplicada(40) ? ', registrada_at, empresa, cliente_id' : ''}`;
+const campos = async () => `id, token, estado, created_at, vista_at, valida_hasta, aceptada_at, nombre, telefono, solicitud_id${await faseAplicada(40) ? ', registrada_at, empresa, cliente_id' : ''}${await faseAplicada(46) ? ', referencia' : ''}`;
 
 /** Donde el cliente la lee y la firma. */
 export const enlaceVisita = (token: string) => `${window.location.origin}/v/${token}`;
@@ -46,11 +48,11 @@ export const propuestaVisitaService = {
     return propuesta;
   },
 
-  /** Un envío nuevo, con la copia de lo que se ofrece hoy. Devuelve su enlace. */
-  async enviar(p: PropuestaVisita, d: DatosPropuesta, uf: UfDelDia | null): Promise<string> {
+  /** Un envío nuevo, con la copia de lo que se ofrece hoy. Devuelve su enlace. `referencia`: para quién es (fase 46). */
+  async enviar(p: PropuestaVisita, d: DatosPropuesta, uf: UfDelDia | null, referencia?: string): Promise<string> {
     const propuesta = limpiarPropuesta(p);
     const { data, error } = await supabase.from('propuestas_visita').insert({
-      propuesta, valida_hasta: venceVisita(propuesta, fechaLocal()),
+      propuesta, valida_hasta: venceVisita(propuesta, fechaLocal()), ...(referencia ? { referencia } : {}),
       ...(propuesta.con_aclaraciones ? { importante: d.importante, aclaraciones: d.aclaraciones } : {}),
       ...(propuesta.moneda === 'UF' && uf ? { valor_uf: uf.valor, fecha_valor_uf: uf.fecha } : {}),
     }).select('token').single();
@@ -73,6 +75,17 @@ export const propuestaVisitaService = {
   /** El enlace deja de servir. */
   async anular(id: string): Promise<void> {
     const { error } = await supabase.rpc('anular_propuesta_visita', { p_id: id });
+    if (error) throw error;
+  },
+
+  /** Una anulada o vencida vuelve a servir, con su mismo enlace y sus días de validez desde hoy (fase 46). */
+  async restaurar(id: string): Promise<void> {
+    const { error } = await supabase.rpc('restaurar_propuesta_visita', { p_id: id });
+    if (error) throw error;
+  },
+
+  async nombrar(id: string, referencia: string): Promise<void> {
+    const { error } = await supabase.rpc('nombrar_propuesta_visita', { p_id: id, p_referencia: referencia });
     if (error) throw error;
   },
 };

@@ -30,6 +30,9 @@ test('las primeras se guardaron sin moneda: eran en pesos', () => {
 test('la base se puede mandar tal cual, y se nota si algo cambió', () => {
   assert.equal(faltaEnPropuesta(PROPUESTA_BASE), null);
   assert.equal(esPropuestaBase(leerPropuesta({ ...PROPUESTA_BASE })), true);
+  // La visita predeterminada: 2 UF justas con IVA incluido.
+  assert.deepEqual(montosVisita(PROPUESTA_BASE.valores[0].neto!, 'UF'), { neto: 1.68, iva: 0.32, total: 2 });
+  assert.equal(totalVisita(PROPUESTA_BASE.valores[0], 'UF'), 'UF 2,00');
   assert.equal(esPropuestaBase(con({ valores: [{ ...PROPUESTA_BASE.valores[0], neto: 2 }] })), false);
   assert.equal(esPropuestaBase(con({ con_aclaraciones: false })), false);
 });
