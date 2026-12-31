@@ -180,7 +180,8 @@ No tiene base de datos: se puede pasar antes o después que la ERP.
 El cron ya guarda cada día, a las 03:30, los datos y los archivos (7 días en el servidor). Para tener
 también una copia fuera:
 1. ☰ → **Storage → Buckets** (compartimento `innvolt`) → *Create bucket* `innvolt-respaldos`.
-2. En el bucket: **Lifecycle Policy Rules** → borrar objetos de más de **30 días**.
+2. En el bucket: **Lifecycle Policy Rules** → borrar objetos de más de **7 días**. Cada día sube una copia
+   completa: así caben en los 20 GB gratis (si los archivos crecen sobre ~2 GB, baja los días).
 3. **Pre-Authenticated Requests → Create**: *Permit object writes*, expiración lejana. Copia la URL
    (termina en `/o/`) en `RESPALDO_PAR_URL` de `ops/oracle/.env`.
 
@@ -223,42 +224,23 @@ seguridad: un usuario que **solo puede ver y encender** el servidor de InnVolt.
 
 ---
 
-## Costos
+## Costo: US$ 0, siempre
 
-### Hoy: US$ 0
-Todo lo de InnVolt es *Always Free*:
+Este servidor usa **solo** lo *Always Free* de Oracle, que no vence:
 
 | Recurso | Gratis por cuenta | InnVolt usa |
 |---|---|---|
 | Ampere A1 | 2 OCPU y 12 GB | todo |
 | Disco | 200 GB | 100 GB |
-| Object Storage | 20 GB | respaldos (pocos GB) |
+| Object Storage | 20 GB | respaldos |
 | Tráfico de salida | 10 TB al mes | muy poco |
 
 Para que siga en $0:
-- **No presionar «Upgrade your account»** (pasar a *Pay As You Go*).
-- Crear solo lo que dice *Always Free-eligible*.
-- Entrar a la consola al menos una vez al mes.
+- **Nunca presionar «Upgrade» ni pasar a *Pay As You Go*.** Sin eso, Oracle no cobra: la tarjeta es
+  solo para verificar la cuenta.
+- Crear solo lo de esta guía, con la etiqueta *Always Free-eligible*. Nada de *Load Balancer*,
+  bases de datos de Oracle ni un segundo servidor. (La red de 1.2 la crea su asistente: déjala tal cual.)
+- Si sale «Out of capacity», reintentar otro día. Oracle va a ofrecer pasar a pago: **no aceptar**.
+- Los créditos de prueba de los primeros 30 días no hacen falta. Al terminar, lo gratis sigue igual.
 - Mirar de vez en cuando *Billing → Cost Analysis*: debe decir $0.
-
-La tarjeta quedó registrada solo para verificar la cuenta. Sin pasar a *Pay As You Go*, Oracle no
-cobra.
-
-### A futuro: un servidor más holgado para seguir desarrollando
-Pasando la cuenta a *Pay As You Go*, Oracle cobra **solo lo que pasa de lo gratis**. Además,
-desaparece el riesgo de que apague el servidor por poco uso.
-
-Precio del Ampere A1 según Oracle: **US$ 0,01 por OCPU-hora y US$ 0,0015 por GB-hora** (otra página
-suya muestra hasta ~30 % más; confirmar en el *Cost Estimator*). Un mes son ~730 horas.
-
-| Servidor de InnVolt | Para qué | Al mes |
-|---|---|---|
-| **2 OCPU, 12 GB** (el de hoy) | la ERP, el sitio y una copia de pruebas | **US$ 0** |
-| **4 OCPU, 24 GB** | la ERP + una copia de pruebas completa | ≈ US$ 28 a 36 |
-| **8 OCPU, 48 GB** | varios sistemas, muchos usuarios o IA local | ≈ US$ 83 a 108 |
-| Disco extra sobre 200 GB | más archivos y respaldos | ≈ US$ 4 por cada 100 GB |
-
-- **Antes de pagar:** en el mismo servidor gratis se puede montar una **copia de pruebas**
-  (`pruebas.innvolt.cl`, con su propia base) para probar fases nuevas sin tocar la de verdad.
-- **Al pasar a pago:** crear un **presupuesto con aviso** (*Billing → Budgets*, por ejemplo US$ 10)
-  para que avise si algo empieza a cobrar.
+- Entrar a la consola al menos una vez al mes.
