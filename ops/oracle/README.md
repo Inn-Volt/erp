@@ -6,25 +6,21 @@ misma ERP, con las mismas pantallas, la misma base (PostgreSQL) y el mismo login
 
 - **Más rápida.** Cada consulta a Supabase tarda hoy unos 0,2 a 0,5 s. El viaje a Oracle Santiago es
   de unos 0,04 s, y la app y la base quedan en la misma máquina.
-- **Sin los límites del plan gratuito de Supabase.** 6 GB de RAM solo para InnVolt (la mitad del
-  Ampere gratis; la otra mitad es del servidor de VSX) y 100 GB de disco.
+- **Sin los límites del plan gratuito de Supabase.** 12 GB de RAM y 100 GB de disco solo para
+  InnVolt.
 
-## InnVolt y VSX: siempre separados
+## Una cuenta de Oracle solo para InnVolt
 
-InnVolt es la empresa y VSX será un cliente: comparten la cuenta de Oracle (`cecastrosuazo`), pero
-nada más.
+InnVolt tiene su **propia cuenta** de Oracle. Los paraderos de VSX siguen en la suya: otra cuenta,
+otro servidor y otra clave. Desde aquí no se toca nada de VSX.
 
-| | InnVolt (esta guía) | VSX (no se toca desde aquí) |
-|---|---|---|
-| Qué corre | la ERP y el sitio innvolt.cl | su sistema y los paraderos |
-| Compartimento | `innvolt` | `vsx` |
-| Red | `innvolt-vcn` | `vsx-vcn` |
-| Servidor | `innvolt-erp` · Ampere A1, 1 OCPU, 6 GB | Ampere A1, 1 OCPU, 6 GB (hoy los paraderos están en una Micro AMD) |
-| Respaldos | bucket `innvolt-respaldos` | el suyo |
-| Vigía | usuario `vigia-innvolt` (solo su compartimento), en `Inn-Volt/erp` | el suyo, en su repositorio |
-
-Lo de VSX se hace en sus repositorios. Si VSX pasa a una cuenta de Oracle propia, se lleva lo suyo y
-el servidor de InnVolt puede crecer a 2 OCPU y 12 GB gratis.
+Al crear la cuenta:
+- Usa un correo de InnVolt y activa la verificación en dos pasos.
+- **Home Region: Chile Central (Santiago).** Lo gratis solo se puede crear en esa región, así que
+  elígela bien desde el comienzo.
+- Pide celular y tarjeta para verificar. No se cobra mientras no la pases a pago.
+- Los primeros 30 días trae créditos de prueba. Crea solo lo de esta guía: si al terminar hay más
+  Ampere que lo gratis (2 OCPU y 12 GB), Oracle deshabilita todas las instancias Ampere.
 
 ---
 
@@ -53,10 +49,10 @@ Luego, en la red → **Security Lists → Default Security List for innvolt-vcn 
 |---|---|
 | Name | `innvolt-erp` |
 | Image | **Canonical Ubuntu 24.04** |
-| Shape | *Change shape* → **Ampere → VM.Standard.A1.Flex** → **1 OCPU y 6 GB** (la otra mitad es de VSX). Debe decir *Always Free-eligible* |
+| Shape | *Change shape* → **Ampere → VM.Standard.A1.Flex** → **2 OCPU y 12 GB** (todo lo gratis). Debe decir *Always Free-eligible* |
 | Networking | `innvolt-vcn`, subred pública, **Assign a public IPv4 address: Sí** |
 | SSH keys | **Generate a key pair for me → Save private key** (guárdala: sin ella no se entra) |
-| Boot volume | *Specify a custom size* → **100 GB** (de los 200 GB gratis: 50 para VSX y 50 para su Micro de hoy) |
+| Boot volume | *Specify a custom size* → **100 GB** (hay 200 GB gratis) |
 
 - **Si sale «Out of capacity»** (pasa con Ampere en Santiago): reintenta más tarde o al día siguiente.
 - **Anota la IP pública.** Se mantiene mientras exista la instancia, aunque se apague.
@@ -66,11 +62,11 @@ Luego, en la red → **Security Lists → Default Security List for innvolt-vcn 
 ### 1.4 La dirección
 - **Para probar:** `IP-CON-GUIONES.sslip.io`. Por ejemplo, con la IP `152.67.10.20` es
   `152-67-10-20.sslip.io`. Funciona sin configurar nada.
-- **Definitiva: `app.innvolt.cl`** para la app (el sitio sigue en `innvolt.cl`). Es un registro `A`
-  llamado `app` → la IP del servidor, TTL 5 minutos. Como `app` es nueva, el ensayo se hace directo
+- **Definitiva: `erp.innvolt.cl`** para la app (el sitio sigue en `innvolt.cl`). Es un registro `A`
+  llamado `erp` → la IP del servidor, TTL 5 minutos. Como `erp` es nueva, el ensayo se hace directo
   ahí.
 - **Dónde se crea:** innvolt.cl está registrado en **NIC Chile**, que solo guarda el dominio. En
-  nic.cl, en tu cuenta, mira sus *servidores de nombre*: los registros se crean ahí (`nsone.net` o
+  nic.cl, en tu cuenta, mira sus *servidores de nombre*: los registros se crean ahí (al 31-12-2026 son de Netlify: `nsone.net` o
   `netlify` = Netlify → *Domains*; `cloudflare.com` = Cloudflare). No toques los registros `MX` ni
   `TXT` (el correo y Resend).
 - Si algún día la app cambia de dirección: `cambiar-direccion.sh` (sección 5).
@@ -82,7 +78,7 @@ Desde la carpeta del repositorio, en PowerShell. Si la clave «es demasiado abie
 
 ```powershell
 scp -i "C:\ruta\clave.key" ops/oracle/preparar-servidor.sh ubuntu@IP:/tmp/
-ssh -i "C:\ruta\clave.key" -t ubuntu@IP "sudo bash /tmp/preparar-servidor.sh app.innvolt.cl"
+ssh -i "C:\ruta\clave.key" -t ubuntu@IP "sudo bash /tmp/preparar-servidor.sh erp.innvolt.cl"
 ```
 
 (o la dirección `sslip.io`). El script:
@@ -96,7 +92,7 @@ ssh -i "C:\ruta\clave.key" -t ubuntu@IP "sudo bash /tmp/preparar-servidor.sh app
 ## 3. Completar las claves de Netlify y levantar la ERP
 
 Copia desde Netlify (*Site configuration → Environment variables*) lo que pide `ops/oracle/.env`:
-avisos (VAPID, PUSH_SECRET), correo (Resend), IA y Google Sheet. Las de Supabase **no**: el servidor
+avisos (VAPID, PUSH_SECRET), correo (Resend), IA (también los `GROQ_MODEL_*`) y Google Sheet. Las de Supabase **no**: el servidor
 tiene las suyas.
 
 Para «Olvidé mi contraseña» completa también `SMTP_*`. Con Resend es la misma clave:
@@ -124,23 +120,39 @@ servidor lo que en los datos apuntaba a Supabase o a Netlify (el logo de cada em
 de los avisos al celular). Supabase no se toca: queda de respaldo. Se puede repetir: cada vez
 reemplaza todo por lo que haya en Supabase en ese momento.
 
-**Primero un ensayo** (con la dirección `sslip.io`, mientras el equipo sigue en la ERP de siempre):
+Supabase tiene que ir al menos en la **fase 34**; las que le falten desde ahí se corren solas en el
+servidor. Si le falta una intermedia, el script lo dice y no cambia nada. Al terminar comprueba que
+cada tabla tenga las mismas filas que en Supabase.
+
+**Primero un ensayo** (mientras el equipo sigue en la ERP de siempre). Los avisos al celular quedan
+apagados en el servidor nuevo, para que nadie los reciba dos veces:
 1. Entra con tu correo y tu misma contraseña.
-2. Revisa una cotización, su PDF (con el logo), una boleta, la campanita y un aviso al celular.
+2. Revisa una cotización, su PDF (con el logo), una boleta y la campanita.
 3. Lo que se haga en el ensayo se pierde el día del cambio: es solo para probar.
 
 ## 5. El cambio definitivo (unos 30 minutos, fuera del horario de trabajo)
 1. Avisa al equipo que no use la ERP durante ese rato.
-2. Vuelve a correr `migrar-desde-supabase.sh`: trae los datos de ese momento.
-3. La dirección: la app ya está en `app.innvolt.cl` desde el ensayo, así que no hay nada que cambiar.
-   (Si el ensayo fue con `sslip.io`: apunta `app` a la IP y corre
-   `sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/cambiar-direccion.sh app.innvolt.cl`, que cambia
+2. Vuelve a correr `migrar-desde-supabase.sh`, ahora con `--final`: trae los datos de ese momento y
+   deja los avisos encendidos.
+   En Supabase, apaga los suyos (*SQL Editor*): `update public.push_config set url = null;`. Si no,
+   seguiría mandando recordatorios con los datos viejos.
+3. La dirección: la app ya está en `erp.innvolt.cl` desde el ensayo, así que no hay nada que cambiar.
+   (Si el ensayo fue con `sslip.io`: apunta `erp` a la IP y corre
+   `sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/cambiar-direccion.sh erp.innvolt.cl`, que cambia
    la dirección sin tocar claves ni datos y saca el certificado.)
-4. Todos entran a `app.innvolt.cl` con su misma contraseña. En el celular instalan la app de nuevo y
+4. Todos entran a `erp.innvolt.cl` con su misma contraseña. En el celular instalan la app de nuevo y
    activan los avisos (una vez): la dirección es nueva.
-5. En Netlify, apaga los despliegues automáticos (*Build settings → Stop builds*).
-6. Durante 2 a 4 semanas deja Supabase como estaba: para volver atrás basta con usar de nuevo la
-   dirección de Netlify (lo hecho en Oracle mientras tanto no vuelve solo). Luego se puede pausar o borrar.
+5. **No borres el sitio de la ERP en Netlify:** los enlaces ya enviados a clientes
+   (`innvolt-erp.netlify.app/c/…`, propuestas y portal) apuntan ahí. Reemplázalo por una redirección:
+   en *Deploys*, apaga los automáticos (*Stop builds*) y arrastra una carpeta que tenga un `index.html`
+   vacío y un archivo `_redirects` con esta línea:
+   ```
+   /*  https://erp.innvolt.cl/:splat  302!
+   ```
+   Prueba un enlace antiguo: debe abrir la misma cotización en `erp.innvolt.cl`.
+6. Durante 2 a 4 semanas deja Supabase como estaba. Para volver atrás: en Netlify, *Deploys* →
+   publica de nuevo el último despliegue de la ERP, y en Supabase repón la dirección de los avisos (lo
+   hecho en Oracle mientras tanto no vuelve solo). Luego se puede pausar o borrar.
 
 ## 6. El sitio innvolt.cl (en el mismo servidor)
 El sitio (repo `Inn-Volt/innvolt.cl`) corre al lado de la ERP; Caddy lo publica con su certificado.
@@ -148,6 +160,8 @@ No tiene base de datos: se puede pasar antes o después que la ERP.
 1. Copia desde Netlify (el sitio, *Environment variables*) a `ops/oracle/.env`: `SITIO_GA_ID`
    (= `NEXT_PUBLIC_GA_ID`), `SITIO_EMAILJS_SERVICE`, `SITIO_EMAILJS_TEMPLATE`, `SITIO_EMAILJS_KEY`,
    `SITIO_EMAILJS_AUTOREPLY` (= las `NEXT_PUBLIC_EMAILJS_*`) y `GOOGLE_PLACES_API_KEY`.
+   El repositorio del sitio es **privado**: la primera vez, `agregar-sitio.sh` muestra una segunda clave
+   de solo lectura para agregar en GitHub → `Inn-Volt/innvolt.cl` → *Settings → Deploy keys*.
 2. **Prueba:** `sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/agregar-sitio.sh sitio.IP-CON-GUIONES.sslip.io`
    y revisa el sitio, el formulario de contacto y las reseñas.
 3. **Definitiva:** en el DNS de innvolt.cl, cambia el registro `A` de `innvolt.cl` y el de `www` (o su
@@ -191,9 +205,10 @@ seguridad: un usuario que **solo puede ver y encender** el servidor de InnVolt.
 5. *Actions → Vigía del servidor (Oracle) → Run workflow* con «Comprobar que puede encender».
 
 ## 9. El día a día
-- **Después de cada cambio** (en la ERP o en el sitio): `sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/actualizar.sh`.
+- **Después de cada cambio** (en la ERP o en el sitio; ya no se publica solo como en Netlify): `sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/actualizar.sh`.
 - **Un SQL nuevo** (lo que antes era pegarlo en Supabase):
   `sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/migraciones.sh supabase_faseNN_x.sql`.
+- **Al crear una fase SQL**, suma su marca en `ops/oracle/fases.sh` (`npm test` avisa si falta).
 - **Cambiar la dirección de la ERP:**
   `sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/cambiar-direccion.sh nueva.innvolt.cl`
   (con el DNS de la nueva ya apuntando al servidor).
@@ -213,13 +228,12 @@ seguridad: un usuario que **solo puede ver y encender** el servidor de InnVolt.
 ### Hoy: US$ 0
 Todo lo de InnVolt es *Always Free*:
 
-| Recurso | Gratis por cuenta | InnVolt | VSX |
-|---|---|---|---|
-| Ampere A1 | 2 OCPU y 12 GB | 1 OCPU, 6 GB | 1 OCPU, 6 GB |
-| AMD Micro | 2 instancias | — | 1 (hasta que pase a su Ampere) |
-| Disco | 200 GB | 100 GB | 50 GB + 50 GB de la Micro (hasta borrarla) |
-| Object Storage | 20 GB | respaldos (pocos GB) | sus respaldos |
-| Tráfico de salida | 10 TB al mes | muy poco | muy poco |
+| Recurso | Gratis por cuenta | InnVolt usa |
+|---|---|---|
+| Ampere A1 | 2 OCPU y 12 GB | todo |
+| Disco | 200 GB | 100 GB |
+| Object Storage | 20 GB | respaldos (pocos GB) |
+| Tráfico de salida | 10 TB al mes | muy poco |
 
 Para que siga en $0:
 - **No presionar «Upgrade your account»** (pasar a *Pay As You Go*).
@@ -237,16 +251,12 @@ desaparece el riesgo de que apague el servidor por poco uso.
 Precio del Ampere A1 según Oracle: **US$ 0,01 por OCPU-hora y US$ 0,0015 por GB-hora** (otra página
 suya muestra hasta ~30 % más; confirmar en el *Cost Estimator*). Un mes son ~730 horas.
 
-Lo gratis (2 OCPU y 12 GB) es por cuenta. Con VSX en la misma cuenta, cada servidor tiene su mitad
-gratis y paga lo que pase de ella; si VSX se va a una cuenta propia, InnVolt tiene los 2 y 12 gratis.
-
-| Servidor de InnVolt | Para qué | Con VSX en la cuenta | Con VSX en otra cuenta |
-|---|---|---|---|
-| **1 OCPU, 6 GB** (el de hoy) | la ERP y el sitio, equipo chico | **US$ 0** | **US$ 0** |
-| **2 OCPU, 12 GB** | construir más rápido, una copia de pruebas | ≈ US$ 14 a 18 | **US$ 0** |
-| **4 OCPU, 24 GB** | la ERP + una copia de pruebas completa | ≈ US$ 42 a 54 | ≈ US$ 28 a 36 |
-| **8 OCPU, 48 GB** | varios sistemas, muchos usuarios o IA local | ≈ US$ 97 a 126 | ≈ US$ 83 a 108 |
-| Disco extra sobre 200 GB | más archivos y respaldos | ≈ US$ 4 por cada 100 GB | igual |
+| Servidor de InnVolt | Para qué | Al mes |
+|---|---|---|
+| **2 OCPU, 12 GB** (el de hoy) | la ERP, el sitio y una copia de pruebas | **US$ 0** |
+| **4 OCPU, 24 GB** | la ERP + una copia de pruebas completa | ≈ US$ 28 a 36 |
+| **8 OCPU, 48 GB** | varios sistemas, muchos usuarios o IA local | ≈ US$ 83 a 108 |
+| Disco extra sobre 200 GB | más archivos y respaldos | ≈ US$ 4 por cada 100 GB |
 
 - **Antes de pagar:** en el mismo servidor gratis se puede montar una **copia de pruebas**
   (`pruebas.innvolt.cl`, con su propia base) para probar fases nuevas sin tocar la de verdad.

@@ -3,8 +3,11 @@
 # (con sus mismas contraseñas) y los archivos (boletas, fotos, PDF enviados…). La estructura ya la
 # creó migraciones.sh. Supabase NO se toca: solo se lee (queda de respaldo).
 #
-#   sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/migrar-desde-supabase.sh
+#   sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/migrar-desde-supabase.sh            ensayo: sin avisos al celular
+#   sudo -u innvolt bash /opt/innvolt/erp/ops/oracle/migrar-desde-supabase.sh --final    el día del cambio: con avisos
 #
+# En el ensayo los avisos quedan apagados aquí: los celulares del equipo vienen en los datos y, si no,
+# recibirían todo dos veces (del servidor de siempre y de este).
 # Pide al comienzo (y no guarda):
 #   · la conexión a la base de Supabase: Supabase → Connect → «Session pooler» (con la clave de la base);
 #   · la URL del proyecto y su «service_role key» (Supabase → Project Settings → API), para los archivos.
@@ -13,6 +16,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source ops/oracle/comun.sh
+source ops/oracle/fases.sh
+FINAL=false
+case "${1:-}" in "") ;; --final) FINAL=true ;; *) echo "Uso: migrar-desde-supabase.sh [--final]"; exit 1 ;; esac
 
 hay=$(psql_en "$LOCAL" -At -c "select count(*) from public.profiles" 2>/dev/null || echo 0)
 if [[ "$hay" != "0" ]]; then
@@ -34,23 +40,38 @@ curl -fsS -o /dev/null -H "apikey: $ORIGEN_CLAVE" -H "Authorization: Bearer $ORI
 [[ "$URL_PUBLICA" =~ ^https?://[A-Za-z0-9.:-]+$ ]] || { echo "URL_PUBLICA de ops/oracle/.env no es válida: $URL_PUBLICA"; exit 1; }
 
 # Qué fases tiene Supabase: las que falten se corren aquí después, con sus traspasos de datos.
-read -r f15 f16 f17 f18 f19 < <(psql_en "$ORIGEN" -At -F' ' -c "select
-  to_regclass('public.compras') is not null, to_regclass('public.cotizacion_aperturas') is not null,
-  to_regclass('public.descuentos_maximos') is not null,
-  exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'ajustes_cotizacion' and column_name = 'imprevistos_por_tipo'),
-  to_regclass('public.fondo_movimientos') is not null" | tr -d '\r')
-faltan=()
-[[ "$f15" == t ]] || faltan+=(supabase_fase15_revision.sql)
-[[ "$f16" == t ]] || faltan+=(supabase_fase16_aperturas.sql)
-[[ "$f17" == t ]] || faltan+=(supabase_fase17_descuentos.sql)
-[[ "$f18" == t ]] || faltan+=(supabase_fase18_imprevistos.sql)
-[[ "$f19" == t ]] || faltan+=(supabase_fase19_fondos.sql)
+marcas=$(psql_en "$ORIGEN" -At -c "$(sql_marcas)" | tr -d '\r')
+lista=$(fases_que_faltan <<< "$marcas") || exit 1
+faltan=(); [[ -z "$lista" ]] || mapfile -t faltan <<< "$lista"
+
+# Antes de tocar nada: toda columna de Supabase tiene que existir aquí. Si no, este servidor está
+# atrasado (falta migraciones.sh) o algo se cambió a mano en Supabase.
+q_cols="select table_name || '.' || column_name from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
+        where c.table_schema = 'public' and t.table_type = 'BASE TABLE' and c.is_generated = 'NEVER'"
+sobran=$(comm -23 <(psql_en "$ORIGEN" -At -c "$q_cols" | tr -d '\r' | sort) <(psql_en "$LOCAL" -At -c "$q_cols" | tr -d '\r' | sort))
+if [[ -n "$sobran" ]]; then
+  echo "Supabase tiene columnas que este servidor no tiene (no se cambió nada):"; echo "$sobran" | sed 's/^/      /'
+  echo "Corre «bash ops/oracle/migraciones.sh» y repite."; exit 1
+fi
 
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 echo "1/4 · Copiando los datos de Supabase…"
 sacar_datos "$ORIGEN" "$TMP"
+if ! $FINAL && grep -q '^COPY public.push_config ' "$TMP/public.sql"; then
+  # Dentro de la misma carga: así la base de aquí no alcanza a mandar ningún aviso.
+  echo "UPDATE public.push_config SET url = NULL;" >> "$TMP/public.sql"
+  echo "      Avisos al celular: quedan apagados aquí (es un ensayo; el día del cambio, con --final)."
+fi
 echo "2/4 · Cargándolos aquí (todo o nada)…"
 cargar_datos "$TMP"
+# Fila por fila no, pero sí cuántas tiene cada tabla copiada (contra la copia recién sacada).
+contadas=0; malas=""
+while IFS='|' read -r tabla filas; do
+  aqui=$(psql_en "$LOCAL" -At -c "select count(*) from $tabla" | tr -d '\r')
+  contadas=$((contadas + 1)); [[ "$aqui" == "$filas" ]] || malas+="      $tabla: Supabase $filas, aquí $aqui"$'\n'
+done < <(contar_copia "$TMP/public.sql")
+[[ -z "$malas" ]] || { echo "Hay tablas que no cuadran:"; printf '%s' "$malas"; exit 1; }
+echo "      Comprobado: las $contadas tablas tienen las mismas filas que en Supabase."
 if (( ${#faltan[@]} )); then
   echo "      Fases que Supabase no tenía (se corren ahora, con sus traspasos): ${faltan[*]}"
   bash ops/oracle/migraciones.sh "${faltan[@]}"
@@ -68,7 +89,7 @@ docker run --rm --network innvolt_default -v "$PWD/ops/oracle:/s:ro" \
   node:22-alpine node /s/copiar-archivos.mjs
 
 echo
-echo "Migración lista. Ahora:"
+if $FINAL; then echo "Migración lista. Ahora:"; else echo "Ensayo listo. Ahora:"; fi
 echo "  · Entra a $URL_PUBLICA con tu correo y tu misma contraseña."
 echo "  · Revisa una cotización, su PDF (con el logo), una boleta y la campanita."
 echo "  · Si la dirección cambió (antes era otra), cada persona abre la nueva, instala la app en el"

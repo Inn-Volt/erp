@@ -51,6 +51,11 @@ sacar_datos() {   # sacar_datos <conexión origen> <carpeta>
   echo "Datos: $(grep -c '^COPY ' "$dir/public.sql") tablas de la ERP y $(grep -c . "$dir/auth.sql") líneas de cuentas."
 }
 
+# Cuántas filas trae cada tabla de una copia de pg_dump: «public.clientes|12» (una por línea).
+contar_copia() {   # contar_copia <archivo.sql>
+  awk '!t && /^COPY / { t = $2; n = 0; next } t && $0 == "\\." { print t "|" n; t = ""; next } t { n++ }' "$1"
+}
+
 # Reemplaza TODOS los datos de la base local por los de <carpeta> (en una sola transacción: si algo
 # falla, la base queda como estaba). Los disparadores no corren al cargar (avisos, reglas).
 cargar_datos() {   # cargar_datos <carpeta>

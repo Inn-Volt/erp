@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Prueba completa del servidor de InnVolt en una máquina limpia (GitHub Actions, ARM como el Ampere
 # de Oracle). Recorre lo mismo que se hará en Oracle, con los scripts de verdad:
-#   1. un «Supabase de origen» (el mismo stack, otro proyecto) con datos y fases solo hasta la 14;
+#   1. un «Supabase de origen» (el mismo stack, otro proyecto) con datos y fases solo hasta la mínima (34);
 #   2. el servidor nuevo: estructura, app construida, todo arriba;
 #   3. migrar-desde-supabase.sh → login con la misma contraseña, datos, logo, archivos, campanita, app;
 #   4. respaldo.sh → se borra algo → restaurar.sh → todo de vuelta;
-#   5. agregar-sitio.sh (innvolt.cl de verdad, en una dirección local con HTTPS);
+#   5. agregar-sitio.sh (un sitio Next mínimo, en una dirección local con HTTPS);
 #   6. cambiar-direccion.sh a una dirección con HTTPS (80/443 como en Oracle).
 # Necesita Docker, Node 22 y `npm ci` hecho en la raíz. Sale con error al primer fallo.
 set -euo pipefail
@@ -39,7 +39,7 @@ done
 echo "127.0.0.1 erp.innvolt.test origen-caddy" | sudo tee -a /etc/hosts >/dev/null
 fin
 
-grupo "1 · Supabase de origen (fases hasta la 14, con datos como la base real)"
+grupo "1 · Supabase de origen (fases hasta la mínima, con datos como la base real)"
 rm -rf "$OR" "$DATOS_OR"; mkdir -p "$OR"
 cp -r ops supabase_*.sql "$OR/"
 rm -f "$OR/ops/oracle/.env"
@@ -60,8 +60,8 @@ echo "PUERTO_DB=5433" >> "$OR/ops/oracle/.env"
     insert into public.cotizaciones (id, cliente_id, estado, total) values
       ('cccccccc-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Pendiente', 1000000),
       ('cccccccc-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'Aceptado', 500000);"
-  f=(); for n in 1_usuarios_permisos 2_operacion 3_cotizador 4_cotizador_tecapp 5_tecapp_operacion 6_ot_terreno 7_flujo 8_informes \
-                 9_planillas 10_visita_tecnico 11_levantamientos 12_avisos_agenda 13_utilidad 14_push; do f+=("supabase_fase$n.sql"); done
+  source ops/oracle/fases.sh
+  f=(); while read -r x; do n="${x#supabase_fase}"; n="${n%%_*}"; [[ "$n" =~ ^[0-9]+$ ]] && (( n <= FASE_MINIMA )) && f+=("$x"); done < <(fases_en_orden)
   bash ops/oracle/migraciones.sh "${f[@]}"
   "${DCO[@]}" exec -T db psql -U postgres -d postgres -q -c "update public.push_config set url = 'https://innvolt.netlify.app/api/push', secreto = 'secreto-de-antes'"
 )
@@ -91,7 +91,7 @@ docker network connect --alias origen-caddy innvolt_default origen-relevo || fal
 echo "Origen conectado a la red del servidor nuevo."
 ORIGEN="postgresql://postgres:$(val POSTGRES_PASSWORD "$OR/ops/oracle/.env")@origen-db:5432/postgres"
 printf 'MIGRAR\n%s\n%s\n%s\n' "$ORIGEN" "http://origen-caddy:9088" "$(val SERVICE_ROLE_KEY "$OR/ops/oracle/.env")" \
-  | bash ops/oracle/migrar-desde-supabase.sh
+  | bash ops/oracle/migrar-desde-supabase.sh --final
 export URL=http://erp.innvolt.test:8088 ANON=$(val ANON_KEY ops/oracle/.env) SERVICE=$(val SERVICE_ROLE_KEY ops/oracle/.env)
 echo "Publicación de realtime: $(sql "select string_agg(tablename, ', ' order by tablename) from pg_publication_tables where pubname = 'supabase_realtime'")"
 [[ "$(sql "select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'notificaciones'")" == 1 ]] \
@@ -102,8 +102,10 @@ ws=$(curl -s -o /dev/null -w '%{http_code}' --http1.1 --max-time 5 -H 'Connectio
 echo "OK   websocket de realtime por Caddy (101)"
 node ops/oracle/prueba/cliente.mjs verificar
 [[ "$(sql "select url from public.push_config")" == "$URL/api/push" ]] || falla "push_config.url no quedó en el servidor nuevo"
-[[ "$(sql "select to_regclass('public.fondo_movimientos') is not null")" == t ]] || falla "No se corrió la fase 19 que faltaba en el origen"
-echo "OK   avisos al celular apuntando a $URL/api/push; fases 15 a 19 corridas tras migrar"
+source ops/oracle/fases.sh
+pendientes=$(sql "$(sql_marcas)" | fases_que_faltan) || falla "No se pudo revisar qué fases quedaron"
+[[ -z "$pendientes" ]] || falla "Quedaron fases sin correr: $pendientes"
+echo "OK   avisos al celular apuntando a $URL/api/push; todas las fases corridas tras migrar"
 fin
 
 grupo "4 · Respaldo, borrar algo y restaurar"
@@ -119,8 +121,18 @@ espera "Storage tras restaurar" curl -fsS "$URL/storage/v1/status"
 node ops/oracle/prueba/cliente.mjs verificar
 fin
 
-grupo "5 · El sitio innvolt.cl (repo de verdad) con HTTPS local"
-bash ops/oracle/agregar-sitio.sh sitio.innvolt.localhost
+grupo "5 · Un sitio Next al lado (el repo innvolt.cl es privado: aquí, uno mínimo) con HTTPS local"
+SITIO_PRUEBA=/tmp/sitio-prueba; rm -rf "$SITIO_PRUEBA"; mkdir -p "$SITIO_PRUEBA/app"
+version() { node -p "require('./node_modules/$1/package.json').version"; }
+cat > "$SITIO_PRUEBA/package.json" <<EOF
+{"name":"sitio-prueba","private":true,"scripts":{"build":"next build"},
+ "dependencies":{"next":"$(version next)","react":"$(version react)","react-dom":"$(version react-dom)"}}
+EOF
+echo "export default function L({ children }) { return <html lang='es'><body>{children}</body></html>; }" > "$SITIO_PRUEBA/app/layout.js"
+echo "export default function P() { return <h1>InnVolt</h1>; }" > "$SITIO_PRUEBA/app/page.js"
+( cd "$SITIO_PRUEBA"; npm install --package-lock-only --no-audit --no-fund >/dev/null
+  git init -q -b main; git add -A; git -c user.name=prueba -c user.email=prueba@localhost commit -qm "Sitio de prueba" )
+REPO_SITIO="$SITIO_PRUEBA" bash ops/oracle/agregar-sitio.sh sitio.innvolt.localhost
 R=(--resolve sitio.innvolt.localhost:8443:127.0.0.1 --resolve www.sitio.innvolt.localhost:8443:127.0.0.1)
 espera "el sitio" curl -fsSk "${R[@]}" -o /dev/null https://sitio.innvolt.localhost:8443/
 curl -fsSk "${R[@]}" https://sitio.innvolt.localhost:8443/ | grep -qi innvolt || falla "El sitio no muestra InnVolt"
@@ -136,7 +148,7 @@ echo CAMBIAR | bash ops/oracle/cambiar-direccion.sh erp2.innvolt.localhost
 N=https://erp2.innvolt.localhost
 H=(--resolve erp2.innvolt.localhost:443:127.0.0.1)
 espera "HTTPS en la dirección nueva" curl -fsSk "${H[@]}" "$N/auth/v1/health"
-logo=$(sql "select logo_url from public.empresas where nombre = 'Empresa de prueba'")
+logo=$(sql "select logo_url from public.empresas limit 1")
 [[ "$logo" == "$N/storage/v1/object/public/logos/"* ]] || falla "El logo no pasó a la dirección nueva ($logo)"
 curl -fsSk "${H[@]}" -o /dev/null "$logo" || falla "El logo no se descarga en la dirección nueva"
 [[ "$(sql "select url from public.push_config")" == "$N/api/push" ]] || falla "push_config.url no pasó a la dirección nueva"

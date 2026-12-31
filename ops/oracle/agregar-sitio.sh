@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 D="${1:?Uso: agregar-sitio.sh <dominio>   (ej. innvolt.cl o sitio.IP-CON-GUIONES.sslip.io)}"
 [[ "$D" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || { echo "Dominio no válido: $D"; exit 1; }
-REPO_SITIO="${REPO_SITIO:-https://github.com/Inn-Volt/innvolt.cl.git}"
+REPO_SITIO="${REPO_SITIO:-git@github.com:Inn-Volt/innvolt.cl.git}"
 CODIGO="$(cd .. && pwd)/sitio"
 ENV=ops/oracle/.env
 
@@ -28,9 +28,22 @@ echo "(debe ser la IP pública de este servidor; si no, Caddy no puede sacar el 
 if [[ -d "$CODIGO/.git" ]]; then
   git -C "$CODIGO" pull --quiet --ff-only
 else
-  # El repositorio del sitio es público. Si se vuelve privado: clave de solo lectura propia
-  # (GitHub no deja usar la misma clave en dos repositorios) y REPO_SITIO=git@…
-  git clone --quiet --branch main "$REPO_SITIO" "$CODIGO"
+  if [[ "$REPO_SITIO" == git@* ]]; then
+    # El repositorio del sitio es privado: clave de solo lectura propia (GitHub no deja usar la
+    # misma en dos repositorios). Queda anotada en el clon, así actualizar.sh también la usa.
+    CLAVE="$HOME/.ssh/id_ed25519_sitio"
+    [[ -f "$CLAVE" ]] || ssh-keygen -q -t ed25519 -N "" -C "innvolt-sitio-lectura" -f "$CLAVE"
+    export GIT_SSH_COMMAND="ssh -i $CLAVE -o IdentitiesOnly=yes"
+    if ! git ls-remote -q "$REPO_SITIO" main >/dev/null 2>&1; then
+      echo "Agrega esta clave en GitHub → Inn-Volt/innvolt.cl → Settings → Deploy keys → Add deploy key"
+      echo "(nombre «servidor oracle», SIN marcar «Allow write access»):"
+      echo; cat "$CLAVE.pub"; echo
+      read -r -p "Presiona Enter cuando esté agregada… " _ || true
+    fi
+    git clone --quiet --branch main -c "core.sshCommand=$GIT_SSH_COMMAND" "$REPO_SITIO" "$CODIGO"
+  else
+    git clone --quiet --branch main "$REPO_SITIO" "$CODIGO"
+  fi
 fi
 echo "Sitio: $(git -C "$CODIGO" log --oneline -1)"
 

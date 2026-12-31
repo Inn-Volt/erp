@@ -194,6 +194,8 @@ services:
       IA_MODEL: ${IA_MODEL:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-}
       GROQ_MODEL: ${GROQ_MODEL:-}
+      GROQ_MODEL_VISION: ${GROQ_MODEL_VISION:-}
+      GROQ_MODEL_AUDIO: ${GROQ_MODEL_AUDIO:-}
       GOOGLE_SHEET_ID: ${GOOGLE_SHEET_ID:-}
 
   # El sitio innvolt.cl (repo Inn-Volt/innvolt.cl, clonado al lado: /opt/innvolt/sitio). Solo corre

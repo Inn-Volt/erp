@@ -8,12 +8,8 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 DC=(docker compose -f ops/oracle/docker-compose.yml --env-file ops/oracle/.env)
 
-ORDEN=(supabase_schema.sql supabase_solicitudes.sql supabase_agenda.sql supabase_mejoras_comerciales.sql)
-for n in 1_usuarios_permisos 2_operacion 3_cotizador 4_cotizador_tecapp 5_tecapp_operacion 6_ot_terreno 7_flujo 8_informes \
-         9_planillas 10_visita_tecnico 11_levantamientos 12_avisos_agenda 13_utilidad 14_push 15_revision 16_aperturas \
-         17_descuentos 18_imprevistos 19_fondos; do
-  ORDEN+=("supabase_fase$n.sql")
-done
+source ops/oracle/fases.sh
+mapfile -t ORDEN < <(fases_en_orden)
 [[ $# -gt 0 ]] && ORDEN=("$@")
 
 # La base, el login y los archivos tienen que estar arriba: crean sus esquemas (auth, storage) al partir.

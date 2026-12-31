@@ -2,14 +2,14 @@
 # Deja listo el servidor de InnVolt en Oracle Cloud (Ubuntu 24.04, Ampere A1), desde cero y gratis:
 # Docker, swap, firewall, actualizaciones de seguridad, el usuario «innvolt», el código (con una
 # clave de solo lectura), las claves del servidor, la base con su estructura y el respaldo diario.
-# Solo InnVolt: no toca nada de otros sistemas (VSX vive en otro servidor y otro compartimento).
+# Solo InnVolt: no toca nada de otros sistemas (VSX vive en otro servidor, en otra cuenta de Oracle).
 #
 # En el servidor, como «ubuntu»:
-#   sudo bash preparar-servidor.sh app.innvolt.cl
+#   sudo bash preparar-servidor.sh erp.innvolt.cl
 #
 # Se puede repetir sin romper nada: lo que ya existe (claves, .env, swap, datos) se respeta.
 set -euo pipefail
-DOMINIO="${1:?Uso: sudo bash preparar-servidor.sh <dominio>   (ej. app.innvolt.cl o 146-1-2-3.sslip.io)}"
+DOMINIO="${1:?Uso: sudo bash preparar-servidor.sh <dominio>   (ej. erp.innvolt.cl o 146-1-2-3.sslip.io)}"
 USUARIO=innvolt
 BASE=/opt/innvolt
 APP=$BASE/erp

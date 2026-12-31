@@ -36,7 +36,7 @@ async function sembrar() {
   }
   exigir(await admin.storage.from('logos').upload('logo_prueba.png', LOGO, { contentType: 'image/png', upsert: true }), 'subir logo');
   const logoUrl = admin.storage.from('logos').getPublicUrl('logo_prueba.png').data.publicUrl;
-  exigir(await admin.from('empresas').insert({ nombre: 'Empresa de prueba', logo_url: logoUrl }), 'empresa con logo');
+  exigir(await admin.from('empresas').update({ logo_url: logoUrl }).not('id', 'is', null), 'empresa con logo');   // la única (fase 33)
   exigir(await admin.storage.from('cotizaciones').upload(ARCHIVO, Buffer.from(TEXTO), { contentType: 'text/plain', upsert: true }), 'subir archivo privado');
   exigir(await admin.from('notificaciones').insert({ usuario_id: ids['cesar@prueba.cl'], tipo: 'prueba', titulo: 'Aviso de antes de migrar' }), 'aviso');
   writeFileSync(ESTADO, JSON.stringify({ ids, logoUrl }, null, 2));
@@ -61,7 +61,7 @@ async function verificar() {
   const anon = await createClient(URL_BASE, ANON, opciones).from('cotizaciones').select('id');
   ok(!anon.error && anon.data?.length === 0, 'sin sesión no se ve ninguna cotización', anon.error?.message ?? `${anon.data?.length} filas`);
 
-  const emp = await sb.from('empresas').select('logo_url').eq('nombre', 'Empresa de prueba').single();
+  const emp = await sb.from('empresas').select('logo_url').single();
   const logoUrl = emp.data?.logo_url ?? '';
   ok(logoUrl.startsWith(`${URL_BASE}/storage/v1/object/public/logos/`), 'el logo apunta al servidor nuevo', logoUrl);
   const r = await fetch(logoUrl).catch(e => ({ ok: false, status: String(e) }));

@@ -39,7 +39,11 @@ BEGIN
   -- Las cotizaciones (también las enviadas: en el SQL Editor no rige el candado del borrador) y las
   -- cuentas pasan a la que queda. Sin esto, al borrar las otras quedarían sin emisora.
   UPDATE public.cotizaciones SET empresa_id = v_id WHERE empresa_id IS NOT NULL AND empresa_id <> v_id;
-  UPDATE public.profiles SET empresa_id = v_id WHERE empresa_id IS NOT NULL AND empresa_id <> v_id;
+  -- Solo si hay a quién cambiar: en un servidor nuevo, sin cuentas, hasta un UPDATE vacío choca con
+  -- la regla de «al menos un Administrador» (fase 1).
+  IF EXISTS (SELECT 1 FROM public.profiles WHERE empresa_id IS NOT NULL AND empresa_id <> v_id) THEN
+    UPDATE public.profiles SET empresa_id = v_id WHERE empresa_id IS NOT NULL AND empresa_id <> v_id;
+  END IF;
   DELETE FROM public.empresas WHERE id <> v_id;
 
   UPDATE public.empresas SET
