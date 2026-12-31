@@ -3,6 +3,7 @@
  * ajustes (facturación activa, PPM). La lógica de la cuenta está en lib/cobranza.ts.
  */
 
+import { noDisponible } from '@/lib/faltaEnBase';
 import { supabase } from '@/lib/supabase';
 import { leerTodo } from '@/lib/leerTodo';
 import type { HitoCobro } from '@/lib/cotizador/tipos';
@@ -51,9 +52,11 @@ export const cobranzaService = {
   },
   async ajustes(): Promise<AjustesCobranza> {
     const { data, error } = await supabase.from('ajustes_cotizacion').select('plan_cobro, facturacion_activa, ppm_pct').eq('id', 1).maybeSingle();
+    if (error && !noDisponible(error)) throw error;
     if (error) {
       // Sin la fase 25 (o sin permiso para leer los ajustes): como antes, con la facturación.
-      const { data: d } = await supabase.from('ajustes_cotizacion').select('plan_cobro').eq('id', 1).maybeSingle();
+      const { data: d, error: e2 } = await supabase.from('ajustes_cotizacion').select('plan_cobro').eq('id', 1).maybeSingle();
+      if (e2 && !noDisponible(e2)) throw e2;
       return { facturacionActiva: true, ppmPct: 0, plan: (d as { plan_cobro?: HitoCobro[] } | null)?.plan_cobro || null };
     }
     const a = data as { plan_cobro?: HitoCobro[] | null; facturacion_activa?: boolean; ppm_pct?: number } | null;
@@ -61,10 +64,11 @@ export const cobranzaService = {
   },
   /** Fase 42: los trabajos que no entran en las cuentas de la empresa (no se pide facturarlos). */
   async fuera(): Promise<Set<string>> {
-    const { data } = await supabase.from('ajustes_cotizacion').select('trabajos_fuera').eq('id', 1).maybeSingle();
+    const { data, error } = await supabase.from('ajustes_cotizacion').select('trabajos_fuera').eq('id', 1).maybeSingle();
+    if (error && !noDisponible(error)) throw error;
     return new Set((data as { trabajos_fuera?: string[] } | null)?.trabajos_fuera || []);
   },
-  async guardarAjustes(a: { facturacion_activa: boolean; ppm_pct: number }) {
+  async guardarAjustes(a: { facturacion_activa?: boolean; ppm_pct?: number }) {
     const { error } = await supabase.from('ajustes_cotizacion').update(a).eq('id', 1);
     lanzar(error);
   },

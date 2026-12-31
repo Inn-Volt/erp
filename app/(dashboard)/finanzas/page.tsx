@@ -14,6 +14,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { CalendarPlus, ChevronLeft, ChevronRight, Download, HandCoins } from 'lucide-react';
 import { confirmar } from '@/components/Dialogos';
 import FaltaSQL from '@/components/FaltaSQL';
+import NoCargo from '@/components/NoCargo';
 import PageHeader from '@/components/PageHeader';
 import { Pestanas } from '@/components/Piezas';
 import RegistrarAbono from '@/components/cobranza/RegistrarAbono';
@@ -61,14 +62,16 @@ function Contenido() {
   const [carga, setCarga] = useState<CargaFinanzas | null>(null);
   const [ventana, setVentana] = useState<Ventana | null>(params.get('pagar') === '1' ? { que: 'nuevo' } : null);
   const [bajando, setBajando] = useState(false);
+  const [fallo, setFallo] = useState(false);
 
   const cargar = useCallback(async () => {
     if (!verMes) return;
-    const ok = await faseAplicada(41);
-    setFase(ok);
-    if (!ok) return;
-    try { setCarga(await finanzasService.cargar(puede)); }
-    catch (e) { toastError(`No se pudieron cargar las finanzas: ${mensaje(e)}`); }
+    setFallo(false);
+    try {
+      const ok = await faseAplicada(41);
+      setFase(ok);
+      if (ok) setCarga(await finanzasService.cargar(puede));
+    } catch (e) { setFallo(true); toastError(`No se pudieron cargar las finanzas: ${mensaje(e)}`); }
   }, [verMes, puede, toastError]);
   useEffect(() => { cargar(); }, [cargar]);
 
@@ -132,6 +135,7 @@ function Contenido() {
           </>}
         </div>
         {vista === 'libros' ? <Libros mes={mes} verCompras={verCompras} conF29={!verMes || fase === false} />
+          : fallo && !carga ? <NoCargo titulo="No se pudieron cargar las finanzas" onReintentar={cargar} />
           : !carga || !delMes ? <div className="skeleton" style={{ height: 420 }} />
           : vista === 'ano' ? delAno.length > 0 && <Ano meses={delAno} ano={ano} onMes={m => { setElegido(m); setPedida('mes'); }} />
           : <Mes m={delMes} carga={carga} puede={puede} onAccion={alActuar} />}

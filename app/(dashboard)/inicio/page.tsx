@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CalendarDays, CheckCheck, ClipboardList, FileText, Inbox, Landmark, ListTodo, Receipt, Wallet, type LucideIcon } from 'lucide-react';
 import AvisosCelular from '@/components/AvisosCelular';
+import NoCargo from '@/components/NoCargo';
 import PageHeader from '@/components/PageHeader';
 import { Avance, Bloque, Chip, Cifra, Cifras, Fila, Vacio } from '@/components/Piezas';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -34,6 +35,8 @@ const enPalabras = (f: string, o: Intl.DateTimeFormatOptions) => new Date(`${f}T
 export default function InicioPage() {
   const { perfil, puede } = usePermisos();
   const [d, setD] = useState<DatosInicio | null>(null);
+  const [fallo, setFallo] = useState(false);
+  const [vuelta, setVuelta] = useState(0);
   const [todos, setTodos] = useState(false);
   const hoy = fechaLocal();
   // Quien vende o administra ve lo de todos; el técnico, sus visitas, sus trabajos y sus tareas.
@@ -45,9 +48,9 @@ export default function InicioPage() {
     vendedoresService.mapa()
       .then(m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.nombre.split(' ')[0]])), () => ({}))
       .then(nombres => cargarInicio({ uid: perfil.id, hoy, puede, comercial, nombres }))
-      .then(r => { if (vigente) setD(r); });
+      .then(r => { if (vigente) { setD(r); setFallo(r.incompleto); } }, () => { if (vigente) setFallo(true); });
     return () => { vigente = false; };
-  }, [perfil, hoy, puede, comercial]);
+  }, [perfil, hoy, puede, comercial, vuelta]);
 
   const lista = useMemo(() => (d ? pendientes(d.pendientes) : []), [d]);
   const urgentes = lista.filter(p => p.tono === 'urgente').length;
@@ -59,14 +62,16 @@ export default function InicioPage() {
       <PageHeader title={`${saludo(new Date().getHours())}${nombre ? `, ${nombre}` : ''}`}
         subtitle={<><span className={s.fecha}>{fecha}</span>{d && (lista.length
           ? ` · ${lista.length} ${lista.length === 1 ? 'cosa' : 'cosas'} por hacer${urgentes ? `, ${urgentes} ${urgentes === 1 ? 'urgente' : 'urgentes'}` : ''}`
-          : ' · estás al día')}</>} />
+          : fallo ? '' : ' · estás al día')}</>} />
       <AvisosCelular compacto />
 
-      {!d ? <div className={s.cargando}><div className="skeleton" style={{ height: 260 }} /><div className="skeleton" style={{ height: 90 }} /><div className="skeleton" style={{ height: 180 }} /></div> : <>
+      {fallo && <div className="mb-3"><NoCargo titulo={d ? 'Falta información: no se pudo leer todo' : 'No se pudo cargar el inicio'} onReintentar={() => { setFallo(false); setD(null); setVuelta(v => v + 1); }}>
+        Puede haber cobros, visitas o tareas que no aparecen aquí. Revisa tu conexión y vuelve a intentarlo.</NoCargo></div>}
+      {!d ? !fallo && <div className={s.cargando}><div className="skeleton" style={{ height: 260 }} /><div className="skeleton" style={{ height: 90 }} /><div className="skeleton" style={{ height: 180 }} /></div> : <>
         <div className={s.lista}>
           <Bloque titulo="Qué hacer primero">
             {lista.length === 0
-              ? <Vacio icono={CheckCheck} titulo="Estás al día">No hay cobros atrasados, visitas de hoy ni cotizaciones por seguir.</Vacio>
+              ? fallo ? <Vacio titulo="No se sabe todavía">No se pudieron leer tus pendientes.</Vacio> : <Vacio icono={CheckCheck} titulo="Estás al día">No hay cobros atrasados, visitas de hoy ni cotizaciones por seguir.</Vacio>
               : (todos ? lista : lista.slice(0, TOPE)).map(p => {
                 const Icono = ICONO[p.tipo];
                 return (
@@ -86,14 +91,14 @@ export default function InicioPage() {
           {d.cobranza && <Cifra href="/facturacion" titulo="Por cobrar" valor={formatCLP(d.cobranza.porCobrar)}
             detalle={d.cobranza.aparta > 0 ? `Este mes aparta ${formatCLP(d.cobranza.aparta)} para el SII` : 'De todos los trabajos'} />}
           {d.esperando && <Cifra href="/cotizador/historial?ver=Enviada" titulo="Esperan respuesta" valor={d.esperando.cuantas} detalle={d.esperando.cuantas ? formatCLP(d.esperando.monto) : 'Ninguna cotización enviada'} />}
-          {puede('cotizaciones.ver') && <Cifra href="/trabajos" titulo="Trabajos en curso" valor={d.trabajos.length}
+          {puede('cotizaciones.ver') && d.trabajos && <Cifra href="/trabajos" titulo="Trabajos en curso" valor={d.trabajos.length}
             detalle={(n => (n ? `${n} por iniciar` : 'Todos iniciados'))(d.trabajos.filter(t => t.trabajo_estado !== 'en_ejecucion').length)} />}
           {d.meta && <Cifra href="/dashboard" titulo="Meta del mes" valor={`${String(d.meta.cumplido).replace('.', ',')} %`} detalle={d.meta.falta > 0 ? `Faltan ${formatCLP(d.meta.falta)}` : 'Cumplida'} />}
           {d.fondo && <Cifra href="/gastos" titulo="Mi fondo" valor={formatCLP(d.fondo.disponible)} detalle={d.fondo.debemos > 0 ? `Te debemos ${formatCLP(d.fondo.debemos)}` : 'Para el día a día'} />}
         </Cifras>
 
         <div className={s.dos}>
-          {d.trabajos.length > 0 && (
+          {d.trabajos && d.trabajos.length > 0 && (
             <Bloque titulo="Trabajos en curso" accion={<Link href="/trabajos">Ver todos</Link>}>
               {d.trabajos.slice(0, 6).map(t => {
                 const e = estadoTrabajo(t.trabajo_estado);

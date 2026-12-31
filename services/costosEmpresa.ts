@@ -9,6 +9,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
+import { noDisponible } from '@/lib/faltaEnBase';
 import { faseAplicada } from '@/lib/fases';
 import {
   HORAS_FACTURABLES_POR_OMISION, minimoFacturar, modeloCostos, OPERACION_DIA_POR_OMISION, operacionDelDia, VALOR_KM_POR_OMISION,
@@ -71,7 +72,8 @@ export const costosEmpresaService = {
           supabase.rpc('modelo_costos'), conReal ? supabase.rpc('base_real_empresa') : Promise.resolve({ data: null, error: null }),
         ]);
         const m = (modelo.data as FilaBD[] | null)?.[0];
-        if (modelo.error || !m) return null;
+        if (modelo.error && !noDisponible(modelo.error)) throw modelo.error;
+        if (!m) return null;
         const r = base.error ? undefined : (base.data as FilaBD[] | null)?.[0];
         return {
           personas: num(m.personas), horasFacturables: num(m.horas_facturables), costoEquipo: num(m.costo_equipo),
@@ -79,7 +81,7 @@ export const costosEmpresaService = {
           metaReal: nulo(r?.meta_mes), costoEquipoReal: nulo(r?.costo_equipo), tarifaReal: nulo(r?.tarifa),
           operacionDia: num(m.operacion_dia) || OPERACION_DIA_POR_OMISION,
         };
-      })().catch(() => null);
+      })().catch(() => { pedidoModelo = null; return null; });
     }
     return pedidoModelo;
   },
@@ -94,7 +96,7 @@ export const costosEmpresaService = {
         const [par, dia] = await Promise.all([this.parametros(), indicadoresDelDia()]);
         const m = modeloCostos({ personas, gastos: par.gastos, horasPorOmision: par.horasFacturables, uf: dia?.uf.valor ?? PARAMETROS_VIGENTES.uf });
         return m.horas > 0 ? m : null;
-      })().catch(() => null);
+      })().catch(() => { pedidoDetalle = null; return null; });
     }
     return pedidoDetalle;
   },
@@ -128,8 +130,11 @@ export const costosEmpresaService = {
     };
   },
 
-  async parametros(): Promise<ParametrosCostos> {
-    const { data } = await supabase.from('ajustes_cotizacion').select('*').eq('id', 1).maybeSingle();
+  /** `paraEditar`: si no se pudieron leer, falla (guardar encima borraría los que hay). */
+  async parametros(paraEditar = false): Promise<ParametrosCostos> {
+    const { data, error } = await supabase.from('ajustes_cotizacion').select('*').eq('id', 1).maybeSingle();
+    if (error) throw error;
+    if (paraEditar && !data) throw new Error('Tu cuenta no puede leer los costos guardados, así que no se pueden editar aquí. Falta el permiso para ver las cotizaciones.');
     const aj = data as { estructura_costos?: Partial<EstructuraCostos> | null; utilidad_por_tipo?: UtilidadPorTipo | null } | null;
     const e = aj?.estructura_costos || {};
     return {

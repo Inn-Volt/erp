@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import MetaDelMes from '@/components/dashboard/MetaDelMes';
 import PanelDinero from '@/components/dashboard/PanelDinero';
+import NoCargo from '@/components/NoCargo';
 import PageHeader from '@/components/PageHeader';
 import { Avance, Bloque, Cifra, Cifras } from '@/components/Piezas';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -26,24 +27,26 @@ export default function ResultadosPage() {
   const { error: toastError } = useToast();
   const verMeta = puede('cotizaciones.ver_costos') || puede('gastos.aprobar');
   const [k, setK] = useState<KpiData | null>(null);
+  const [fallo, setFallo] = useState(false);
+  const [vuelta, setVuelta] = useState(0);
   const [antes, setAntes] = useState<{ solicitudes: number | null; visitas: number | null }>({ solicitudes: null, visitas: null });
   const [motivos, setMotivos] = useState<[string, number][]>([]);
 
   useEffect(() => {
-    cotizacionesService.getKpis().then(setK).catch(() => toastError('No se pudieron cargar los resultados'));
+    cotizacionesService.getKpis().then(setK).catch(() => { setFallo(true); toastError('No se pudieron cargar los resultados'); });
     cotizacionesService.getMotivosPerdida().then(m => setMotivos(Object.entries(m).sort((a, b) => b[1] - a[1]))).catch(() => {});
     const hoy = fechaLocal();
     Promise.all([
       solicitudesService.getAll().then(l => l.filter(x => !CERRADAS.includes(x.estado)).length).catch(() => null),
       agendaService.getAll().then(l => l.filter(a => a.fecha >= hoy && !['Cancelada', 'Realizada'].includes(a.estado)).length).catch(() => null),
     ]).then(([solicitudes, visitas]) => setAntes({ solicitudes, visitas }));
-  }, [toastError]);
+  }, [toastError, vuelta]);
 
   const perdidas = motivos.reduce((s, [, n]) => s + n, 0);
   return (
     <div className="anim-in">
       <PageHeader title="Resultados" subtitle="Cómo va el negocio: ventas, dinero y meta del mes. Los montos van sin IVA salvo los cobros." />
-      {!k ? <div className="skeleton" style={{ height: 260 }} /> : <>
+      {fallo ? <NoCargo titulo="No se pudieron cargar los resultados" onReintentar={() => { setFallo(false); setVuelta(v => v + 1); }} /> : !k ? <div className="skeleton" style={{ height: 260 }} /> : <>
         <Cifras>
           <Cifra titulo="Ventas del mes" valor={formatCLP(k.venta_mes || 0)} detalle={`${formatCLP(k.venta_acumulada || 0)} en total`} />
           <Cifra href="/cotizador/historial?ver=Enviada" titulo="Esperan respuesta" valor={formatCLP(k.pendiente_pipeline || 0)} detalle={`${k.pendientes || 0} cotizaciones`} />

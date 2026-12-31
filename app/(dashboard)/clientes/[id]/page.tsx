@@ -15,6 +15,7 @@ import { confirmar } from '@/components/Dialogos';
 import { datosCliente } from '@/components/informes/servicio/ElegirCliente';
 import NuevoInforme from '@/components/informes/servicio/NuevoInforme';
 import LinksMapa from '@/components/LinksMapa';
+import NoCargo from '@/components/NoCargo';
 import PageHeader from '@/components/PageHeader';
 import { BarraLista, Bloque, Chip, Cifra, Cifras, Datos, Fila, Pestanas, Segmentos, Vacio } from '@/components/Piezas';
 import SucursalesCliente from '@/components/SucursalesCliente';
@@ -44,6 +45,7 @@ function Ficha() {
   const [parte, irA] = useParte(['historial', 'datos'] as const);
   const [c, setC] = useState<Cliente | null | undefined>(undefined);
   const [f, setF] = useState<FichaCliente | null>(null);
+  const [fallo, setFallo] = useState(false);
   const [filtro, setFiltro] = useState<TipoMovimiento | 'todo'>('todo');
   const [busca, setBusca] = useState('');
   const [editar, setEditar] = useState(false);
@@ -51,11 +53,13 @@ function Ficha() {
   const conInformes = useFase(34) && puede('informes.crear');
 
   const cargar = useCallback(() => {
-    clientesService.getById(id).then(setC);
+    setFallo(false);
+    clientesService.getById(id).then(setC, () => setFallo(true));
     fichaCliente(id).then(setF).catch(e => toastError(e instanceof Error ? e.message : 'No se pudo cargar el historial'));
   }, [id, toastError]);
   useEffect(() => { cargar(); }, [cargar]);
 
+  if (fallo && !c) return <div className="anim-in"><PageHeader title="Cliente" volver={VOLVER} /><NoCargo titulo="No se pudo cargar el cliente" onReintentar={cargar} /></div>;
   if (c === undefined) return <Cargando />;
   if (!c) return (
     <div className="anim-in">

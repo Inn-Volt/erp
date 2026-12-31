@@ -6,13 +6,14 @@
  * y la numeración se manejan en Ajustes de cotización.
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/useToast';
 import { avisoRut } from '@/lib/rut';
 import type { EmpresaInfo } from '@/types';
 import { empresaService, datosDe, emisoraPrincipal, type DatosEmisora } from '@/services/empresa';
+import NoCargo from '@/components/NoCargo';
 import PageHeader from '@/components/PageHeader';
 import { Bloque } from '@/components/Piezas';
 import EmpresaFormal from '@/components/configuracion/EmpresaFormal';
@@ -44,15 +45,19 @@ export default function EmpresaPage() {
   // Sube al guardar, para que «Pasar a empresa formal» vuelva a leer los datos.
   const [vuelta, setVuelta] = useState(0);
   const [guardando, setGuardando] = useState(false);
+  const [fallo, setFallo] = useState(false);
 
-  useEffect(() => {
-    empresaService.emisoras().catch(() => [] as EmpresaInfo[]).then(lista => {
+  // Si no se pudo leer, no se muestra el formulario vacío: guardarlo crearía otra empresa.
+  const cargar = useCallback(() => {
+    setFallo(false);
+    empresaService.emisoras().then(lista => {
       const principal = emisoraPrincipal(lista);
       setEmisoras(lista);
       setEmpId(principal?.id || null);
       setEmp(datosDe(principal));
-    });
+    }).catch(() => setFallo(true));
   }, []);
+  useEffect(() => { cargar(); }, [cargar]);
 
   const guardar = async () => {
     setGuardando(true);
@@ -63,7 +68,8 @@ export default function EmpresaPage() {
       setEmp(datosDe(g));
       // configuracion_empresa guarda una copia de los datos de la empresa (la de antes de la fase 20).
       const fila = { nombre: g.nombre, rut: g.rut, giro: g.giro || '', direccion: g.direccion || '', telefono: g.telefono || '', email: g.email || '', web: g.website || '' };
-      const { data: existe } = await supabase.from('configuracion_empresa').select('id').limit(1).maybeSingle();
+      const { data: existe, error: sinLeer } = await supabase.from('configuracion_empresa').select('id').limit(1).maybeSingle();
+      if (sinLeer) throw new Error(sinLeer.message);
       const { error } = existe
         ? await supabase.from('configuracion_empresa').update({ ...fila, updated_at: new Date().toISOString() }).eq('id', existe.id)
         : await supabase.from('configuracion_empresa').insert([fila]);
@@ -94,7 +100,7 @@ export default function EmpresaPage() {
         actions={<button onClick={guardar} disabled={guardando || !emisoras} className="btn btn-primary">
           {guardando ? <Loader2 size={15} className="iv-spin" /> : <Save size={15} />} Guardar
         </button>} />
-      {!emisoras ? <div className="skeleton" style={{ height: 320 }} /> : (
+      {fallo ? <NoCargo titulo="No se pudieron cargar los datos de la empresa" onReintentar={cargar} /> : !emisoras ? <div className="skeleton" style={{ height: 320 }} /> : (
         <div className="flex flex-col gap-3">
           {emisoras.length > 1 && (
             <p className="rounded-xl border border-line bg-surface p-3 text-[13px]" style={{ color: 'var(--warning)' }}>

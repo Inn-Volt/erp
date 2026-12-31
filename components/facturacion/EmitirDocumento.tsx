@@ -5,11 +5,12 @@
  * documento ya emitido. Dos caminos:
  * - Con OpenFactura configurado (la boleta no): se emite desde aquí y queda anotada sola.
  * - En el portal del SII: los datos listos para copiar (receptor, detalle, montos, referencias) y,
- *   ya emitida, se anota el N° que dio el SII (y su PDF, si se quiere).
+ *   ya emitida, se sube el PDF que dio el SII: de ahí salen el N°, la fecha y los montos (también se
+ *   puede escribir el N° a mano, sin PDF).
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Copy, ExternalLink, Info, Loader2, Receipt, Save } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Copy, ExternalLink, Info, Loader2, Receipt, Save } from 'lucide-react';
 import { Modal } from '@/components/cotizador/ui';
 import NumeroInput from '@/components/NumeroInput';
 import { confirmar } from '@/components/Dialogos';
@@ -21,6 +22,8 @@ import {
   COD_REF, facturadoDe, folioValido, montosDocumento, restanteDe, textoDocumento, tipoSugerido, TIPOS_DOC, TIPOS_VENTA,
   type CodRef, type TipoDoc,
 } from '@/lib/facturacion';
+import { revisarFactura, type FacturaLeida } from '@/lib/leerFacturaSII';
+import { leerFacturaPdf } from '@/services/leerFacturaPdf';
 import { documentosService, type DocumentoVenta, type TrabajoFactura } from '@/services/documentosVenta';
 import { useToast } from '@/hooks/useToast';
 import { fechaLocal, formatCLP, formatDate } from '@/utils';
@@ -83,6 +86,10 @@ export default function EmitirDocumento({ cotId, monto: montoInicial, pendiente,
   const [folio, setFolio] = useState('');
   const [fecha, setFecha] = useState(fechaLocal());
   const [pdf, setPdf] = useState<File | null>(null);
+  // Lo que dice el PDF: «vacio» = no trae texto (una foto o una hoja escaneada).
+  const [lectura, setLectura] = useState<FacturaLeida | 'leyendo' | 'vacio' | null>(null);
+  const [empresas, setEmpresas] = useState<string[]>([]);
+  const turno = useRef(0);
   const [ocupado, setOcupado] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
   // Un solo id por documento: si se reintenta la emisión, OpenFactura no emite dos veces.
@@ -99,6 +106,24 @@ export default function EmitirDocumento({ cotId, monto: montoInicial, pendiente,
       .catch(e => { if (vivo) setFalla(e instanceof Error ? e.message : 'No se pudo cargar el trabajo'); });
     return () => { vivo = false; };
   }, [cotId, referencia]);
+
+  useEffect(() => { documentosService.rutsEmpresa().then(setEmpresas).catch(() => {}); }, []);
+
+  const elegirPdf = async (f: File | null) => {
+    const n = ++turno.current;
+    // Lo que puso el PDF anterior no se queda pegado.
+    if (lectura && typeof lectura === 'object' && folio === lectura.folio) { setFolio(''); setFecha(fechaLocal()); }
+    setPdf(f); setLectura(null);
+    if (!f) return;
+    if (f.type !== 'application/pdf') { setLectura('vacio'); return; }
+    setLectura('leyendo');
+    const l = await leerFacturaPdf(f).catch(() => null);
+    if (n !== turno.current) return;   // ya se eligió otro archivo
+    setLectura(l ?? 'vacio');
+    if (!l || revisarFactura(l, { tipo, total: montos.total, clienteRut: t?.clientes?.rut, empresas }).error) return;
+    if (l.folio) setFolio(l.folio);
+    if (l.fecha && l.fecha <= fechaLocal()) setFecha(l.fecha);
+  };
 
   const restante = referencia && docs ? restanteDe(referencia, docs) : 0;
   const montoDoc = referencia && codRef === 1 ? restante : monto;
@@ -136,6 +161,11 @@ export default function EmitirDocumento({ cotId, monto: montoInicial, pendiente,
     : referencia && montoDoc > restante ? `La nota de crédito no puede pasar de ${formatCLP(restante)} (lo que queda del documento).`
     : !nombre.trim() ? 'Escribe qué dice el documento.' : null;
 
+  // Con el PDF leído mandan sus montos: es lo que quedó en el SII.
+  const leida = lectura && typeof lectura === 'object' ? lectura : null;
+  const revision = leida ? revisarFactura(leida, { tipo, total: montos.total, clienteRut: c?.rut, empresas }) : null;
+  const aAnotar = leida?.montos ?? (leida?.total ? montosDocumento(tipo, leida.total, t, referencia) : montos);
+
   const referencias = { oc: (tipo === 33 || tipo === 34) && oc.trim() ? oc.trim() : null, hes: (tipo === 33 || tipo === 34) && hes.trim() ? hes.trim() : null };
   const emitirAqui = async () => {
     if (error) { toastError(error); return; }
@@ -156,11 +186,15 @@ export default function EmitirDocumento({ cotId, monto: montoInicial, pendiente,
     if (error) { toastError(error); return; }
     if (!folioValido(folio)) { toastError('Escribe el N° que dio el SII (solo números).'); return; }
     if (!fecha || fecha > fechaLocal()) { toastError('La fecha no puede ser futura.'); return; }
+    if (lectura === 'leyendo') return;
+    if (revision?.error) { toastError(revision.error); return; }
+    if (referencia && aAnotar.total > restante) { toastError(`La nota de crédito no puede pasar de ${formatCLP(restante)} (lo que queda del documento).`); return; }
+    if (revision?.otroMonto && !(await confirmar(`El PDF dice ${formatCLP(aAnotar.total)} y aquí ibas a facturar ${formatCLP(montos.total)}. ¿Anotar con el monto del PDF?`))) return;
     setOcupado(true);
     try {
       const pdf_path = pdf ? await documentosService.subirPdf(pdf) : null;
       await documentosService.anotar({
-        cotizacion_id: t.id, tipo, folio: folio.trim(), fecha, ...montos, glosa: nombre.trim(),
+        cotizacion_id: t.id, tipo, folio: folio.trim(), fecha, ...aAnotar, glosa: nombre.trim(),
         referencia_id: referencia?.id ?? null, cod_ref: referencia ? codRef : null, ...referencias, pdf_path,
       });
       success(`${TIPOS_DOC[tipo].corto} N° ${folio.trim()} anotada`);
@@ -180,7 +214,7 @@ export default function EmitirDocumento({ cotId, monto: montoInicial, pendiente,
       {ocupado ? <Loader2 size={14} className="iv-spin" /> : <Receipt size={14} />} Emitir con OpenFactura</button>}
   </> : <>
     <button className="btn btn-ghost" onClick={() => setPaso('datos')}><ArrowLeft size={14} /> Volver</button>
-    <button className="btn btn-primary" disabled={ocupado} onClick={anotar}>{ocupado ? <Loader2 size={14} className="iv-spin" /> : <Save size={14} />} Anotar</button>
+    <button className="btn btn-primary" disabled={ocupado || lectura === 'leyendo' || !!revision?.error} onClick={anotar}>{ocupado ? <Loader2 size={14} className="iv-spin" /> : <Save size={14} />} Anotar</button>
   </>;
 
   return (
@@ -258,7 +292,7 @@ export default function EmitirDocumento({ cotId, monto: montoInicial, pendiente,
         {error && monto > 0 && <p style={{ margin: 0, color: 'var(--danger)', fontSize: 'var(--fs-sm)' }}>{error}</p>}
       </> : <>
         <div className={s.aviso} style={{ '--tono': 'var(--info)' } as React.CSSProperties}><Info size={15} aria-hidden />
-          <span>En sii.cl → Servicios online → {RUTA_SII[tipo]} Copia estos datos y, cuando la emitas, anota abajo el N° que te dio el SII.{' '}
+          <span>En sii.cl → Servicios online → {RUTA_SII[tipo]} Copia estos datos y, cuando la emitas, sube abajo el PDF que te da el SII.{' '}
             <a href={tipo === 39 ? SII_BOLETA : SII_FACTURA} target="_blank" rel="noreferrer">Abrir el SII <ExternalLink size={11} /></a></span></div>
 
         {conReceptor && (
@@ -297,13 +331,27 @@ export default function EmitirDocumento({ cotId, monto: montoInicial, pendiente,
         </p>
 
         <section className={s.grupo}><h3>Ya la emití: anotar</h3>
-          <div className={s.campos} style={{ padding: '0.6rem 0.7rem' }}>
-            <label><span className="label-muted">N° que dio el SII</span>
-              <input className="input" inputMode="numeric" value={folio} onChange={e => setFolio(e.target.value.replace(/\D/g, ''))} autoFocus /></label>
-            <label><span className="label-muted">Fecha</span>
-              <input className="input" type="date" value={fecha} max={fechaLocal()} onChange={e => setFecha(e.target.value)} /></label>
-            <label><span className="label-muted">PDF (opcional)</span>
-              <input className="input" type="file" accept="application/pdf,image/*" onChange={e => setPdf(e.target.files?.[0] || null)} /></label>
+          <div className={s.anotar}>
+            <label className={s.pdf}><span className="label-muted">PDF que te dio el SII (rellena lo de abajo)</span>
+              <input className="input" type="file" accept="application/pdf,image/*" onChange={e => elegirPdf(e.target.files?.[0] || null)} /></label>
+            <div role="status">
+              {lectura === 'leyendo' && <span className={s.desglose}><Loader2 size={14} className="iv-spin" /> Leyendo el PDF…</span>}
+              {lectura === 'vacio' && <div className={s.aviso}><AlertTriangle size={15} aria-hidden />
+                <span>Este archivo no trae texto que leer. Se adjunta igual: escribe el N° y la fecha.</span></div>}
+              {revision?.error && <div className={s.aviso} style={{ '--tono': 'var(--danger)' } as React.CSSProperties}><AlertTriangle size={15} aria-hidden />
+                <span>{revision.error}</span></div>}
+              {revision && !revision.error && (revision.avisos.length > 0 || revision.otroMonto) && <div className={s.aviso}><AlertTriangle size={15} aria-hidden />
+                <span>{[revision.otroMonto && `El PDF dice ${formatCLP(aAnotar.total)} y aquí ibas a facturar ${formatCLP(montos.total)}.`, ...revision.avisos].filter(Boolean).join(' ')}</span></div>}
+              {revision && !revision.error && !revision.avisos.length && !revision.otroMonto && (
+                <div className={s.aviso} style={{ '--tono': 'var(--success)' } as React.CSSProperties}><CheckCircle2 size={15} aria-hidden />
+                  <span>Leído y calza con el trabajo: total {formatCLP(aAnotar.total)}. Revisa y aprieta «Anotar».</span></div>)}
+            </div>
+            <div className={s.campos}>
+              <label><span className="label-muted">N° que dio el SII</span>
+                <input className="input" inputMode="numeric" value={folio} onChange={e => setFolio(e.target.value.replace(/\D/g, ''))} /></label>
+              <label><span className="label-muted">Fecha</span>
+                <input className="input" type="date" value={fecha} max={fechaLocal()} onChange={e => setFecha(e.target.value)} /></label>
+            </div>
           </div>
         </section>
       </>}

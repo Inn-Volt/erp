@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from 'react';
 import { CheckCircle2, FileCheck2, FileText, Loader2, Receipt, Save } from 'lucide-react';
+import NoCargo from '@/components/NoCargo';
 import { fetchConSesion } from '@/lib/fetchConSesion';
 import { supabase } from '@/lib/supabase';
 import { abrirVentana } from '@/lib/abrirVentana';
@@ -16,11 +17,12 @@ import { useToast } from '@/hooks/useToast';
 import type { PorFacturar } from '@/services/operacion';
 import { confirmar } from '@/components/Dialogos';
 
-interface EstadoDTE { configurado: boolean; tieneClave?: boolean; ambiente?: 'prueba' | 'produccion'; acteco?: string | null; comuna?: string | null; sucursal?: string | null; motivo?: string }
+interface EstadoDTE { configurado: boolean; tieneClave?: boolean; ambiente?: 'prueba' | 'produccion'; acteco?: string | null; comuna?: string | null; sucursal?: string | null; motivo?: string; /** No se pudo preguntar. */ fallo?: boolean }
 
 let cache: Promise<EstadoDTE> | null = null;
 export function estadoDTE(fresco = false): Promise<EstadoDTE> {
-  if (fresco || !cache) cache = fetchConSesion('/api/dte').then(r => (r.ok ? r.json() : { configurado: false })).catch(() => ({ configurado: false }));
+  if (fresco || !cache) cache = fetchConSesion('/api/dte').then(r => (r.ok ? r.json() : { configurado: false, fallo: r.status >= 500 })).catch(() => ({ configurado: false, fallo: true }))
+    .then((e: EstadoDTE) => { if (e.fallo) cache = null; return e; });
   return cache;
 }
 
@@ -30,9 +32,10 @@ export function ConfigDTE() {
   const [clave, setClave] = useState('');
   const [d, setD] = useState({ ambiente: 'prueba', acteco: '', comuna: '', sucursal: '' });
   const [guardando, setGuardando] = useState(false);
+  const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     estadoDTE(true).then(x => { setE(x); setD({ ambiente: x.ambiente || 'prueba', acteco: x.acteco || '', comuna: x.comuna || '', sucursal: x.sucursal || '' }); });
-  }, []);
+  }, [vuelta]);
   const guardar = async () => {
     setGuardando(true);
     try {
@@ -44,6 +47,7 @@ export function ConfigDTE() {
     finally { setGuardando(false); }
   };
   if (!e) return null;
+  if (e.fallo) return <NoCargo titulo="No se pudo cargar la factura electrónica" onReintentar={() => { setE(null); setVuelta(v => v + 1); }} />;
   return (
     <section id="factura-electronica" className="panel-y" style={{ padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <h2 className="section-label" style={{ margin: 0 }}>Factura electrónica (SII)</h2>

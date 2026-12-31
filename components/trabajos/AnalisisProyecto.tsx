@@ -147,7 +147,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
   useEffect(() => {
     vendedoresService.mapa().then(m => setNombres(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.nombre])))).catch(() => {});
     manoObraService.elegibles().then(setEquipo);
-    manoObraService.retencion().then(v => { if (v !== null) setRetencion(v); });
+    manoObraService.retencion().then(v => { if (v !== null) setRetencion(v); }).catch(() => {});
   }, []);
 
   const guardadas = useMemo<LineaEntrada[]>(() => (datos?.presupuesto || []).map(l => ({ ...l, clave: l.id })), [datos]);

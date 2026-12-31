@@ -15,7 +15,9 @@ export const clientesService = {
       .select('*')
       .eq('id', id)
       .single();
-    if (error) return null;
+    // No existe (o el enlace no es válido). Un corte de internet no es eso.
+    if (error && ['PGRST116', '22P02'].includes(error.code)) return null;
+    if (error) throw error;
     return data;
   },
 
