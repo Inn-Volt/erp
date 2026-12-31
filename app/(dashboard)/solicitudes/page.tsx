@@ -15,6 +15,9 @@ import { clientesService } from '@/services/clientes';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { formatDate, formatFolio } from '@/utils';
+import InformesServicioDe from '@/components/informes/servicio/InformesServicioDe';
+import { folioServicio } from '@/lib/informeServicio';
+import type { InformeResumen } from '@/services/informesServicio';
 import { CATEGORIA_LABELS, CATEGORIA_COLORS } from '@/types';
 import type { Cliente } from '@/types';
 import type { Solicitud, EstadoSolicitud, PrioridadSolicitud, TipoServicio, AnalisisIA } from '@/types/solicitud';
@@ -387,9 +390,14 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
       .then(({ data }) => setVisitas((data || []) as { id: string; fecha: string; estado: string }[]));
   }, [sol.id]);
 
+  // Sus informes de servicio (fase 46). Con uno terminado, la cotización parte de lo que se encontró.
+  const conInforme = useFase(46);
+  const [informes, setInformes] = useState<InformeResumen[]>([]);
+  const terminado = conInforme ? informes.find(i => i.estado === 'terminado') : undefined;
+
   const generarBorrador = () => {
     // Reutiliza el cotizador existente; el enganche vincula la cotización.
-    router.push(`/cotizador?solicitud=${sol.id}`);
+    router.push(terminado ? `/cotizador?informe=${terminado.id}` : `/cotizador?solicitud=${sol.id}`);
   };
 
   const a = sol.analisis_ia;
@@ -556,8 +564,15 @@ function DetalleSolicitud({ sol, onClose, onChange, onEdit, onDelete }: {
         {/* Acciones */}
         <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid var(--border2)', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           <button onClick={generarBorrador} className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
-            <FileText size={13} /> Generar borrador de cotización
+            <FileText size={13} /> {terminado ? `Cotizar con el informe ${folioServicio(terminado.folio)}` : 'Generar borrador de cotización'}
           </button>
+          {conInforme && <InformesServicioDe compacto de={{ solicitud_id: sol.id }} onCargados={setInformes} base={{
+            cliente_id: sol.cliente_id, cliente_nombre: sol.clientes?.nombre_cliente || sol.contacto || '', cliente_rut: sol.clientes?.rut || null,
+            direccion: sol.direccion || sol.clientes?.direccion || null, contacto: sol.contacto || sol.clientes?.contacto_nombre || null,
+            servicios: sol.tipos_servicio, motivo: sol.descripcion.trim() || null,
+            // Si ya tiene una visita agendada, el informe es de esa visita.
+            ...(visitas.length ? { agendamiento_id: visitas[visitas.length - 1].id } : {}),
+          }} />}
           {otsSol.map(o => (
             <button key={o.id} onClick={() => router.push(`/ordenes/${o.id}`)} className="btn btn-ghost btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
               <ExternalLink size={13} /> Ver OT-{String(o.folio).padStart(4, '0')} ({estadoOT(o.estado).nombre.toLowerCase()})

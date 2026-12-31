@@ -13,6 +13,7 @@ import { Copy, Eye, FileDown, Loader2, MessageCircle, Plus, RotateCcw, Save, Sha
 import NumeroInput from '@/components/NumeroInput';
 import PageHeader from '@/components/PageHeader';
 import EnviosVisita from '@/components/cotizador/EnviosVisita';
+import { confirmar, pedirTexto } from '@/components/Dialogos';
 import { Bloque, Segmentos, Vacio } from '@/components/Piezas';
 import { sePuedeCompartir, useEntregarPDF } from '@/hooks/useEntregarPDF';
 import { usePermisos } from '@/hooks/usePermisos';
@@ -51,6 +52,7 @@ export default function PropuestaVisitaPage() {
   /** La base ya guarda los envíos: se manda el enlace para aceptarla y firmarla. */
   const enLinea = useFase(39) && puede('cotizaciones.crear');
   const conRegistro = useFase(40);
+  const conNombre = useFase(46);
   const sucio = !!p && p !== datos?.propuesta;
   useAvisoSinGuardar(sucio, 'la propuesta de visita');
 
@@ -98,11 +100,16 @@ export default function PropuestaVisitaPage() {
     info('Elige el chat en WhatsApp y adjunta el PDF: quedó en tus descargas.');
     entregar('descargar');
   };
-  /** Crea el envío y entrega el mensaje con su enlace. */
+  /** Pregunta para quién es, crea el envío y entrega el mensaje con su enlace. */
   const conEnlace = (hacer: (texto: string) => void | Promise<void>) => async () => {
+    const referencia = conNombre ? await pedirTexto({
+      titulo: '¿Para quién es?', mensaje: 'Ponle un nombre para reconocerla en «Enviadas». Solo lo ves tú: cuando el cliente deje sus datos, se cambia por el suyo.',
+      placeholder: 'Ej.: Edificio Los Robles, señora Ana', obligatorio: true, maximo: 120, aceptar: 'Crear enlace',
+    }) : '';
+    if (referencia === null) return;
     setEnviando(true);
     try {
-      const enlace = await propuestaVisitaService.enviar(p, datos, uf);
+      const enlace = await propuestaVisitaService.enviar(p, datos, uf, referencia);
       await hacer(`${p.mensaje.trim()}\n\n${conRegistro ? 'Revísala, déjanos tus datos y fírmala aquí. En el mismo enlace verás en qué va tu visita:' : 'Puedes revisarla, aceptarla y firmarla en línea aquí:'}\n${enlace}`);
     } catch (e) { toastError((e as { message?: string })?.message || 'No se pudo crear el enlace'); }
     finally { setEnviando(false); cargarEnvios(); }
@@ -111,9 +118,10 @@ export default function PropuestaVisitaPage() {
     try { await navigator.clipboard.writeText(texto); success('Mensaje copiado'); }
     catch { toastError(enLinea ? 'No se pudo copiar el mensaje. El enlace quedó en «Enviadas».' : 'No se pudo copiar: selecciona el texto y cópialo.'); }
   };
-  const volverAlOriginal = () => {
+  const restaurar = async () => {
+    if (sucio && !(await confirmar({ mensaje: '¿Restaurar la propuesta predeterminada? Se pierde lo que cambiaste sin guardar.', aceptar: 'Restaurar' }))) return;
     setP(PROPUESTA_BASE);
-    info('Se cargó la propuesta original, con su valor y sus condiciones. Guarda los cambios para dejarla.');
+    info(`Se cargó la visita predeterminada: ${totalVisita(PROPUESTA_BASE.valores[0], PROPUESTA_BASE.moneda)} con IVA incluido. Guarda los cambios para dejarla.`);
   };
   const elegirMoneda = (m: Moneda) => {
     if (m === p.moneda) return;
@@ -146,6 +154,7 @@ export default function PropuestaVisitaPage() {
       <PageHeader title="Propuesta de visita técnica" volver={{ href: '/cotizador/historial', label: 'Cotizaciones' }}
         subtitle="Un solo documento, sin número ni cliente, para mandarlo cuando te pidan una visita."
         actions={<>
+          {editable && !esPropuestaBase(p) && <button type="button" className="btn btn-ghost" title="Volver a la visita predeterminada" onClick={restaurar}><RotateCcw size={14} /> Restaurar</button>}
           {!telefono && <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={siEstaLista(() => entregar('ver'))}>
             {ocupado === 'ver' ? <Loader2 size={14} className="iv-spin" /> : <Eye size={14} />} Ver cómo queda</button>}
           {!(telefono && enLinea) && <button type="button" className="btn btn-ghost" disabled={!!ocupado} onClick={siEstaLista(() => entregar('descargar'))}>
@@ -215,9 +224,7 @@ export default function PropuestaVisitaPage() {
         </div>
 
         <div className="grid min-w-0 gap-4">
-          <Bloque relleno titulo="Textos" accion={editable && !sucio && !esPropuestaBase(p) && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={volverAlOriginal}><RotateCcw size={13} /> Volver al original</button>
-          )}>
+          <Bloque relleno titulo="Textos">
             <div className="grid gap-3">
               {campo('introduccion', 'Introducción', { filas: 4 })}
               {campo('incluye', 'Qué incluye', { filas: 6, ayuda: 'Una cosa por línea.' })}

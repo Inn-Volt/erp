@@ -105,6 +105,7 @@ volver a correr) y **aditivos** (no borran datos).
 | 43 | `supabase_fase43_en_vivo.sql` | Una cotización entre varios, en vivo: los permisos del canal, invitar a alguien del equipo, y el descuento de lo que no se cobra (si se vuelve a correr la 17, correr esta después) |
 | 44 | `supabase_fase44_gastos_informe_tarea.sql` | Un gasto se rinde también en un informe o una tarea (si se vuelve a correr la 19, correr esta después) |
 | 45 | `supabase_fase45_gasto_con_factura.sql` | Rendir un gasto con factura: la compra y su IVA se anotan solos (si se vuelve a correr la 20 o la 25, correr esta después) |
+| 46 | `supabase_fase46_visita_a_solicitud.sql` | La propuesta de visita con nombre interno, restaurar una anulada o vencida, y el informe de servicio desde la solicitud (si se vuelve a correr la 34, correr esta después) |
 
 La fase 30 (tablero del mes) y la 31 (pulido) no tienen SQL. Si se vuelve a correr la 20 o la 26, hay que correr la 32 después.
 

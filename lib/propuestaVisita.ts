@@ -48,7 +48,7 @@ export const PROPUESTA_BASE: PropuestaVisita = {
   horario: 'Lunes a viernes, de 09:00 a 18:00 horas',
   entrega: 'Informe técnico y cotización detallada',
   moneda: 'UF',
-  valores: [{ id: 'visita', nombre: 'Visita técnica de levantamiento', detalle: 'Levantamiento, diagnóstico y registro de antecedentes, con traslado incluido', neto: 1.47 }],
+  valores: [{ id: 'visita', nombre: 'Visita técnica de levantamiento', detalle: 'Levantamiento, diagnóstico y registro de antecedentes, con traslado incluido', neto: 1.68 }],   // UF 2 con IVA incluido
   se_descuenta: false,
   forma_pago: '50 % al aprobar y 50 % al terminar la visita.',
   incluye: [

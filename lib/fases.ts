@@ -55,6 +55,8 @@ const MARCAS: Record<number, () => Promise<boolean>> = {
   44: async () => !(await supabase.from('gastos').select('informe_id, tarea_id').limit(1)).error,
   // Fase 45 (supabase_fase45_gasto_con_factura.sql): un gasto con factura crea su compra.
   45: async () => !(await supabase.from('gastos').select('factura, compra_id').limit(1)).error,
+  // Fase 46 (supabase_fase46_visita_a_solicitud.sql): la propuesta de visita con nombre, y el informe desde la solicitud.
+  46: async () => !(await supabase.from('informes_servicio').select('solicitud_id', { head: true }).limit(1)).error,
 };
 
 const cache = new Map<number, Promise<boolean>>();
