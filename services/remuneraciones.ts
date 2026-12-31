@@ -4,6 +4,7 @@
  * La cuenta está en lib/remuneraciones.ts.
  */
 
+import { noDisponible } from '@/lib/faltaEnBase';
 import { supabase } from '@/lib/supabase';
 import {
   columnasEquivalentes, costoConLiquido, elegirParametros, liquidar, normalizarEntrada, PARAMETROS_VIGENTES, type ParametrosRemuneraciones,
@@ -18,8 +19,9 @@ export const remuneracionesService = {
     if (!pedido || fresco) {
       pedido = (async () => {
         const { data, error } = await supabase.rpc('parametros_remuneraciones');
+        if (error && !noDisponible(error)) throw error;
         return error ? { p: PARAMETROS_VIGENTES, actualizados: false } : elegirParametros(data);
-      })().catch(() => ({ p: PARAMETROS_VIGENTES, actualizados: false }));
+      })().catch(e => { pedido = null; throw e; });
     }
     return pedido;
   },

@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Calculator, Check, Landmark, Loader2, Plus } from 'lucide-react';
 import FaltaSQL from '@/components/FaltaSQL';
+import NoCargo from '@/components/NoCargo';
 import { Modal } from '@/components/cotizador/ui';
 import CalculadoraSueldo, { type JornadaCalculo } from '@/components/remuneraciones/CalculadoraSueldo';
 import ValoresLegales from '@/components/remuneraciones/ValoresLegales';
@@ -67,6 +68,7 @@ export default function CostosEmpresa() {
   const [ficha, setFicha] = useState<Trabajador | NuevoTrabajador | null>(null);
   const [abierto, setAbierto] = useState<'calculadora' | 'legales' | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [fallo, setFallo] = useState<string | null>(null);
 
   const cargarEquipo = useCallback(async () => {
     try { if (veSueldos) setEquipo(await manoObraService.equipo()); }
@@ -75,22 +77,28 @@ export default function CostosEmpresa() {
     setBd(m); setMinimo(min);
   }, [toastError, veSueldos]);
 
-  useEffect(() => {
-    (async () => {
+  // Si algo no se pudo leer, no se muestra la pantalla: guardar encima borraría los costos de verdad.
+  const cargar = useCallback(async () => {
+    setFallo(null);
+    try {
       if (!(await faseAplicada(20))) { setFalta('supabase_fase20_control_proyecto.sql'); return; }
       if (!(await faseAplicada(26))) { setFalta('supabase_fase26_costos_empresa.sql'); return; }
-      await cargarEquipo();
-      try {
-        const [costos, ret] = await Promise.all([costosEmpresaService.parametros(), veSueldos ? manoObraService.retencion() : null]);
-        setPar(costos); setRetencion(ret ?? RETENCION_HONORARIOS); setGuardado({ par: costos, retencion: ret ?? RETENCION_HONORARIOS });
-      } catch (e) { toastError((e as { message?: string }).message || 'No se pudieron cargar los costos'); }
-    })();
+      const [costos, ret, leg, eq] = await Promise.all([costosEmpresaService.parametros(true), veSueldos ? manoObraService.retencion() : null,
+        veSueldos ? remuneracionesService.parametros() : null, veSueldos ? manoObraService.equipo() : null]);
+      if (leg) setLegales(leg);
+      if (eq) setEquipo(eq);
+      const [mod, min] = await Promise.all([costosEmpresaService.modelo(true), costosEmpresaService.minimoFacturar()]);
+      setBd(mod); setMinimo(min);
+      setPar(costos); setRetencion(ret ?? RETENCION_HONORARIOS); setGuardado({ par: costos, retencion: ret ?? RETENCION_HONORARIOS });
+    } catch (e) { setFallo((e as { message?: string }).message || ''); }
+  }, [veSueldos]);
+  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => {
     if (!veSueldos) return;
-    remuneracionesService.parametros().then(setLegales);
     vendedoresService.mapa().then(m => setCuentas(Object.entries(m).filter(([, v]) => v.activo !== false).map(([id, v]) => ({ id, nombre: v.nombre }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre))))
       .catch(() => toastError('No se pudieron cargar las cuentas del sistema para ligarlas a una ficha.'));
-  }, [cargarEquipo, toastError, veSueldos]);
+  }, [toastError, veSueldos]);
 
   const uf = useValoresDia()?.uf ?? PARAMETROS_VIGENTES.uf;
   const m = useMemo(() => modeloCostos({ personas: equipo, gastos: par?.gastos || [], horasPorOmision: par?.horasFacturables, uf }), [equipo, par, uf]);
@@ -98,6 +106,7 @@ export default function CostosEmpresa() {
   useAvisoSinGuardar(sucio, 'los costos de la empresa');
 
   if (falta) return <FaltaSQL archivo={falta} />;
+  if (fallo !== null) return <NoCargo titulo="No se pudieron cargar los costos" onReintentar={cargar}>{/permiso/.test(fallo) ? fallo : undefined}</NoCargo>;
   if (!par) return <div className="skeleton" style={{ height: 320 }} />;
 
   const guardar = async () => {

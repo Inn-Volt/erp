@@ -9,7 +9,8 @@
  * Sin la fase 25, la página de siempre (Por facturar y cobranza).
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import NoCargo from '@/components/NoCargo';
 import PageHeader from '@/components/PageHeader';
 import { Pestanas } from '@/components/Piezas';
 import Cobranza from '@/components/cobranza/Cobranza';
@@ -26,13 +27,19 @@ export default function FacturacionPage() {
   const [fases, setFases] = useState<{ f25: boolean; f36: boolean } | null>(null);
   const [aj, setAj] = useState<AjustesCobranza | null>(null);
   const [vista, setVista] = useState<Vista>('cobranza');
+  const [fallo, setFallo] = useState(false);
+  const cargar = useCallback(() => {
+    setFallo(false);
+    Promise.all([faseAplicada(25), faseAplicada(36), cobranzaService.ajustes()])
+      .then(([f25, f36, a]) => { setFases({ f25, f36 }); setAj(a); }, () => setFallo(true));
+  }, []);
   useEffect(() => {
-    Promise.all([faseAplicada(25), faseAplicada(36)]).then(([f25, f36]) => setFases({ f25, f36 }));
-    cobranzaService.ajustes().then(setAj);
+    cargar();
     const v = new URLSearchParams(window.location.search).get('vista') as Vista | null;
     if (v && VISTAS.includes(v)) setVista(v);
-  }, []);
+  }, [cargar]);
 
+  if (fallo) return <div className="anim-in"><PageHeader title="Cobranza" /><NoCargo onReintentar={cargar} /></div>;
   if (!fases || (fases.f25 && !aj)) return <div className="skeleton" style={{ height: 260 }} />;
   if (!fases.f25) {
     return (

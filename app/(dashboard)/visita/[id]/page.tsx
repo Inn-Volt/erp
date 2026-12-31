@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, Calendar, CheckCircle2, Clock, Loader2, Mail, MapPin, Pencil, Phone, User } from 'lucide-react';
+import NoCargo from '@/components/NoCargo';
 import PageHeader from '@/components/PageHeader';
 import { Chip } from '@/components/Piezas';
 import LinksMapa from '@/components/LinksMapa';
@@ -42,6 +43,7 @@ export default function VisitaPage() {
   const { success, error: toastError } = useToast();
   const [v, setV] = useState<Visita | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [fallo, setFallo] = useState(false);
   const [cerrando, setCerrando] = useState(false);
   // Fase 15: cerrar sin un informe completado pide el motivo (queda en las notas de la visita).
   const fase15 = useFase(15);
@@ -58,12 +60,16 @@ export default function VisitaPage() {
     const r = conTecnico.error
       ? await supabase.from('agendamientos').select('*, clientes(*), solicitudes:solicitud_id(id, folio, descripcion)').eq('id', id).maybeSingle()
       : conTecnico;
-    setV((r.data as Visita) || null);
+    // «No encontrada» solo si la base respondió: un corte de internet se avisa y se reintenta.
+    const cortado = !!r.error && r.error.code !== '22P02';
+    setFallo(cortado);
+    if (!cortado) setV((r.data as Visita) || null);
     setCargando(false);
   }, [id]);
   useEffect(() => { cargar(); }, [cargar]);
 
   if (cargando) return <div className="anim-in"><div className="skeleton" style={{ height: 220, borderRadius: 12 }} /></div>;
+  if (!v && fallo) return <div className="anim-in"><PageHeader title="Visita" volver={{ href: '/inicio', label: 'Inicio' }} /><NoCargo titulo="No se pudo cargar la visita" onReintentar={() => { setCargando(true); cargar(); }} /></div>;
   if (!v) {
     return (
       <div className="anim-in">

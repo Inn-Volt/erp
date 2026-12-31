@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Info } from 'lucide-react';
 import { Bloque, Cifra, Cifras } from '@/components/Piezas';
+import NoCargo from '@/components/NoCargo';
 import FaltaSQL from '@/components/FaltaSQL';
 import TablaAdaptable from '@/components/TablaAdaptable';
 import { finDeMes, nombreMes } from '@/lib/meses';
@@ -27,17 +28,20 @@ export default function Libros({ mes, verCompras, conF29 }: { mes: string; verCo
   const { error: toastError } = useToast();
   const [l, setL] = useState<DatosLibros | null>(null);
   const [falta, setFalta] = useState(false);
+  const [fallo, setFallo] = useState(false);
+  const [vuelta, setVuelta] = useState(0);
   useEffect(() => {
     let vivo = true;
-    setL(null);
+    setL(null); setFallo(false);
     cargarLibros({ desde: `${mes}-01`, hasta: finDeMes(mes), verCompras }).then(x => { if (vivo) setL(x); }).catch(e => {
       if (!vivo) return;
-      if (faltaFase15(e)) setFalta(true); else toastError(`No se pudo cargar el mes: ${(e as { message?: string } | null)?.message || ''}`);
+      if (faltaFase15(e)) setFalta(true); else { setFallo(true); toastError(`No se pudo cargar el mes: ${(e as { message?: string } | null)?.message || ''}`); }
     });
     return () => { vivo = false; };
-  }, [mes, verCompras, toastError]);
+  }, [mes, verCompras, toastError, vuelta]);
 
   if (falta) return <FaltaSQL archivo="supabase_fase15_revision.sql" />;
+  if (fallo) return <NoCargo titulo="No se pudieron cargar los libros" onReintentar={() => setVuelta(v => v + 1)} />;
   if (!l) return <div className="skeleton" style={{ height: 320 }} />;
   const { ventas, compras, sinCredito, iva, f29 } = totalesLibros(l);
   const cuantos = (n: number, x: string) => `${n} ${x}${n === 1 ? '' : 's'}`;

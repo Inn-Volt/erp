@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, CircleDashed, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import NoCargo from '@/components/NoCargo';
 import { useFase } from '@/lib/fases';
 import { rutValido } from '@/lib/rut';
 import { estadoDTE } from '@/components/facturacion/FacturaElectronica';
@@ -27,6 +28,7 @@ export default function EmpresaFormal() {
   const [puntos, setPuntos] = useState<Punto[] | null>(null);
   const [aj, setAj] = useState<{ facturacion_activa: boolean; ppm_pct: number; retencion_honorarios: number | null } | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [fallo, setFallo] = useState(false);
   const porAbono = useFase(36);
 
   const cargar = useCallback(async () => {
@@ -35,6 +37,8 @@ export default function EmpresaFormal() {
       estadoDTE(true),
       supabase.from('ajustes_cotizacion').select('facturacion_activa, ppm_pct, retencion_honorarios').eq('id', 1).maybeSingle(),
     ]);
+    if (emp.error || a.error || dte.fallo) throw emp.error || a.error || new Error('factura electrónica');
+    setFallo(false);
     const e = ((emp.data || [])[0] || {}) as { rut?: string; giro?: string; direccion?: string };
     const x = (a.data || {}) as { facturacion_activa?: boolean; ppm_pct?: number; retencion_honorarios?: number | null };
     setAj({ facturacion_activa: !!x.facturacion_activa, ppm_pct: Number(x.ppm_pct) || 0, retencion_honorarios: x.retencion_honorarios ?? null });
@@ -54,7 +58,7 @@ export default function EmpresaFormal() {
         detalle: x.retencion_honorarios !== null && x.retencion_honorarios !== undefined ? `${String(x.retencion_honorarios).replace('.', ',')} %` : undefined, href: '/equipo', enlace: 'Mano de obra' },
     ]);
   }, [porAbono]);
-  useEffect(() => { cargar().catch(() => setPuntos([])); }, [cargar]);
+  useEffect(() => { cargar().catch(() => setFallo(true)); }, [cargar]);
 
   const cambiarFacturacion = async (activa: boolean) => {
     if (!aj) return;
@@ -68,13 +72,14 @@ export default function EmpresaFormal() {
     if (!(await confirmar(pregunta))) return;
     setGuardando(true);
     try {
-      await cobranzaService.guardarAjustes({ facturacion_activa: activa, ppm_pct: aj.ppm_pct });
+      await cobranzaService.guardarAjustes({ facturacion_activa: activa });
       success(activa ? 'Facturación activa' : 'Facturación en pausa');
-      await cargar();
+      await cargar().catch(() => setFallo(true));
     } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo cambiar'); }
     finally { setGuardando(false); }
   };
 
+  if (fallo) return <NoCargo titulo="No se pudo cargar «Pasar a empresa formal»" onReintentar={() => { setFallo(false); cargar().catch(() => setFallo(true)); }} />;
   if (!puntos || !aj) return <div className={`skeleton ${s.cargando}`} />;
   const faltan = puntos.filter(p => !p.listo && !p.opcional).length;
   return (

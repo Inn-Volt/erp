@@ -9,6 +9,7 @@
  */
 
 import { supabase } from '@/lib/supabase';
+import { faltaEnBase } from '@/lib/faltaEnBase';
 import { faseAplicada } from '@/lib/fases';
 import type { ModalidadPago } from '@/lib/controlProyecto';
 import type { EntradaRemuneracion } from '@/lib/remuneraciones';
@@ -78,7 +79,8 @@ export const manoObraService = {
     lanzar(error);
   },
   async retencion(): Promise<number | null> {
-    const { data } = await supabase.from('ajustes_cotizacion').select('retencion_honorarios').eq('id', 1).maybeSingle();
+    const { data, error } = await supabase.from('ajustes_cotizacion').select('retencion_honorarios').eq('id', 1).maybeSingle();
+    if (error && !faltaEnBase(error)) throw error;
     const v = (data as { retencion_honorarios?: number } | null)?.retencion_honorarios;
     return v === undefined || v === null ? null : Number(v);
   },

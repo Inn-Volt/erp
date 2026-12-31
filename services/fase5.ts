@@ -6,6 +6,7 @@
  * Tablas en supabase_fase5_tecapp_operacion.sql.
  */
 
+import { noDisponible } from '@/lib/faltaEnBase';
 import { supabase } from '@/lib/supabase';
 
 const lanzar = (e: unknown) => {
@@ -172,7 +173,8 @@ export const proyectosService = {
     return data as Proyecto | null;
   },
   async resumenes(): Promise<Record<string, ResumenProyecto>> {
-    const { data } = await supabase.from('proyecto_resumen').select('*');
+    const { data, error } = await supabase.from('proyecto_resumen').select('*');
+    if (error && !noDisponible(error)) throw error;
     return Object.fromEntries(((data || []) as ResumenProyecto[]).map(r => [r.proyecto_id, r]));
   },
   async guardar(p: Partial<Proyecto>): Promise<string> {
