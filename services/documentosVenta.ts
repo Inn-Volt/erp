@@ -79,6 +79,13 @@ export const documentosService = {
     return data as unknown as TrabajoFactura | null;
   },
 
+  /** Los RUT de la empresa, para reconocer que el PDF es propio (vacío si no se pueden ver). */
+  async rutsEmpresa(): Promise<string[]> {
+    const { data, error } = await supabase.from('empresas').select('rut');
+    lanzar(error);
+    return ((data || []) as { rut: string | null }[]).flatMap(e => (e.rut ? [e.rut] : []));
+  },
+
   /** Anota un documento emitido en el portal del SII. */
   async anotar(d: DocumentoNuevo): Promise<string> {
     const { data, error } = await supabase.from('documentos_venta').insert({ ...d, origen: 'sii' }).select('id').single();
