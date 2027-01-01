@@ -1,0 +1,27 @@
+/* Ventana «¿Vamos bien?» del cotizador. */
+.respuesta { display: flex; gap: 10px; align-items: flex-start; padding: 0.8rem 0.9rem; border-radius: 10px; color: var(--text); }
+.respuesta svg { flex-shrink: 0; margin-top: 2px; }
+.respuesta b { display: block; font-size: var(--fs-lg); }
+.respuesta span { font-size: var(--fs-md); }
+.bien { background: color-mix(in srgb, var(--success) 14%, transparent); }
+.bien svg { color: var(--success); }
+.justo, .falta { background: var(--y-soft); }
+.justo svg, .falta svg { color: var(--y); }
+.pierde { background: var(--danger-soft); }
+.pierde svg { color: var(--danger); }
+.seccion { display: flex; flex-direction: column; gap: 6px; }
+.seccion h3 { margin: 6px 0 0; font-size: var(--fs-md); font-weight: 700; color: var(--text); }
+.nota { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.fila { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: var(--fs-md); color: var(--text); }
+.fila > :last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fila small { display: block; font-size: var(--fs-xs); color: var(--muted); }
+.suma { border-top: 1px solid var(--border2); padding-top: 6px; font-weight: 700; }
+.malo { color: var(--danger); }
+.bueno { color: var(--success); }
+.tabla { overflow-x: auto; }
+.tabla table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: var(--fs-sm); color: var(--text); }
+.tabla th, .tabla td { padding: 6px 8px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--border2); }
+.tabla th { font-size: var(--fs-xs); color: var(--muted); }
+.tabla th:first-child, .tabla td:first-child { text-align: left; white-space: normal; min-width: 130px; padding-left: 0; }
+.tabla tfoot td { font-weight: 700; border-bottom: 0; }
+.avisos { margin: 0; padding-left: 1.1rem; font-size: var(--fs-sm); color: var(--text); display: flex; flex-direction: column; gap: 4px; }

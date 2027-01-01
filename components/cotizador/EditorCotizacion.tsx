@@ -28,8 +28,10 @@ import { aplicarUtilidadDelProyecto, conUtilidadDelProyecto, TIPOS_TRABAJO, util
 import UtilidadProyecto from './UtilidadProyecto';
 import CuadroInterno from './CuadroInterno';
 import PanelRentabilidad from './PanelRentabilidad';
+import VamosBien from './VamosBien';
 import CotizacionRapida from './CotizacionRapida';
 import { marcarPropias, rentabilidad } from '@/lib/cotizador/rentabilidad';
+import { vamosBien } from '@/lib/cotizador/vamosBien';
 import { useCostosCotizar } from '@/hooks/useCostosCotizar';
 import { repartoTrabajo } from '@/lib/costosEmpresa';
 import { lineaDeOperacion } from '@/lib/cotizador/rapida';
@@ -42,7 +44,7 @@ import { useRouter } from 'next/navigation';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
 import {
-  ArrowRight, ChevronLeft, Copy, Eye, FileDown, History, Link2, Loader2, Plus, RotateCcw, Save, Search, Send, Sparkles, XCircle, ClipboardList, CheckCircle2, FileSpreadsheet, Zap,
+  ArrowRight, ChevronLeft, Copy, Eye, FileDown, History, Link2, Loader2, Plus, RotateCcw, Save, Search, Send, Sparkles, XCircle, ClipboardList, CheckCircle2, FileSpreadsheet, Zap, Gauge,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import FaltaSQL from '@/components/FaltaSQL';
@@ -182,7 +184,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const costos = useCostosCotizar();
   const [abierto, setAbierto] = useState<Record<Bloque, boolean>>({ cliente: true, cotizacion: false, descripcion: true, presentacion: false, aclaraciones: false });
 
-  const [modal, setModal] = useState<null | 'revisar' | 'reenviar' | 'aprobar' | 'rechazar' | 'historial' | 'volver' | 'anular' | 'ia' | 'levantamiento' | 'planilla' | 'rapida'>(null);
+  const [modal, setModal] = useState<null | 'revisar' | 'reenviar' | 'aprobar' | 'rechazar' | 'historial' | 'volver' | 'anular' | 'ia' | 'levantamiento' | 'planilla' | 'rapida' | 'vamos'>(null);
   // El informe de donde se cotiza (fase 37): «Cotizar con IA» parte con él.
   const [desdeInforme, setDesdeInforme] = useState<InformeDelChat | null>(null);
   const [asistente, setAsistente] = useState<{ receta: RecetaCompleta; partidaId: string } | null>(null);
@@ -964,6 +966,17 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const reparto = useMemo(() => rent && repartoTrabajo({ contribucion: rent.contribucion, horas: rent.horasDe, modelo: modeloCostos, detalle: detalleCostos }),
     [rent, modeloCostos, detalleCostos]);
 
+  // ── «¿Vamos bien?»: el análisis de la cotización abierta (no guarda nada) ──
+  const analisis = useMemo(() => (modal === 'vamos' && puedeCostos ? vamosBien({
+    resultado: calc, lineas: d.items, partidas: d.partidas, utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), modelo: modeloCostos, valorHora,
+    valorHoraReal: new Map((detalleCostos?.porPersona || []).flatMap(p => (p.horaReal ? [[p.id, p.horaReal] as const] : []))),
+    aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1,
+  }) : null), [modal, puedeCostos, calc, d.items, d.partidas, d.utilidades, d.moneda, d.valor_uf, ajustes?.utilidad_por_tipo, modeloCostos, valorHora, detalleCostos]);
+  const abrirVamosBien = () => {
+    if (d.moneda === 'UF' && !(Number(d.valor_uf) > 0)) { warning('Está en UF: escribe el valor de la UF para analizarla.'); return; }
+    setModal('vamos');
+  };
+
   // ── Revisar y enviar ──
   const avisos = useMemo(() => revisar(d, calc, cliente, {
     hoy, diasDeSiempre, correoContacto: contacto?.email, importante: ajustes?.importante, esQuienCotiza: puedeCostos,
@@ -1299,6 +1312,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
             try { const nuevo = await cotizadorService.clonar(cot.id); success('Copia creada'); router.push(`/cotizador?edit=${nuevo}`); }
             catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo clonar'); }
           }}><Copy size={14} /> Clonar</button>}
+          {fase27 && puedeCostos && d.items.length > 0 && <button className="btn btn-ghost" onClick={abrirVamosBien} title="Si conviene, cuánto deja y cuánto paga de mantener la empresa (interno)"><Gauge size={14} /> ¿Vamos bien?</button>}
           {editable ? (<>
             <button className="btn btn-ghost" onClick={verPDF} disabled={guardando}><Eye size={14} /> Vista previa del PDF</button>
             <button className="btn btn-primary" onClick={abrirRevisar} disabled={guardando}><Send size={14} /> Revisar y enviar</button>
@@ -1658,6 +1672,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
 
       {modal === 'levantamiento' && d.agendamiento_id && <DesdeLevantamiento agendaId={d.agendamiento_id} catalogo={catalogo} onInsertar={insertarLevantamiento} onClose={() => setModal(null)} />}
       {modal === 'planilla' && <ImportarPlanilla moneda={d.moneda} previsualizar={previsualizarIA} onInsertar={insertarPlanilla} onClose={() => setModal(null)} />}
+      {modal === 'vamos' && analisis && (
+        <VamosBien a={analisis} onCerrar={() => setModal(null)} onMarcarPropias={editable ? () => setItems(items => marcarPropias(items, d.partidas)) : null} />
+      )}
       {modal === 'rapida' && (
         <CotizacionRapida catalogo={catalogo} moneda={d.moneda} valorUf={d.valor_uf} utilidades={utilProyecto} costos={costos}
           tituloInicial={d.titulo} tipoInicial={d.tipo_trabajo} onCerrar={() => setModal(null)}
