@@ -11,7 +11,8 @@
 import type { CategoriaItem } from '@/types';
 import { sinCobro, type Resultado } from './calculo';
 import type { UtilidadesProyecto } from './margenes';
-import type { Linea, PartidaCot } from './tipos';
+import { acuerdoDe, type PagoCalculado, type ParametrosPago } from './pagoExterno';
+import type { FormaPago, Linea, PartidaCot } from './tipos';
 
 export type Respuesta = 'bien' | 'justo' | 'pierde' | 'falta';
 
@@ -29,7 +30,11 @@ export interface FilaVB {
 }
 export interface LineaBaja { id: string; descripcion: string; utilidad: number; buscada: number; falta: number }
 
+/** Lo que se le paga a alguien de afuera (sin `forma`: falta decir cómo). */
+export interface ExternoVB { id: string; descripcion: string; costo: number; forma: FormaPago | null; dias: number; pago: PagoCalculado | null }
+
 export interface VamosBien {
+  externos: ExternoVB[];
   respuesta: Respuesta; motivo: string;
   filas: FilaVB[]; total: FilaVB;
   /** Precios netos mínimos: para no perder con los sueldos de hoy, para pagar todo y para dejar la utilidad buscada. */
@@ -57,6 +62,8 @@ export function vamosBien(o: {
   modelo: ModeloVB | null; valorHora?: Map<string, number>;
   /** La hora de cada uno con su sueldo de hoy (solo para quien ve los sueldos; sin ella, la promedio). */
   valorHoraReal?: Map<string, number>;
+  /** Para decir cuánto recibe cada externo. */
+  pagos?: ParametrosPago;
   /** El valor de la UF en una cotización en UF; 1 en pesos. */
   aPesos?: number;
 }): VamosBien {
@@ -68,6 +75,7 @@ export function vamosBien(o: {
   const tipo = new Map(o.partidas.map(p => [p.id, p.tipo || 'instalacion']));
   const bajas: LineaBaja[] = [];
   const sinCosto: string[] = [];
+  const externos: ExternoVB[] = [];
   let sinMarcar = 0, sinHoras = 0, hayTrabajo = false, hayOperacion = false, pisoUtilidad = 0, horas = 0, empresaReal = 0;
 
   for (const l of o.lineas) {
@@ -95,6 +103,10 @@ export function vamosBien(o: {
       horas += h; f.horas += h; f.empresa += costo;
     } else {
       f.costos[cat] += costo;
+      if (trabajo && l.recurso === 'externo') {
+        const x = o.pagos ? acuerdoDe(l, costo, o.pagos) : null;
+        externos.push({ id: l.id, descripcion: l.descripcion, costo, forma: x?.forma ?? l.pago?.forma ?? null, dias: x?.dias ?? 0, pago: x });
+      }
       if (!esCargo && !(costo > 0) && neto > 0) { sinCosto.push(l.descripcion); continue; }
     }
     // Un cargo va tal cual: no se le busca utilidad.
@@ -136,7 +148,7 @@ export function vamosBien(o: {
     : ['bien', 'Paga los costos, mantiene la empresa y deja la utilidad buscada.'];
 
   return {
-    respuesta, motivo, filas: [...filas.values()].filter(f => f.venta || f.horas || f.queda), total, pisoReal, pisoEmpresa, pisoUtilidad, mes,
+    respuesta, motivo, externos, filas: [...filas.values()].filter(f => f.venta || f.horas || f.queda), total, pisoReal, pisoEmpresa, pisoUtilidad, mes,
     bajas: bajas.sort((a, b) => b.falta - a.falta), sinCosto, sinMarcar, sinHoras, sinOperacion: hayTrabajo && !hayOperacion,
   };
 }

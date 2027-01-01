@@ -121,6 +121,7 @@ export default function Personas({ clase, a, partidas, edicion, equipo, retencio
                         <input type="checkbox" checked={!!l.honorarios} onChange={e => cambiar(l, { honorarios: e.target.checked })} style={{ accentColor: 'var(--y-brand)' }} /> boleta</label>
                     )}
                     {!ed && l.modalidad === 'externo' && l.honorarios && <span style={{ color: 'var(--muted)' }}> · con boleta</span>}
+                    {l.nota && <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', whiteSpace: 'normal' }}>{l.nota}</div>}
                   </td>
                   {porDia && <td style={num}>{ed
                     ? <NumeroInput className="input" ariaLabel="Personas" value={l.personas ?? 1} decimales={2} envoltura={{ width: 64 }}

@@ -64,3 +64,43 @@ export function pagoDesdeCosto(forma: FormaPago, costo: number, dias: number, p:
   }
   return { porDia: Math.round(recibe / d), recibe: Math.round(recibe), aparte: Math.round(c) - Math.round(recibe), bajoMinimo };
 }
+
+export const NOMBRE_FORMA: Record<FormaPago, string> = { honorarios: 'Boleta de honorarios', contrato: 'Contrato por día', factura: 'Factura' };
+
+/** Lo acordado con un externo en la cotización, para el presupuesto del trabajo (`costo`: el total de la línea en pesos). */
+export function acuerdoDe(l: Pick<Linea, 'cantidad' | 'unidad' | 'pago' | 'recurso'>, costo: number, p: ParametrosPago) {
+  if (l.recurso !== 'externo' || !l.pago?.forma || !(costo > 0)) return null;
+  const dias = diasDePago(l);
+  return { forma: l.pago.forma, dias, costo, ...pagoDesdeCosto(l.pago.forma, costo, dias, p) };
+}
+
+// ── Seguimiento: lo acordado contra lo pagado ──
+export interface FilaPago {
+  clave: string; descripcion: string; forma: FormaPago | null; dias: number; porDia: number; recibe: number;
+  /** Lo presupuestado, lo registrado (pagado o no), lo pagado y lo registrado que falta pagar: en costo para la empresa. */
+  acordado: number; registrado: number; pagado: number; porPagar: number;
+}
+
+export function pagosExternos(o: {
+  lineas: { linea: { id?: string; clave: string; descripcion: string; linea_id: string | null; tipo: string; modalidad?: string | null; cantidad: number; honorarios?: boolean }; presupuesto: number; gastado: number }[];
+  /** Las líneas de la cotización: dicen cómo se acordó pagar. */
+  items: Linea[];
+  registros: { presupuesto_linea_id?: string | null; costo: number; pagado: boolean }[];
+  parametros: ParametrosPago;
+}): FilaPago[] {
+  const item = new Map(o.items.map(i => [i.id, i]));
+  return o.lineas.flatMap(({ linea: l, presupuesto, gastado }) => {
+    const i = l.linea_id ? item.get(l.linea_id) : undefined;
+    const externa = l.modalidad ? l.modalidad !== 'interno' : i?.recurso === 'externo';
+    if (!externa || (l.tipo !== 'mano_obra' && l.tipo !== 'servicio')) return [];
+    const forma = i?.pago?.forma ?? (l.honorarios ? 'honorarios' as const : null);
+    // En mano de obra la cantidad del presupuesto ya son días; en servicios son horas.
+    const dias = l.tipo === 'mano_obra' ? n(l.cantidad) : i ? diasDePago(i) : 0;
+    const r = forma ? pagoDesdeCosto(forma, presupuesto, dias || 1, o.parametros) : null;
+    const porPagar = o.registros.filter(x => l.id && x.presupuesto_linea_id === l.id && !x.pagado).reduce((s, x) => s + n(x.costo), 0);
+    return [{
+      clave: l.clave, descripcion: l.descripcion, forma, dias, porDia: dias ? r?.porDia ?? 0 : 0, recibe: r?.recibe ?? 0,
+      acordado: presupuesto, registrado: gastado, pagado: Math.max(gastado - porPagar, 0), porPagar,
+    }];
+  });
+}

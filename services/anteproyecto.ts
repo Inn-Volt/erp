@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { enSuUnidad, lineasDesdeCotizacion, type LineaPresupuesto } from '@/lib/anteproyecto';
 import type { DocumentoLineaCP } from '@/lib/controlProyecto';
 import type { Linea, Moneda, PartidaCot } from '@/lib/cotizador/tipos';
+import { parametrosPago } from '@/hooks/useParametrosPago';
 
 export type LineaPresupuestoBD = LineaPresupuesto & { id: string; cotizacion_id: string };
 /** Para elegir a qué se asigna lo comprado o dónde se cargan las horas (sin costos). */
@@ -50,7 +51,7 @@ export const anteproyectoService = {
     lanzar(e);
     const cot = c as { items: Linea[]; partidas: PartidaCot[]; moneda: Moneda | null; valor_uf: number | null } | null;
     if (!cot) return [];
-    const filas = lineasDesdeCotizacion(cot).map(l => ({ ...l, cotizacion_id: cotId }));
+    const filas = lineasDesdeCotizacion(cot, (cot.items || []).some(l => l.pago) ? await parametrosPago() : undefined).map(l => ({ ...l, cotizacion_id: cotId }));
     if (filas.length) {
       // Insert simple: el índice único (cotizacion_id, linea_id) es parcial y un upsert con onConflict no lo
       // encuentra. Si otra pestaña (o la aprobación) lo copió al mismo tiempo, el índice rechaza esta copia

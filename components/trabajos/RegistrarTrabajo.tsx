@@ -93,6 +93,9 @@ export default function RegistrarTrabajo({ cotId, clase, lineas, partidas, equip
     if (l?.trabajador_id && !filas.some(f => f.trabajador_id === l.trabajador_id)) {
       const vacias = filas.filter(f => !f.trabajador_id && !f.nombre.trim());
       setFilas(x => [...x.filter(f => !vacias.includes(f)), desdeLinea(l)]);
+    } else if (l?.modalidad === 'externo' && l.valor_liquido) {
+      // Lo acordado en la cotización: el pago por día y si da boleta (sin pisar lo ya escrito).
+      setFilas(x => x.map(f => (f.trabajador_id || f.valor > 0 ? f : { ...desdeLinea(l), clave: f.clave, nombre: f.nombre, cantidad: f.cantidad })));
     }
   };
 

@@ -33,6 +33,7 @@ import CotizacionRapida from './CotizacionRapida';
 import { marcarPropias, rentabilidad } from '@/lib/cotizador/rentabilidad';
 import { vamosBien } from '@/lib/cotizador/vamosBien';
 import { useCostosCotizar } from '@/hooks/useCostosCotizar';
+import { useParametrosPago } from '@/hooks/useParametrosPago';
 import { repartoTrabajo } from '@/lib/costosEmpresa';
 import { lineaDeOperacion } from '@/lib/cotizador/rapida';
 import EditorFormato from '@/components/EditorFormato';
@@ -182,6 +183,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const rapidaAbierta = useRef(false);
   // Lo de «Mano de obra y costos»: el equipo con lo que vale su hora, los gastos de terreno y el modelo.
   const costos = useCostosCotizar();
+  const pagos = useParametrosPago();
   const [abierto, setAbierto] = useState<Record<Bloque, boolean>>({ cliente: true, cotizacion: false, descripcion: true, presentacion: false, aclaraciones: false });
 
   const [modal, setModal] = useState<null | 'revisar' | 'reenviar' | 'aprobar' | 'rechazar' | 'historial' | 'volver' | 'anular' | 'ia' | 'levantamiento' | 'planilla' | 'rapida' | 'vamos'>(null);
@@ -968,10 +970,10 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
 
   // ── «¿Vamos bien?»: el análisis de la cotización abierta (no guarda nada) ──
   const analisis = useMemo(() => (modal === 'vamos' && puedeCostos ? vamosBien({
-    resultado: calc, lineas: d.items, partidas: d.partidas, utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), modelo: modeloCostos, valorHora,
+    resultado: calc, lineas: d.items, partidas: d.partidas, utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), modelo: modeloCostos, valorHora, pagos,
     valorHoraReal: new Map((detalleCostos?.porPersona || []).flatMap(p => (p.horaReal ? [[p.id, p.horaReal] as const] : []))),
     aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1,
-  }) : null), [modal, puedeCostos, calc, d.items, d.partidas, d.utilidades, d.moneda, d.valor_uf, ajustes?.utilidad_por_tipo, modeloCostos, valorHora, detalleCostos]);
+  }) : null), [modal, puedeCostos, calc, d.items, d.partidas, d.utilidades, d.moneda, d.valor_uf, ajustes?.utilidad_por_tipo, modeloCostos, valorHora, detalleCostos, pagos]);
   const abrirVamosBien = () => {
     if (d.moneda === 'UF' && !(Number(d.valor_uf) > 0)) { warning('Está en UF: escribe el valor de la UF para analizarla.'); return; }
     setModal('vamos');

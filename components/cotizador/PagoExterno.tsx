@@ -6,30 +6,20 @@
  * (y su precio, con la misma utilidad). Interno: no sale en el PDF. Las cuentas: lib/cotizador/pagoExterno.ts.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import NumeroInput from '@/components/NumeroInput';
 import { aMoneda } from '@/lib/cotizador/calculo';
-import { costoDePago, diasDePago, pagoDesdeCosto, type ParametrosPago } from '@/lib/cotizador/pagoExterno';
+import { costoDePago, diasDePago, pagoDesdeCosto } from '@/lib/cotizador/pagoExterno';
 import type { FormaPago, Linea, Moneda } from '@/lib/cotizador/tipos';
-import { retencionLegal } from '@/lib/manoObra';
-import { PARAMETROS_VIGENTES } from '@/lib/remuneraciones';
-import { manoObraService } from '@/services/manoObra';
-import { remuneracionesService } from '@/services/remuneraciones';
+import { useParametrosPago } from '@/hooks/useParametrosPago';
 import { formatCLP } from '@/utils';
 import tp from './TarjetaPartida.module.css';
-
-// La retención y los valores legales se piden una sola vez, aunque haya muchas líneas.
-let pedido: Promise<ParametrosPago> | null = null;
-const legal = (): ParametrosPago => ({ retencionPct: retencionLegal(new Date().getFullYear()), parametros: PARAMETROS_VIGENTES });
-const pedir = () => (pedido ||= Promise.all([manoObraService.retencion().catch(() => null), remuneracionesService.parametros().catch(() => null)])
-  .then(([r, x]) => { const l = legal(); return { retencionPct: r ?? l.retencionPct, parametros: x?.p ?? l.parametros }; }));
 
 export default function PagoExterno({ l, moneda, valorUf, editable, onCambiar, onCosto }: {
   l: Linea; moneda: Moneda; valorUf?: number | null; editable: boolean;
   onCambiar: (patch: Partial<Linea>) => void; onCosto: (costo: number) => void;
 }) {
-  const [par, setPar] = useState<ParametrosPago>(legal);
-  useEffect(() => { let vivo = true; pedir().then(x => { if (vivo) setPar(x); }); return () => { vivo = false; }; }, []);
+  const par = useParametrosPago();
   const forma = l.pago?.forma || null;
   const cantidad = Number(l.cantidad) || 0;
   const dias = diasDePago(l);

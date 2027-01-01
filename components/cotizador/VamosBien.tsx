@@ -10,6 +10,7 @@
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, CircleAlert, CircleHelp } from 'lucide-react';
 import type { Respuesta, VamosBien as Analisis } from '@/lib/cotizador/vamosBien';
+import { NOMBRE_FORMA } from '@/lib/cotizador/pagoExterno';
 import { formatCLP } from '@/utils';
 import { Modal } from './ui';
 import s from './VamosBien.module.css';
@@ -48,6 +49,19 @@ export default function VamosBien({ a, onCerrar }: {
         <div className={s.fila}><span>Mantener la empresa durante el trabajo<small>{num(t.horas)} h del equipo: sueldos presupuestados y gastos fijos</small></span><span>− {formatCLP(t.empresa)}</span></div>
         <div className={`${s.fila} ${s.suma}`}><span>Resultado</span><span className={t.resultado < 0 ? s.malo : s.bueno}>{formatCLP(t.resultado)}</span></div>
       </section>
+
+      {a.externos.length > 0 && (
+        <section className={s.seccion}>
+          <h3>Lo que le pagas a externos</h3>
+          {a.externos.map(x => (
+            <div className={s.fila} key={x.id}><span>{x.descripcion || 'Sin nombre'}
+              <small>{!x.forma ? 'falta elegir cómo se le paga' : !x.pago ? `${NOMBRE_FORMA[x.forma]} · sin costo` : `${NOMBRE_FORMA[x.forma]} · recibe ${formatCLP(x.pago.recibe)}${x.forma === 'factura' ? ' más IVA' : ' líquidos'} (${num(x.dias)} ${x.dias === 1 ? 'día' : 'días'} a ${formatCLP(x.pago.porDia)})${x.forma === 'factura' ? '' : ` · ${x.forma === 'honorarios' ? 'retención' : 'cotizaciones, aportes y vacaciones'} ${formatCLP(x.pago.aparte)}`}`}</small></span>
+              <span>{formatCLP(x.costo)}</span></div>
+          ))}
+          {a.externos.length > 1 && <div className={`${s.fila} ${s.suma}`}><span>Te cuestan en total</span><span>{formatCLP(a.externos.reduce((v, x) => v + x.costo, 0))}</span></div>}
+          <p className={s.nota}>Ya está dentro de «Materiales, terceros y operación».</p>
+        </section>
+      )}
 
       <section className={s.seccion}>
         <h3>Mantener la empresa</h3>

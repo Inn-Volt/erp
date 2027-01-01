@@ -32,6 +32,9 @@ import { CATEGORIAS_GASTO } from '@/services/operacion';
 import { vendedoresService } from '@/services/vendedores';
 import type { InicialGasto } from '@/components/gastos/NuevoGasto';
 import Resumen from '@/components/trabajos/analisis/Resumen';
+import PagosExternos from '@/components/trabajos/analisis/PagosExternos';
+import { pagosExternos } from '@/lib/cotizador/pagoExterno';
+import { useParametrosPago } from '@/hooks/useParametrosPago';
 import Materiales from '@/components/trabajos/analisis/Materiales';
 import Personas from '@/components/trabajos/analisis/Personas';
 import Operacion from '@/components/trabajos/analisis/Operacion';
@@ -107,6 +110,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
   // Fase 29: quiénes son propios (con contrato: su sueldo lo paga el mes, no el trabajo) y el cierre del trabajo. Fase 38: lo que vale la hora de cada uno.
   const fase29 = useFase(29);
   const costos = useCostosCotizar();
+  const pagos = useParametrosPago();
   const [propios, setPropios] = useState<{ trab: Map<string, { horasDia: number }>; usuarios: Set<string> } | null>(null);
   useEffect(() => {
     costosEmpresaService.equipoParaCotizar().then(eq => {
@@ -332,6 +336,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
           <div style={{ maxWidth: 520 }}><RepartoTrabajo r={reparto} separaReal={modelo?.tarifaReal != null} /></div></Bloque>
       )}
       {vista === 'resumen' && <Resumen a={a} />}
+      {vista === 'resumen' && <PagosExternos filas={pagosExternos({ lineas: a.lineas, items: datos.cot.items || [], registros: datos.manoObra, parametros: pagos })} />}
       {vista === 'materiales' && <Materiales {...props} cotId={cotId} onRegistrarCompra={() => setModal({ tipo: 'compra' })} />}
       {(vista === 'mano_obra' || vista === 'servicio') && (
         <Personas key={vista} {...props} clase={vista} equipo={equipo} retencion={retencion} registros={registros(vista)} registraOtros={registraOtros} propias={lineasPropias}

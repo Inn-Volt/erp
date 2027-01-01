@@ -13,6 +13,8 @@
  */
 
 import { calcular } from '@/lib/cotizador/calculo';
+import { acuerdoDe, type ParametrosPago } from '@/lib/cotizador/pagoExterno';
+import { pesos } from '@/lib/pesos';
 import type { CotizacionCP, ModalidadPago, PresupuestoEjecucion, TipoCosto } from '@/lib/controlProyecto';
 
 export interface LineaPresupuesto {
@@ -61,7 +63,11 @@ export function enSuUnidad<L extends Pick<LineaPresupuesto, 'tipo' | 'unidad' | 
   return { ...l, unidad: aDias ? 'día' : 'hr', cantidad, costo_unitario: r4(cantidad > 0 ? totalLinea(l) / cantidad : unitario) };
 }
 
-export function lineasDesdeCotizacion(cot: CotizacionCP): LineaPresupuesto[] {
+/**
+ * `pagos`: con ellos, la mano de obra de un externo lleva lo acordado (boleta, contrato por día o factura) y
+ * queda en los días que se le pagan. En un contrato el valor del día es lo que cuesta; lo que recibe va en la nota.
+ */
+export function lineasDesdeCotizacion(cot: CotizacionCP, pagos?: ParametrosPago): LineaPresupuesto[] {
   const moneda = cot.moneda === 'UF' ? 'UF' : 'CLP';
   const uf = moneda === 'UF' ? n(cot.valor_uf) : 1;
   const r = calcular(cot.items || [], cot.partidas || [], moneda, cot.valor_uf);
@@ -69,12 +75,23 @@ export function lineasDesdeCotizacion(cot: CotizacionCP): LineaPresupuesto[] {
   return (cot.items || []).filter(l => (l.descripcion || '').trim()).map((l, i) => {
     const costo = (r.lineas.get(l.id)?.costoConImprevistos || 0) * uf;
     const cantidad = n(l.cantidad);
-    return enSuUnidad({
+    const linea: LineaPresupuesto = enSuUnidad({
       partida_id: l.partidaId && partidas.has(l.partidaId) ? l.partidaId : null,
       tipo: tipoDe(l.categoria), descripcion: l.descripcion.trim(), unidad: l.unidad || null,
       cantidad, costo_unitario: cantidad > 0 ? r4(costo / cantidad) : r4(costo),
       linea_id: l.id, trabajador_id: null, orden: i,
+      // Todas con los mismos campos: al insertarlas juntas, el que falte en una quedaría nulo.
+      nota: null, personas: 1, modalidad: null, honorarios: false, valor_liquido: null,
     });
+    const a = pagos && (linea.tipo === 'mano_obra' || linea.tipo === 'servicio') ? acuerdoDe(l, costo, pagos) : null;
+    if (!a) return linea;
+    const enUnidad = linea.tipo === 'mano_obra' ? { unidad: 'día', cantidad: a.dias, costo_unitario: r4(costo / a.dias) } : {};
+    const cuantos = linea.tipo === 'mano_obra' ? a.dias : linea.cantidad;
+    return {
+      ...linea, ...enUnidad, modalidad: 'externo', honorarios: a.forma === 'honorarios',
+      valor_liquido: cuantos > 0 ? Math.round((a.forma === 'contrato' ? costo : a.recibe) / cuantos) : null,
+      nota: a.forma === 'contrato' ? `Contrato por día: recibe ${pesos(a.porDia)} líquidos por día` : null,
+    };
   });
 }
 
