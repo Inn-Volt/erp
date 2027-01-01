@@ -32,7 +32,7 @@ import GenteDelProyecto from './GenteDelProyecto';
 import VamosBien from './VamosBien';
 import CotizacionRapida from './CotizacionRapida';
 import { marcarPropias, rentabilidad } from '@/lib/cotizador/rentabilidad';
-import { marcarDelEquipo, marcarExternas } from '@/lib/cotizador/gente';
+import { ajustarCostoHH, marcarDelEquipo, marcarExternas } from '@/lib/cotizador/gente';
 import { vamosBien } from '@/lib/cotizador/vamosBien';
 import { useCostosCotizar } from '@/hooks/useCostosCotizar';
 import { useParametrosPago } from '@/hooks/useParametrosPago';
@@ -76,7 +76,7 @@ import {
   type HitoCobro, type Plantilla, type Seccion, type TipoPartida,
 } from '@/lib/cotizador/tipos';
 import {
-  aMoneda, calcular, cantidadLegible, cobrarMateriales, cobroDeMateriales, comoSeCobra, formatMonto, precioDeLinea, lineaFuera, lineasDeArticulo, montoDeCargo, nuevoId, porcentaje, q, sinDescuentoGlobal,
+  aMoneda, calcular, cantidadLegible, cobrarMateriales, cobroDeMateriales, comoAjustada, comoSeCobra, formatMonto, precioDeLinea, lineaFuera, lineasDeArticulo, montoDeCargo, nuevoId, porcentaje, q, sinDescuentoGlobal,
 } from '@/lib/cotizador/calculo';
 import { revisar, llenarMensaje } from '@/lib/cotizador/revision';
 import { aplicar, diferencias, juntar, type Cambio } from '@/lib/cotizador/enVivo';
@@ -586,10 +586,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
     // que hoy tiene, para que el precio no salte hasta que se cambie algo.
     ajustar: (lid, patch) => setItems(items => items.map(l => {
       if (l.id !== lid) return l;
-      if (l.fuera) return { ...l, ...patch };
-      const ci = (l.costo || 0) * (1 + (l.imprevistos || 0) / 100);
-      const precio = precioDeLinea(l, d.moneda);
-      return { ...l, fuera: true, ajustada: true, ganancia: ci > 0 ? (precio / ci - 1) * 100 : 0, ...patch };
+      return { ...comoAjustada(l, d.moneda), ...patch };
     })),
     alCatalogo: lid => setItems(items => items.map(l => {
       const a = l.id === lid && l.itemId ? catMap.get(l.itemId) : undefined;
@@ -975,9 +972,15 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   // ── «¿Vamos bien?»: el análisis de la cotización abierta, con su gente externa ──
   const analisis = useMemo(() => (modal === 'vamos' && puedeCostos ? vamosBien({
     resultado: calc, lineas: d.items, partidas: d.partidas, utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), modelo: modeloCostos,
-    gente: d.gente, pagos,
+    gente: d.gente, pagos, moneda: d.moneda,
     aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1,
   }) : null), [modal, puedeCostos, calc, d.items, d.partidas, d.utilidades, d.moneda, d.valor_uf, ajustes?.utilidad_por_tipo, modeloCostos, d.gente, pagos]);
+  /** Sube la HH de esas líneas a lo que cuesta de verdad; devuelve cómo deshacerlo. */
+  const ajustarHH = (ids: string[], factor: number) => {
+    const antes = new Map(d.items.filter(l => ids.includes(l.id)).map(l => [l.id, { costo: l.costo, fuera: l.fuera, ajustada: l.ajustada, ganancia: l.ganancia }]));
+    setItems(items => ajustarCostoHH(items, ids, factor, d.moneda));
+    return () => setItems(items => items.map(l => ({ ...l, ...antes.get(l.id) })));
+  };
   const abrirVamosBien = () => {
     if (d.moneda === 'UF' && !(Number(d.valor_uf) > 0)) { warning('Está en UF: escribe el valor de la UF para analizarla.'); return; }
     setModal('vamos');
@@ -1680,7 +1683,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {modal === 'planilla' && <ImportarPlanilla moneda={d.moneda} previsualizar={previsualizarIA} onInsertar={insertarPlanilla} onClose={() => setModal(null)} />}
       {modal === 'vamos' && analisis && (
         <VamosBien a={analisis} onCerrar={() => setModal(null)} onDelEquipo={editable ? ids => setItems(items => marcarDelEquipo(items, ids)) : null}>
-          <GenteDelProyecto gente={d.gente} a={analisis} partidas={d.partidas}
+          <GenteDelProyecto gente={d.gente} a={analisis} partidas={d.partidas} onAjustarHH={ajustarHH}
             editable={editable} seGuarda={fase47} onCambiar={gente => setD(x => ({ ...x, gente, items: marcarExternas(x.items, gente) }))} />
         </VamosBien>
       )}

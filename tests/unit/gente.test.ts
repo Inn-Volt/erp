@@ -1,7 +1,7 @@
 // La gente de un proyecto: externos por hora, por día o por todo, con días de distintas horas. Números inventados.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { costoPersona, marcarDelEquipo, conSusDias, marcarExternas, opcionesManoObra, pagosExternos, partidaDe, repartirHoras, textoTramos, tramosDeHoras } from '../../lib/cotizador/gente.ts';
+import { costoPersona, marcarDelEquipo, conSusDias, marcarExternas, opcionesManoObra, pagoHasta, pagosExternos, partidaDe, repartirHoras, textoTramos, tramosDeHoras } from '../../lib/cotizador/gente.ts';
 import { lineasDesdeCotizacion, totalLinea } from '../../lib/anteproyecto.ts';
 import type { GenteProyecto, Linea, PersonaExterna } from '../../lib/cotizador/tipos.ts';
 import { PARAMETROS_VIGENTES } from '../../lib/remuneraciones.ts';
@@ -30,6 +30,16 @@ test('Lo que cuesta según cómo se le paga', () => {
 test('El mínimo del contrato se mira según las horas del día', () => {
   const bajo = (valor: number, horas: number) => costoPersona(persona({ forma: 'contrato', valor, tramos: [{ dias: 5, horas }] }), P).bajoMinimo;
   assert.deepEqual([bajo(12000, 8), bajo(12000, 3), bajo(40000, 8)], [true, false, false]);
+});
+
+test('El pago más alto que no pasa de un tope, en todas las formas', () => {
+  for (const forma of ['honorarios', 'contrato', 'factura'] as const) for (const [por, paso] of [['hora', 50], ['dia', 500], ['trabajo', 1000]] as const) {
+    const x = persona({ forma, por, tramos: [{ dias: 2, horas: 8 }], valor: 0 }), v = pagoHasta(x, 300000, P)!;
+    const cuesta = (valor: number) => costoPersona({ ...x, valor }, P).costo;
+    assert.ok(v > 0 && v % paso === 0 && cuesta(v) <= 300000 && cuesta(v + paso) > 300000, `${forma} ${por}: ${v}`);
+  }
+  assert.equal(pagoHasta(persona({ forma: 'contrato' }), 60000, P), null);   // bajo el mínimo
+  assert.deepEqual([pagoHasta(persona({}), 0, P), pagoHasta(persona({ tramos: [] }), 90000, P), pagoHasta(persona({ personas: 0 }), 90000, P)], [null, null, null]);
 });
 
 test('Dice qué falta escribir', () => {

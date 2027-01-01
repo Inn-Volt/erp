@@ -66,6 +66,14 @@ export function precioDeLinea(l: Linea, moneda: Moneda): number {
   return qp(costoCI / (1 - m), moneda);
 }
 
+/** Una línea del catálogo que pasa a calcularse desde su costo y su ganancia, solo en esta cotización: parte de la
+ *  ganancia que hoy tiene, para que el precio no salte. La que ya es así queda igual. */
+export function comoAjustada(l: Linea, moneda: Moneda): Linea {
+  if (l.fuera) return l;
+  const ci = (l.costo || 0) * (1 + (l.imprevistos || 0) / 100);
+  return { ...l, fuera: true, ajustada: true, ganancia: ci > 0 ? (precioDeLinea(l, moneda) / ci - 1) * 100 : 0 };
+}
+
 /** Subtotal ÷ cantidad si da exacto en la moneda; si no, null (el PDF imprime «—» y el total). */
 export function unitarioImprimible(subtotal: number, cantidad: number, moneda: Moneda): number | null {
   if (!(cantidad > 0)) return null;

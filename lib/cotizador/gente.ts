@@ -14,9 +14,10 @@
 
 import { costoExterno } from '@/lib/manoObra';
 import { baseParaLiquido, costoConLiquido, diasEfectivos, ENTRADA_VACIA, liquidarConBase, type ParametrosRemuneraciones } from '@/lib/remuneraciones';
+import { comoAjustada } from './calculo';
 import { JORNADA_HORAS } from './herramientas';
 import { horasDeUnidad, horasPorUnidad } from './rentabilidad';
-import type { FormaPago, GenteProyecto, Linea, PagoPor, PartidaCot, PersonaExterna, Tramo } from './tipos';
+import type { FormaPago, GenteProyecto, Linea, Moneda, PagoPor, PartidaCot, PersonaExterna, Tramo } from './tipos';
 
 export interface ParametrosPago { retencionPct: number; parametros: ParametrosRemuneraciones }
 
@@ -64,6 +65,22 @@ export function costoPersona(x: PersonaExterna, p: ParametrosPago): CostoPersona
     bajoMinimo = liquidarConBase(baseParaLiquido((cadaUna / completos) * DIAS_MES, PLAZO_FIJO, p.parametros), PLAZO_FIJO, p.parametros).bajo_minimo;
   }
   return { dias, horas, recibe, aparte: costo - recibe, costo, bajoMinimo, falta: null };
+}
+
+/** El pago se sugiere en números redondos. */
+const PASO: Record<PagoPor, number> = { hora: 50, dia: 500, trabajo: 1000 };
+/** Lo más que se le puede pagar a cada persona (por hora, día o trabajo) para que entre todas no cuesten más que `tope`.
+ *  null = no alcanza, le falta otro dato o quedaría bajo el sueldo mínimo. */
+export function pagoHasta(x: PersonaExterna, tope: number, p: ParametrosPago): number | null {
+  const paso = PASO[x.por], con = (k: number) => costoPersona({ ...x, valor: k * paso }, p);
+  // Nadie recibe más que lo que cuesta: el tope acota la búsqueda.
+  let bajo = 0, alto = Math.floor(n(tope) / paso) + 1;
+  if (alto < 2 || con(1).falta) return null;
+  while (alto - bajo > 1) {
+    const medio = Math.floor((bajo + alto) / 2);
+    if (con(medio).costo <= tope) bajo = medio; else alto = medio;
+  }
+  return bajo > 0 && !con(bajo).bajoMinimo ? bajo * paso : null;
 }
 
 /** Lo que puede hacer el equipo o un externo: la mano de obra y los servicios con horas propias. Un servicio comprado sigue con su costo. */
@@ -154,6 +171,14 @@ export function marcarExternas(lineas: Linea[], gente: GenteProyecto | null | un
 /** Y de vuelta: la hace nuestro equipo. */
 export const marcarDelEquipo = (lineas: Linea[], ids: string[]): Linea[] =>
   lineas.map(l => (ids.includes(l.id) ? { ...l, recurso: 'propio' as const, horasPorUnidad: l.horasPorUnidad ?? horasDeUnidad(l.unidad) } : l));
+
+/** Cambia en la cotización el costo de esas líneas (× factor) con la misma ganancia: el precio sube o baja con él.
+ *  La biblioteca no se toca. El costo va hacia arriba, para que alcance. */
+export function ajustarCostoHH(lineas: Linea[], ids: string[], factor: number, moneda: Moneda): Linea[] {
+  const paso = moneda === 'UF' ? 10000 : 1;
+  return lineas.map(l => (ids.includes(l.id) && (l.costo || 0) > 0
+    ? { ...comoAjustada(l, moneda), costo: Math.ceil((l.costo || 0) * factor * paso - 1e-6) / paso } : l));
+}
 
 /** Las horas cotizadas en días de 8: 28 h = 3 días de 8 h y 1 de 4 h. */
 export function tramosDeHoras(horas: number): Tramo[] {

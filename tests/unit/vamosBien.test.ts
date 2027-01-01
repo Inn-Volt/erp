@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { vamosBien } from '../../lib/cotizador/vamosBien.ts';
+import { ajustarCostoHH } from '../../lib/cotizador/gente.ts';
 import { calcular } from '../../lib/cotizador/calculo.ts';
 import type { Linea, PartidaCot, PersonaExterna } from '../../lib/cotizador/tipos.ts';
 import { PARAMETROS_VIGENTES } from '../../lib/remuneraciones.ts';
@@ -19,7 +20,7 @@ const PS: PartidaCot[] = [
 const externo = (x: Partial<PersonaExterna> = {}): PersonaExterna => ({ id: 'x', nombre: 'Ayudante', personas: 2, forma: 'factura', por: 'hora', valor: 5000, tramos: [{ dias: 2, horas: 3 }, { dias: 1, horas: 4 }], ...x });
 const analizar = (lineas: Linea[], o: { partidas?: PartidaCot[]; modelo?: typeof MODELO | null; aPesos?: number; moneda?: 'CLP' | 'UF'; externos?: PersonaExterna[] } = {}) => {
   const partidas = o.partidas || PS;
-  return vamosBien({ resultado: calcular(lineas, partidas, o.moneda || 'CLP', o.aPesos), lineas, partidas, utilidades: U, modelo: o.modelo === undefined ? MODELO : o.modelo,
+  return vamosBien({ resultado: calcular(lineas, partidas, o.moneda || 'CLP', o.aPesos), lineas, partidas, utilidades: U, moneda: o.moneda, modelo: o.modelo === undefined ? MODELO : o.modelo,
     gente: o.externos ? { externos: o.externos } : null, pagos: { retencionPct: 16, parametros: PARAMETROS_VIGENTES }, aPesos: o.aPesos });
 };
 // 3 días de mano de obra a $80.000 de costo, materiales por $400.000 y traslado.
@@ -69,10 +70,26 @@ test('Avisa si hay horas externas sin la persona que las hace', () => {
 test('Cada persona: lo que se cobra por lo que hace contra lo que cuesta', () => {
   const ls = [linea('a', { categoria: 'mano_obra', unidad: 'HH', cantidad: 10, costo: 8000, precio: 15000 }), linea('b', { categoria: 'mano_obra', unidad: 'HH', cantidad: 4, costo: 8000, precio: 10000 })];
   const de = (id: string, x: Partial<PersonaExterna>) => externo({ id, personas: 1, auto: true, por: 'trabajo', valor: 50000, ...x });
-  const ver = (...externos: PersonaExterna[]) => { const v = analizar(ls, { externos }); return externos.map(x => [v.cobraPor.get(x.id) ?? null, v.externos.get(x.id)!.costo]); };
+  const ver = (...externos: PersonaExterna[]) => { const v = analizar(ls, { externos }); return externos.map(x => [v.cotizadoPor.get(x.id)?.cobra ?? null, v.externos.get(x.id)!.costo]); };
   assert.deepEqual(ver(de('juan', { lineas: ['a', 'b'] })), [[190000, 50000]]);
   assert.deepEqual(ver(de('juan', { lineas: ['a'] }), de('mario', { lineas: ['a'], valor: 90000 })), [[75000, 50000], [75000, 90000]]);
   assert.deepEqual(ver(de('juan', { lineas: ['a'], horas: { a: 2 } }), de('otro', {})), [[30000, 50000], [null, 50000]]);
+  // El sugerido gasta lo cotizado (10 h × $8.000) y el máximo, lo que se cobra.
+  const pago = (x: Partial<PersonaExterna>) => { const c = analizar(ls, { externos: [de('juan', { lineas: ['a'], ...x })] }).cotizadoPor.get('juan')!; return [c.costo, c.sugerido, c.maximo]; };
+  assert.deepEqual(pago({}), [80000, 80000, 150000]);
+  assert.deepEqual(pago({ personas: 2, valor: 0, por: 'hora' }), [80000, 8000, 15000]);
+  assert.deepEqual(pago({ forma: 'honorarios', por: 'dia' }), [80000, 33500, 63000]);   // 2 días, con 16 % de retención
+  // Subir la HH: el costo cotizado alcanza a lo que cuesta, con la misma utilidad, y entonces ya no hay nada que arreglar.
+  for (const [uf, x] of [[undefined, { lineas: ['a', 'b'], valor: 170000 }], [undefined, { lineas: ['a'], horas: { a: 4 }, valor: 60000 }], [40000, { lineas: ['a', 'b'], valor: 170000 }]] as [number | undefined, Partial<PersonaExterna>][]) {
+    const base = uf ? ls.map(l => ({ ...l, costo: l.costo / uf, precio: l.precio / uf })) : ls, moneda = uf ? 'UF' as const : 'CLP' as const;
+    const ver = (lineas: Linea[]) => { const v = analizar(lineas, { externos: [de('juan', x)], moneda, aPesos: uf }); return { ...v.cotizadoPor.get('juan')!, neto: v.total.venta, real: v.externos.get('juan')!.costo }; };
+    const antes = ver(base), j = antes.ajuste!, despues = ver(ajustarCostoHH(base, j.lineas, j.factor, moneda)), holgura = uf ? 900 : 25;
+    assert.ok(despues.costo >= despues.real - (uf ? holgura : 0) && despues.costo < despues.real + holgura, `${despues.costo} y ${despues.real}`);
+    assert.ok(Math.abs(despues.neto - j.neto) < 1 && Math.abs(despues.cobra - despues.real - j.deja) < 1);
+    assert.ok(Math.abs(despues.cobra / despues.costo - antes.cobra / antes.costo) < 0.02);
+    if (!uf) assert.equal(despues.ajuste, null);
+  }
+  assert.equal(analizar(ls, { externos: [de('juan', { lineas: ['a'] })] }).cotizadoPor.get('juan')!.ajuste, null);   // cuesta menos que lo cotizado
   // Si entre todos pasan las horas cotizadas, no se cobra de más.
   assert.deepEqual(ver(de('juan', { lineas: ['a'], horas: { a: 15 } }), de('mario', { lineas: ['a'], horas: { a: 5 } })), [[112500, 50000], [37500, 50000]]);
 });

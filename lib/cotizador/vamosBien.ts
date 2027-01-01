@@ -11,10 +11,10 @@
  */
 
 import type { CategoriaItem } from '@/types';
-import { sinCobro, type Resultado } from './calculo';
-import { conSusDias, costoPersona, laHaceLaGente, opcionesManoObra, partidaDe, repartirHoras, type CostoPersona, type ManoObraCotizada, type OpcionManoObra, type ParametrosPago, type RepartoHoras } from './gente';
+import { calcular, sinCobro, type Resultado } from './calculo';
+import { ajustarCostoHH, conSusDias, costoPersona, laHaceLaGente, opcionesManoObra, pagoHasta, partidaDe, repartirHoras, type CostoPersona, type ManoObraCotizada, type OpcionManoObra, type ParametrosPago, type RepartoHoras } from './gente';
 import type { UtilidadesProyecto } from './margenes';
-import type { GenteProyecto, Linea, PartidaCot, PersonaExterna } from './tipos';
+import type { GenteProyecto, Linea, Moneda, PartidaCot, PersonaExterna } from './tipos';
 
 export type Respuesta = 'bien' | 'justo' | 'pierde' | 'falta';
 
@@ -41,8 +41,14 @@ export interface VamosBien {
   externos: Map<string, CostoPersona>; personasExternas: number;
   /** La gente con los días que le tocan, y quién hace qué. */
   gente: PersonaExterna[]; reparto: RepartoHoras;
-  /** Lo que se cobra (neto) por lo que hace cada uno; quien no hace nada de la cotización no está. */
-  cobraPor: Map<string, number>;
+  /** De cada uno, lo que se cobra (neto) por lo que hace y su costo en la cotización; quien no hace nada de ella no está.
+   *  `sugerido`: el pago que cuesta lo cotizado (deja la utilidad de la cotización). `maximo`: el que deja en cero. */
+  cotizadoPor: Map<string, { cobra: number; costo: number; sugerido: number | null; maximo: number | null;
+    /** Lo que quedaría pagando lo sugerido (lo que se cobra menos lo que cuesta). */
+    dejaSugerido: number;
+    /** Si cuesta más que lo cotizado: las líneas que habría que subir, por cuánto, el neto nuevo y lo que dejaría. */
+    ajuste: { lineas: string[]; factor: number; neto: number; deja: number; compartidas: boolean } | null;
+  }>;
   /** La mano de obra de la cotización, para elegir qué hace cada externo. */
   opciones: OpcionManoObra[];
   /** Precios netos mínimos: para no perder y para dejar la utilidad buscada. */
@@ -67,6 +73,7 @@ export function vamosBien(o: {
   gente: GenteProyecto | null | undefined; pagos: ParametrosPago;
   /** El valor de la UF en una cotización en UF; 1 en pesos. */
   aPesos?: number;
+  moneda?: Moneda;
 }): VamosBien {
   const k = n(o.aPesos) > 0 ? n(o.aPesos) : 1;
   const r = o.resultado;
@@ -86,13 +93,18 @@ export function vamosBien(o: {
     if (costo > 0 && utilidad < buscada - 0.5) bajas.push({ id, descripcion, utilidad, buscada, falta: objetivo - neto });
   };
 
+  /** El neto de una línea, en pesos y con el descuento de su partida. */
+  const netoDe = (x: Resultado, id: string, pid: string) => {
+    const pc = x.partidas.get(pid);
+    return (x.lineas.get(id)?.neto || 0) * (pc && pc.netoLineas > 0 ? pc.neto / pc.netoLineas : 1) * k;
+  };
   for (const l of o.lineas) {
     const c = r.lineas.get(l.id);
     if (!c || sinCobro(l)) continue;
     const pid = l.partidaId && filas.has(l.partidaId) ? l.partidaId : '';
     if (!filas.has(pid)) filas.set(pid, filaVacia(pid, 'Sin partida'));
-    const f = filas.get(pid)!, pc = r.partidas.get(pid);
-    const neto = c.neto * (pc && pc.netoLineas > 0 ? pc.neto / pc.netoLineas : 1) * k;
+    const f = filas.get(pid)!;
+    const neto = netoDe(r, l.id, pid);
     const costo = c.costoConImprevistos * k;
     const cat = l.categoria === 'mano_obra' || l.categoria === 'servicio' || l.categoria === 'operacion' ? l.categoria : 'material';
     const esCargo = partidas.get(pid)?.tipo === 'cargo' || !!l.cargo;
@@ -112,13 +124,29 @@ export function vamosBien(o: {
   const suma = (xs: ManoObraCotizada[], que: 'costo' | 'venta') => xs.reduce((v, x) => v + x[que], 0);
   const reparto = repartirHoras(o.gente?.externos || [], mo.map(m => m.linea));
   const gente = conSusDias(o.gente?.externos || [], reparto);
-  const cobraPor = new Map<string, number>();
+  const cotizadoPor: VamosBien['cotizadoPor'] = new Map();
   const externos = new Map(gente.map(x => [x.id, costoPersona(x, o.pagos)]));
   for (const x of gente) {
     const { costo } = externos.get(x.id)!;
     const hace = reparto.de.get(x.id)!;
     const suyas = mo.filter(m => hace.has(m.linea.id)).map(m => ({ ...m, costo: m.costo * hace.get(m.linea.id)!.parte, venta: m.venta * hace.get(m.linea.id)!.parte }));
-    if (suyas.length) cobraPor.set(x.id, suma(suyas, 'venta'));
+    if (suyas.length) {
+      const cobra = suma(suyas, 'venta'), cotizado = suma(suyas, 'costo');
+      const sugerido = pagoHasta(x, Math.min(cotizado, cobra), o.pagos);
+      let ajuste: { lineas: string[]; factor: number; neto: number; deja: number; compartidas: boolean } | null = null;
+      if (cotizado > 0 && costo > cotizado + 1) {
+        const moneda = o.moneda || 'CLP', ids = suyas.filter(m => m.costo > 0).map(m => m.linea.id), factor = costo / cotizado;
+        const nuevo = calcular(ajustarCostoHH(o.lineas, ids, factor, moneda), o.partidas, moneda, k);
+        ajuste = {
+          lineas: ids, factor, neto: nuevo.totales.neto * k, compartidas: ids.some(id => hace.get(id)!.parte < 1),
+          deja: suyas.reduce((v, m) => v + netoDe(nuevo, m.linea.id, m.partidaId) * hace.get(m.linea.id)!.parte, 0) - costo,
+        };
+      }
+      cotizadoPor.set(x.id, {
+        cobra, costo: cotizado, sugerido, maximo: pagoHasta(x, cobra, o.pagos), ajuste,
+        dejaSugerido: cobra - costoPersona({ ...x, valor: sugerido || 0 }, o.pagos).costo,
+      });
+    }
     const pid = suyas.length ? null : partidaDe(x.partidaId, o.partidas), entre = suyas.length ? suyas : mo;
     const que = suma(entre, 'costo') > 0 ? 'costo' : 'venta', base = suma(entre, que);
     if (pid) filas.get(pid)!.externa += costo;
@@ -170,7 +198,7 @@ export function vamosBien(o: {
 
   return {
     respuesta, motivo, filas: [...filas.values()].filter(f => f.venta || f.saldo), total,
-    utilidadCotizada: r.internos.utilidad * k, manoObra, externos, gente, reparto, cobraPor, personasExternas: gente.reduce((v, x) => v + n(x.personas), 0),
+    utilidadCotizada: r.internos.utilidad * k, manoObra, externos, gente, reparto, cotizadoPor, personasExternas: gente.reduce((v, x) => v + n(x.personas), 0),
     opciones: opcionesManoObra(mo), pisoCostos, pisoUtilidad, mes,
     bajas: bajas.sort((a, b) => b.falta - a.falta), operacion, sinCosto, sinPersona, sinOperacion: mo.length > 0 && !hayOperacion,
   };

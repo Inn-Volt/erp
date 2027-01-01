@@ -19,6 +19,14 @@
 .partida { font-weight: 700; color: var(--muted); }
 .opcion { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-left: 12px; }
 .opcion small { font-size: var(--fs-xs); color: var(--muted); }
+.sugerido { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: var(--fs-sm); color: var(--text); }
+.sugerido p { margin: 0; }
+.arreglar { display: flex; flex-direction: column; gap: 8px; padding: 0.7rem; border-radius: 8px; background: var(--y-soft); font-size: var(--fs-sm); color: var(--text); }
+.arreglar p { margin: 0; }
+.salidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 8px; }
+.salidas > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0.7rem; border-radius: 8px; background: var(--bg2); }
+.salidas button { margin-top: auto; }
+.queda { color: var(--danger); }
 .deja { margin: 0; padding: 0.5rem 0.7rem; border-radius: 8px; font-size: var(--fs-sm); color: var(--text); background: color-mix(in srgb, var(--success) 14%, transparent); }
 .pierde { background: var(--danger-soft); }
 .pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--text); }
