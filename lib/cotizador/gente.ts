@@ -14,7 +14,7 @@
 import { costoExterno } from '@/lib/manoObra';
 import { baseParaLiquido, costoConLiquido, diasEfectivos, ENTRADA_VACIA, liquidarConBase, type ParametrosRemuneraciones } from '@/lib/remuneraciones';
 import { JORNADA_HORAS } from './herramientas';
-import { horasDeUnidad } from './rentabilidad';
+import { horasDeUnidad, horasPorUnidad } from './rentabilidad';
 import type { FormaPago, GenteProyecto, Linea, PagoPor, PartidaCot, PersonaExterna, Tramo } from './tipos';
 
 export interface ParametrosPago { retencionPct: number; parametros: ParametrosRemuneraciones }
@@ -89,7 +89,7 @@ export function opcionesManoObra(mo: ManoObraCotizada[]): OpcionManoObra[] {
   const juntar = (xs: ManoObraCotizada[], enPartida: boolean): OpcionManoObra => ({
     clave: claveDe(xs.map(x => x.linea.id)), nombre: xs[0].linea.descripcion.trim() || 'Mano de obra',
     partidaId: enPartida ? xs[0].partidaId || null : null, partida: enPartida ? xs[0].partida : null, lineas: xs.map(x => x.linea.id),
-    horas: xs.reduce((s, x) => s + n(x.linea.cantidad) * n(horasDeUnidad(x.linea.unidad)), 0), costo: xs.reduce((s, x) => s + x.costo, 0),
+    horas: xs.reduce((s, x) => s + n(x.linea.cantidad) * n(horasPorUnidad(x.linea) ?? horasDeUnidad(x.linea.unidad)), 0), costo: xs.reduce((s, x) => s + x.costo, 0),
   });
   const iguales = new Map<string, ManoObraCotizada[]>();
   for (const x of mo) {

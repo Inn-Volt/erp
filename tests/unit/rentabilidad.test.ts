@@ -2,8 +2,9 @@
 // del proyecto, margen de contribución y aporte a la meta del mes. Números inventados. Correr: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { horaDelGrupo, marcarPropias, rentabilidad, semaforoHora, textoSemaforo } from '../../lib/cotizador/rentabilidad.ts';
+import { horaDelGrupo, horasPorUnidad, marcarPropias, rentabilidad, semaforoHora, textoSemaforo } from '../../lib/cotizador/rentabilidad.ts';
 import { calcular } from '../../lib/cotizador/calculo.ts';
+import { horasPropiasCotizadas } from '../../lib/horaPropia.ts';
 import type { Linea, PartidaCot } from '../../lib/cotizador/tipos.ts';
 import { IV0080 } from './fixture_iv0080.ts';
 
@@ -85,6 +86,15 @@ test('«La hacemos nosotros»: marca la mano de obra que no lo decía, con sus h
     linea('externo', { categoria: 'mano_obra', unidad: 'día', recurso: 'externo' }), linea('cable', { unidad: 'día' }), linea('cargo', { partidaId: 'p2', categoria: 'mano_obra', unidad: 'día' }),
   ], partidas());
   assert.deepEqual(m.map(l => [l.recurso ?? null, l.horasPorUnidad ?? null]), [['propio', 8], ['propio', 1], ['propio', null], ['externo', null], [null, null], [null, null]]);
+});
+
+test('Lo que se cobra por hora cuenta 1 a 1, diga lo que diga la línea; lo demás, lo que se escribió', () => {
+  const h = (unidad: string, horas?: number | null) => horasPorUnidad({ unidad, horasPorUnidad: horas });
+  assert.deepEqual([h('Hora'), h('hr', null), h('HH', 8), h('punto', 2), h('punto'), h('día', 9), h('día')], [1, 1, 1, 2, null, 9, null]);
+  const ls = [linea('mo', { categoria: 'mano_obra', unidad: 'Hora', cantidad: 5, costo: 9000, precio: 12000, recurso: 'propio' })];
+  const r = rentabilidad({ resultado: calcular(ls, partidas(), 'CLP'), lineas: ls, partidas: partidas(), modelo: null, utilidades: { material: 20, mano_obra: 20, servicio: 20, operacion: 0 } });
+  assert.deepEqual([r.horasPropias, r.precioHoraPropia, r.propiasSinHoras], [5, 12000, 0]);
+  assert.equal(horasPropiasCotizadas(ls), 5);
 });
 
 test('Compatibilidad: IV-0080 (líneas sin recurso) no cuenta horas propias y calcula igual', () => {

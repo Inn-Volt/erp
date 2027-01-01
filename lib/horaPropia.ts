@@ -15,6 +15,7 @@
 
 import type { Movimiento, TipoCosto } from '@/lib/controlProyecto';
 import type { Linea } from '@/lib/cotizador/tipos';
+import { horasPorUnidad } from '@/lib/cotizador/rentabilidad';
 import { HORAS_JORNADA } from '@/lib/anteproyecto';
 
 const n = (v: unknown) => Number(v) || 0;
@@ -36,7 +37,7 @@ export interface HoraPropia {
 
 /** Horas propias cotizadas: cantidad × horas por unidad de las líneas propias. */
 export const horasPropiasCotizadas = (items: Linea[] | null | undefined) =>
-  (items || []).filter(l => l.recurso === 'propio').reduce((s, l) => s + n(l.cantidad) * n(l.horasPorUnidad), 0);
+  (items || []).filter(l => l.recurso === 'propio').reduce((s, l) => s + n(l.cantidad) * n(horasPorUnidad(l)), 0);
 
 export function valorHoraPropia(o: {
   venta: number; movimientos: Movimiento[];

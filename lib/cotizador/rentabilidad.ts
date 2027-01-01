@@ -79,6 +79,9 @@ export function textoSemaforo(r: Rentabilidad): string {
 /** Horas de una unidad de trabajo, si la unidad lo dice: una hora, 1; un día o jornada, 8. */
 export const horasDeUnidad = (u: string | null | undefined) =>
   /^(hh|h|hrs?|horas?( hombre)?)$/i.test((u || '').trim()) ? 1 : /^(d[ií]as?|jornadas?)$/i.test((u || '').trim()) ? JORNADA_HORAS : null;
+/** Las horas que toma cada unidad de la línea: lo que se cobra por hora es 1 a 1; lo demás, lo que diga la línea. */
+export const horasPorUnidad = (l: Pick<Linea, 'unidad' | 'horasPorUnidad'>): number | null =>
+  horasDeUnidad(l.unidad) === 1 ? 1 : n(l.horasPorUnidad) || null;
 
 /** La mano de obra que todavía no dice quién la hace, marcada como hecha por el equipo (para saber lo que deja). */
 export function marcarPropias(lineas: Linea[], partidas: PartidaCot[]): Linea[] {
@@ -116,7 +119,7 @@ export function rentabilidad(o: {
     const trabajo = !esCargo && (l.categoria === 'mano_obra' || l.categoria === 'servicio');
     if (trabajo && !l.recurso) sinMarcar++;
     if (trabajo && l.recurso === 'propio') {
-      const h = n(l.cantidad) * n(l.horasPorUnidad);
+      const h = n(l.cantidad) * n(horasPorUnidad(l));
       if (h > 0) {
         horasPropias += h; netoPropio += c.neto * factorPartida(l.partidaId) * k;
         porPersona.set(l.trabajadorId || null, (porPersona.get(l.trabajadorId || null) || 0) + h);

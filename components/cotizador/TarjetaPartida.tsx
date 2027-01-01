@@ -16,6 +16,7 @@ import BuscadorCatalogo from './BuscadorCatalogo';
 import { MenuAcciones, opcionMenu, campoChico } from './ui';
 import type { ArticuloCatalogo, CargoPorcentaje, Linea, Moneda, PartidaCot, QueVe, TipoPartida } from '@/lib/cotizador/tipos';
 import { gananciaParaUtilidad } from '@/lib/cotizador/margenes';
+import { horasDeUnidad } from '@/lib/cotizador/rentabilidad';
 import { CARGOS_RAPIDOS, IVA, UNIDADES_ITEM, UNIDADES_PARTIDA } from '@/lib/cotizador/tipos';
 import { CATEGORIA_COLORS, CATEGORIA_LABELS } from '@/types';
 import {
@@ -574,20 +575,25 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
           </div>
         )}
         {verCostos && !esCargo && (l.categoria === 'mano_obra' || l.categoria === 'servicio') && (
-          // Fase 27: si las horas son propias (pagan sueldos y fijos) o externas, y cuántas por unidad.
+          // Fase 27: si las horas son propias (pagan sueldos y fijos) o externas, y cuántas por unidad (si se cobra por hora, no se pregunta).
           <div className={tp.recurso}>
             <select value={l.recurso || ''} disabled={!editable} aria-label="De quién son las horas" title="Propias: las de los socios o el personal que se cobra"
-              onChange={e => acc.cambiar(l.id, { recurso: (e.target.value || null) as Linea['recurso'] })}
+              onChange={e => acc.cambiar(l.id, {
+                recurso: (e.target.value || null) as Linea['recurso'],
+                ...(e.target.value === 'propio' ? { horasPorUnidad: l.horasPorUnidad ?? horasDeUnidad(l.unidad) } : {}),
+              })}
               className={`input ${tp.recursoSelect}`}>
               <option value="">¿Propias o externas?</option>
               <option value="propio">Horas propias</option>
               <option value="externo">Horas externas</option>
             </select>
-            {l.recurso === 'propio' && (
-              <span className={`${tp.horas} ${l.horasPorUnidad ? '' : tp.sinHoras}`}>
-                <CeldaNum valor={l.horasPorUnidad ?? null} decimales={2} sufijo={sufijoHoras(l.unidad)}
-                  etiqueta={`Horas propias por cada ${l.unidad && !POR_PIEZA.has(l.unidad) ? l.unidad : 'unidad'}`}
-                  onCambiar={v => editable && acc.cambiar(l.id, { horasPorUnidad: v && v > 0 ? v : null })} />
+            {l.recurso === 'propio' && horasDeUnidad(l.unidad) !== 1 && (
+              <span className={tp.pregunta}>
+                {preguntaHoras(l.unidad)}
+                <span className={`${tp.horas} ${l.horasPorUnidad ? '' : tp.sinHoras}`}>
+                  <CeldaNum valor={l.horasPorUnidad ?? null} decimales={2} sufijo="h" etiqueta={preguntaHoras(l.unidad)}
+                    onCambiar={v => editable && acc.cambiar(l.id, { horasPorUnidad: v && v > 0 ? v : null })} />
+                </span>
               </span>
             )}
           </div>
@@ -771,6 +777,10 @@ function NotaImprevistos({ l, moneda }: { l: Linea; moneda: Moneda }) {
   );
 }
 
+/** Las unidades que no se leen bien en la pregunta, con su nombre. */
+const NOMBRE_UNIDAD: Record<string, string> = { un: 'unidad', global: 'trabajo', gl: 'trabajo', pt: 'punto' };
+const preguntaHoras = (u?: string | null) => `¿Cuántas horas toma cada ${u ? NOMBRE_UNIDAD[u] || u : 'unidad'}?`;
+
 const iconoMenu: React.CSSProperties = { flexShrink: 0, marginRight: 8, color: 'var(--muted)' };
 /** Un descuento que pasa el máximo de quien cotiza. */
 const rojo: React.CSSProperties = { borderColor: 'var(--danger)', color: 'var(--danger)', fontWeight: 700 };
@@ -803,10 +813,6 @@ function TextoQueCrece({ valor, onCambiar, disabled, placeholder, etiqueta, colo
 
 /** Un número de la tabla, con formato chileno (42.330 · 24,8): mientras se escribe se respeta el
  *  texto; al salir se ve formateado. Cada cambio válido se aplica al tiro. */
-/** Unidades que se cuentan por pieza: las horas van «por cada una» (h c/u); las demás, por su unidad (h/día). */
-const POR_PIEZA = new Set(['un', 'global', 'gl', 'pt', 'punto', 'par', 'juego', 'kit']);
-const sufijoHoras = (u?: string | null) => (!u || POR_PIEZA.has(u) ? 'h c/u' : `h/${u}`);
-
 function CeldaNum({ valor, onCambiar, etiqueta, decimales = 4, vacio = false, color, prefijo, sufijo }: {
   valor: number | null | undefined; onCambiar: (v: number | null) => void; etiqueta: string;
   decimales?: number; vacio?: boolean; color?: string; prefijo?: string; sufijo?: string;
