@@ -16,6 +16,11 @@
 .fila > :last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fila small { display: block; font-size: var(--fs-xs); color: var(--muted); }
 .suma { border-top: 1px solid var(--border2); padding-top: 6px; font-weight: 700; }
+.detalle { font-size: var(--fs-sm); color: var(--muted); }
+.detalle summary { cursor: pointer; }
+.detalle .fila { padding: 4px 0 4px 14px; font-size: var(--fs-sm); }
+.barra { height: 8px; border-radius: 4px; background: var(--border2); overflow: hidden; }
+.barra span { display: block; height: 100%; background: var(--success); }
 .malo { color: var(--danger); }
 .bueno { color: var(--success); }
 .tabla { overflow-x: auto; }

@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * «¿Vamos bien?»: el análisis de la cotización abierta, sin pasarla a trabajo. Se agrega quién hará el trabajo
- * (`children`: GenteDelProyecto) y responde si conviene, cuánto cuesta mantener la empresa y qué parte paga esta cotización, lo que deja cada partida,
- * hasta dónde se puede bajar el precio y qué líneas bajan el resultado. Interno: solo para quien ve costos,
- * y no sale en el PDF. Las cuentas: lib/cotizador/vamosBien.ts.
+ * «¿Vamos bien?»: el análisis de la cotización abierta, sin pasarla a trabajo. Se agrega la gente externa
+ * (`children`: GenteDelProyecto) y responde si conviene, qué saldo queda para InnVolt y cuánto cubre de los gastos y
+ * sueldos del mes, hasta dónde se puede bajar el precio y qué líneas bajan el resultado. Interno: solo para quien ve
+ * costos, y no sale en el PDF. Las cuentas: lib/cotizador/vamosBien.ts.
  */
 
 import Link from 'next/link';
@@ -40,35 +40,38 @@ export default function VamosBien({ a, onCerrar, children }: {
       </div>
 
       <section className={s.seccion}>
-        <h3>Quién hará el trabajo</h3>
+        <h3>Gente externa</h3>
         {children}
-        {(a.gente.cobra > 0 || a.gente.costoExternos + t.empresa > 0) && (
-          <p className={s.nota}>La cotización cobra {formatCLP(a.gente.cobra)} por mano de obra. Esta gente te cuesta {formatCLP(a.gente.costoExternos + t.empresa)}.</p>
-        )}
       </section>
 
       <section className={s.seccion}>
-        <h3>Lo que deja esta cotización</h3>
+        <h3>Lo que queda para InnVolt</h3>
         <div className={s.fila}><span>Venta neta (sin IVA)</span><span>{formatCLP(t.venta)}</span></div>
-        <div className={s.fila}><span>Materiales, servicios y operación</span><span>− {formatCLP(t.venta - t.queda - a.gente.costoExternos)}</span></div>
-        {a.gente.externos.size > 0 && <div className={s.fila}><span>Gente externa<small>{num(a.gente.personasExternas)} {a.gente.personasExternas === 1 ? 'persona' : 'personas'}</small></span><span>− {formatCLP(a.gente.costoExternos)}</span></div>}
-        <div className={`${s.fila} ${s.suma}`}><span>Queda</span><span className={tono(t.queda)}>{formatCLP(t.queda)}</span></div>
-        <div className={s.fila}><span>Mantener la empresa durante el trabajo<small>{num(t.horas)} h del equipo: sueldos presupuestados y gastos fijos</small></span><span>− {formatCLP(t.empresa)}</span></div>
-        <div className={`${s.fila} ${s.suma}`}><span>Resultado</span><span className={t.resultado < 0 ? s.malo : s.bueno}>{formatCLP(t.resultado)}</span></div>
+        {t.material > 0 && <div className={s.fila}><span>Materiales</span><span>− {formatCLP(t.material)}</span></div>}
+        {t.servicio > 0 && <div className={s.fila}><span>Servicios</span><span>− {formatCLP(t.servicio)}</span></div>}
+        {t.operacion > 0 && <div className={s.fila}><span>Operación</span><span>− {formatCLP(t.operacion)}</span></div>}
+        {a.operacion.length > 0 && (
+          <details className={s.detalle}>
+            <summary>Ver qué suma la operación</summary>
+            {a.operacion.map(x => <div className={s.fila} key={x.id}><span>{x.descripcion || 'Sin nombre'}<small>{x.partida}</small></span><span>{formatCLP(x.costo)}</span></div>)}
+          </details>
+        )}
+        {t.externa > 0 && <div className={s.fila}><span>Gente externa<small>{num(a.personasExternas)} {a.personasExternas === 1 ? 'persona' : 'personas'}</small></span><span>− {formatCLP(t.externa)}</span></div>}
+        <div className={`${s.fila} ${s.suma}`}><span>Saldo</span><span className={t.saldo < 0 ? s.malo : s.bueno}>{formatCLP(t.saldo)}</span></div>
+        {a.manoObra.costo > 0 && <p className={s.nota}>
+          Calza con el cotizador: {formatCLP(a.utilidadCotizada)} de utilidad + {formatCLP(a.manoObra.costo)} de mano de obra cotizada{t.externa > 0 ? ` − ${formatCLP(t.externa)} de gente externa` : ', que no le pagas a nadie de afuera'}.</p>}
       </section>
 
       <section className={s.seccion}>
-        <h3>Mantener la empresa</h3>
+        <h3>Cuánto cubre de los gastos de InnVolt</h3>
         {a.mes ? <>
-          <div className={s.fila}><span>Cuesta al mes<small>{a.mes.costoReal !== null ? `con los sueldos de hoy, ${formatCLP(a.mes.costoReal)} · ` : ''}gastos fijos {formatCLP(a.mes.gastosFijos)}</small></span><b>{formatCLP(a.mes.costo)}</b></div>
-          <div className={s.fila}><span>Esta cotización paga</span><b className={tono(a.mes.paga)}>{pct(a.mes.paga)} del mes</b></div>
-          {a.mes.ocupa !== null && t.horas > 0 && <div className={s.fila}><span>Y ocupa</span><b>{pct(a.mes.ocupa)} de las horas del mes</b></div>}
-          <p className={s.nota}>
-            {a.mes.cuantas === null ? 'Como está, no aporta nada a mantener la empresa.'
-              : a.mes.cuantas === 1 ? 'Con esta sola cotización se paga el mes.' : `Se necesitan ${a.mes.cuantas} como esta para pagar un mes.`}
-            {a.mes.ocupa !== null && t.horas > 0 && a.mes.cuantas !== null && (a.mes.paga >= a.mes.ocupa
-              ? ' Paga más de lo que ocupa: hay tiempo para juntarlas.' : ' Ocupa más de lo que paga: con puros trabajos así, no alcanza el mes.')}
-          </p>
+          <div className={s.fila}><span>Un mes de InnVolt cuesta</span><span>{formatCLP(a.mes.costo)}</span></div>
+          <div className={s.fila}><span>El saldo cubre</span><b className={a.mes.pct > 0 ? s.bueno : s.malo}>{pct(a.mes.pct)} del mes</b></div>
+          <div className={s.barra} aria-hidden><span style={{ width: `${Math.min(a.mes.pct, 100)}%` }} /></div>
+          {a.mes.gastosFijos > 0 && <div className={s.fila}><span>Gastos fijos<small>{formatCLP(a.mes.cubreGastos)} de {formatCLP(a.mes.gastosFijos)}</small></span><span>{pct((a.mes.cubreGastos / a.mes.gastosFijos) * 100)}</span></div>}
+          {a.mes.sueldos > 0 && <div className={s.fila}><span>Sueldos, con lo que queda después<small>{formatCLP(a.mes.cubreSueldos)} de {formatCLP(a.mes.sueldos)}</small></span><span>{pct((a.mes.cubreSueldos / a.mes.sueldos) * 100)}</span></div>}
+          <div className={`${s.fila} ${s.suma}`}><span>{a.mes.diferencia < 0 ? 'Falta para pagar el mes' : 'Sobra después de pagar el mes'}</span><span>{formatCLP(Math.abs(a.mes.diferencia))}</span></div>
+          {a.mes.costoHoy !== null && a.mes.pctHoy !== null && <p className={s.nota}>Con los sueldos de hoy el mes cuesta {formatCLP(a.mes.costoHoy)}, y el saldo cubre {pct(a.mes.pctHoy)}.</p>}
         </> : <p className={s.nota}>Para saberlo, agrega a las personas, sus sueldos y los gastos fijos en <Link href="/equipo">Mano de obra y costos</Link>.</p>}
       </section>
 
@@ -76,8 +79,7 @@ export default function VamosBien({ a, onCerrar, children }: {
         <section className={s.seccion}>
           <h3>Cuánto puedes bajar el precio (neto)</h3>
           {piso('Y dejar la utilidad buscada', a.pisoUtilidad)}
-          {t.horas > 0 && piso('Y mantener la empresa, sin utilidad', a.pisoEmpresa)}
-          {piso(t.horas > 0 ? 'Antes de perder plata, con los sueldos de hoy' : 'Antes de perder plata', a.pisoReal)}
+          {piso('Antes de perder plata', a.pisoCostos)}
         </section>
       )}
 
@@ -86,8 +88,7 @@ export default function VamosBien({ a, onCerrar, children }: {
           <h3>Por partida</h3>
           <div className={s.tabla}>
             <table>
-              <thead><tr><th>Partida</th><th>Venta</th><th>Materiales</th><th title="De externos; la del equipo va en «Empresa»">M. de obra ext.</th><th>Servicios</th><th>Operación</th>
-                <th title="Las horas del equipo: sueldos presupuestados y gastos fijos">Empresa</th><th>Resultado</th></tr></thead>
+              <thead><tr><th>Partida</th><th>Venta</th><th>Materiales</th><th>Servicios</th><th>Operación</th><th>Gente externa</th><th>Saldo</th></tr></thead>
               <tbody>{a.filas.map(f => <tr key={f.id}>{celdas(f)}</tr>)}</tbody>
               {a.filas.length > 1 && <tfoot><tr>{celdas(t)}</tr></tfoot>}
             </table>
@@ -113,7 +114,6 @@ export default function VamosBien({ a, onCerrar, children }: {
 function celdas(f: Analisis['total']) {
   const m = (v: number) => (Math.abs(v) < 0.5 ? '—' : formatCLP(v));
   return <>
-    <td>{f.nombre}</td><td>{m(f.venta)}</td><td>{m(f.costos.material)}</td><td>{m(f.costos.mano_obra)}</td><td>{m(f.costos.servicio)}</td><td>{m(f.costos.operacion)}</td>
-    <td>{m(f.empresa)}</td><td className={tono(f.resultado)}>{m(f.resultado)}</td>
+    <td>{f.nombre}</td><td>{m(f.venta)}</td><td>{m(f.material)}</td><td>{m(f.servicio)}</td><td>{m(f.operacion)}</td><td>{m(f.externa)}</td><td className={tono(f.saldo)}>{m(f.saldo)}</td>
   </>;
 }

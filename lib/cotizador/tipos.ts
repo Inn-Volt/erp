@@ -91,10 +91,10 @@ export interface PersonaExterna {
   tramos: Tramo[];
   /** Vacío: todo el proyecto. */
   partidaId?: string | null;
+  /** Las líneas de mano de obra de la cotización que hace (null: otra cosa, escrita a mano). */
+  lineas?: string[] | null;
 }
-/** `valorHora`: lo que valía la hora de la empresa al escribirlo (para el presupuesto del trabajo). */
-export interface EquipoProyecto { personas: number; tramos: Tramo[]; valorHora?: number | null }
-export interface GenteProyecto { externos: PersonaExterna[]; equipo: EquipoProyecto | null }
+export interface GenteProyecto { externos: PersonaExterna[] }
 
 /** Una línea de la cotización (lo que se guarda en items[]). */
 export interface Linea extends CotizacionItem {
@@ -172,7 +172,7 @@ export interface CotizacionDoc {
   utilidades?: import('@/lib/cotizador/utilidad').UtilidadPorTipo | null;
   /** Fase 27: el tipo de trabajo (las categorías de la Calculadora HH), para el análisis y el tablero. */
   tipo_trabajo?: string | null;
-  /** Fase 47: quién hará el trabajo (interno). */
+  /** Fase 47: la gente externa que hará el trabajo (interno). */
   gente?: GenteProyecto | null;
   /** Fase 7: seguimiento del trabajo aprobado. */
   trabajo_estado?: EstadoTrabajo | null;

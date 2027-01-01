@@ -971,7 +971,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const reparto = useMemo(() => rent && repartoTrabajo({ contribucion: rent.contribucion, horas: rent.horasDe, modelo: modeloCostos, detalle: detalleCostos }),
     [rent, modeloCostos, detalleCostos]);
 
-  // ── «¿Vamos bien?»: el análisis de la cotización abierta, con la gente que hará el trabajo ──
+  // ── «¿Vamos bien?»: el análisis de la cotización abierta, con su gente externa ──
   const analisis = useMemo(() => (modal === 'vamos' && puedeCostos ? vamosBien({
     resultado: calc, lineas: d.items, partidas: d.partidas, utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), modelo: modeloCostos,
     gente: d.gente, pagos,
@@ -1679,7 +1679,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {modal === 'planilla' && <ImportarPlanilla moneda={d.moneda} previsualizar={previsualizarIA} onInsertar={insertarPlanilla} onClose={() => setModal(null)} />}
       {modal === 'vamos' && analisis && (
         <VamosBien a={analisis} onCerrar={() => setModal(null)}>
-          <GenteDelProyecto gente={d.gente} costos={analisis.gente.externos} partidas={d.partidas} valorHora={modeloCostos?.tarifaEquilibrio ?? null}
+          <GenteDelProyecto gente={d.gente} costos={analisis.externos} opciones={analisis.opciones} partidas={d.partidas}
             editable={editable} seGuarda={fase47} onCambiar={gente => set({ gente })} />
         </VamosBien>
       )}

@@ -33,7 +33,7 @@ import { vendedoresService } from '@/services/vendedores';
 import type { InicialGasto } from '@/components/gastos/NuevoGasto';
 import Resumen from '@/components/trabajos/analisis/Resumen';
 import PagosExternos from '@/components/trabajos/analisis/PagosExternos';
-import { LINEA_EQUIPO, pagosExternos } from '@/lib/cotizador/gente';
+import { pagosExternos } from '@/lib/cotizador/gente';
 import { useParametrosPago } from '@/hooks/useParametrosPago';
 import Materiales from '@/components/trabajos/analisis/Materiales';
 import Personas from '@/components/trabajos/analisis/Personas';
@@ -174,7 +174,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
   }), [base, lineas, horasDia, nombres]);
   // Fase 29: el valor de la hora propia (contribución real ÷ horas de las personas con contrato).
   const hora = useMemo(() => (a && base && propios ? valorHoraPropia({
-    venta: a.venta, movimientos: base.movs, propios: propios.trab, usuariosPropios: propios.usuarios, items: datos?.cot.items, gente: datos?.cot.gente,
+    venta: a.venta, movimientos: base.movs, propios: propios.trab, usuariosPropios: propios.usuarios, items: datos?.cot.items,
   }) : null), [a, base, propios, datos]);
   const { modelo } = costos;
   const vale = hora && horaDelGrupo(hora.horasDe, costos.valorHora, modelo?.tarifaEquilibrio);
@@ -183,7 +183,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
   const reparto = hora && repartoTrabajo({ contribucion: hora.contribucion, horas: hora.horasDe, modelo, detalle: costos.detalle });
   // Las líneas propias se presupuestan a lo que vale la hora y se pagan al costo del día: se comparan en horas.
   const lineasPropias = useMemo(() => {
-    const items = new Set((datos?.cot.items || []).filter(i => i.recurso === 'propio').map(i => i.id)).add(LINEA_EQUIPO);
+    const items = new Set((datos?.cot.items || []).filter(i => i.recurso === 'propio').map(i => i.id));
     return new Set(lineas.filter(l => (l.linea_id && items.has(l.linea_id)) || (l.trabajador_id && propios?.trab.has(l.trabajador_id))).map(l => l.clave));
   }, [datos, lineas, propios]);
 
@@ -311,7 +311,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
           onGuardado={() => { setVerCierre(false); cierresService.de(cotId).then(setCierre); }}
           resumen={resumenCierre({
             venta: a.venta, costoCotizado: base.c.total.cotizado, porTipo: a.porTipo,
-            hora: hora ?? valorHoraPropia({ venta: a.venta, movimientos: base.movs, propios: new Map(), items: datos.cot.items, gente: datos.cot.gente }),
+            hora: hora ?? valorHoraPropia({ venta: a.venta, movimientos: base.movs, propios: new Map(), items: datos.cot.items }),
           })} />
       )}
 

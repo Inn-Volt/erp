@@ -13,8 +13,8 @@
  */
 
 import { calcular } from '@/lib/cotizador/calculo';
-import { costoPersona, hayGente, jornada, laHaceLaGente, LINEA_EQUIPO, partidaDe, textoAcuerdo, textoTramos, type ParametrosPago } from '@/lib/cotizador/gente';
-import type { GenteProyecto, PartidaCot } from '@/lib/cotizador/tipos';
+import { costoPersona, laHaceLaGente, partidaDe, textoAcuerdo, type ParametrosPago } from '@/lib/cotizador/gente';
+import type { Linea, PartidaCot, PersonaExterna } from '@/lib/cotizador/tipos';
 import type { CotizacionCP, ModalidadPago, PresupuestoEjecucion, TipoCosto } from '@/lib/controlProyecto';
 
 export interface LineaPresupuesto {
@@ -66,46 +66,45 @@ export function enSuUnidad<L extends Pick<LineaPresupuesto, 'tipo' | 'unidad' | 
 /** Los campos de pago vacíos: al insertar juntas líneas distintas, el que falte en una quedaría nulo. */
 const SIN_PAGO = { nota: null, personas: 1, modalidad: null, honorarios: false, valor_liquido: null };
 
-/** La gente agregada en «¿Vamos bien?», en días: una línea por cada externo (con lo que recibe por día) y una del equipo. */
-function lineasDeGente(g: GenteProyecto, partidas: PartidaCot[], pagos: ParametrosPago, orden: number): LineaPresupuesto[] {
-  const externos = g.externos.map((x, i): LineaPresupuesto => {
-    const c = costoPersona(x, pagos), personas = n(x.personas) || 1;
-    const cantidad = r3((c.dias || 1) * personas);
-    return {
-      partida_id: partidaDe(x.partidaId, partidas), tipo: 'mano_obra', descripcion: x.nombre.trim() || 'Externo', unidad: 'día',
-      cantidad, costo_unitario: r4(c.costo / cantidad), linea_id: x.id, trabajador_id: null, orden: orden + i,
-      nota: textoAcuerdo(x), personas, modalidad: 'externo', honorarios: x.forma === 'honorarios',
-      // Con contrato, el valor del día es lo que cuesta: lo que recibe va en la nota.
-      valor_liquido: Math.round((x.forma === 'contrato' ? c.costo : c.recibe) / cantidad),
-    };
-  });
-  const e = g.equipo, j = e ? jornada(e.tramos) : null;
-  if (!e || !j || !(j.horas > 0) || !(n(e.personas) > 0)) return externos;
-  return [...externos, {
-    ...SIN_PAGO, partida_id: partidaDe(null, partidas), tipo: 'mano_obra', descripcion: 'Nuestro equipo', unidad: 'día', cantidad: r3(j.dias * n(e.personas)),
-    costo_unitario: r4((j.horas * n(e.valorHora)) / j.dias), linea_id: LINEA_EQUIPO, trabajador_id: null, orden: orden + externos.length,
-    nota: textoTramos(e.tramos), personas: n(e.personas),
-  }];
-}
+/** La gente externa agregada en «¿Vamos bien?», en días: una línea por cada uno, con lo que recibe por día. */
+const lineasDeGente = (externos: PersonaExterna[], partidas: PartidaCot[], pagos: ParametrosPago, orden: number) => externos.map((x, i): LineaPresupuesto => {
+  const c = costoPersona(x, pagos), personas = n(x.personas) || 1;
+  const cantidad = r3((c.dias || 1) * personas);
+  return {
+    partida_id: partidaDe(x.partidaId, partidas), tipo: 'mano_obra', descripcion: x.nombre.trim() || 'Externo', unidad: 'día',
+    cantidad, costo_unitario: r4(c.costo / cantidad), linea_id: x.id, trabajador_id: null, orden: orden + i,
+    nota: textoAcuerdo(x), personas, modalidad: 'externo', honorarios: x.forma === 'honorarios',
+    // Con contrato, el valor del día es lo que cuesta: lo que recibe va en la nota.
+    valor_liquido: Math.round((x.forma === 'contrato' ? c.costo : c.recibe) / cantidad),
+  };
+});
 
-/** Con gente agregada (y `pagos` para calcularla), ella reemplaza a la mano de obra de la cotización. */
+/**
+ * Con `pagos`, la gente externa entra con lo acordado y reemplaza a la mano de obra que hace: sus líneas enteras o,
+ * si es otra cosa escrita a mano, su costo repartido entre las demás. Lo que queda es del equipo.
+ */
 export function lineasDesdeCotizacion(cot: CotizacionCP, pagos?: ParametrosPago): LineaPresupuesto[] {
   const moneda = cot.moneda === 'UF' ? 'UF' : 'CLP';
   const uf = moneda === 'UF' ? n(cot.valor_uf) : 1;
   const r = calcular(cot.items || [], cot.partidas || [], moneda, cot.valor_uf);
   const partidas = new Map((cot.partidas || []).map(p => [p.id, p]));
-  const gente = pagos && hayGente(cot.gente) ? cot.gente : null;
-  const cotizadas = (cot.items || []).filter(l => (l.descripcion || '').trim() && !(gente && laHaceLaGente(l, partidas.get(l.partidaId || '')))).map((l, i) => {
-    const costo = (r.lineas.get(l.id)?.costoConImprevistos || 0) * uf;
-    const cantidad = n(l.cantidad);
+  const costoDe = (id: string) => (r.lineas.get(id)?.costoConImprevistos || 0) * uf;
+  const externos = (pagos && cot.gente?.externos) || [];
+  const deExternos = new Set(externos.flatMap(x => x.lineas || []));
+  const esMo = (l: Linea) => laHaceLaGente(l, partidas.get(l.partidaId || ''));
+  const delEquipo = (cot.items || []).filter(l => esMo(l) && !deExternos.has(l.id)).reduce((s, l) => s + costoDe(l.id), 0);
+  const aMano = externos.filter(x => !(cot.items || []).some(l => x.lineas?.includes(l.id))).reduce((s, x) => s + costoPersona(x, pagos!).costo, 0);
+  const parte = aMano > 0 ? (delEquipo > 0 ? Math.max(1 - aMano / delEquipo, 0) : 0) : 1;
+  const cotizadas = (cot.items || []).filter(l => (l.descripcion || '').trim() && !(esMo(l) && (deExternos.has(l.id) || !parte))).map((l, i) => {
+    const costo = costoDe(l.id), cantidad = n(l.cantidad), menos = esMo(l) && parte < 1;
     return enSuUnidad<LineaPresupuesto>({
       ...SIN_PAGO, partida_id: l.partidaId && partidas.has(l.partidaId) ? l.partidaId : null,
       tipo: tipoDe(l.categoria), descripcion: l.descripcion.trim(), unidad: l.unidad || null,
-      cantidad, costo_unitario: cantidad > 0 ? r4(costo / cantidad) : r4(costo),
-      linea_id: l.id, trabajador_id: null, orden: i,
+      cantidad: menos ? r3(cantidad * parte) : cantidad, costo_unitario: cantidad > 0 ? r4(costo / cantidad) : r4(costo),
+      linea_id: l.id, trabajador_id: null, orden: i, ...(menos ? { nota: 'Lo que queda para nuestro equipo, sin la gente externa' } : {}),
     });
   });
-  return gente ? [...cotizadas, ...lineasDeGente(gente, cot.partidas || [], pagos!, cotizadas.length)] : cotizadas;
+  return [...cotizadas, ...lineasDeGente(externos, cot.partidas || [], pagos!, cotizadas.length)];
 }
 
 export interface ResumenPresupuesto {
