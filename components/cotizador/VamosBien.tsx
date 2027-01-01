@@ -20,10 +20,10 @@ const TITULO: Record<Respuesta, string> = { bien: 'Vas bien', justo: 'Vas justo'
 const ICONO = { bien: CheckCircle2, justo: CircleAlert, pierde: AlertTriangle, falta: CircleHelp };
 const tono = (v: number) => (v < -0.5 ? s.malo : undefined);
 
-export default function VamosBien({ a, onMarcarPropias, onCerrar }: {
+export default function VamosBien({ a, children, onCerrar }: {
   a: Analisis;
-  /** Marca como hecha por el equipo la mano de obra que no dice quién la hace (null = no se puede editar). */
-  onMarcarPropias: (() => void) | null; onCerrar: () => void;
+  /** Quién hace la mano de obra (QuienHace), si la cotización se puede editar. */
+  children?: React.ReactNode; onCerrar: () => void;
 }) {
   const Icono = ICONO[a.respuesta];
   const t = a.total;
@@ -40,9 +40,7 @@ export default function VamosBien({ a, onMarcarPropias, onCerrar }: {
       <div className={`${s.respuesta} ${s[a.respuesta]}`} role="status">
         <Icono size={22} aria-hidden /><div><b>{TITULO[a.respuesta]}</b><span>{a.motivo}</span></div>
       </div>
-      {a.sinMarcar > 0 && onMarcarPropias && (
-        <div><button type="button" className="btn btn-ghost btn-sm" onClick={onMarcarPropias}>La mano de obra la hacemos nosotros</button></div>
-      )}
+      {children}
 
       <section className={s.seccion}>
         <h3>Lo que deja esta cotización</h3>
@@ -98,7 +96,7 @@ export default function VamosBien({ a, onMarcarPropias, onCerrar }: {
             {a.bajas.slice(0, 6).map(b => <li key={b.id}><b>{b.descripcion || 'Sin nombre'}</b>: deja {pct(b.utilidad)} y buscas {pct(b.buscada)}. Faltan {formatCLP(b.falta)}.</li>)}
             {a.bajas.length > 6 && <li>Y {a.bajas.length - 6} líneas más bajo la utilidad buscada.</li>}
             {a.sinCosto.length > 0 && <li>Sin costo: {a.sinCosto.slice(0, 4).join(', ')}{a.sinCosto.length > 4 ? ` y ${a.sinCosto.length - 4} más` : ''}.</li>}
-            {a.sinHoras > 0 && <li>{a.sinHoras === 1 ? 'Una línea del equipo no tiene' : `${a.sinHoras} líneas del equipo no tienen`} horas por unidad: con «Ver costos» marcado, complétalas en la línea.</li>}
+            {a.sinHoras > 0 && <li>{a.sinHoras === 1 ? 'Una línea del equipo no tiene' : `${a.sinHoras} líneas del equipo no tienen`} horas por unidad: complétalas en «¿Quién hace la mano de obra?».</li>}
             {a.sinOperacion && <li>No tiene gastos de terreno (bencina, colación, traslados).</li>}
           </ul>
         </section>

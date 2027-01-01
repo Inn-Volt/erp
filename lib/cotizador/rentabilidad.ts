@@ -77,7 +77,7 @@ export function textoSemaforo(r: Rentabilidad): string {
 }
 
 /** Horas de una unidad de trabajo, si la unidad lo dice: una hora, 1; un día o jornada, 8. */
-const horasDeUnidad = (u: string | null | undefined) =>
+export const horasDeUnidad = (u: string | null | undefined) =>
   /^(hh|h|hrs?|horas?( hombre)?)$/i.test((u || '').trim()) ? 1 : /^(d[ií]as?|jornadas?)$/i.test((u || '').trim()) ? JORNADA_HORAS : null;
 
 /** La mano de obra que todavía no dice quién la hace, marcada como hecha por el equipo (para saber lo que deja). */
