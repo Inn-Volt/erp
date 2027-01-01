@@ -25,10 +25,3 @@
 .tabla th:first-child, .tabla td:first-child { text-align: left; white-space: normal; min-width: 130px; padding-left: 0; }
 .tabla tfoot td { font-weight: 700; border-bottom: 0; }
 .avisos { margin: 0; padding-left: 1.1rem; font-size: var(--fs-sm); color: var(--text); display: flex; flex-direction: column; gap: 4px; }
-.quien { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border2); }
-.quienCabeza { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; font-size: var(--fs-md); color: var(--text); }
-.quienCabeza > :first-child { flex: 1 1 200px; min-width: 0; }
-.quienCabeza small { display: block; font-size: var(--fs-xs); color: var(--muted); }
-.pago { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; }
-.pago > p { flex-basis: 100%; }
-.campo { display: flex; flex-direction: column; gap: 3px; width: 215px; max-width: 100%; font-size: var(--fs-xs); color: var(--muted); }

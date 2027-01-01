@@ -80,6 +80,9 @@ export const ESTADOS_TRABAJO: { clave: EstadoTrabajo; nombre: string; color: str
 export const estadoTrabajo = (e?: string | null) => ESTADOS_TRABAJO.find(x => x.clave === e) || ESTADOS_TRABAJO[0];
 
 /** Una línea de la cotización (lo que se guarda en items[]). */
+/** Cómo se le paga a alguien de afuera. */
+export type FormaPago = 'honorarios' | 'contrato' | 'factura';
+
 export interface Linea extends CotizacionItem {
   /** Artículo del catálogo (precio congelado al agregarla). */
   itemId?: string | null;
@@ -111,6 +114,8 @@ export interface Linea extends CotizacionItem {
   horasPorUnidad?: number | null;
   /** Fase 27: la persona del equipo (trabajadores), si se eligió. */
   trabajadorId?: string | null;
+  /** Mano de obra externa: cómo se le paga y cuántos días (vacío: los que salen de la cantidad). */
+  pago?: { forma: FormaPago; dias?: number | null } | null;
 }
 
 export interface PartidaCot extends Partida {

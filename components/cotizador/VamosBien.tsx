@@ -20,10 +20,8 @@ const TITULO: Record<Respuesta, string> = { bien: 'Vas bien', justo: 'Vas justo'
 const ICONO = { bien: CheckCircle2, justo: CircleAlert, pierde: AlertTriangle, falta: CircleHelp };
 const tono = (v: number) => (v < -0.5 ? s.malo : undefined);
 
-export default function VamosBien({ a, children, onCerrar }: {
-  a: Analisis;
-  /** Quién hace la mano de obra (QuienHace), si la cotización se puede editar. */
-  children?: React.ReactNode; onCerrar: () => void;
+export default function VamosBien({ a, onCerrar }: {
+  a: Analisis; onCerrar: () => void;
 }) {
   const Icono = ICONO[a.respuesta];
   const t = a.total;
@@ -40,7 +38,7 @@ export default function VamosBien({ a, children, onCerrar }: {
       <div className={`${s.respuesta} ${s[a.respuesta]}`} role="status">
         <Icono size={22} aria-hidden /><div><b>{TITULO[a.respuesta]}</b><span>{a.motivo}</span></div>
       </div>
-      {children}
+      {a.sinMarcar > 0 && <p className={s.nota}>{a.sinMarcar === 1 ? 'Hay una línea' : `Hay ${a.sinMarcar} líneas`} de mano de obra sin marcar: elige «Nosotros» o «Externo» en la misma línea de la cotización.</p>}
 
       <section className={s.seccion}>
         <h3>Lo que deja esta cotización</h3>
@@ -96,7 +94,7 @@ export default function VamosBien({ a, children, onCerrar }: {
             {a.bajas.slice(0, 6).map(b => <li key={b.id}><b>{b.descripcion || 'Sin nombre'}</b>: deja {pct(b.utilidad)} y buscas {pct(b.buscada)}. Faltan {formatCLP(b.falta)}.</li>)}
             {a.bajas.length > 6 && <li>Y {a.bajas.length - 6} líneas más bajo la utilidad buscada.</li>}
             {a.sinCosto.length > 0 && <li>Sin costo: {a.sinCosto.slice(0, 4).join(', ')}{a.sinCosto.length > 4 ? ` y ${a.sinCosto.length - 4} más` : ''}.</li>}
-            {a.sinHoras > 0 && <li>{a.sinHoras === 1 ? 'Una línea del equipo no tiene' : `${a.sinHoras} líneas del equipo no tienen`} horas por unidad: complétalas en «¿Quién hace la mano de obra?».</li>}
+            {a.sinHoras > 0 && <li>{a.sinHoras === 1 ? 'Una línea del equipo no tiene' : `${a.sinHoras} líneas del equipo no tienen`} horas por unidad: complétalas en la línea de la cotización.</li>}
             {a.sinOperacion && <li>No tiene gastos de terreno (bencina, colación, traslados).</li>}
           </ul>
         </section>

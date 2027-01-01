@@ -29,11 +29,9 @@ import UtilidadProyecto from './UtilidadProyecto';
 import CuadroInterno from './CuadroInterno';
 import PanelRentabilidad from './PanelRentabilidad';
 import VamosBien from './VamosBien';
-import QuienHace from './QuienHace';
 import CotizacionRapida from './CotizacionRapida';
 import { marcarPropias, rentabilidad } from '@/lib/cotizador/rentabilidad';
 import { vamosBien } from '@/lib/cotizador/vamosBien';
-import { lineasDeTrabajo } from '@/lib/cotizador/quienHace';
 import { useCostosCotizar } from '@/hooks/useCostosCotizar';
 import { repartoTrabajo } from '@/lib/costosEmpresa';
 import { lineaDeOperacion } from '@/lib/cotizador/rapida';
@@ -1675,19 +1673,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {modal === 'levantamiento' && d.agendamiento_id && <DesdeLevantamiento agendaId={d.agendamiento_id} catalogo={catalogo} onInsertar={insertarLevantamiento} onClose={() => setModal(null)} />}
       {modal === 'planilla' && <ImportarPlanilla moneda={d.moneda} previsualizar={previsualizarIA} onInsertar={insertarPlanilla} onClose={() => setModal(null)} />}
       {modal === 'vamos' && analisis && (
-        <VamosBien a={analisis} onCerrar={() => setModal(null)}>
-          {editable && lineasDeTrabajo(d.items, d.partidas).length > 0 && (
-            <QuienHace lineas={lineasDeTrabajo(d.items, d.partidas)} moneda={d.moneda} valorUf={d.valor_uf} cambios={{
-              cambiar: lineaAcc.cambiar,
-              // Sin costo antes no hay utilidad que mantener: toma la del proyecto.
-              costo: (lid, patch) => {
-                const l = d.items.find(x => x.id === lid);
-                lineaAcc.ajustar(lid, (l?.costo || 0) > 0 ? patch : { ...patch, ganancia: gananciaDesdeUtilidad(utilProyecto[l?.categoria || 'mano_obra']) });
-              },
-              todasPropias: () => setItems(items => marcarPropias(items, d.partidas)),
-            }} />
-          )}
-        </VamosBien>
+        <VamosBien a={analisis} onCerrar={() => setModal(null)} />
       )}
       {modal === 'rapida' && (
         <CotizacionRapida catalogo={catalogo} moneda={d.moneda} valorUf={d.valor_uf} utilidades={utilProyecto} costos={costos}
