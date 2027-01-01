@@ -1,7 +1,7 @@
 // La gente de un proyecto: externos por hora, por día o por todo, con días de distintas horas. Números inventados.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { costoPersona, marcarDelEquipo, marcarExternas, opcionDe, opcionesManoObra, pagosExternos, partidaDe, textoTramos, tramosDeHoras } from '../../lib/cotizador/gente.ts';
+import { costoPersona, marcarDelEquipo, conSusDias, marcarExternas, opcionesManoObra, pagosExternos, partidaDe, repartirHoras, textoTramos, tramosDeHoras } from '../../lib/cotizador/gente.ts';
 import { lineasDesdeCotizacion, totalLinea } from '../../lib/anteproyecto.ts';
 import type { GenteProyecto, Linea, PersonaExterna } from '../../lib/cotizador/tipos.ts';
 import { PARAMETROS_VIGENTES } from '../../lib/remuneraciones.ts';
@@ -56,6 +56,12 @@ test('Al aceptar, cada externo reemplaza a la mano de obra que hace y lo demás 
   const ay = con[3];
   assert.deepEqual([ay.partida_id, ay.personas, ay.cantidad, ay.honorarios, ay.valor_liquido, costo(con, 'ay'), costo(con, 'mo')], ['p', 2, 20, true, 42000, 1000000, 90000]);
 
+  // Juan hace la mitad del maestro y todo el ayudante; la otra mitad queda para el equipo.
+  const mitad = copiar([persona({ id: 'j', nombre: 'Juan Pérez', personas: 1, auto: true, lineas: ['mo', 'ayu'], horas: { mo: 5 } })]);
+  assert.deepEqual(mitad.map(l => [l.linea_id, l.descripcion]), [['cable', 'Cable'], ['mo', 'Maestro'], ['grua', 'Grúa'], ['j', 'Juan Pérez: Maestro, Ayudante']]);
+  assert.ok(Math.abs(costo(mitad, 'mo') - 45000) < 50);
+  assert.match(mitad[3].nota!, /1 día de 8 h y 1 día de 7 h/);
+
   // Escrito a mano: $45.000 de los $180.000 cotizados; el equipo queda con tres cuartos.
   const aMano = copiar([persona({ id: 'x', personas: 1, por: 'trabajo', valor: 45000, lineas: null })]);
   assert.ok(Math.abs(costo(aMano, 'mo') + costo(aMano, 'ayu') - 135000) < 100);
@@ -78,12 +84,27 @@ test('Lo que hace un externo pasa a «Horas externas» en su línea, y se puede 
   assert.deepEqual(marcarDelEquipo(m, ['b']).map(x => [x.recurso, x.horasPorUnidad]), [['propio', undefined], ['propio', 8], ['propio', undefined]]);
 });
 
+test('Las horas salen de lo que hace cada uno: entero, a medias, con horas escritas y con extras', () => {
+  const ls = [['a', 10, 'HH'], ['b', 6, 'HH'], ['pt', 3, 'punto']].map(([id, cantidad, unidad]) => ({ id, cantidad, unidad, categoria: 'mano_obra', recurso: 'propio' }) as Linea);
+  const de = (id: string, x: Partial<PersonaExterna> = {}) => persona({ id, personas: 1, auto: true, ...x });
+  const ver = (...xs: PersonaExterna[]) => { const r = repartirHoras(xs, ls); return [conSusDias(xs, r).map(x => textoTramos(x.tramos)), Object.fromEntries(r.equipo)]; };
+  assert.deepEqual(ver(de('juan', { lineas: ['a', 'b'] })), [['2 días de 8 h'], { a: 0, b: 0 }]);
+  assert.deepEqual(ver(de('juan', { lineas: ['a'], extra: 2 }), de('mario', { lineas: ['a'] })), [['1 día de 7 h', '1 día de 5 h'], { a: 0 }]);   // la mitad cada uno
+  assert.deepEqual(ver(de('juan', { lineas: ['a'], horas: { a: 3 } }), de('mario', { lineas: ['a'] })), [['1 día de 3 h', '1 día de 7 h'], { a: 0 }]);
+  assert.deepEqual(ver(de('juan', { lineas: ['a'], horas: { a: 5 } })), [['1 día de 5 h'], { a: 0.5 }]);   // la otra mitad, el equipo
+  assert.deepEqual(ver(de('juan', { lineas: ['a'], personas: 2 })), [['1 día de 5 h'], { a: 0 }]);
+  assert.deepEqual(ver(de('juan', { lineas: ['a'], auto: false })), [['4 días de 3 h y 6 días de 5 h'], { a: 0 }]);   // días a mano
+  assert.deepEqual(ver(de('juan', { lineas: ['pt'] }), de('mario', { lineas: ['pt'], horas: { pt: 4 } })), [['', '1 día de 4 h'], { pt: 0 }]);
+  assert.deepEqual(ver(de('juan', { lineas: ['borrada'] })), [['4 días de 3 h y 6 días de 5 h'], {}]);
+  // La línea es externa solo si el equipo no hace nada de ella.
+  const marca = (horas?: Record<string, number>, lineas = ls) => marcarExternas(lineas, { externos: [de('juan', { lineas: ['a'], horas })] });
+  assert.deepEqual([marca()[0].recurso, marca({ a: 5 })[0].recurso, marca({ a: 5 }, marca())[0].recurso], ['externo', 'propio', 'propio']);
+});
+
 test('Elegir la mano de obra: por partida, o junta si se repite en varias', () => {
   const mo = (id: string, descripcion: string, partidaId: string, cantidad: number, unidad = 'HH') => ({ linea: { id, descripcion, cantidad, unidad } as Linea, partidaId, partida: partidaId.toUpperCase(), costo: cantidad * 8000, venta: 0 });
   const os = opcionesManoObra([mo('1', 'Ayudante', 'a', 28), mo('2', 'Maestro', 'a', 2, 'día'), mo('3', 'ayudante ', 'b', 5)]);
   assert.deepEqual(os.map(x => [x.nombre, x.partida, x.horas, x.costo]), [['Ayudante', null, 33, 264000], ['Ayudante', 'A', 28, 224000], ['Maestro', 'A', 16, 16000], ['ayudante', 'B', 5, 40000]]);
-  assert.equal(opcionDe(persona({ lineas: ['3', '1'] }), os), os[0]);
-  assert.equal(opcionDe(persona({ lineas: null }), os), undefined);
   assert.deepEqual([tramosDeHoras(28), tramosDeHoras(16), tramosDeHoras(5), tramosDeHoras(0)], [[{ dias: 3, horas: 8 }, { dias: 1, horas: 4 }], [{ dias: 2, horas: 8 }], [{ dias: 1, horas: 5 }], []]);
 });
 

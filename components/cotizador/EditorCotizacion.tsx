@@ -1680,7 +1680,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {modal === 'planilla' && <ImportarPlanilla moneda={d.moneda} previsualizar={previsualizarIA} onInsertar={insertarPlanilla} onClose={() => setModal(null)} />}
       {modal === 'vamos' && analisis && (
         <VamosBien a={analisis} onCerrar={() => setModal(null)} onDelEquipo={editable ? ids => setItems(items => marcarDelEquipo(items, ids)) : null}>
-          <GenteDelProyecto gente={d.gente} costos={analisis.externos} opciones={analisis.opciones} partidas={d.partidas}
+          <GenteDelProyecto gente={d.gente} a={analisis} partidas={d.partidas}
             editable={editable} seGuarda={fase47} onCambiar={gente => setD(x => ({ ...x, gente, items: marcarExternas(x.items, gente) }))} />
         </VamosBien>
       )}

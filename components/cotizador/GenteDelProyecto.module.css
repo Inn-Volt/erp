@@ -8,6 +8,19 @@
 .tramo { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
 .tramo > :not(button) { width: 62px !important; flex-shrink: 0; }
 .quitar { display: inline-flex; padding: 4px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.queHace { border: 1px solid var(--border2); border-radius: 8px; font-size: var(--fs-sm); color: var(--text); }
+.queHace summary { padding: 0.6rem 0.7rem; cursor: pointer; }
+.queHace summary span { color: var(--muted); }
+.opciones { display: flex; flex-direction: column; gap: 12px; max-height: 340px; overflow-y: auto; padding: 0.2rem 0.7rem 0.7rem; }
+.grupo { display: flex; flex-direction: column; gap: 4px; }
+.grupo > p { margin: 0; font-weight: 700; color: var(--muted); }
+.grupo label { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
+.grupo input[type='checkbox'] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--y); }
+.partida { font-weight: 700; color: var(--muted); }
+.opcion { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-left: 12px; }
+.opcion small { font-size: var(--fs-xs); color: var(--muted); }
+.deja { margin: 0; padding: 0.5rem 0.7rem; border-radius: 8px; font-size: var(--fs-sm); color: var(--text); background: color-mix(in srgb, var(--success) 14%, transparent); }
+.pierde { background: var(--danger-soft); }
 .pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--text); }
 .pie p { margin: 0; font-size: var(--fs-sm); }
 .nota { margin: 0; font-size: var(--fs-sm); color: var(--muted); }

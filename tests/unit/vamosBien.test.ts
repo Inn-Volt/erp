@@ -66,6 +66,17 @@ test('Avisa si hay horas externas sin la persona que las hace', () => {
   assert.deepEqual(ver(undefined, cot(100000)), ['bien', []]);
 });
 
+test('Cada persona: lo que se cobra por lo que hace contra lo que cuesta', () => {
+  const ls = [linea('a', { categoria: 'mano_obra', unidad: 'HH', cantidad: 10, costo: 8000, precio: 15000 }), linea('b', { categoria: 'mano_obra', unidad: 'HH', cantidad: 4, costo: 8000, precio: 10000 })];
+  const de = (id: string, x: Partial<PersonaExterna>) => externo({ id, personas: 1, auto: true, por: 'trabajo', valor: 50000, ...x });
+  const ver = (...externos: PersonaExterna[]) => { const v = analizar(ls, { externos }); return externos.map(x => [v.cobraPor.get(x.id) ?? null, v.externos.get(x.id)!.costo]); };
+  assert.deepEqual(ver(de('juan', { lineas: ['a', 'b'] })), [[190000, 50000]]);
+  assert.deepEqual(ver(de('juan', { lineas: ['a'] }), de('mario', { lineas: ['a'], valor: 90000 })), [[75000, 50000], [75000, 90000]]);
+  assert.deepEqual(ver(de('juan', { lineas: ['a'], horas: { a: 2 } }), de('otro', {})), [[30000, 50000], [null, 50000]]);
+  // Si entre todos pasan las horas cotizadas, no se cobra de más.
+  assert.deepEqual(ver(de('juan', { lineas: ['a'], horas: { a: 15 } }), de('mario', { lineas: ['a'], horas: { a: 5 } })), [[112500, 50000], [37500, 50000]]);
+});
+
 test('Con datos incompletos no dice que va bien', () => {
   assert.match(analizar(cot(100000), { externos: [externo({ valor: 0 })] }).motivo, /sin llenar/);
   const s = analizar([...cot(100000), linea('caja', { precio: 9000 }), linea('peaje', { partidaId: 'p2', categoria: 'operacion', precio: 9000 })]);

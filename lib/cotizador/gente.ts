@@ -6,7 +6,8 @@
  *       honorarios = lo líquido más la retención, que la empresa paga al SII;
  *       contrato   = plazo fijo por esos días: suma cotizaciones, aportes y vacaciones (el día se lleva a un mes de 22);
  *       factura    = el neto (el IVA se recupera).
- *   · Cada uno hace una mano de obra de la cotización (sus líneas) u otra cosa escrita a mano.
+ *   · A cada uno se le marca qué hace de la mano de obra cotizada, y sus horas salen de ahí. Lo que marcan varios se
+ *     reparte por igual, salvo que se escriba cuánto hace uno; lo que nadie hace es del equipo.
  *   · El equipo propio no se agrega: su costo ya está en los sueldos del mes.
  * Sin React ni Supabase (pruebas: tests/unit/gente.test.ts).
  */
@@ -89,7 +90,7 @@ export function opcionesManoObra(mo: ManoObraCotizada[]): OpcionManoObra[] {
   const juntar = (xs: ManoObraCotizada[], enPartida: boolean): OpcionManoObra => ({
     clave: claveDe(xs.map(x => x.linea.id)), nombre: xs[0].linea.descripcion.trim() || 'Mano de obra',
     partidaId: enPartida ? xs[0].partidaId || null : null, partida: enPartida ? xs[0].partida : null, lineas: xs.map(x => x.linea.id),
-    horas: xs.reduce((s, x) => s + n(x.linea.cantidad) * n(horasPorUnidad(x.linea) ?? horasDeUnidad(x.linea.unidad)), 0), costo: xs.reduce((s, x) => s + x.costo, 0),
+    horas: xs.reduce((s, x) => s + horasDeLinea(x.linea), 0), costo: xs.reduce((s, x) => s + x.costo, 0),
   });
   const iguales = new Map<string, ManoObraCotizada[]>();
   for (const x of mo) {
@@ -98,12 +99,57 @@ export function opcionesManoObra(mo: ManoObraCotizada[]): OpcionManoObra[] {
   }
   return [...[...iguales.values()].filter(xs => new Set(xs.map(x => x.partidaId)).size > 1).map(xs => juntar(xs, false)), ...mo.map(x => juntar([x], true))];
 }
-export const opcionDe = (x: PersonaExterna, opciones: OpcionManoObra[]) => (x.lineas?.length ? opciones.find(o => o.clave === claveDe(x.lineas!)) : undefined);
 
-/** La mano de obra que hace alguien de afuera pasa a «Horas externas» en su línea. Un servicio no: ahí significaría comprarlo. */
+/** Las horas cotizadas de una línea (0 = la unidad no las dice). */
+export const horasDeLinea = (l: Linea) => n(l.cantidad) * n(horasPorUnidad(l) ?? horasDeUnidad(l.unidad));
+
+export interface RepartoHoras {
+  /** De cada externo, sus líneas: las horas (entre todas sus personas) y qué parte de la línea es (0 a 1). */
+  de: Map<string, Map<string, { horas: number; parte: number }>>;
+  /** De las líneas que hace alguien de afuera, la parte que queda para el equipo. */
+  equipo: Map<string, number>;
+}
+/** Quién hace qué: lo que se escribió para cada uno, y el resto por igual entre las demás personas que marcaron la línea. */
+export function repartirHoras(externos: PersonaExterna[], lineas: Linea[]): RepartoHoras {
+  const de: RepartoHoras['de'] = new Map(externos.map(x => [x.id, new Map()]));
+  const equipo: RepartoHoras['equipo'] = new Map();
+  for (const l of lineas) {
+    const quienes = externos.filter(x => x.lineas?.includes(l.id));
+    if (!quienes.length || !laHaceLaGente(l)) continue;
+    const total = horasDeLinea(l);
+    const escritas = (x: PersonaExterna) => x.horas?.[l.id] ?? null;
+    const fijas = quienes.reduce((s, x) => s + n(escritas(x)), 0), libres = quienes.filter(x => escritas(x) === null);
+    const resto = Math.max(total - fijas, 0), cuantos = libres.reduce((s, x) => s + (n(x.personas) || 1), 0);
+    const todas = Math.max(total, fijas);   // si entre todos pasan lo cotizado, la línea se divide según sus horas
+    for (const x of quienes) {
+      const suya = (n(x.personas) || 1) / (cuantos || 1);
+      const horas = escritas(x) === null ? resto * suya : n(escritas(x));
+      de.get(x.id)!.set(l.id, { horas, parte: todas > 0 ? horas / todas : escritas(x) === null ? suya : 0 });
+    }
+    equipo.set(l.id, libres.length || !(total > 0) ? 0 : resto / total);
+  }
+  return { de, equipo };
+}
+
+/** Si sus días salen de la cotización. */
+export const esAuto = (x: PersonaExterna, r: RepartoHoras) => !!x.auto && !!r.de.get(x.id)?.size;
+/** La gente con los días de cada uno: los que salen de sus líneas, con sus horas extra, o los escritos a mano. */
+export function conSusDias(externos: PersonaExterna[], r: RepartoHoras): PersonaExterna[] {
+  return externos.map(x => {
+    if (!esAuto(x, r)) return x;
+    const horas = [...r.de.get(x.id)!.values()].reduce((s, y) => s + y.horas, 0);
+    return { ...x, tramos: tramosDeHoras(horas / (n(x.personas) || 1) + n(x.extra)) };
+  });
+}
+
+/** La mano de obra que hace alguien de afuera pasa a «Horas externas» en su línea; si el equipo hace una parte, sigue propia.
+ *  Un servicio no cambia: ahí «externo» significaría comprarlo. */
 export function marcarExternas(lineas: Linea[], gente: GenteProyecto | null | undefined): Linea[] {
-  const suyas = new Set((gente?.externos || []).flatMap(x => x.lineas || []));
-  return lineas.map(l => (suyas.has(l.id) && l.categoria === 'mano_obra' && l.recurso !== 'externo' ? { ...l, recurso: 'externo' as const } : l));
+  const { equipo } = repartirHoras(gente?.externos || [], lineas);
+  const con = (parte: (p: number) => boolean) => lineas.filter(l => l.categoria === 'mano_obra' && equipo.has(l.id) && parte(equipo.get(l.id)!)).map(l => l.id);
+  const enteras = con(p => p === 0), aMedias = con(p => p > 0).filter(id => lineas.some(l => l.id === id && l.recurso === 'externo'));
+  const ls = lineas.map(l => (enteras.includes(l.id) && l.recurso !== 'externo' ? { ...l, recurso: 'externo' as const } : l));
+  return aMedias.length ? marcarDelEquipo(ls, aMedias) : ls;
 }
 /** Y de vuelta: la hace nuestro equipo. */
 export const marcarDelEquipo = (lineas: Linea[], ids: string[]): Linea[] =>

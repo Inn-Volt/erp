@@ -33,7 +33,7 @@ import { vendedoresService } from '@/services/vendedores';
 import type { InicialGasto } from '@/components/gastos/NuevoGasto';
 import Resumen from '@/components/trabajos/analisis/Resumen';
 import PagosExternos from '@/components/trabajos/analisis/PagosExternos';
-import { pagosExternos } from '@/lib/cotizador/gente';
+import { conSusDias, pagosExternos, repartirHoras } from '@/lib/cotizador/gente';
 import { useParametrosPago } from '@/hooks/useParametrosPago';
 import Materiales from '@/components/trabajos/analisis/Materiales';
 import Personas from '@/components/trabajos/analisis/Personas';
@@ -336,7 +336,7 @@ export default function AnalisisProyecto({ cotId, folio, plan, resultado, versio
           <div style={{ maxWidth: 520 }}><RepartoTrabajo r={reparto} separaReal={modelo?.tarifaReal != null} /></div></Bloque>
       )}
       {vista === 'resumen' && <Resumen a={a} />}
-      {vista === 'resumen' && <PagosExternos partidas={base.partidas} filas={pagosExternos({ lineas: a.lineas, gente: datos.cot.gente, registros: datos.manoObra, parametros: pagos })} />}
+      {vista === 'resumen' && <PagosExternos partidas={base.partidas} filas={pagosExternos({ lineas: a.lineas, gente: { externos: conSusDias(datos.cot.gente?.externos || [], repartirHoras(datos.cot.gente?.externos || [], datos.cot.items || [])) }, registros: datos.manoObra, parametros: pagos })} />}
       {vista === 'materiales' && <Materiales {...props} cotId={cotId} onRegistrarCompra={() => setModal({ tipo: 'compra' })} />}
       {(vista === 'mano_obra' || vista === 'servicio') && (
         <Personas key={vista} {...props} clase={vista} equipo={equipo} retencion={retencion} registros={registros(vista)} registraOtros={registraOtros} propias={lineasPropias}

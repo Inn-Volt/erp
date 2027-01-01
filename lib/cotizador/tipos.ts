@@ -85,14 +85,22 @@ export type PagoPor = 'hora' | 'dia' | 'trabajo';
 /** Tantos días de tantas horas. */
 export interface Tramo { dias: number; horas: number }
 export interface PersonaExterna {
-  id: string; nombre: string; personas: number; forma: FormaPago;
+  id: string;
+  /** Quién es: «Juan Pérez». */
+  nombre: string; personas: number; forma: FormaPago;
   /** Lo que recibe cada persona (líquido; con factura, neto) por hora, por día o por todo el trabajo. */
   por: PagoPor; valor: number;
   tramos: Tramo[];
   /** Vacío: todo el proyecto. */
   partidaId?: string | null;
-  /** Las líneas de mano de obra de la cotización que hace (null: otra cosa, escrita a mano). */
+  /** Las líneas de mano de obra de la cotización que hace (vacío: algo que no está en ella). */
   lineas?: string[] | null;
+  /** Sus días salen de las horas de esas líneas; si no, de `tramos`. */
+  auto?: boolean;
+  /** Cuántas horas hace de una línea, si no es su parte igual. */
+  horas?: Record<string, number> | null;
+  /** Horas extra de cada persona, además de las cotizadas (solo con `auto`). */
+  extra?: number | null;
 }
 export interface GenteProyecto { externos: PersonaExterna[] }
 

@@ -12,7 +12,7 @@
 
 import type { CategoriaItem } from '@/types';
 import { sinCobro, type Resultado } from './calculo';
-import { costoPersona, laHaceLaGente, opcionesManoObra, partidaDe, type CostoPersona, type ManoObraCotizada, type OpcionManoObra, type ParametrosPago } from './gente';
+import { conSusDias, costoPersona, laHaceLaGente, opcionesManoObra, partidaDe, repartirHoras, type CostoPersona, type ManoObraCotizada, type OpcionManoObra, type ParametrosPago, type RepartoHoras } from './gente';
 import type { UtilidadesProyecto } from './margenes';
 import type { GenteProyecto, Linea, PartidaCot, PersonaExterna } from './tipos';
 
@@ -39,6 +39,10 @@ export interface VamosBien {
   /** De la utilidad del cotizador al saldo: la mano de obra cotizada (lo que se cobra y lo que cuesta) y los externos. */
   utilidadCotizada: number; manoObra: { cobra: number; costo: number };
   externos: Map<string, CostoPersona>; personasExternas: number;
+  /** La gente con los días que le tocan, y quién hace qué. */
+  gente: PersonaExterna[]; reparto: RepartoHoras;
+  /** Lo que se cobra (neto) por lo que hace cada uno; quien no hace nada de la cotización no está. */
+  cobraPor: Map<string, number>;
   /** La mano de obra de la cotización, para elegir qué hace cada externo. */
   opciones: OpcionManoObra[];
   /** Precios netos mínimos: para no perder y para dejar la utilidad buscada. */
@@ -106,11 +110,16 @@ export function vamosBien(o: {
 
   // Cada externo, en su partida. Lo que cruza varias se reparte según la mano de obra cotizada en cada una.
   const suma = (xs: ManoObraCotizada[], que: 'costo' | 'venta') => xs.reduce((v, x) => v + x[que], 0);
-  const externos = new Map((o.gente?.externos || []).map(x => [x.id, costoPersona(x, o.pagos)]));
-  for (const x of o.gente?.externos || []) {
+  const reparto = repartirHoras(o.gente?.externos || [], mo.map(m => m.linea));
+  const gente = conSusDias(o.gente?.externos || [], reparto);
+  const cobraPor = new Map<string, number>();
+  const externos = new Map(gente.map(x => [x.id, costoPersona(x, o.pagos)]));
+  for (const x of gente) {
     const { costo } = externos.get(x.id)!;
-    const pid = partidaDe(x.partidaId, o.partidas);
-    const suyas = mo.filter(m => x.lineas?.includes(m.linea.id)), entre = suyas.length ? suyas : mo;
+    const hace = reparto.de.get(x.id)!;
+    const suyas = mo.filter(m => hace.has(m.linea.id)).map(m => ({ ...m, costo: m.costo * hace.get(m.linea.id)!.parte, venta: m.venta * hace.get(m.linea.id)!.parte }));
+    if (suyas.length) cobraPor.set(x.id, suma(suyas, 'venta'));
+    const pid = suyas.length ? null : partidaDe(x.partidaId, o.partidas), entre = suyas.length ? suyas : mo;
     const que = suma(entre, 'costo') > 0 ? 'costo' : 'venta', base = suma(entre, que);
     if (pid) filas.get(pid)!.externa += costo;
     else if (base > 0) for (const m of entre) filas.get(m.partidaId)!.externa += (costo * m[que]) / base;
@@ -127,7 +136,7 @@ export function vamosBien(o: {
     const pid = partidaDe(x.partidaId, o.partidas);
     return !pid || pid === m.partidaId;
   };
-  const sinPersona = mo.filter(m => m.linea.recurso === 'externo' && (m.costo > 0 || m.venta > 0) && !(o.gente?.externos || []).some(x => laHace(x, m)))
+  const sinPersona = mo.filter(m => m.linea.recurso === 'externo' && (m.costo > 0 || m.venta > 0) && !gente.some(x => laHace(x, m)))
     .map(m => ({ id: m.linea.id, descripcion: m.linea.descripcion }));
   const manoObra = { cobra: suma(mo, 'venta'), costo: suma(mo, 'costo') };
   // La utilidad se busca sobre lo cotizado, o sobre los externos si cuestan más que eso.
@@ -161,7 +170,7 @@ export function vamosBien(o: {
 
   return {
     respuesta, motivo, filas: [...filas.values()].filter(f => f.venta || f.saldo), total,
-    utilidadCotizada: r.internos.utilidad * k, manoObra, externos, personasExternas: (o.gente?.externos || []).reduce((v, x) => v + n(x.personas), 0),
+    utilidadCotizada: r.internos.utilidad * k, manoObra, externos, gente, reparto, cobraPor, personasExternas: gente.reduce((v, x) => v + n(x.personas), 0),
     opciones: opcionesManoObra(mo), pisoCostos, pisoUtilidad, mes,
     bajas: bajas.sort((a, b) => b.falta - a.falta), operacion, sinCosto, sinPersona, sinOperacion: mo.length > 0 && !hayOperacion,
   };

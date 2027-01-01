@@ -13,7 +13,7 @@
  */
 
 import { calcular } from '@/lib/cotizador/calculo';
-import { costoPersona, laHaceLaGente, partidaDe, textoAcuerdo, type ParametrosPago } from '@/lib/cotizador/gente';
+import { conSusDias, costoPersona, laHaceLaGente, partidaDe, repartirHoras, textoAcuerdo, type ParametrosPago } from '@/lib/cotizador/gente';
 import type { Linea, PartidaCot, PersonaExterna } from '@/lib/cotizador/tipos';
 import type { CotizacionCP, ModalidadPago, PresupuestoEjecucion, TipoCosto } from '@/lib/controlProyecto';
 
@@ -67,11 +67,15 @@ export function enSuUnidad<L extends Pick<LineaPresupuesto, 'tipo' | 'unidad' | 
 const SIN_PAGO = { nota: null, personas: 1, modalidad: null, honorarios: false, valor_liquido: null };
 
 /** La gente externa agregada en «¿Vamos bien?», en días: una línea por cada uno, con lo que recibe por día. */
-const lineasDeGente = (externos: PersonaExterna[], partidas: PartidaCot[], pagos: ParametrosPago, orden: number) => externos.map((x, i): LineaPresupuesto => {
+const lineasDeGente = (externos: PersonaExterna[], hace: (x: PersonaExterna) => Linea[], partidas: PartidaCot[], pagos: ParametrosPago, orden: number) => externos.map((x, i): LineaPresupuesto => {
   const c = costoPersona(x, pagos), personas = n(x.personas) || 1;
   const cantidad = r3((c.dias || 1) * personas);
+  // «Juan Pérez: Ayudante electricista», en su partida (o en ninguna, si hace de varias).
+  const suyas = hace(x), nombre = x.nombre.trim() || 'Externo', trabajo = [...new Set(suyas.map(l => l.descripcion.trim()))].filter(t => t && t !== nombre).join(', ');
+  const enPartidas = [...new Set(suyas.map(l => l.partidaId || null))];
   return {
-    partida_id: partidaDe(x.partidaId, partidas), tipo: 'mano_obra', descripcion: x.nombre.trim() || 'Externo', unidad: 'día',
+    partida_id: suyas.length ? (enPartidas.length === 1 && partidas.some(p => p.id === enPartidas[0]) ? enPartidas[0] : null) : partidaDe(x.partidaId, partidas),
+    tipo: 'mano_obra', descripcion: trabajo ? `${nombre}: ${trabajo}` : nombre, unidad: 'día',
     cantidad, costo_unitario: r4(c.costo / cantidad), linea_id: x.id, trabajador_id: null, orden: orden + i,
     nota: textoAcuerdo(x), personas, modalidad: 'externo', honorarios: x.forma === 'honorarios',
     // Con contrato, el valor del día es lo que cuesta: lo que recibe va en la nota.
@@ -80,8 +84,8 @@ const lineasDeGente = (externos: PersonaExterna[], partidas: PartidaCot[], pagos
 });
 
 /**
- * Con `pagos`, la gente externa entra con lo acordado y reemplaza a la mano de obra que hace: sus líneas enteras o,
- * si es otra cosa escrita a mano, su costo repartido entre las demás. Lo que queda es del equipo.
+ * Con `pagos`, la gente externa entra con lo acordado y reemplaza a la mano de obra que hace: su parte de las líneas o,
+ * si no está en la cotización, su costo repartido entre las demás. Lo que queda es del equipo.
  */
 export function lineasDesdeCotizacion(cot: CotizacionCP, pagos?: ParametrosPago): LineaPresupuesto[] {
   const moneda = cot.moneda === 'UF' ? 'UF' : 'CLP';
@@ -89,22 +93,24 @@ export function lineasDesdeCotizacion(cot: CotizacionCP, pagos?: ParametrosPago)
   const r = calcular(cot.items || [], cot.partidas || [], moneda, cot.valor_uf);
   const partidas = new Map((cot.partidas || []).map(p => [p.id, p]));
   const costoDe = (id: string) => (r.lineas.get(id)?.costoConImprevistos || 0) * uf;
-  const externos = (pagos && cot.gente?.externos) || [];
-  const deExternos = new Set(externos.flatMap(x => x.lineas || []));
   const esMo = (l: Linea) => laHaceLaGente(l, partidas.get(l.partidaId || ''));
-  const delEquipo = (cot.items || []).filter(l => esMo(l) && !deExternos.has(l.id)).reduce((s, l) => s + costoDe(l.id), 0);
-  const aMano = externos.filter(x => !(cot.items || []).some(l => x.lineas?.includes(l.id))).reduce((s, x) => s + costoPersona(x, pagos!).costo, 0);
+  const mo = (cot.items || []).filter(esMo);
+  const gente = (pagos && cot.gente?.externos) || [], reparto = repartirHoras(gente, mo), externos = conSusDias(gente, reparto);
+  const delEquipo = mo.reduce((s, l) => s + costoDe(l.id) * (reparto.equipo.get(l.id) ?? 1), 0);
+  const aMano = externos.filter(x => !reparto.de.get(x.id)!.size).reduce((s, x) => s + costoPersona(x, pagos!).costo, 0);
   const parte = aMano > 0 ? (delEquipo > 0 ? Math.max(1 - aMano / delEquipo, 0) : 0) : 1;
-  const cotizadas = (cot.items || []).filter(l => (l.descripcion || '').trim() && !(esMo(l) && (deExternos.has(l.id) || !parte))).map((l, i) => {
-    const costo = costoDe(l.id), cantidad = n(l.cantidad), menos = esMo(l) && parte < 1;
+  /** Lo que el equipo hace de una línea (1 = entera). */
+  const queda = (l: Linea) => (esMo(l) ? (reparto.equipo.get(l.id) ?? 1) * parte : 1);
+  const cotizadas = (cot.items || []).filter(l => (l.descripcion || '').trim() && queda(l) > 0).map((l, i) => {
+    const costo = costoDe(l.id), cantidad = n(l.cantidad), suya = queda(l), menos = suya < 1;
     return enSuUnidad<LineaPresupuesto>({
       ...SIN_PAGO, partida_id: l.partidaId && partidas.has(l.partidaId) ? l.partidaId : null,
       tipo: tipoDe(l.categoria), descripcion: l.descripcion.trim(), unidad: l.unidad || null,
-      cantidad: menos ? r3(cantidad * parte) : cantidad, costo_unitario: cantidad > 0 ? r4(costo / cantidad) : r4(costo),
+      cantidad: menos ? r3(cantidad * suya) : cantidad, costo_unitario: cantidad > 0 ? r4(costo / cantidad) : r4(costo),
       linea_id: l.id, trabajador_id: null, orden: i, ...(menos ? { nota: 'Lo que queda para nuestro equipo, sin la gente externa' } : {}),
     });
   });
-  return [...cotizadas, ...lineasDeGente(externos, cot.partidas || [], pagos!, cotizadas.length)];
+  return [...cotizadas, ...lineasDeGente(externos, x => mo.filter(l => reparto.de.get(x.id)!.has(l.id)), cot.partidas || [], pagos!, cotizadas.length)];
 }
 
 export interface ResumenPresupuesto {

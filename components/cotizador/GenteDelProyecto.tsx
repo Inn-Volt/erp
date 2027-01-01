@@ -1,69 +1,48 @@
 'use client';
 
 /**
- * En «¿Vamos bien?»: la gente externa. De cada uno se elige qué mano de obra de la cotización hace (con eso se llenan
- * su partida y sus días), cuántos son, cómo y cuánto se le paga y qué días trabaja, con las horas de cada grupo de días.
- * Interno: no cambia el precio. Las cuentas: lib/cotizador/gente.ts.
+ * En «¿Vamos bien?»: la gente externa. De cada uno se escribe quién es, se marca qué hace de la mano de obra de la
+ * cotización (sus horas salen de ahí; lo que marcan varios se reparte) y cómo y cuánto se le paga. Responde cuánto gana
+ * o pierde InnVolt con esa persona. Interno: no cambia el precio. Las cuentas: lib/cotizador/gente.ts.
  */
 
+import { useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import NumeroInput from '@/components/NumeroInput';
 import { nuevoId } from '@/lib/cotizador/calculo';
-import { FORMAS, jornada, opcionDe, PAGO_POR, tramosDeHoras, type CostoPersona, type OpcionManoObra } from '@/lib/cotizador/gente';
+import { esAuto, FORMAS, jornada, PAGO_POR, textoTramos, type OpcionManoObra, type RepartoHoras } from '@/lib/cotizador/gente';
+import type { VamosBien } from '@/lib/cotizador/vamosBien';
 import type { FormaPago, GenteProyecto, PagoPor, PartidaCot, PersonaExterna, Tramo } from '@/lib/cotizador/tipos';
 import { formatCLP } from '@/utils';
 import s from './GenteDelProyecto.module.css';
 
-const num = (v: number) => new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1 }).format(v);
+const num = (v: number) => new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 }).format(v);
 const plural = (v: number, uno: string, varios: string) => `${num(v)} ${v === 1 ? uno : varios}`;
 const DIA: Tramo = { dias: 1, horas: 8 };
-const OTRO = 'otro';
 
-export default function GenteDelProyecto({ gente, costos, opciones, partidas, editable, seGuarda, onCambiar }: {
-  gente: GenteProyecto | null | undefined; costos: Map<string, CostoPersona>; opciones: OpcionManoObra[]; partidas: PartidaCot[];
+export default function GenteDelProyecto({ gente, a, partidas, editable, seGuarda, onCambiar }: {
+  gente: GenteProyecto | null | undefined; a: Pick<VamosBien, 'externos' | 'opciones' | 'gente' | 'reparto' | 'cobraPor'>; partidas: PartidaCot[];
   editable: boolean; seGuarda: boolean; onCambiar: (g: GenteProyecto) => void;
 }) {
   const externos = gente?.externos || [];
   const normales = partidas.filter(p => p.tipo !== 'cargo');
   const cambiar = (id: string, c: Partial<PersonaExterna>) => onCambiar({ externos: externos.map(x => (x.id === id ? { ...x, ...c } : x)) });
   const agregar = () => onCambiar({ externos: [...externos, {
-    id: nuevoId(), nombre: '', personas: 1, forma: 'honorarios', por: 'dia', valor: 0, tramos: [DIA], partidaId: null,
+    id: nuevoId(), nombre: '', personas: 1, forma: 'honorarios', por: 'dia', valor: 0, tramos: [DIA], partidaId: null, lineas: [], auto: true,
   }] });
-  const elegir = (x: PersonaExterna, clave: string) => {
-    const o = opciones.find(y => y.clave === clave);
-    if (!o) { cambiar(x.id, { lineas: clave === OTRO ? null : undefined, nombre: '', partidaId: null }); return; }
-    const tramos = tramosDeHoras(o.horas);
-    cambiar(x.id, { lineas: o.lineas, nombre: o.nombre, partidaId: o.partidaId, ...(tramos.length ? { tramos } : {}) });
-  };
-  const comunes = opciones.filter(o => o.partida === null);
-  // Un grupo por partida: dos partidas pueden llamarse igual.
-  const grupos = [...new Set(opciones.filter(o => o.partida !== null).map(o => o.partidaId))].map(id => opciones.filter(o => o.partida !== null && o.partidaId === id));
-  const texto = (o: OpcionManoObra) => `${o.nombre}${o.horas > 0 ? ` (${num(o.horas)} h)` : ''}`;
 
   return (
     <div className={s.lista}>
       {externos.map((x, i) => {
-        const c = costos.get(x.id), opcion = opcionDe(x, opciones);
-        const aMano = !opcion && (x.lineas === null || !!x.nombre);
+        const c = a.externos.get(x.id), auto = esAuto(x, a.reparto), hace = a.reparto.de.get(x.id);
+        const tramos = a.gente.find(y => y.id === x.id)?.tramos || x.tramos;
+        const cotizadas = [...(hace?.values() || [])].reduce((t, y) => t + y.horas, 0);
+        const cobra = a.cobraPor.get(x.id), deja = cobra !== undefined && c && !c.falta ? cobra - c.costo : null;
         return (
           <div key={x.id} className={s.persona} role="group" aria-label={x.nombre || `Externo ${i + 1}`}>
             <div className={s.campos}>
-              <label className={s.ancho}><span>Qué hace</span>
-                <select className="input" value={opcion?.clave ?? (aMano ? OTRO : '')} disabled={!editable} onChange={e => elegir(x, e.target.value)}>
-                  <option value="">Elige la mano de obra…</option>
-                  {comunes.length > 0 && <optgroup label="En todo el proyecto">{comunes.map(o => <option key={o.clave} value={o.clave}>{texto(o)}</option>)}</optgroup>}
-                  {grupos.map(os => <optgroup key={os[0].clave} label={os[0].partida!}>{os.map(o => <option key={o.clave} value={o.clave}>{texto(o)}</option>)}</optgroup>)}
-                  <option value={OTRO}>Otra cosa (escribirla)</option>
-                </select></label>
-              {aMano && <label className={s.ancho}><span>Quién es o qué hace</span>
-                <input className="input" value={x.nombre} disabled={!editable} placeholder="Ayudante eléctrico" onChange={e => cambiar(x.id, { nombre: e.target.value })} /></label>}
-              <label><span>Personas</span>
-                <NumeroInput className="input" min={0} decimales={0} disabled={!editable} value={x.personas} onChange={v => cambiar(x.id, { personas: v })} /></label>
-              {aMano && normales.length > 1 && <label><span>Partida</span>
-                <select className="input" value={x.partidaId || ''} disabled={!editable} onChange={e => cambiar(x.id, { partidaId: e.target.value || null })}>
-                  <option value="">Todo el proyecto</option>
-                  {normales.map((p, k) => <option key={p.id} value={p.id}>{k + 1}. {p.nombre || 'Sin nombre'}</option>)}
-                </select></label>}
+              <label className={s.ancho}><span>Nombre</span>
+                <input className="input" value={x.nombre} disabled={!editable} placeholder="Juan Pérez" onChange={e => cambiar(x.id, { nombre: e.target.value })} /></label>
               <label><span>Cómo se le paga</span>
                 <select className="input" value={x.forma} disabled={!editable} onChange={e => cambiar(x.id, { forma: e.target.value as FormaPago })}>
                   {Object.entries(FORMAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -72,12 +51,32 @@ export default function GenteDelProyecto({ gente, costos, opciones, partidas, ed
                 <select className="input" value={x.por} disabled={!editable} onChange={e => cambiar(x.id, { por: e.target.value as PagoPor })}>
                   {Object.entries(PAGO_POR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select></label>
-              <label><span>{x.forma === 'factura' ? 'Cobra cada una (neto)' : 'Recibe cada una (líquido)'}</span>
+              <label><span>{x.forma === 'factura' ? 'Cobra' : 'Recibe'}{x.personas > 1 ? ' cada una' : ''} ({x.forma === 'factura' ? 'neto' : 'líquido'})</span>
                 <NumeroInput className="input" prefijo="$" min={0} decimales={0} disabled={!editable} value={x.valor} onChange={v => cambiar(x.id, { valor: v })} /></label>
+              <label><span>Personas</span>
+                <NumeroInput className="input" min={0} decimales={0} disabled={!editable} value={x.personas} onChange={v => cambiar(x.id, { personas: v })} /></label>
             </div>
-            {opcion && <p className={s.nota}>{opcion.partida ?? `En ${opcion.lineas.length} partidas`}. En la cotización: {opcion.horas > 0 ? `${num(opcion.horas)} h, ` : ''}{formatCLP(opcion.costo)} de costo.
-              {opcion.horas > 0 && c && ` Aquí: ${num(c.horas * x.personas)} h${x.personas > 1 ? ` entre ${num(x.personas)}` : ''}.`}</p>}
-            <Dias tramos={x.tramos} editable={editable} onCambiar={tramos => cambiar(x.id, { tramos })} />
+
+            <QueHace x={x} externos={externos} opciones={a.opciones} reparto={a.reparto} editable={editable} onCambiar={y => cambiar(x.id, y)} />
+
+            {auto ? (
+              <div className={s.dias}>
+                <span className={s.tramo}>{num(cotizadas)} h de la cotización{x.personas > 1 ? ` entre ${num(x.personas)}` : ''} +
+                  <NumeroInput className="input" min={0} decimales={1} disabled={!editable} value={x.extra ?? 0} mostrarCero ariaLabel="Horas extra de cada persona" onChange={v => cambiar(x.id, { extra: v || null })} /> h extra{x.personas > 1 ? ' cada una' : ''}</span>
+                {tramos.length > 0 && <span className={s.nota}>= {textoTramos(tramos)}</span>}
+                {editable && <button type="button" className="btn btn-ghost btn-xs" onClick={() => cambiar(x.id, { auto: false, extra: null, tramos: tramos.length ? tramos : [DIA] })}>Ajustar los días</button>}
+              </div>
+            ) : <>
+              {!hace?.size && normales.length > 1 && <div className={s.campos}><label className={s.ancho}><span>Partida</span>
+                <select className="input" value={x.partidaId || ''} disabled={!editable} onChange={e => cambiar(x.id, { partidaId: e.target.value || null })}>
+                  <option value="">Todo el proyecto</option>
+                  {normales.map((p, k) => <option key={p.id} value={p.id}>{k + 1}. {p.nombre || 'Sin nombre'}</option>)}
+                </select></label></div>}
+              <Dias tramos={x.tramos} editable={editable} onCambiar={t => cambiar(x.id, { tramos: t })} />
+              {!!hace?.size && <p className={s.nota}>En la cotización le tocan {num(cotizadas)} h; aquí son {num((c?.horas || 0) * x.personas)} h.
+                {editable && <> <button type="button" className="btn btn-ghost btn-xs" onClick={() => cambiar(x.id, { auto: true })}>Usar las de la cotización</button></>}</p>}
+            </>}
+
             <div className={s.pie}>
               <p>{!c || c.falta ? <span className={s.falta}>Falta {c?.falta || 'llenar los datos'}.</span> : <>
                 {x.forma === 'factura' ? 'Cobra' : x.personas > 1 ? 'Reciben entre todas' : 'Recibe'} <b>{formatCLP(c.recibe)}</b>{x.forma === 'factura' ? ' más IVA' : ''}
@@ -88,6 +87,8 @@ export default function GenteDelProyecto({ gente, costos, opciones, partidas, ed
               {editable && <button type="button" className="btn btn-ghost btn-xs" aria-label={`Quitar a ${x.nombre || 'esta persona'}`}
                 onClick={() => onCambiar({ externos: externos.filter(y => y.id !== x.id) })}><Trash2 size={13} /></button>}
             </div>
+            {deja !== null && <p className={`${s.deja} ${deja < 0 ? s.pierde : ''}`}>
+              Cobras {formatCLP(cobra!)} por lo que hace y te cuesta {formatCLP(c!.costo)}: <b>{deja < 0 ? `InnVolt pierde ${formatCLP(-deja)}` : `InnVolt gana ${formatCLP(deja)}`}</b></p>}
           </div>
         );
       })}
@@ -100,6 +101,59 @@ export default function GenteDelProyecto({ gente, costos, opciones, partidas, ed
   );
 }
 
+/** Marcar lo que hace: por trabajo en todo el proyecto, por partida entera o línea por línea, con sus horas. */
+function QueHace({ x, externos, opciones, reparto, editable, onCambiar }: {
+  x: PersonaExterna; externos: PersonaExterna[]; opciones: OpcionManoObra[]; reparto: RepartoHoras; editable: boolean; onCambiar: (c: Partial<PersonaExterna>) => void;
+}) {
+  const sueltas = opciones.filter(o => o.partida !== null), suyas = sueltas.filter(o => x.lineas?.includes(o.clave));
+  const [abierta, setAbierta] = useState(!suyas.length);   // alguien nuevo parte con la lista a la vista
+  if (!sueltas.length) return null;
+  const comunes = opciones.filter(o => o.partida === null);
+  // Un grupo por partida: dos partidas pueden llamarse igual.
+  const grupos = [...new Set(sueltas.map(o => o.partidaId))].map(id => sueltas.filter(o => o.partidaId === id));
+  const marcar = (ids: string[], si: boolean) => {
+    const quedan = suyas.map(o => o.clave).filter(id => !ids.includes(id)), lineas = si ? [...quedan, ...ids] : quedan;
+    const horas = Object.fromEntries(Object.entries(x.horas || {}).filter(([id]) => lineas.includes(id)));
+    onCambiar({ lineas, horas, partidaId: null, ...(suyas.length ? {} : { auto: true }) });
+  };
+  const casilla = (ids: string[], nombre: string, clase?: string) => {
+    const van = ids.filter(id => x.lineas?.includes(id)).length;
+    return <label className={clase}><input type="checkbox" disabled={!editable} checked={van === ids.length} ref={e => { if (e) e.indeterminate = van > 0 && van < ids.length; }}
+      onChange={e => marcar(ids, e.target.checked)} /> <span>{nombre}</span></label>;
+  };
+  const h = (v: number) => (v > 0 ? ` (${num(v)} h)` : '');
+  const nombres = [...new Set(suyas.map(o => o.nombre))], cuantas = new Set(suyas.map(o => o.partidaId)).size;
+  return (
+    <details className={s.queHace} open={abierta} onToggle={e => setAbierta(e.currentTarget.open)}>
+      <summary><span>Qué hace:</span> {suyas.length ? <b>{nombres.join(', ')}{cuantas > 1 ? ` en ${cuantas} partidas` : ` en ${suyas[0].partida}`}</b> : 'marca todo lo que hará'}</summary>
+      <div className={s.opciones}>
+        {comunes.length > 0 && <div className={s.grupo}><p>En todo el proyecto</p>{comunes.map(o => <div key={o.clave} className={s.opcion}>{casilla(o.lineas, `${o.nombre}${h(o.horas)}`)}</div>)}</div>}
+        {grupos.map(os => (
+          <div key={os[0].clave} className={s.grupo}>
+            {os.length > 1 ? casilla(os.map(o => o.clave), os[0].partida!, s.partida) : <p>{os[0].partida}</p>}
+            {os.map(o => {
+              const mia = reparto.de.get(x.id)?.get(o.clave), otros = externos.filter(y => y.id !== x.id && y.lineas?.includes(o.clave));
+              const equipo = (reparto.equipo.get(o.clave) || 0) * o.horas;
+              return (
+                <div key={o.clave} className={s.opcion}>
+                  {casilla([o.clave], `${o.nombre}${h(o.horas)}`)}
+                  {mia && <span className={s.tramo}>hace <NumeroInput className="input" min={0} decimales={2} disabled={!editable} value={mia.horas} ariaLabel={`Horas que hace de ${o.nombre}`}
+                    onChange={v => onCambiar({ horas: { ...x.horas, [o.clave]: v } })}
+                    onVacio={() => onCambiar({ horas: Object.fromEntries(Object.entries(x.horas || {}).filter(([id]) => id !== o.clave)) })} /> h</span>}
+                  {(otros.length > 0 || (mia && equipo > 0)) && <small>{[
+                    otros.length > 0 && `${mia ? 'También' : 'Lo hace'} ${otros.map(y => `${y.nombre || 'otra persona'} (${num(reparto.de.get(y.id)?.get(o.clave)?.horas || 0)} h)`).join(', ')}`,
+                    mia && equipo > 0 && `${num(equipo)} h quedan para nuestro equipo`].filter(Boolean).join('. ')}</small>}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+        <p className={s.nota}>Si dos personas marcan lo mismo, se reparte por igual. Para otra división, escribe las horas que hace cada una.</p>
+      </div>
+    </details>
+  );
+}
+
 /** «4 días de 3 h», «6 días de 5 h»… y el total. */
 function Dias({ tramos, editable, onCambiar }: { tramos: Tramo[]; editable: boolean; onCambiar: (t: Tramo[]) => void }) {
   const t = jornada(tramos);
@@ -109,7 +163,7 @@ function Dias({ tramos, editable, onCambiar }: { tramos: Tramo[]; editable: bool
       {tramos.map((x, i) => (
         <span key={i} className={s.tramo}>
           <NumeroInput className="input" min={0} decimales={1} disabled={!editable} value={x.dias} ariaLabel="Cuántos días" onChange={v => cambiar(i, { dias: v })} /> {x.dias === 1 ? 'día' : 'días'} de
-          <NumeroInput className="input" min={0} max={24} decimales={1} disabled={!editable} value={x.horas} ariaLabel="Horas de cada día" onChange={v => cambiar(i, { horas: v })} /> h
+          <NumeroInput className="input" min={0} max={24} decimales={2} disabled={!editable} value={x.horas} ariaLabel="Horas de cada día" onChange={v => cambiar(i, { horas: v })} /> h
           {editable && tramos.length > 1 && <button type="button" className={s.quitar} aria-label="Quitar estos días" onClick={() => onCambiar(tramos.filter((_, k) => k !== i))}><X size={13} /></button>}
         </span>
       ))}
