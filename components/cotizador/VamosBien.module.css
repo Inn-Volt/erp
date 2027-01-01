@@ -29,4 +29,11 @@
 .tabla th { font-size: var(--fs-xs); color: var(--muted); }
 .tabla th:first-child, .tabla td:first-child { text-align: left; white-space: normal; min-width: 130px; padding-left: 0; }
 .tabla tfoot td { font-weight: 700; border-bottom: 0; }
+.tabla.mes table { min-width: 0; }
+.tabla.mes td { vertical-align: top; white-space: normal; }
+.tabla.mes td:first-child { min-width: 0; }
+.tabla.mes small { display: block; font-size: var(--fs-xs); color: var(--muted); white-space: normal; }
+.tabla.mes .barra { margin-top: 4px; }
+.aviso { display: flex; gap: 8px; margin: 0; padding: 0.6rem 0.7rem; border-radius: 8px; background: var(--y-soft); font-size: var(--fs-sm); color: var(--text); }
+.aviso svg { flex-shrink: 0; margin-top: 1px; color: var(--y); }
 .avisos { margin: 0; padding-left: 1.1rem; font-size: var(--fs-sm); color: var(--text); display: flex; flex-direction: column; gap: 4px; }

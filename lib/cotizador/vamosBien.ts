@@ -14,7 +14,7 @@ import type { CategoriaItem } from '@/types';
 import { sinCobro, type Resultado } from './calculo';
 import { costoPersona, laHaceLaGente, opcionesManoObra, partidaDe, type CostoPersona, type ManoObraCotizada, type OpcionManoObra, type ParametrosPago } from './gente';
 import type { UtilidadesProyecto } from './margenes';
-import type { GenteProyecto, Linea, PartidaCot } from './tipos';
+import type { GenteProyecto, Linea, PartidaCot, PersonaExterna } from './tipos';
 
 export type Respuesta = 'bien' | 'justo' | 'pierde' | 'falta';
 
@@ -22,6 +22,14 @@ export interface FilaVB {
   id: string; nombre: string; venta: number;
   material: number; servicio: number; operacion: number; externa: number;
   saldo: number;
+}
+/** Lo que el saldo cubre de un mes de InnVolt: primero los gastos fijos y después los sueldos. */
+export interface CoberturaMes {
+  costo: number; gastosFijos: number; sueldos: number; cubreGastos: number; cubreSueldos: number;
+  /** % del mes. */
+  pct: number;
+  /** Lo que sobra después de pagar el mes (negativo = lo que falta). */
+  diferencia: number;
 }
 export interface LineaBaja { id: string; descripcion: string; utilidad: number; buscada: number; falta: number }
 
@@ -35,18 +43,14 @@ export interface VamosBien {
   opciones: OpcionManoObra[];
   /** Precios netos mínimos: para no perder y para dejar la utilidad buscada. */
   pisoCostos: number; pisoUtilidad: number;
-  /** Lo que el saldo cubre de un mes de InnVolt: primero los gastos fijos y después los sueldos (null = sin el equipo configurado). */
-  mes: {
-    costo: number; gastosFijos: number; sueldos: number; cubreGastos: number; cubreSueldos: number;
-    /** % del mes; con los sueldos de hoy, si son otros que los presupuestados. */
-    pct: number; costoHoy: number | null; pctHoy: number | null;
-    /** Lo que falta para pagar el mes o lo que sobra (negativo = falta). */
-    diferencia: number;
-  } | null;
+  /** Con los sueldos de hoy (null = sin anotarlos) y con los presupuestados. Todo null = sin el equipo configurado. */
+  mes: { real: CoberturaMes | null; presupuestado: CoberturaMes } | null;
   bajas: LineaBaja[];
   /** Lo que suma la operación, línea por línea. */
   operacion: { id: string; descripcion: string; partida: string; costo: number }[];
   sinCosto: string[]; sinOperacion: boolean;
+  /** Mano de obra marcada «Horas externas» sin la persona que la hace: falta restar lo que se le paga. */
+  sinPersona: { id: string; descripcion: string }[];
 }
 
 const n = (v: unknown) => Number(v) || 0;
@@ -117,6 +121,14 @@ export function vamosBien(o: {
   }
   const costoExternos = [...externos.values()].reduce((v, x) => v + x.costo, 0);
   const faltan = [...externos.values()].filter(x => x.falta).length;
+  // Lo escrito a mano no dice qué línea hace: vale para las de su partida, o todas si es de todo el proyecto.
+  const laHace = (x: PersonaExterna, m: ManoObraCotizada) => {
+    if (x.lineas?.length) return x.lineas.includes(m.linea.id);
+    const pid = partidaDe(x.partidaId, o.partidas);
+    return !pid || pid === m.partidaId;
+  };
+  const sinPersona = mo.filter(m => m.linea.recurso === 'externo' && (m.costo > 0 || m.venta > 0) && !(o.gente?.externos || []).some(x => laHace(x, m)))
+    .map(m => ({ id: m.linea.id, descripcion: m.linea.descripcion }));
   const manoObra = { cobra: suma(mo, 'venta'), costo: suma(mo, 'costo') };
   // La utilidad se busca sobre lo cotizado, o sobre los externos si cuestan más que eso.
   medir('mano_obra', 'Mano de obra', 'mano_obra', Math.max(manoObra.costo, costoExternos), manoObra.cobra);
@@ -128,19 +140,21 @@ export function vamosBien(o: {
   }
   const pisoCostos = total.venta - total.saldo;
   const m = o.modelo, paraMes = Math.max(total.saldo, 0);
-  const hoy = m && n(m.metaReal) > 0 && n(m.metaReal) !== m.metaMes ? n(m.metaReal) : null;
-  const gastosFijos = m ? Math.min(n(m.gastosFijos), m.metaMes) : 0;
-  const mes = m && m.metaMes > 0 ? {
-    costo: m.metaMes, gastosFijos, sueldos: m.metaMes - gastosFijos,
-    cubreGastos: Math.min(paraMes, gastosFijos), cubreSueldos: Math.min(Math.max(paraMes - gastosFijos, 0), m.metaMes - gastosFijos),
-    pct: (paraMes / m.metaMes) * 100, costoHoy: hoy, pctHoy: hoy ? (paraMes / hoy) * 100 : null, diferencia: paraMes - m.metaMes,
-  } : null;
+  const cobertura = (costo: number): CoberturaMes => {
+    const gastosFijos = Math.min(n(m?.gastosFijos), costo), sueldos = costo - gastosFijos;
+    return {
+      costo, gastosFijos, sueldos, cubreGastos: Math.min(paraMes, gastosFijos), cubreSueldos: Math.min(Math.max(paraMes - gastosFijos, 0), sueldos),
+      pct: (paraMes / costo) * 100, diferencia: paraMes - costo,
+    };
+  };
+  const mes = m && m.metaMes > 0 ? { real: n(m.metaReal) > 0 ? cobertura(n(m.metaReal)) : null, presupuestado: cobertura(m.metaMes) } : null;
 
   const holgura = Math.max(1, pisoUtilidad * 0.001);   // los redondeos de cada línea
   const [respuesta, motivo]: [Respuesta, string] =
     !(total.venta > 0) && !(pisoCostos > 0) ? ['falta', 'Todavía no hay nada con precio.']
     : total.saldo < -1 ? ['pierde', 'No alcanza ni para lo que se paga afuera.']
     : faltan ? ['falta', 'Hay gente externa con datos sin llenar.']
+    : sinPersona.length ? ['falta', 'Hay mano de obra marcada como externa sin agregar a la persona.']
     : sinCosto.length ? ['falta', 'Hay cosas que se cobran y no tienen costo.']
     : total.venta < pisoUtilidad - holgura ? ['justo', 'Deja saldo para InnVolt, pero menos utilidad que la buscada.']
     : ['bien', 'Deja saldo para InnVolt y la utilidad buscada.'];
@@ -149,6 +163,6 @@ export function vamosBien(o: {
     respuesta, motivo, filas: [...filas.values()].filter(f => f.venta || f.saldo), total,
     utilidadCotizada: r.internos.utilidad * k, manoObra, externos, personasExternas: (o.gente?.externos || []).reduce((v, x) => v + n(x.personas), 0),
     opciones: opcionesManoObra(mo), pisoCostos, pisoUtilidad, mes,
-    bajas: bajas.sort((a, b) => b.falta - a.falta), operacion, sinCosto, sinOperacion: mo.length > 0 && !hayOperacion,
+    bajas: bajas.sort((a, b) => b.falta - a.falta), operacion, sinCosto, sinPersona, sinOperacion: mo.length > 0 && !hayOperacion,
   };
 }

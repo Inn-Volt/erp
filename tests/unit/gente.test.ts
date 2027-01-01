@@ -1,7 +1,7 @@
 // La gente de un proyecto: externos por hora, por día o por todo, con días de distintas horas. Números inventados.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { costoPersona, opcionDe, opcionesManoObra, pagosExternos, partidaDe, textoTramos, tramosDeHoras } from '../../lib/cotizador/gente.ts';
+import { costoPersona, marcarDelEquipo, marcarExternas, opcionDe, opcionesManoObra, pagosExternos, partidaDe, textoTramos, tramosDeHoras } from '../../lib/cotizador/gente.ts';
 import { lineasDesdeCotizacion, totalLinea } from '../../lib/anteproyecto.ts';
 import type { GenteProyecto, Linea, PersonaExterna } from '../../lib/cotizador/tipos.ts';
 import { PARAMETROS_VIGENTES } from '../../lib/remuneraciones.ts';
@@ -67,6 +67,15 @@ test('Al aceptar, cada externo reemplaza a la mano de obra que hace y lo demás 
   });
   assert.deepEqual(filas.map(f => [f.clave, f.personas, f.recibe, f.registrado, f.pagado, f.porPagar]), [['ay', 2, 840000, 100000, 50000, 50000]]);
   assert.match(filas[0].detalle, /Boleta de honorarios · \$42\.000 por día · 4 días de 3 h y 6 días de 5 h/);
+});
+
+test('Lo que hace un externo pasa a «Horas externas» en su línea, y se puede devolver al equipo', () => {
+  const l = (id: string, categoria: string, unidad = 'HH') => ({ id, categoria, unidad, recurso: 'propio' }) as Linea;
+  const ls = [l('a', 'mano_obra'), l('b', 'mano_obra', 'día'), l('s', 'servicio')];
+  const m = marcarExternas(ls, { externos: [persona({ lineas: ['b', 's'] }), persona({ id: 'z', lineas: null })] });
+  assert.deepEqual(m.map(x => x.recurso), ['propio', 'externo', 'propio']);
+  assert.deepEqual(marcarExternas(m, null), m);
+  assert.deepEqual(marcarDelEquipo(m, ['b']).map(x => [x.recurso, x.horasPorUnidad]), [['propio', undefined], ['propio', 8], ['propio', undefined]]);
 });
 
 test('Elegir la mano de obra: por partida, o junta si se repite en varias', () => {

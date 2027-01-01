@@ -46,15 +46,24 @@ test('El saldo: venta menos lo que se paga afuera; la mano de obra propia no se 
   assert.equal(e.filas.find(f => f.id === 'p1')!.externa, 100000);
 });
 
-test('Cuánto cubre del mes: primero los gastos fijos, después los sueldos', () => {
-  const poco = analizar(cot(100000)).mes!;
-  assert.deepEqual([Math.round(poco.pct * 10) / 10, poco.cubreGastos, poco.cubreSueldos, poco.sueldos, poco.diferencia, Math.round(poco.pctHoy! * 10) / 10], [16.7, 400000, 0, 1800000, -2000000, 22.2]);
-  const mas = analizar([linea('mo', { categoria: 'mano_obra', costo: 1, precio: 1500000 })]).mes!;
-  assert.deepEqual([mas.cubreGastos, mas.cubreSueldos, mas.diferencia], [600000, 900000, -900000]);
-  const todo = analizar([linea('mo', { categoria: 'mano_obra', costo: 1, precio: 3000000 })]).mes!;
-  assert.deepEqual([todo.cubreSueldos, todo.diferencia, todo.pct], [1800000, 600000, 125]);
-  assert.equal(analizar([linea('cable', { costo: 9, precio: 1 })]).mes!.pct, 0);
+test('Cuánto cubre del mes, con los sueldos reales y los presupuestados: primero los gastos fijos', () => {
+  const ver = (ls: Linea[]) => { const m = analizar(ls).mes!; return [m.real!, m.presupuestado].map(c => [Math.round(c.pct * 10) / 10, c.cubreGastos, c.cubreSueldos, c.sueldos, c.diferencia]); };
+  const mo = (precio: number) => [linea('mo', { categoria: 'mano_obra', costo: 1, precio })];
+  assert.deepEqual(ver(cot(100000)), [[22.2, 400000, 0, 1200000, -1400000], [16.7, 400000, 0, 1800000, -2000000]]);
+  assert.deepEqual(ver(mo(2100000)), [[116.7, 600000, 1200000, 1200000, 300000], [87.5, 600000, 1500000, 1800000, -300000]]);
+  assert.equal(analizar([linea('cable', { costo: 9, precio: 1 })]).mes!.presupuestado.pct, 0);
+  assert.equal(analizar(cot(100000), { modelo: { ...MODELO, metaReal: 0 } }).mes!.real, null);
   assert.equal(analizar(cot(100000), { modelo: null }).mes, null);
+});
+
+test('Avisa si hay horas externas sin la persona que las hace', () => {
+  const ls = cot(100000).map(l => (l.id === 'equipo' ? { ...l, recurso: 'externo' as const } : l));
+  const ver = (externos?: PersonaExterna[], lineas = ls) => { const v = analizar(lineas, { externos }); return [v.respuesta, v.sinPersona.map(x => x.id)]; };
+  assert.deepEqual(ver(), ['falta', ['equipo']]);
+  assert.deepEqual(ver([externo({ lineas: ['otra'] })]), ['falta', ['equipo']]);
+  assert.deepEqual(ver([externo({ partidaId: 'p2' })]), ['falta', ['equipo']]);
+  for (const x of [{ lineas: ['equipo'] }, { partidaId: 'p1' }, {}]) assert.deepEqual(ver([externo(x)]), ['bien', []]);
+  assert.deepEqual(ver(undefined, cot(100000)), ['bien', []]);
 });
 
 test('Con datos incompletos no dice que va bien', () => {

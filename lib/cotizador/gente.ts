@@ -100,6 +100,15 @@ export function opcionesManoObra(mo: ManoObraCotizada[]): OpcionManoObra[] {
 }
 export const opcionDe = (x: PersonaExterna, opciones: OpcionManoObra[]) => (x.lineas?.length ? opciones.find(o => o.clave === claveDe(x.lineas!)) : undefined);
 
+/** La mano de obra que hace alguien de afuera pasa a «Horas externas» en su línea. Un servicio no: ahí significaría comprarlo. */
+export function marcarExternas(lineas: Linea[], gente: GenteProyecto | null | undefined): Linea[] {
+  const suyas = new Set((gente?.externos || []).flatMap(x => x.lineas || []));
+  return lineas.map(l => (suyas.has(l.id) && l.categoria === 'mano_obra' && l.recurso !== 'externo' ? { ...l, recurso: 'externo' as const } : l));
+}
+/** Y de vuelta: la hace nuestro equipo. */
+export const marcarDelEquipo = (lineas: Linea[], ids: string[]): Linea[] =>
+  lineas.map(l => (ids.includes(l.id) ? { ...l, recurso: 'propio' as const, horasPorUnidad: l.horasPorUnidad ?? horasDeUnidad(l.unidad) } : l));
+
 /** Las horas cotizadas en días de 8: 28 h = 3 días de 8 h y 1 de 4 h. */
 export function tramosDeHoras(horas: number): Tramo[] {
   const h = n(horas), enteros = Math.floor(h / JORNADA_HORAS + 1e-9), resto = Math.round((h - enteros * JORNADA_HORAS) * 100) / 100;

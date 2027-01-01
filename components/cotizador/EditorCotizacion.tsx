@@ -32,6 +32,7 @@ import GenteDelProyecto from './GenteDelProyecto';
 import VamosBien from './VamosBien';
 import CotizacionRapida from './CotizacionRapida';
 import { marcarPropias, rentabilidad } from '@/lib/cotizador/rentabilidad';
+import { marcarDelEquipo, marcarExternas } from '@/lib/cotizador/gente';
 import { vamosBien } from '@/lib/cotizador/vamosBien';
 import { useCostosCotizar } from '@/hooks/useCostosCotizar';
 import { useParametrosPago } from '@/hooks/useParametrosPago';
@@ -1678,9 +1679,9 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {modal === 'levantamiento' && d.agendamiento_id && <DesdeLevantamiento agendaId={d.agendamiento_id} catalogo={catalogo} onInsertar={insertarLevantamiento} onClose={() => setModal(null)} />}
       {modal === 'planilla' && <ImportarPlanilla moneda={d.moneda} previsualizar={previsualizarIA} onInsertar={insertarPlanilla} onClose={() => setModal(null)} />}
       {modal === 'vamos' && analisis && (
-        <VamosBien a={analisis} onCerrar={() => setModal(null)}>
+        <VamosBien a={analisis} onCerrar={() => setModal(null)} onDelEquipo={editable ? ids => setItems(items => marcarDelEquipo(items, ids)) : null}>
           <GenteDelProyecto gente={d.gente} costos={analisis.externos} opciones={analisis.opciones} partidas={d.partidas}
-            editable={editable} seGuarda={fase47} onCambiar={gente => set({ gente })} />
+            editable={editable} seGuarda={fase47} onCambiar={gente => setD(x => ({ ...x, gente, items: marcarExternas(x.items, gente) }))} />
         </VamosBien>
       )}
       {modal === 'rapida' && (

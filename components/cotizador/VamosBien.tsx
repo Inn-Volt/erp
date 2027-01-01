@@ -9,7 +9,7 @@
 
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, CircleAlert, CircleHelp } from 'lucide-react';
-import type { Respuesta, VamosBien as Analisis } from '@/lib/cotizador/vamosBien';
+import type { CoberturaMes, Respuesta, VamosBien as Analisis } from '@/lib/cotizador/vamosBien';
 import { formatCLP } from '@/utils';
 import { Modal } from './ui';
 import s from './VamosBien.module.css';
@@ -20,19 +20,14 @@ const TITULO: Record<Respuesta, string> = { bien: 'Vas bien', justo: 'Vas justo'
 const ICONO = { bien: CheckCircle2, justo: CircleAlert, pierde: AlertTriangle, falta: CircleHelp };
 const tono = (v: number) => (v < -0.5 ? s.malo : undefined);
 
-export default function VamosBien({ a, onCerrar, children }: {
-  a: Analisis; onCerrar: () => void; children: React.ReactNode;
+export default function VamosBien({ a, onCerrar, onDelEquipo, children }: {
+  a: Analisis; onCerrar: () => void;
+  /** Marca esas líneas como hechas por el equipo (null = no se puede editar). */
+  onDelEquipo: ((ids: string[]) => void) | null; children: React.ReactNode;
 }) {
   const Icono = ICONO[a.respuesta];
   const t = a.total;
-  // Lo que se puede bajar el precio (o lo que falta) hasta cada piso.
-  const piso = (nombre: string, minimo: number) => {
-    const d = t.venta - minimo;
-    return (
-      <div className={s.fila} key={nombre}><span>{nombre}<small>precio mínimo {formatCLP(minimo)}</small></span>
-        <b className={d < -1 ? s.malo : undefined}>{d < -1 ? `faltan ${formatCLP(-d)}` : d <= 1 ? 'nada' : `${formatCLP(d)}${t.venta > 0 ? ` (${pct((d / t.venta) * 100)})` : ''}`}</b></div>
-    );
-  };
+  const rebaja = t.venta - a.pisoUtilidad;
   return (
     <Modal titulo="¿Vamos bien? (interno, no sale en el PDF)" ancho={860} onCerrar={onCerrar}>
       <div className={`${s.respuesta} ${s[a.respuesta]}`} role="status">
@@ -41,6 +36,9 @@ export default function VamosBien({ a, onCerrar, children }: {
 
       <section className={s.seccion}>
         <h3>Gente externa</h3>
+        {a.sinPersona.length > 0 && <p className={s.aviso}><CircleAlert size={16} aria-hidden /><span>
+          Dice «Horas externas» en {a.sinPersona.slice(0, 4).map(x => x.descripcion || 'una línea sin nombre').join(', ')}{a.sinPersona.length > 4 ? ` y ${a.sinPersona.length - 4} más` : ''}, pero falta agregar a quien lo hace y cuánto se le paga. Sin eso, el saldo sale más alto de lo real.
+          {onDelEquipo && <> <button type="button" className="btn btn-ghost btn-xs" onClick={() => onDelEquipo(a.sinPersona.map(x => x.id))}>Lo hace nuestro equipo</button></>}</span></p>}
         {children}
       </section>
 
@@ -65,21 +63,21 @@ export default function VamosBien({ a, onCerrar, children }: {
       <section className={s.seccion}>
         <h3>Cuánto cubre de los gastos de InnVolt</h3>
         {a.mes ? <>
-          <div className={s.fila}><span>Un mes de InnVolt cuesta</span><span>{formatCLP(a.mes.costo)}</span></div>
-          <div className={s.fila}><span>El saldo cubre</span><b className={a.mes.pct > 0 ? s.bueno : s.malo}>{pct(a.mes.pct)} del mes</b></div>
-          <div className={s.barra} aria-hidden><span style={{ width: `${Math.min(a.mes.pct, 100)}%` }} /></div>
-          {a.mes.gastosFijos > 0 && <div className={s.fila}><span>Gastos fijos<small>{formatCLP(a.mes.cubreGastos)} de {formatCLP(a.mes.gastosFijos)}</small></span><span>{pct((a.mes.cubreGastos / a.mes.gastosFijos) * 100)}</span></div>}
-          {a.mes.sueldos > 0 && <div className={s.fila}><span>Sueldos, con lo que queda después<small>{formatCLP(a.mes.cubreSueldos)} de {formatCLP(a.mes.sueldos)}</small></span><span>{pct((a.mes.cubreSueldos / a.mes.sueldos) * 100)}</span></div>}
-          <div className={`${s.fila} ${s.suma}`}><span>{a.mes.diferencia < 0 ? 'Falta para pagar el mes' : 'Sobra después de pagar el mes'}</span><span>{formatCLP(Math.abs(a.mes.diferencia))}</span></div>
-          {a.mes.costoHoy !== null && a.mes.pctHoy !== null && <p className={s.nota}>Con los sueldos de hoy el mes cuesta {formatCLP(a.mes.costoHoy)}, y el saldo cubre {pct(a.mes.pctHoy)}.</p>}
+          <Cobertura real={a.mes.real} presupuestado={a.mes.presupuestado} />
+          {!a.mes.real && <p className={s.nota}>Para verlo también con los sueldos de hoy, anótalos en <Link href="/equipo">Mano de obra y costos</Link>.</p>}
         </> : <p className={s.nota}>Para saberlo, agrega a las personas, sus sueldos y los gastos fijos en <Link href="/equipo">Mano de obra y costos</Link>.</p>}
       </section>
 
       {a.respuesta !== 'falta' && (
         <section className={s.seccion}>
-          <h3>Cuánto puedes bajar el precio (neto)</h3>
-          {piso('Y dejar la utilidad buscada', a.pisoUtilidad)}
-          {piso('Antes de perder plata', a.pisoCostos)}
+          <h3>Si el cliente pide rebaja</h3>
+          <div className={s.fila}><span>Hoy cobras (neto, sin IVA)</span><span>{formatCLP(t.venta)}</span></div>
+          <div className={s.fila}><span>Lo mínimo para ganar lo que buscas
+            <small>{rebaja < -1 ? `Hoy te faltan ${formatCLP(-rebaja)} para llegar.` : rebaja <= 1 ? 'Estás justo ahí: no conviene rebajar.' : `Puedes rebajar hasta ${formatCLP(rebaja)} (${pct((rebaja / t.venta) * 100)}).`}</small></span>
+            <b className={rebaja < -1 ? s.malo : undefined}>{formatCLP(a.pisoUtilidad)}</b></div>
+          <div className={s.fila}><span>Solo para pagar lo de afuera
+            <small>Con este precio no queda nada para los sueldos ni los gastos de InnVolt. Bajo esto, pones plata de tu bolsillo.</small></span>
+            <span>{formatCLP(a.pisoCostos)}</span></div>
         </section>
       )}
 
@@ -108,6 +106,27 @@ export default function VamosBien({ a, onCerrar, children }: {
         </section>
       )}
     </Modal>
+  );
+}
+
+/** El saldo contra un mes de InnVolt, con los sueldos reales y con los presupuestados (como en «Mano de obra y costos»). */
+function Cobertura({ real, presupuestado }: { real: CoberturaMes | null; presupuestado: CoberturaMes }) {
+  const cols = [...(real ? [{ nombre: 'Real', c: real }] : []), { nombre: 'Presupuestado', c: presupuestado }];
+  const fila = (nombre: string, valor: (c: CoberturaMes) => React.ReactNode) => <tr><td>{nombre}</td>{cols.map(x => <td key={x.nombre}>{valor(x.c)}</td>)}</tr>;
+  const parte = (cubre: number, de: number) => (de > 0 ? <>{pct((cubre / de) * 100)}<small>{formatCLP(cubre)} de {formatCLP(de)}</small></> : '—');
+  return (
+    <div className={`${s.tabla} ${s.mes}`}>
+      <table>
+        <thead><tr><th aria-label="Concepto" />{cols.map(x => <th key={x.nombre}>{x.nombre}</th>)}</tr></thead>
+        <tbody>
+          {fila('Un mes de InnVolt cuesta', c => formatCLP(c.costo))}
+          {fila('El saldo cubre', c => <><b className={c.pct > 0 ? s.bueno : s.malo}>{pct(c.pct)}</b><div className={s.barra} aria-hidden><span style={{ width: `${Math.min(c.pct, 100)}%` }} /></div></>)}
+          {fila('Gastos fijos', c => parte(c.cubreGastos, c.gastosFijos))}
+          {fila('Sueldos, con lo que queda después', c => parte(c.cubreSueldos, c.sueldos))}
+        </tbody>
+        <tfoot>{fila('Después de pagar el mes', c => <span className={c.diferencia < 0 ? s.malo : s.bueno}>{c.diferencia < 0 ? 'faltan' : 'sobran'} {formatCLP(Math.abs(c.diferencia))}</span>)}</tfoot>
+      </table>
+    </div>
   );
 }
 
