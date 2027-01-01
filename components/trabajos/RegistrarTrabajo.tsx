@@ -66,13 +66,16 @@ export default function RegistrarTrabajo({ cotId, clase, lineas, partidas, equip
       honorarios: l?.honorarios ?? f?.honorarios ?? false, pagado: false, documento: '',
     };
   };
+  /** Lo acordado con la gente externa de la línea: una fila por persona, con su pago por día. */
+  const filasDeLinea = (l: LineaEntrada | undefined): Fila[] =>
+    Array.from({ length: l?.modalidad === 'externo' && !l.trabajador_id ? Math.max(Math.round(l.personas || 1), 1) : 1 }, () => desdeLinea(l));
 
   const [fecha, setFecha] = useState(registro?.fecha || fechaLocal());
   const [lineaId, setLineaId] = useState<string>(() => registro ? registro.presupuesto_linea_id || '' : base?.[0]?.presupuesto_linea_id || (lineas.length === 1 ? lineas[0].id! : ''));
   const [partida, setPartida] = useState<string>(registro?.partida_id || base?.[0]?.partida_id || '');
   const [filas, setFilas] = useState<Fila[]>(() => registro ? [desdeRegistro(registro, true)]
     : base?.length ? base.map(r => desdeRegistro(r, false))
-    : [desdeLinea(lineas.find(l => l.id === (lineas.length === 1 ? lineas[0].id : '')))]);
+    : filasDeLinea(lineas.length === 1 ? lineas[0] : undefined));
   const [guardando, setGuardando] = useState(false);
   const linea = lineas.find(l => l.id === lineaId);
 
@@ -94,8 +97,8 @@ export default function RegistrarTrabajo({ cotId, clase, lineas, partidas, equip
       const vacias = filas.filter(f => !f.trabajador_id && !f.nombre.trim());
       setFilas(x => [...x.filter(f => !vacias.includes(f)), desdeLinea(l)]);
     } else if (l?.modalidad === 'externo' && l.valor_liquido) {
-      // Lo acordado en la cotización: el pago por día y si da boleta (sin pisar lo ya escrito).
-      setFilas(x => x.map(f => (f.trabajador_id || f.valor > 0 ? f : { ...desdeLinea(l), clave: f.clave, nombre: f.nombre, cantidad: f.cantidad })));
+      // Sin pisar a quien ya se escribió.
+      setFilas(x => (x.some(f => f.trabajador_id || f.nombre.trim()) ? x : filasDeLinea(l)));
     }
   };
 

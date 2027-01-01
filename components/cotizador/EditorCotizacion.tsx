@@ -28,6 +28,7 @@ import { aplicarUtilidadDelProyecto, conUtilidadDelProyecto, TIPOS_TRABAJO, util
 import UtilidadProyecto from './UtilidadProyecto';
 import CuadroInterno from './CuadroInterno';
 import PanelRentabilidad from './PanelRentabilidad';
+import GenteDelProyecto from './GenteDelProyecto';
 import VamosBien from './VamosBien';
 import CotizacionRapida from './CotizacionRapida';
 import { marcarPropias, rentabilidad } from '@/lib/cotizador/rentabilidad';
@@ -178,6 +179,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const medirResumen = useAltoLibre(resumenAlLado);
   // Fase 27: tipo de trabajo y utilidad del proyecto (propuesta: la del último trabajo con el cliente).
   const fase27 = useFase(27);
+  const fase47 = useFase(47);
   const [origenUtilidad, setOrigenUtilidad] = useState<string | null>(null);
   // Fase 27b: «Nueva rápida» desde el historial abre la cotización rápida una vez.
   const rapidaAbierta = useRef(false);
@@ -801,6 +803,7 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       ...(ajustes && 'plan_cobro' in ajustes ? { plan_cobro: x.plan_cobro ?? ajustes.plan_cobro ?? null } : {}),
       // Fase 27: la utilidad del proyecto queda guardada en la cotización (no cambia si después cambian los Ajustes).
       ...(fase27 ? { utilidades: x.utilidades ?? utilidadesDelProyecto(null, ajustes?.utilidad_por_tipo), tipo_trabajo: x.tipo_trabajo || null } : {}),
+      ...(fase47 ? { gente: x.gente || null } : {}),
       ...(proyectos.length || x.proyecto_id ? { proyecto_id: x.proyecto_id || null } : {}),
     };
   };
@@ -968,12 +971,12 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
   const reparto = useMemo(() => rent && repartoTrabajo({ contribucion: rent.contribucion, horas: rent.horasDe, modelo: modeloCostos, detalle: detalleCostos }),
     [rent, modeloCostos, detalleCostos]);
 
-  // ── «¿Vamos bien?»: el análisis de la cotización abierta (no guarda nada) ──
+  // ── «¿Vamos bien?»: el análisis de la cotización abierta, con la gente que hará el trabajo ──
   const analisis = useMemo(() => (modal === 'vamos' && puedeCostos ? vamosBien({
-    resultado: calc, lineas: d.items, partidas: d.partidas, utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), modelo: modeloCostos, valorHora, pagos,
-    valorHoraReal: new Map((detalleCostos?.porPersona || []).flatMap(p => (p.horaReal ? [[p.id, p.horaReal] as const] : []))),
+    resultado: calc, lineas: d.items, partidas: d.partidas, utilidades: utilidadesDelProyecto(d.utilidades, ajustes?.utilidad_por_tipo), modelo: modeloCostos,
+    gente: d.gente, pagos,
     aPesos: d.moneda === 'UF' ? Number(d.valor_uf) || 1 : 1,
-  }) : null), [modal, puedeCostos, calc, d.items, d.partidas, d.utilidades, d.moneda, d.valor_uf, ajustes?.utilidad_por_tipo, modeloCostos, valorHora, detalleCostos, pagos]);
+  }) : null), [modal, puedeCostos, calc, d.items, d.partidas, d.utilidades, d.moneda, d.valor_uf, ajustes?.utilidad_por_tipo, modeloCostos, d.gente, pagos]);
   const abrirVamosBien = () => {
     if (d.moneda === 'UF' && !(Number(d.valor_uf) > 0)) { warning('Está en UF: escribe el valor de la UF para analizarla.'); return; }
     setModal('vamos');
@@ -1675,7 +1678,10 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
       {modal === 'levantamiento' && d.agendamiento_id && <DesdeLevantamiento agendaId={d.agendamiento_id} catalogo={catalogo} onInsertar={insertarLevantamiento} onClose={() => setModal(null)} />}
       {modal === 'planilla' && <ImportarPlanilla moneda={d.moneda} previsualizar={previsualizarIA} onInsertar={insertarPlanilla} onClose={() => setModal(null)} />}
       {modal === 'vamos' && analisis && (
-        <VamosBien a={analisis} onCerrar={() => setModal(null)} />
+        <VamosBien a={analisis} onCerrar={() => setModal(null)}>
+          <GenteDelProyecto gente={d.gente} costos={analisis.gente.externos} partidas={d.partidas} valorHora={modeloCostos?.tarifaEquilibrio ?? null}
+            editable={editable} seGuarda={fase47} onCambiar={gente => set({ gente })} />
+        </VamosBien>
       )}
       {modal === 'rapida' && (
         <CotizacionRapida catalogo={catalogo} moneda={d.moneda} valorUf={d.valor_uf} utilidades={utilProyecto} costos={costos}

@@ -13,8 +13,8 @@
  */
 
 import { calcular } from '@/lib/cotizador/calculo';
-import { acuerdoDe, type ParametrosPago } from '@/lib/cotizador/pagoExterno';
-import { pesos } from '@/lib/pesos';
+import { costoPersona, hayGente, jornada, laHaceLaGente, LINEA_EQUIPO, partidaDe, textoAcuerdo, textoTramos, type ParametrosPago } from '@/lib/cotizador/gente';
+import type { GenteProyecto, PartidaCot } from '@/lib/cotizador/tipos';
 import type { CotizacionCP, ModalidadPago, PresupuestoEjecucion, TipoCosto } from '@/lib/controlProyecto';
 
 export interface LineaPresupuesto {
@@ -63,36 +63,49 @@ export function enSuUnidad<L extends Pick<LineaPresupuesto, 'tipo' | 'unidad' | 
   return { ...l, unidad: aDias ? 'día' : 'hr', cantidad, costo_unitario: r4(cantidad > 0 ? totalLinea(l) / cantidad : unitario) };
 }
 
-/**
- * `pagos`: con ellos, la mano de obra de un externo lleva lo acordado (boleta, contrato por día o factura) y
- * queda en los días que se le pagan. En un contrato el valor del día es lo que cuesta; lo que recibe va en la nota.
- */
+/** Los campos de pago vacíos: al insertar juntas líneas distintas, el que falte en una quedaría nulo. */
+const SIN_PAGO = { nota: null, personas: 1, modalidad: null, honorarios: false, valor_liquido: null };
+
+/** La gente agregada en «¿Vamos bien?», en días: una línea por cada externo (con lo que recibe por día) y una del equipo. */
+function lineasDeGente(g: GenteProyecto, partidas: PartidaCot[], pagos: ParametrosPago, orden: number): LineaPresupuesto[] {
+  const externos = g.externos.map((x, i): LineaPresupuesto => {
+    const c = costoPersona(x, pagos), personas = n(x.personas) || 1;
+    const cantidad = r3((c.dias || 1) * personas);
+    return {
+      partida_id: partidaDe(x.partidaId, partidas), tipo: 'mano_obra', descripcion: x.nombre.trim() || 'Externo', unidad: 'día',
+      cantidad, costo_unitario: r4(c.costo / cantidad), linea_id: x.id, trabajador_id: null, orden: orden + i,
+      nota: textoAcuerdo(x), personas, modalidad: 'externo', honorarios: x.forma === 'honorarios',
+      // Con contrato, el valor del día es lo que cuesta: lo que recibe va en la nota.
+      valor_liquido: Math.round((x.forma === 'contrato' ? c.costo : c.recibe) / cantidad),
+    };
+  });
+  const e = g.equipo, j = e ? jornada(e.tramos) : null;
+  if (!e || !j || !(j.horas > 0) || !(n(e.personas) > 0)) return externos;
+  return [...externos, {
+    ...SIN_PAGO, partida_id: partidaDe(null, partidas), tipo: 'mano_obra', descripcion: 'Nuestro equipo', unidad: 'día', cantidad: r3(j.dias * n(e.personas)),
+    costo_unitario: r4((j.horas * n(e.valorHora)) / j.dias), linea_id: LINEA_EQUIPO, trabajador_id: null, orden: orden + externos.length,
+    nota: textoTramos(e.tramos), personas: n(e.personas),
+  }];
+}
+
+/** Con gente agregada (y `pagos` para calcularla), ella reemplaza a la mano de obra de la cotización. */
 export function lineasDesdeCotizacion(cot: CotizacionCP, pagos?: ParametrosPago): LineaPresupuesto[] {
   const moneda = cot.moneda === 'UF' ? 'UF' : 'CLP';
   const uf = moneda === 'UF' ? n(cot.valor_uf) : 1;
   const r = calcular(cot.items || [], cot.partidas || [], moneda, cot.valor_uf);
-  const partidas = new Set((cot.partidas || []).map(p => p.id));
-  return (cot.items || []).filter(l => (l.descripcion || '').trim()).map((l, i) => {
+  const partidas = new Map((cot.partidas || []).map(p => [p.id, p]));
+  const gente = pagos && hayGente(cot.gente) ? cot.gente : null;
+  const cotizadas = (cot.items || []).filter(l => (l.descripcion || '').trim() && !(gente && laHaceLaGente(l, partidas.get(l.partidaId || '')))).map((l, i) => {
     const costo = (r.lineas.get(l.id)?.costoConImprevistos || 0) * uf;
     const cantidad = n(l.cantidad);
-    const linea: LineaPresupuesto = enSuUnidad({
-      partida_id: l.partidaId && partidas.has(l.partidaId) ? l.partidaId : null,
+    return enSuUnidad<LineaPresupuesto>({
+      ...SIN_PAGO, partida_id: l.partidaId && partidas.has(l.partidaId) ? l.partidaId : null,
       tipo: tipoDe(l.categoria), descripcion: l.descripcion.trim(), unidad: l.unidad || null,
       cantidad, costo_unitario: cantidad > 0 ? r4(costo / cantidad) : r4(costo),
       linea_id: l.id, trabajador_id: null, orden: i,
-      // Todas con los mismos campos: al insertarlas juntas, el que falte en una quedaría nulo.
-      nota: null, personas: 1, modalidad: null, honorarios: false, valor_liquido: null,
     });
-    const a = pagos && (linea.tipo === 'mano_obra' || linea.tipo === 'servicio') ? acuerdoDe(l, costo, pagos) : null;
-    if (!a) return linea;
-    const enUnidad = linea.tipo === 'mano_obra' ? { unidad: 'día', cantidad: a.dias, costo_unitario: r4(costo / a.dias) } : {};
-    const cuantos = linea.tipo === 'mano_obra' ? a.dias : linea.cantidad;
-    return {
-      ...linea, ...enUnidad, modalidad: 'externo', honorarios: a.forma === 'honorarios',
-      valor_liquido: cuantos > 0 ? Math.round((a.forma === 'contrato' ? costo : a.recibe) / cuantos) : null,
-      nota: a.forma === 'contrato' ? `Contrato por día: recibe ${pesos(a.porDia)} líquidos por día` : null,
-    };
   });
+  return gente ? [...cotizadas, ...lineasDeGente(gente, cot.partidas || [], pagos!, cotizadas.length)] : cotizadas;
 }
 
 export interface ResumenPresupuesto {

@@ -1,0 +1,17 @@
+/* Quién hará el trabajo, en «¿Vamos bien?». */
+.lista { display: flex; flex-direction: column; gap: 10px; }
+.persona { display: flex; flex-direction: column; gap: 10px; padding: 0.8rem; border: 1px solid var(--border2); border-radius: 10px; }
+.campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 8px; }
+.campos label { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: var(--fs-xs); color: var(--muted); }
+.ancho { grid-column: span 2; }
+.dias { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tramo { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
+.tramo > :not(button) { width: 62px !important; flex-shrink: 0; }
+.quitar { display: inline-flex; padding: 4px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.pie { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--text); }
+.pie p { margin: 0; font-size: var(--fs-sm); }
+.nota { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.falta { color: var(--y); }
+.aviso { margin: 0; font-size: var(--fs-sm); color: var(--danger); }
+.agregar { align-self: flex-start; }
+@media (max-width: 480px) { .campos { grid-template-columns: 1fr 1fr; } }

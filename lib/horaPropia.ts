@@ -14,7 +14,8 @@
  */
 
 import type { Movimiento, TipoCosto } from '@/lib/controlProyecto';
-import type { Linea } from '@/lib/cotizador/tipos';
+import { hayGente, horasEquipo } from '@/lib/cotizador/gente';
+import type { GenteProyecto, Linea } from '@/lib/cotizador/tipos';
 import { HORAS_JORNADA } from '@/lib/anteproyecto';
 
 const n = (v: unknown) => Number(v) || 0;
@@ -34,9 +35,9 @@ export interface HoraPropia {
   horasDe: { id: string | null; horas: number }[];
 }
 
-/** Horas propias cotizadas: cantidad × horas por unidad de las líneas propias. */
-export const horasPropiasCotizadas = (items: Linea[] | null | undefined) =>
-  (items || []).filter(l => l.recurso === 'propio').reduce((s, l) => s + n(l.cantidad) * n(l.horasPorUnidad), 0);
+/** Horas propias cotizadas: las del equipo agregado en «¿Vamos bien?» o, sin gente, cantidad × horas por unidad de las líneas propias. */
+export const horasPropiasCotizadas = (items: Linea[] | null | undefined, gente?: GenteProyecto | null) =>
+  hayGente(gente) ? horasEquipo(gente.equipo) : (items || []).filter(l => l.recurso === 'propio').reduce((s, l) => s + n(l.cantidad) * n(l.horasPorUnidad), 0);
 
 export function valorHoraPropia(o: {
   venta: number; movimientos: Movimiento[];
@@ -44,7 +45,7 @@ export function valorHoraPropia(o: {
   propios: Map<string, { horasDia: number }>;
   /** Usuarios de las personas con contrato (para las horas de antes). */
   usuariosPropios?: Set<string>;
-  items?: Linea[] | null;
+  items?: Linea[] | null; gente?: GenteProyecto | null;
 }): HoraPropia {
   let horas = 0, pagadoPropios = 0, externos = 0;
   const porPersona = new Map<string | null, number>();
@@ -63,7 +64,7 @@ export function valorHoraPropia(o: {
   }
   const contribucion = Math.round(n(o.venta) - externos);
   return {
-    horas: Math.round(horas * 100) / 100, horasCotizadas: Math.round(horasPropiasCotizadas(o.items) * 100) / 100,
+    horas: Math.round(horas * 100) / 100, horasCotizadas: Math.round(horasPropiasCotizadas(o.items, o.gente) * 100) / 100,
     pagadoPropios: Math.round(pagadoPropios), externos: Math.round(externos), contribucion,
     valor: horas > 0 ? Math.round(contribucion / horas) : null,
     horasDe: [...porPersona].map(([id, h]) => ({ id, horas: h })),

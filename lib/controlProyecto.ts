@@ -25,7 +25,7 @@
  */
 
 import { calcular } from '@/lib/cotizador/calculo';
-import type { HitoCobro, Linea, Moneda, PartidaCot } from '@/lib/cotizador/tipos';
+import type { GenteProyecto, HitoCobro, Linea, Moneda, PartidaCot } from '@/lib/cotizador/tipos';
 import { hitoActivo, montosHitos, redondearPct as redondear, type ValoresMoneda } from '@/lib/cotizador/planCobro';
 import type { CategoriaItem } from '@/types';
 
@@ -251,6 +251,8 @@ export interface Presupuesto {
 
 export interface CotizacionCP {
   items: Linea[]; partidas: PartidaCot[]; moneda?: Moneda | null; valor_uf?: number | null;
+  /** Fase 47: quién hará el trabajo. */
+  gente?: GenteProyecto | null;
 }
 
 /** Reparte `total` (entero) en proporción a `pesos`: cada parte entera y la suma exacta (resto mayor). */

@@ -20,7 +20,7 @@ const CAMPOS = {
   titulo: 'titulo', cliente_id: 'cliente', sucursal_id: 'cliente', contacto_id: 'cliente', vendedor_id: 'cliente', empresa_id: 'cliente',
   proyecto_id: 'cliente', incluir_fotos: 'cliente', plantilla_id: 'plantilla', plantilla_version: 'plantilla', moneda: 'cotizacion',
   valor_uf: 'cotizacion', fecha_valor_uf: 'cotizacion', que_ve_cliente: 'cotizacion', valida_hasta: 'cotizacion', valida_hasta_a_mano: 'cotizacion',
-  plan_cobro: 'cotizacion', utilidades: 'cotizacion', tipo_trabajo: 'cotizacion', titulo_valorizacion: 'valorizacion',
+  plan_cobro: 'cotizacion', utilidades: 'cotizacion', tipo_trabajo: 'cotizacion', gente: 'cotizacion', titulo_valorizacion: 'valorizacion',
   descripcion_general: 'descripcion', aclaraciones: 'aclaraciones',
 } as const satisfies Partial<Record<keyof CotizacionDoc, string>>;
 type Campo = keyof typeof CAMPOS;

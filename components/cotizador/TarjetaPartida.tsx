@@ -13,7 +13,6 @@ import { textoPlano } from '@/lib/textoFormato';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, CircleDollarSign, Clock, Copy, CornerDownRight, HardHat, Layers, Plus, Trash2 } from 'lucide-react';
 import BuscadorCatalogo from './BuscadorCatalogo';
-import PagoExterno from './PagoExterno';
 import { MenuAcciones, opcionMenu, campoChico } from './ui';
 import type { ArticuloCatalogo, CargoPorcentaje, Linea, Moneda, PartidaCot, QueVe, TipoPartida } from '@/lib/cotizador/tipos';
 import { gananciaParaUtilidad } from '@/lib/cotizador/margenes';
@@ -22,7 +21,6 @@ import { CATEGORIA_COLORS, CATEGORIA_LABELS } from '@/types';
 import {
   agrupar, cantidadLegible, factorIva, filasDelCliente, formatMonto, porcentaje, q, qp, sinCobro, valorDeLinea, type Resultado,
 } from '@/lib/cotizador/calculo';
-import { horasDeUnidad } from '@/lib/cotizador/rentabilidad';
 import type { RecetaCompleta } from '@/lib/cotizador/recetas';
 import tp from './TarjetaPartida.module.css';
 
@@ -386,7 +384,7 @@ export default function TarjetaPartida(props: {
                 return (
                   <div key={g.cabeza.id} style={{ borderBottom: '1px solid var(--border2)' }}>
                     {visibles.map(l => (
-                      <FilaLinea key={l.id} l={l} esLigada={l !== g.cabeza} calc={calc} moneda={moneda} valorUf={valorUf}
+                      <FilaLinea key={l.id} l={l} esLigada={l !== g.cabeza} calc={calc} moneda={moneda}
                         fila={l === g.cabeza ? filas.get(l.id) : undefined} ligadas={l === g.cabeza ? g.ligadas : []}
                         conMano={conMano && l === g.cabeza} desplegada={desplegada}
                         onDesplegar={() => setDesplegadas(s => { const x = new Set(s); if (x.has(g.cabeza.id)) x.delete(g.cabeza.id); else x.add(g.cabeza.id); return x; })}
@@ -448,9 +446,9 @@ export default function TarjetaPartida(props: {
   );
 }
 
-function FilaLinea({ l, esLigada, calc, moneda, valorUf, fila, ligadas, conMano, desplegada, onDesplegar, producto, verCostos, editable, primera, ultima, partidas, acc,
+function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplegada, onDesplegar, producto, verCostos, editable, primera, ultima, partidas, acc,
   esCargo, bases, descPartida, descuentoMax }: {
-  l: Linea; esLigada: boolean; calc: Resultado; moneda: Moneda; valorUf?: number | null;
+  l: Linea; esLigada: boolean; calc: Resultado; moneda: Moneda;
   fila?: ReturnType<typeof filasDelCliente>[number]; ligadas: Linea[]; conMano: boolean; desplegada: boolean; onDesplegar: () => void;
   producto: Linea | null; verCostos: boolean; editable: boolean; primera: boolean; ultima: boolean; partidas: PartidaCot[]; acc: AccionesLinea;
   esCargo: boolean; bases: { x: PartidaCot; i: number }[]; descPartida: number; descuentoMax: number | null;
@@ -575,29 +573,23 @@ function FilaLinea({ l, esLigada, calc, moneda, valorUf, fila, ligadas, conMano,
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--y)', fontSize: 'var(--fs-xs)' }}>Listo</button>}
           </div>
         )}
-        {(verCostos || editable) && !esCargo && !fuera && (l.categoria === 'mano_obra' || l.categoria === 'servicio') && (
+        {verCostos && !esCargo && (l.categoria === 'mano_obra' || l.categoria === 'servicio') && (
           // Fase 27: si las horas son propias (pagan sueldos y fijos) o externas, y cuántas por unidad.
           <div className={tp.recurso}>
-            <select value={l.recurso || ''} disabled={!editable} aria-label="Quién hace este trabajo" title="Nosotros: los socios o el personal con contrato. Externo: alguien a quien se le paga por este trabajo"
-              onChange={e => {
-                const recurso = (e.target.value || null) as Linea['recurso'];
-                acc.cambiar(l.id, recurso === 'propio' ? { recurso, pago: null, horasPorUnidad: l.horasPorUnidad ?? horasDeUnidad(l.unidad) }
-                  : { recurso, pago: recurso === 'externo' ? { forma: 'honorarios' } : null, trabajadorId: null });
-              }}
+            <select value={l.recurso || ''} disabled={!editable} aria-label="De quién son las horas" title="Propias: las de los socios o el personal que se cobra"
+              onChange={e => acc.cambiar(l.id, { recurso: (e.target.value || null) as Linea['recurso'] })}
               className={`input ${tp.recursoSelect}`}>
-              <option value="">¿Quién lo hace?</option>
-              <option value="propio">Nosotros</option>
-              <option value="externo">Externo</option>
+              <option value="">¿Propias o externas?</option>
+              <option value="propio">Horas propias</option>
+              <option value="externo">Horas externas</option>
             </select>
-            {l.recurso === 'propio' && !(horasDeUnidad(l.unidad) === 1 && l.horasPorUnidad === 1) && (
+            {l.recurso === 'propio' && (
               <span className={`${tp.horas} ${l.horasPorUnidad ? '' : tp.sinHoras}`}>
                 <CeldaNum valor={l.horasPorUnidad ?? null} decimales={2} sufijo={sufijoHoras(l.unidad)}
                   etiqueta={`Horas propias por cada ${l.unidad && !POR_PIEZA.has(l.unidad) ? l.unidad : 'unidad'}`}
                   onCambiar={v => editable && acc.cambiar(l.id, { horasPorUnidad: v && v > 0 ? v : null })} />
               </span>
             )}
-            {l.recurso === 'externo' && <PagoExterno l={l} moneda={moneda} valorUf={valorUf} editable={editable}
-              onCambiar={patch => acc.cambiar(l.id, patch)} onCosto={costo => acc.ajustar(l.id, { costo })} />}
           </div>
         )}
       </div>

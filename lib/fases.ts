@@ -67,6 +67,8 @@ const MARCAS: Record<number, () => Promise<boolean>> = {
   45: () => tiene(supabase.from('gastos').select('factura, compra_id').limit(1)),
   // Fase 46 (supabase_fase46_visita_a_solicitud.sql): la propuesta de visita con nombre, y el informe desde la solicitud.
   46: () => tiene(supabase.from('informes_servicio').select('solicitud_id', { head: true }).limit(1)),
+  // Fase 47 (supabase_fase47_gente_proyecto.sql): la gente del proyecto, para «¿Vamos bien?».
+  47: () => tiene(supabase.from('cotizaciones').select('gente', { head: true }).limit(1)),
 };
 
 const cache = new Map<number, Promise<boolean>>();

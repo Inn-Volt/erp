@@ -13,14 +13,16 @@ import {
 } from '@/lib/controlProyecto';
 import { sinFactura } from '@/lib/facturaGasto';
 import { anteproyectoService, type LineaPresupuestoBD } from '@/services/anteproyecto';
+import { faseAplicada } from '@/lib/fases';
 import { cobranzaService } from '@/services/cobranza';
-import type { HitoCobro, Linea, Moneda, PartidaCot } from '@/lib/cotizador/tipos';
+import type { GenteProyecto, HitoCobro, Linea, Moneda, PartidaCot } from '@/lib/cotizador/tipos';
 
 export interface CotizacionControl {
   id: string; folio: number; titulo: string | null; items: Linea[]; partidas: PartidaCot[]; moneda: Moneda | null; valor_uf: number | null;
   total: number | null; total_clp: number | null; plan_cobro: HitoCobro[] | null; flujo_plan: unknown;
   trabajo_inicio: string | null; aceptada_at: string | null;
   trabajo_estado?: string | null;
+  gente?: GenteProyecto | null;
 }
 export interface DatosControl {
   cot: CotizacionControl; gastos: GastoCP[]; compras: CompraCP[]; manoObra: ManoObraCP[]; horas: HoraCP[]; cobros: CobroCP[];
@@ -46,9 +48,10 @@ export const controlProyectoService = {
   },
 
   async datos(cotId: string): Promise<DatosControl> {
+    const conGente = await faseAplicada(47);
     const [c, g, k, m, h, cobros, presupuesto] = await Promise.all([
       supabase.from('cotizaciones')
-        .select('id, folio, titulo, items, partidas, moneda, valor_uf, total, total_clp, plan_cobro, flujo_plan, trabajo_inicio, aceptada_at, trabajo_estado')
+        .select(`id, folio, titulo, items, partidas, moneda, valor_uf, total, total_clp, plan_cobro, flujo_plan, trabajo_inicio, aceptada_at, trabajo_estado${conGente ? ', gente' : ''}`)
         .eq('id', cotId).single(),
       supabase.from('gastos').select('*').eq('cotizacion_id', cotId),
       supabase.from('compras')

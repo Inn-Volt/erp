@@ -79,10 +79,24 @@ export const ESTADOS_TRABAJO: { clave: EstadoTrabajo; nombre: string; color: str
 ];
 export const estadoTrabajo = (e?: string | null) => ESTADOS_TRABAJO.find(x => x.clave === e) || ESTADOS_TRABAJO[0];
 
-/** Una línea de la cotización (lo que se guarda en items[]). */
-/** Cómo se le paga a alguien de afuera. */
+/** Fase 47: la gente del proyecto (las cuentas: lib/cotizador/gente.ts). */
 export type FormaPago = 'honorarios' | 'contrato' | 'factura';
+export type PagoPor = 'hora' | 'dia' | 'trabajo';
+/** Tantos días de tantas horas. */
+export interface Tramo { dias: number; horas: number }
+export interface PersonaExterna {
+  id: string; nombre: string; personas: number; forma: FormaPago;
+  /** Lo que recibe cada persona (líquido; con factura, neto) por hora, por día o por todo el trabajo. */
+  por: PagoPor; valor: number;
+  tramos: Tramo[];
+  /** Vacío: todo el proyecto. */
+  partidaId?: string | null;
+}
+/** `valorHora`: lo que valía la hora de la empresa al escribirlo (para el presupuesto del trabajo). */
+export interface EquipoProyecto { personas: number; tramos: Tramo[]; valorHora?: number | null }
+export interface GenteProyecto { externos: PersonaExterna[]; equipo: EquipoProyecto | null }
 
+/** Una línea de la cotización (lo que se guarda en items[]). */
 export interface Linea extends CotizacionItem {
   /** Artículo del catálogo (precio congelado al agregarla). */
   itemId?: string | null;
@@ -114,8 +128,6 @@ export interface Linea extends CotizacionItem {
   horasPorUnidad?: number | null;
   /** Fase 27: la persona del equipo (trabajadores), si se eligió. */
   trabajadorId?: string | null;
-  /** Mano de obra externa: cómo se le paga y cuántos días (vacío: los que salen de la cantidad). */
-  pago?: { forma: FormaPago; dias?: number | null } | null;
 }
 
 export interface PartidaCot extends Partida {
@@ -160,6 +172,8 @@ export interface CotizacionDoc {
   utilidades?: import('@/lib/cotizador/utilidad').UtilidadPorTipo | null;
   /** Fase 27: el tipo de trabajo (las categorías de la Calculadora HH), para el análisis y el tablero. */
   tipo_trabajo?: string | null;
+  /** Fase 47: quién hará el trabajo (interno). */
+  gente?: GenteProyecto | null;
   /** Fase 7: seguimiento del trabajo aprobado. */
   trabajo_estado?: EstadoTrabajo | null;
   trabajo_inicio?: string | null;

@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * «¿Vamos bien?»: el análisis de la cotización abierta, sin pasarla a trabajo ni guardar nada. Responde si
- * conviene, cuánto cuesta mantener la empresa y qué parte paga esta cotización, lo que deja cada partida,
+ * «¿Vamos bien?»: el análisis de la cotización abierta, sin pasarla a trabajo. Se agrega quién hará el trabajo
+ * (`children`: GenteDelProyecto) y responde si conviene, cuánto cuesta mantener la empresa y qué parte paga esta cotización, lo que deja cada partida,
  * hasta dónde se puede bajar el precio y qué líneas bajan el resultado. Interno: solo para quien ve costos,
  * y no sale en el PDF. Las cuentas: lib/cotizador/vamosBien.ts.
  */
@@ -10,7 +10,6 @@
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, CircleAlert, CircleHelp } from 'lucide-react';
 import type { Respuesta, VamosBien as Analisis } from '@/lib/cotizador/vamosBien';
-import { NOMBRE_FORMA } from '@/lib/cotizador/pagoExterno';
 import { formatCLP } from '@/utils';
 import { Modal } from './ui';
 import s from './VamosBien.module.css';
@@ -21,8 +20,8 @@ const TITULO: Record<Respuesta, string> = { bien: 'Vas bien', justo: 'Vas justo'
 const ICONO = { bien: CheckCircle2, justo: CircleAlert, pierde: AlertTriangle, falta: CircleHelp };
 const tono = (v: number) => (v < -0.5 ? s.malo : undefined);
 
-export default function VamosBien({ a, onCerrar }: {
-  a: Analisis; onCerrar: () => void;
+export default function VamosBien({ a, onCerrar, children }: {
+  a: Analisis; onCerrar: () => void; children: React.ReactNode;
 }) {
   const Icono = ICONO[a.respuesta];
   const t = a.total;
@@ -39,29 +38,24 @@ export default function VamosBien({ a, onCerrar }: {
       <div className={`${s.respuesta} ${s[a.respuesta]}`} role="status">
         <Icono size={22} aria-hidden /><div><b>{TITULO[a.respuesta]}</b><span>{a.motivo}</span></div>
       </div>
-      {a.sinMarcar > 0 && <p className={s.nota}>{a.sinMarcar === 1 ? 'Hay una línea' : `Hay ${a.sinMarcar} líneas`} de mano de obra sin marcar: elige «Nosotros» o «Externo» en la misma línea de la cotización.</p>}
+
+      <section className={s.seccion}>
+        <h3>Quién hará el trabajo</h3>
+        {children}
+        {(a.gente.cobra > 0 || a.gente.costoExternos + t.empresa > 0) && (
+          <p className={s.nota}>La cotización cobra {formatCLP(a.gente.cobra)} por mano de obra. Esta gente te cuesta {formatCLP(a.gente.costoExternos + t.empresa)}.</p>
+        )}
+      </section>
 
       <section className={s.seccion}>
         <h3>Lo que deja esta cotización</h3>
         <div className={s.fila}><span>Venta neta (sin IVA)</span><span>{formatCLP(t.venta)}</span></div>
-        <div className={s.fila}><span>Materiales, terceros y operación</span><span>− {formatCLP(t.venta - t.queda)}</span></div>
+        <div className={s.fila}><span>Materiales, servicios y operación</span><span>− {formatCLP(t.venta - t.queda - a.gente.costoExternos)}</span></div>
+        {a.gente.externos.size > 0 && <div className={s.fila}><span>Gente externa<small>{num(a.gente.personasExternas)} {a.gente.personasExternas === 1 ? 'persona' : 'personas'}</small></span><span>− {formatCLP(a.gente.costoExternos)}</span></div>}
         <div className={`${s.fila} ${s.suma}`}><span>Queda</span><span className={tono(t.queda)}>{formatCLP(t.queda)}</span></div>
         <div className={s.fila}><span>Mantener la empresa durante el trabajo<small>{num(t.horas)} h del equipo: sueldos presupuestados y gastos fijos</small></span><span>− {formatCLP(t.empresa)}</span></div>
         <div className={`${s.fila} ${s.suma}`}><span>Resultado</span><span className={t.resultado < 0 ? s.malo : s.bueno}>{formatCLP(t.resultado)}</span></div>
       </section>
-
-      {a.externos.length > 0 && (
-        <section className={s.seccion}>
-          <h3>Lo que le pagas a externos</h3>
-          {a.externos.map(x => (
-            <div className={s.fila} key={x.id}><span>{x.descripcion || 'Sin nombre'}
-              <small>{!x.forma ? 'falta elegir cómo se le paga' : !x.pago ? `${NOMBRE_FORMA[x.forma]} · sin costo` : `${NOMBRE_FORMA[x.forma]} · recibe ${formatCLP(x.pago.recibe)}${x.forma === 'factura' ? ' más IVA' : ' líquidos'} (${num(x.dias)} ${x.dias === 1 ? 'día' : 'días'} a ${formatCLP(x.pago.porDia)})${x.forma === 'factura' ? '' : ` · ${x.forma === 'honorarios' ? 'retención' : 'cotizaciones, aportes y vacaciones'} ${formatCLP(x.pago.aparte)}`}`}</small></span>
-              <span>{formatCLP(x.costo)}</span></div>
-          ))}
-          {a.externos.length > 1 && <div className={`${s.fila} ${s.suma}`}><span>Te cuestan en total</span><span>{formatCLP(a.externos.reduce((v, x) => v + x.costo, 0))}</span></div>}
-          <p className={s.nota}>Ya está dentro de «Materiales, terceros y operación».</p>
-        </section>
-      )}
 
       <section className={s.seccion}>
         <h3>Mantener la empresa</h3>
@@ -101,14 +95,13 @@ export default function VamosBien({ a, onCerrar }: {
         </section>
       )}
 
-      {(a.bajas.length > 0 || a.sinCosto.length > 0 || a.sinHoras > 0 || a.sinOperacion) && (
+      {(a.bajas.length > 0 || a.sinCosto.length > 0 || a.sinOperacion) && (
         <section className={s.seccion}>
           <h3>Para mirar</h3>
           <ul className={s.avisos}>
             {a.bajas.slice(0, 6).map(b => <li key={b.id}><b>{b.descripcion || 'Sin nombre'}</b>: deja {pct(b.utilidad)} y buscas {pct(b.buscada)}. Faltan {formatCLP(b.falta)}.</li>)}
             {a.bajas.length > 6 && <li>Y {a.bajas.length - 6} líneas más bajo la utilidad buscada.</li>}
             {a.sinCosto.length > 0 && <li>Sin costo: {a.sinCosto.slice(0, 4).join(', ')}{a.sinCosto.length > 4 ? ` y ${a.sinCosto.length - 4} más` : ''}.</li>}
-            {a.sinHoras > 0 && <li>{a.sinHoras === 1 ? 'Una línea del equipo no tiene' : `${a.sinHoras} líneas del equipo no tienen`} horas por unidad: complétalas en la línea de la cotización.</li>}
             {a.sinOperacion && <li>No tiene gastos de terreno (bencina, colación, traslados).</li>}
           </ul>
         </section>
