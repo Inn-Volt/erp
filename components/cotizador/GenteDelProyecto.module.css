@@ -19,10 +19,16 @@
 .partida { font-weight: 700; color: var(--muted); }
 .opcion { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-left: 12px; }
 .opcion small { font-size: var(--fs-xs); color: var(--muted); }
+.horas { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-sm); color: var(--text); }
+.horas p { margin: 0; }
 .sugerido { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: var(--fs-sm); color: var(--text); }
 .sugerido p { margin: 0; }
-.arreglar { display: flex; flex-direction: column; gap: 8px; padding: 0.7rem; border-radius: 8px; background: var(--y-soft); font-size: var(--fs-sm); color: var(--text); }
-.arreglar p { margin: 0; }
+.arreglar { padding: 0.6rem 0.7rem; border: 1px solid var(--border2); border-radius: 8px; font-size: var(--fs-sm); color: var(--text); }
+.arreglar summary { cursor: pointer; }
+.arreglar > p { margin: 8px 0; }
+.alerta { border-color: transparent; background: var(--y-soft); }
+.alerta summary { font-weight: 700; }
+.salidas p { margin: 0; }
 .salidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 8px; }
 .salidas > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0.7rem; border-radius: 8px; background: var(--bg2); }
 .salidas button { margin-top: auto; }

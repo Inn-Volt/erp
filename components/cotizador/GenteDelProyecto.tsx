@@ -64,12 +64,7 @@ export default function GenteDelProyecto({ gente, a, partidas, editable, seGuard
             <QueHace x={x} externos={externos} opciones={a.opciones} reparto={a.reparto} editable={editable} onCambiar={y => cambiar(x.id, y)} />
 
             {auto ? (
-              <div className={s.dias}>
-                <span className={s.tramo}>{num(cotizadas)} h de la cotización{x.personas > 1 ? ` entre ${num(x.personas)}` : ''} +
-                  <NumeroInput className="input" min={0} decimales={1} disabled={!editable} value={x.extra ?? 0} mostrarCero ariaLabel="Horas extra de cada persona" onChange={v => cambiar(x.id, { extra: v || null })} /> h extra{x.personas > 1 ? ' cada una' : ''}</span>
-                {tramos.length > 0 && <span className={s.nota}>= {textoTramos(tramos)}</span>}
-                {editable && <button type="button" className="btn btn-ghost btn-xs" onClick={() => cambiar(x.id, { auto: false, extra: null, tramos: tramos.length ? tramos : [DIA] })}>Ajustar los días</button>}
-              </div>
+              <SusHoras x={x} cotizadas={cotizadas} tramos={tramos} editable={editable} onCambiar={y => cambiar(x.id, y)} />
             ) : <>
               {!hace?.size && normales.length > 1 && <div className={s.campos}><label className={s.ancho}><span>Partida</span>
                 <select className="input" value={x.partidaId || ''} disabled={!editable} onChange={e => cambiar(x.id, { partidaId: e.target.value || null })}>
@@ -91,13 +86,13 @@ export default function GenteDelProyecto({ gente, a, partidas, editable, seGuard
               {editable && <button type="button" className="btn btn-ghost btn-xs" aria-label={`Quitar a ${x.nombre || 'esta persona'}`}
                 onClick={() => onCambiar({ externos: externos.filter(y => y.id !== x.id) })}><Trash2 size={13} /></button>}
             </div>
+            {deja !== null && <p className={`${s.deja} ${deja < 0 ? s.pierde : ''}`}>
+              Cobras {formatCLP(cot!.cobra)} por lo que {x.personas > 1 ? 'hacen' : 'hace'} y te cuesta {formatCLP(c!.costo)}: <b>{deja < 0 ? `InnVolt pierde ${formatCLP(-deja)}` : `InnVolt gana ${formatCLP(deja)}`}</b>{deja >= 0 && cot!.ajuste ? `, ${formatCLP(c!.costo - cot!.costo)} menos de lo que planeaste` : ''}.</p>}
             {cot && <Arreglar x={x} costo={c && !c.falta ? c.costo : null} cot={cot} horas={cotizadas} neto={a.total.venta} editable={editable}
               onPago={valor => { setHecho({ id: x.id, valor: x.valor }); cambiar(x.id, { valor }); }}
               onCotizacion={j => setHecho({ id: x.id, volver: onAjustarHH(j.lineas, j.factor) })} />}
             {hecho?.id === x.id && editable && <p className={s.nota}>{'volver' in hecho ? 'Se cambió la HH en la cotización.' : 'Se cambió el pago.'}{' '}
               <button type="button" className="btn btn-ghost btn-xs" onClick={() => { if ('volver' in hecho) hecho.volver(); else cambiar(x.id, { valor: hecho.valor }); setHecho(null); }}>Deshacer</button></p>}
-            {deja !== null && <p className={`${s.deja} ${deja < 0 ? s.pierde : ''}`}>
-              Cobras {formatCLP(cot!.cobra)} por lo que {x.personas > 1 ? 'hacen' : 'hace'} y te cuesta {formatCLP(c!.costo)}: <b>{deja < 0 ? `InnVolt pierde ${formatCLP(-deja)}` : `InnVolt gana ${formatCLP(deja)}`}</b></p>}
           </div>
         );
       })}
@@ -110,8 +105,32 @@ export default function GenteDelProyecto({ gente, a, partidas, editable, seGuard
   );
 }
 
+/** Cuánto trabaja cada persona según la cotización, con sus horas extra (el campo se abre solo si hacen falta). */
+function SusHoras({ x, cotizadas, tramos, editable, onCambiar }: {
+  x: PersonaExterna; cotizadas: number; tramos: Tramo[]; editable: boolean; onCambiar: (c: Partial<PersonaExterna>) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const varias = x.personas > 1, extra = x.extra || 0, conExtra = abierto || extra > 0;
+  const { horas } = jornada(tramos);
+  return (
+    <div className={s.horas}>
+      <p>{horas > 0 ? <><b>{varias ? 'Cada una trabaja' : 'Trabaja'} {num(horas)} h:</b> {textoTramos(tramos)}</>
+        : 'La cotización no dice cuántas horas toma: escríbelas en «Qué hace» o ajusta los días.'}</p>
+      {horas > 0 && (varias || extra > 0) && <p className={s.nota}>{num(cotizadas)} h de la cotización{varias ? ` entre ${num(x.personas)} personas` : ''}{extra > 0 ? `, más ${num(extra)} h extra${varias ? ' cada una' : ''}` : ''}.</p>}
+      {editable && <div className={s.dias}>
+        {conExtra ? <span className={s.tramo}>Horas extra{varias ? ' de cada una' : ''}
+          <NumeroInput className="input" min={0} decimales={1} value={extra} autoFocus={abierto} ariaLabel="Horas extra de cada persona" onChange={v => onCambiar({ extra: v || null })} /> h
+          <button type="button" className={s.quitar} aria-label="Quitar las horas extra" onClick={() => { setAbierto(false); onCambiar({ extra: null }); }}><X size={13} /></button></span>
+          : <button type="button" className="btn btn-ghost btn-xs" onClick={() => setAbierto(true)}><Plus size={12} /> Agregar horas extra</button>}
+        <button type="button" className="btn btn-ghost btn-xs" onClick={() => onCambiar({ auto: false, extra: null, tramos: tramos.length ? tramos : [DIA] })}>Ajustar los días</button>
+      </div>}
+    </div>
+  );
+}
+
 type Cotizado = VamosBien['cotizadoPor'] extends Map<string, infer T> ? T : never;
-/** Cuando cuesta más que lo cotizado: pagarle lo sugerido o subir la HH en la cotización, cada una con lo que dejaría.
+/** Cuando cuesta más que lo cotizado: pagarle lo sugerido o subir la HH en la cotización, cada una con lo que dejaría
+ *  (a la vista si se pierde; cerrado si igual se gana).
  *  Si cuesta lo cotizado o menos, solo la referencia de cuánto pagarle. */
 function Arreglar({ x, costo, cot, horas, neto, editable, onPago, onCotizacion }: {
   x: PersonaExterna; costo: number | null; cot: Cotizado; horas: number; neto: number; editable: boolean;
@@ -131,7 +150,9 @@ function Arreglar({ x, costo, cot, horas, neto, editable, onPago, onCotizacion }
     </div>;
   }
   return (
-    <div className={s.arreglar}>
+    // Si igual se gana, es solo una mejora: queda cerrada. Si se pierde, se muestra de inmediato.
+    <details className={`${s.arreglar} ${cot.cobra < costo ? s.alerta : ''}`} key={cot.cobra < costo ? 'pierde' : 'gana'} open={cot.cobra < costo || undefined}>
+      <summary>{cot.cobra < costo ? 'Cómo no perder' : 'Cómo ganar lo planeado (opcional)'}</summary>
       <p>Te cuesta <b>{formatCLP(costo - cot.costo)}</b> más de lo que cotizaste: {hora(costo)}, y en la cotización {hora(cot.costo)}. {editable && 'Puedes:'}</p>
       <div className={s.salidas}>
         <div>
@@ -150,7 +171,7 @@ function Arreglar({ x, costo, cot, horas, neto, editable, onPago, onCotizacion }
           {editable && <button type="button" className="btn btn-ghost btn-xs" onClick={() => onCotizacion(j)}>Cambiar la cotización</button>}
         </div>
       </div>
-    </div>
+    </details>
   );
 }
 
