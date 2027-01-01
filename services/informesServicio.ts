@@ -17,7 +17,7 @@ const CAMPOS: (keyof ContenidoInforme)[] = ['tipo', 'servicios', 'titulo', 'subt
 export const contenidoDe = (i: InformeServicio): ContenidoInforme =>
   Object.fromEntries(CAMPOS.map(c => [c, c === 'hora_inicio' || c === 'hora_termino' ? i[c] || null : i[c]])) as unknown as ContenidoInforme;
 
-export type InformeNuevo = Partial<ContenidoInforme> & { agendamiento_id?: string | null; cotizacion_id?: string | null };
+export type InformeNuevo = Partial<ContenidoInforme> & { agendamiento_id?: string | null; cotizacion_id?: string | null; solicitud_id?: string | null };
 /** Fila de la lista: sin el cuerpo del informe, que puede ser largo. */
 export type InformeResumen = Pick<InformeServicio, 'id' | 'folio' | 'estado' | 'tipo' | 'titulo' | 'cliente_nombre' | 'direccion' | 'fecha' | 'tecnico_id' | 'firmado_at' | 'updated_at'>;
 const SEL_LISTA = 'id, folio, estado, tipo, titulo, cliente_nombre, direccion, fecha, tecnico_id, firmado_at, updated_at';
@@ -32,11 +32,12 @@ async function pedirIA<T>(cuerpo: object): Promise<T> {
 }
 
 export const informesServicio = {
-  async listar(de: { agendamiento_id?: string; cotizacion_id?: string; cliente_id?: string } = {}): Promise<InformeResumen[]> {
+  async listar(de: { agendamiento_id?: string; cotizacion_id?: string; cliente_id?: string; solicitud_id?: string } = {}): Promise<InformeResumen[]> {
     let q = supabase.from('informes_servicio').select(SEL_LISTA).order('fecha', { ascending: false }).order('folio', { ascending: false }).limit(300);
     if (de.agendamiento_id) q = q.eq('agendamiento_id', de.agendamiento_id);
     if (de.cotizacion_id) q = q.eq('cotizacion_id', de.cotizacion_id);
     if (de.cliente_id) q = q.eq('cliente_id', de.cliente_id);
+    if (de.solicitud_id) q = q.eq('solicitud_id', de.solicitud_id);
     const { data, error } = await q;
     if (error) throw error;
     return (data || []) as InformeResumen[];

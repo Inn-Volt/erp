@@ -3,6 +3,7 @@
  * Cada parte se pide solo si la persona tiene su permiso; si una falla, las demás se ven igual.
  */
 
+import { noDisponible } from '@/lib/faltaEnBase';
 import { supabase } from '@/lib/supabase';
 import { cuentaTrabajo } from '@/lib/cobranza';
 import { apartarParaSii } from '@/lib/contabilidad';
@@ -27,8 +28,11 @@ export interface Cita { id: string; titulo: string; fecha: string; hora_inicio: 
 export interface TrabajoCurso { id: string; folio: number; titulo: string | null; trabajo_estado: string | null; cliente: string | null; /** % cobrado (null sin permiso de cobranza). */ cobrado: number | null }
 export interface DatosInicio {
   pendientes: DatosPendientes;
+  /** Algo no se pudo leer (sin conexión): lo que se ve está incompleto y no se puede decir «estás al día». */
+  incompleto: boolean;
   proximas: Cita[];
-  trabajos: TrabajoCurso[];
+  /** null: no se pudieron leer. */
+  trabajos: TrabajoCurso[] | null;
   cobranza: { porCobrar: number; aparta: number } | null;
   esperando: { cuantas: number; monto: number } | null;
   meta: { cumplido: number; falta: number } | null;
@@ -37,10 +41,10 @@ export interface DatosInicio {
 }
 
 const diasDesde = (iso: string | null) => (iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)) : 0);
-const seguro = async <T>(p: Promise<T>, si: T): Promise<T> => { try { return await p; } catch { return si; } };
+type Seguro = <T>(p: Promise<T>, si: T) => Promise<T>;
 type Cot = Pick<Cotizacion, 'id' | 'folio' | 'estado' | 'total' | 'enviada_at' | 'vista_at' | 'seguimiento_at' | 'created_at'> & { titulo: string | null; total_clp: number | null; valida_hasta: string | null; clientes?: { nombre_cliente: string } | null };
 
-async function cuentas(hoy: string) {
+async function cuentas(hoy: string, seguro: Seguro) {
   if (!(await faseAplicada(25))) return null;
   const [trabajos, abonos, aj, fuera] = await Promise.all([cobranzaService.trabajos(), cobranzaService.abonos(), cobranzaService.ajustes(), cobranzaService.fuera()]);
   const deLaEmpresa = abonos.filter(a => !fuera.has(a.cotizacion_id));
@@ -77,7 +81,10 @@ export async function cargarInicio({ uid, hoy, puede, comercial, nombres }: {
 }): Promise<DatosInicio> {
   const cobra = puede('facturacion.ver') || puede('facturacion.gestionar');
   const verMeta = puede('dashboard.ver') && (puede('cotizaciones.ver_costos') || puede('gastos.aprobar'));
-  const vacio = Promise.resolve({ data: [] as unknown[] });
+  const vacio = Promise.resolve({ data: [] as unknown[], error: null });
+  let incompleto = false;
+  // Si falta un SQL o el permiso, esa parte no va; cualquier otra falla deja el resumen incompleto.
+  const seguro: Seguro = async (p, si) => { try { return await p; } catch (e) { if (!noDisponible(e)) incompleto = true; return si; } };
   let visitas = supabase.from('agendamientos').select('id, titulo, fecha, hora_inicio, direccion, estado, tecnico_id, clientes(nombre_cliente)')
     .gte('fecha', sumarDias(hoy, -1)).lte('fecha', sumarDias(hoy, 7)).neq('estado', 'Cancelada').order('fecha').order('hora_inicio', { nullsFirst: true }).limit(60);
   if (!(comercial && puede('agenda.ver'))) visitas = visitas.eq('tecnico_id', uid);
@@ -96,7 +103,7 @@ export async function cargarInicio({ uid, hoy, puede, comercial, nombres }: {
     supabase.from('tareas').select('id, titulo, descripcion, fecha_limite').eq('asignado_id', uid).in('estado', ['pendiente', 'en_progreso']).order('fecha_limite', { ascending: true, nullsFirst: false }).limit(30),
     puede('informes.crear')
       ? supabase.from('informes_servicio').select('id, folio, titulo, cliente_nombre').eq('estado', 'borrador').eq('tecnico_id', uid).order('updated_at', { ascending: false }).limit(5) : vacio,
-    cobra ? seguro(cuentas(hoy), null) : null,
+    cobra ? seguro(cuentas(hoy, seguro), null) : null,
     verMeta ? seguro(Promise.all([costosEmpresaService.modelo(), metaMensualService.cotizaciones()]).then(([modelo, { aprobadas }]) => {
       const m = mesActual({ aprobadas, modelo, mes: mesLocal(new Date().toISOString()) });
       return m.cumplido === null ? null : { cumplido: m.cumplido, falta: m.falta };
@@ -109,10 +116,13 @@ export async function cargarInicio({ uid, hoy, puede, comercial, nombres }: {
     PERMISOS_FINANZAS.some(puede) ? seguro(finanzasService.vencimientos(hoy), []) : [],
   ]);
 
+  if ([ag, so, co, tr, ta, inf].some(r => r.error && !noDisponible(r.error))) incompleto = true;
+
   const citas = (ag.data || []) as unknown as Cita[];
   const cots = (co.data || []) as unknown as Cot[];
   const curso = (tr.data || []) as unknown as (Omit<TrabajoCurso, 'cliente' | 'cobrado'> & { clientes?: { nombre_cliente: string } | null })[];
   return {
+    incompleto,
     pendientes: {
       hoy,
       atrasados: cta?.atrasados || [],
@@ -129,9 +139,9 @@ export async function cargarInicio({ uid, hoy, puede, comercial, nombres }: {
       impuestos,
     },
     proximas: citas.filter(c => c.fecha > hoy && c.estado !== 'Realizada'),
-    trabajos: curso.map(t => ({ id: t.id, folio: t.folio, titulo: t.titulo, trabajo_estado: t.trabajo_estado, cliente: t.clientes?.nombre_cliente || null, cobrado: cta ? cta.pct.get(t.id) ?? 0 : null })),
+    trabajos: tr.error ? null : curso.map(t => ({ id: t.id, folio: t.folio, titulo: t.titulo, trabajo_estado: t.trabajo_estado, cliente: t.clientes?.nombre_cliente || null, cobrado: cta ? cta.pct.get(t.id) ?? 0 : null })),
     cobranza: cta && { porCobrar: cta.porCobrar, aparta: cta.aparta },
-    esperando: puede('cotizaciones.ver') && comercial ? { cuantas: cots.length, monto: cots.reduce((s, c) => s + Number(c.total_clp ?? c.total), 0) } : null,
+    esperando: puede('cotizaciones.ver') && comercial && !co.error ? { cuantas: cots.length, monto: cots.reduce((s, c) => s + Number(c.total_clp ?? c.total), 0) } : null,
     meta,
     fondo: fondo && (fondo.disponible > 0 || fondo.debemos > 0) ? { disponible: fondo.disponible, debemos: fondo.debemos } : null,
   };

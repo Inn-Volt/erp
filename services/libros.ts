@@ -4,6 +4,7 @@
  * sin ella, los cobros de «Por facturar» marcados «Facturado».
  */
 
+import { noDisponible } from '@/lib/faltaEnBase';
 import { supabase } from '@/lib/supabase';
 import { desglosarCobro, f29Estimado, ivaDelMes, type Desglose } from '@/lib/contabilidad';
 import { sinFactura } from '@/lib/facturaGasto';
@@ -65,6 +66,8 @@ export async function cargarLibros({ desde, hasta, verCompras }: { desde: string
     supabase.from('mano_obra').select('costo, monto_liquido').eq('honorarios', true).gte('fecha', desde).lte('fecha', hasta),
     cobranzaService.ajustes(),
   ]);
+  if (g.error) throw g.error;
+  if (mo.error && !noDisponible(mo.error)) throw mo.error;
   return {
     ventas: v.filas, porDocumentos: v.porDocumentos, compras, sinCompras: !verCompras, ajustes,
     gastos: sinFactura((g.data || []) as { monto: number; compra_id?: string | null }[]).reduce((s, x) => s + Number(x.monto), 0),

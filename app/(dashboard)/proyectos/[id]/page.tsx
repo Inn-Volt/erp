@@ -6,18 +6,20 @@
  * OT y tareas. Se le unen cotizaciones u OT existentes, o se crean nuevas.
  */
 
-import { Chip, Cifra, Cifras } from '@/components/Piezas';
+import { Chip, Cifra, Cifras, Vacio } from '@/components/Piezas';
 import { ChipTrabajo } from '@/components/trabajos/ChipEstado';
 import { encendido } from '@/lib/modulos';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ClipboardList, Edit3, FileText, ListTodo, Plus, Receipt } from 'lucide-react';
+import NoCargo from '@/components/NoCargo';
 import PageHeader from '@/components/PageHeader';
 import { enlaceCotizacion } from '@/lib/enlaces';
 import ChipEstadoOT from '@/components/ChipEstadoOT';
 import NuevoProyecto from '@/components/proyectos/NuevoProyecto';
 import { EstadoPill } from '@/components/cotizador/ui';
+import { noDisponible } from '@/lib/faltaEnBase';
 import { supabase } from '@/lib/supabase';
 import { ESTADOS_PROYECTO, folioProyecto, proyectosService, type Proyecto, type ResumenProyecto } from '@/services/fase5';
 import { folioOT, type EstadoOT } from '@/services/operacion';
@@ -38,6 +40,7 @@ export default function DetalleProyectoPage() {
   const { puede } = usePermisos();
   const { success, error: toastError } = useToast();
   const [p, setP] = useState<Proyecto | null>(null);
+  const [estado, setEstado] = useState<'cargando' | 'listo' | 'fallo'>('cargando');
   const [r, setR] = useState<ResumenProyecto | null>(null);
   const [cots, setCots] = useState<CotFila[]>([]);
   const [ots, setOts] = useState<OTFila[]>([]);
@@ -47,17 +50,18 @@ export default function DetalleProyectoPage() {
   const [editar, setEditar] = useState(false);
   const gestiona = puede('proyectos.gestionar');
 
-  const cargar = useCallback(async () => {
-    const pr = await proyectosService.get(id).catch(() => null);
-    setP(pr);
-    if (!pr) return;
+  const leer = useCallback(async () => {
+    // Un enlace mal escrito tampoco existe (22P02).
+    const pr = await proyectosService.get(id).catch(e => { if ((e as { code?: string })?.code === '22P02') return null; throw e; });
+    if (!pr) { setP(null); return; }
     const [res, c, o, t] = await Promise.all([
       proyectosService.resumenes(),
       supabase.from('cotizaciones').select('*').eq('proyecto_id', id).order('folio'),
       supabase.from('ordenes_trabajo').select('id, folio, titulo, estado, fecha_programada, proyecto_id').eq('proyecto_id', id).order('folio'),
       supabase.from('tareas').select('id, titulo, estado, asignado_id, fecha_limite').eq('proyecto_id', id).order('fecha_limite'),
     ]);
-    setR(res[id] || null);
+    for (const x of [c, o, t]) if (x.error && !noDisponible(x.error)) throw x.error;
+    setP(pr); setR(res[id] || null);
     setCots((c.data || []) as CotFila[]); setOts((o.data || []) as OTFila[]); setTareas((t.data || []) as TareaFila[]);
     if (pr.cliente_id) {
       const [sc, so] = await Promise.all([
@@ -67,6 +71,9 @@ export default function DetalleProyectoPage() {
       setSueltas({ cots: (sc.data || []) as CotFila[], ots: (so.data || []) as OTFila[] });
     }
   }, [id]);
+  const cargar = useCallback(() => leer().then(() => setEstado('listo'), () => {
+    setEstado('fallo'); toastError('No se pudo cargar el proyecto');
+  }), [leer, toastError]);
   useEffect(() => { cargar(); vendedoresService.mapa().then(setEquipo); }, [cargar]);
 
   const unir = async (tabla: 'cotizaciones' | 'ordenes_trabajo', fila: string, proyecto: string | null) => {
@@ -80,6 +87,13 @@ export default function DetalleProyectoPage() {
     if (error) toastError(error.message); else cargar();
   };
 
+  if (!p && estado !== 'cargando') return (
+    <div className="anim-in">
+      <PageHeader title="Proyecto" volver={{ href: '/proyectos', label: 'Proyectos' }} />
+      {estado === 'fallo' ? <NoCargo titulo="No se pudo cargar el proyecto" onReintentar={() => { setEstado('cargando'); cargar(); }} />
+        : <section className="panel-y"><Vacio titulo="No encontramos este proyecto" accion={<Link className="btn btn-primary" href="/proyectos">Ver los proyectos</Link>}>Puede que se haya borrado o que no tengas permiso para verlo.</Vacio></section>}
+    </div>
+  );
   if (!p) return <div className="anim-in"><div className="skeleton" style={{ height: 240 }} /></div>;
   const e = ESTADOS_PROYECTO.find(x => x.clave === p.estado)!;
   // Fase 7: el avance son sus trabajos terminados; la venta y el costo cotizado, la suma de sus trabajos.

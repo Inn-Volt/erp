@@ -12,8 +12,10 @@
  */
 
 import { useEffect, useState } from 'react';
+import NoCargo from '@/components/NoCargo';
 import { Bloque, Cifra, Cifras } from '@/components/Piezas';
 import { sinFactura } from '@/lib/facturaGasto';
+import { noDisponible } from '@/lib/faltaEnBase';
 import { supabase } from '@/lib/supabase';
 import { leerTodo } from '@/lib/leerTodo';
 import { finDeMes, mesDe } from '@/lib/meses';
@@ -44,6 +46,8 @@ const pct = (v: number | null) => (v === null ? '—' : `${v.toFixed(1).replace(
 export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) {
   const { puede, cargando } = usePermisos();
   const [d, setD] = useState<Datos | null>(null);
+  const [fallo, setFallo] = useState(false);
+  const [vuelta, setVuelta] = useState(0);
   const verCobros = puede('facturacion.ver') || puede('facturacion.gestionar');
   const verCostos = puede('cotizaciones.ver_costos');
 
@@ -59,6 +63,8 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
         verCostos ? leerTodo((a, b) => supabase.from('cotizacion_resultado').select('*').order('cotizacion_id').range(a, b)) : Promise.resolve({ data: null }),
         verCostos ? supabase.from('ajustes_cotizacion').select('estructura_costos').eq('id', 1).maybeSingle() : Promise.resolve({ data: null }),
       ]);
+      // Un corte de internet no son $0: mejor avisar que mostrar un total falso.
+      for (const r of [pf, gastos, compras, comprasImpagas, res, ajustes] as { error?: unknown }[]) if (r.error && !noDisponible(r.error)) throw r.error;
       type PF = { etapa: string; monto: number; monto_pagado: number | null; fecha_pago: string | null; fecha_factura: string | null; vencimiento: string | null; created_at: string };
       const filas = (pf.data || []) as PF[];
       // Por cobrar: lo que falta pagar, tenga o no factura (un anticipo se cobra antes de facturar).
@@ -93,7 +99,7 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
             cobradoMes: abonos.filter(a => a.fecha >= desde && a.fecha <= hasta).reduce((s, a) => s + a.monto, 0),
             porCobrar: r.porCobrar, vencido: r.atrasado, tramos: r.tramos, entra30: r.atrasado,
           };
-        } catch { /* sin permiso o sin la fase: queda lo de «Por facturar» */ }
+        } catch (e) { if (!noDisponible(e)) throw e; /* sin permiso o sin la fase: queda lo de «Por facturar» */ }
       }
 
       const costoCompra = (c: { tipo_doc: string; neto: number; exento: number; total: number }) =>
@@ -104,7 +110,8 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
       let porCliente: Datos['porCliente'] = [];
       if (res.data) {
         const resultados = res.data as ResultadoTrabajo[];
-        const { data: terminados } = await supabase.from('cotizaciones').select('id, clientes(nombre_cliente)').eq('estado', 'Aprobada').eq('trabajo_estado', 'terminado');
+        const { data: terminados, error: sinTerminados } = await supabase.from('cotizaciones').select('id, clientes(nombre_cliente)').eq('estado', 'Aprobada').eq('trabajo_estado', 'terminado');
+        if (sinTerminados) throw sinTerminados;
         const term = (terminados || []) as unknown as { id: string; clientes?: { nombre_cliente: string } | null }[];
         const mapa = new Map(resultados.map(r => [r.cotizacion_id, r]));
         const conCostos = term.filter(t => costoReal(mapa.get(t.id)) > 0);
@@ -137,9 +144,10 @@ export default function PanelDinero({ ventaNetaMes }: { ventaNetaMes: number }) 
         margen, porCliente, gastosFijos, ventaNetaMes,
         margenContribucion: margen && margen.venta > 0 ? (margen.venta - margen.costo) / margen.venta : null,
       });
-    })().catch(() => setD(null));
-  }, [cargando, verCobros, verCostos, ventaNetaMes]);
+    })().then(() => setFallo(false), () => { setD(null); setFallo(true); });
+  }, [cargando, verCobros, verCostos, ventaNetaMes, vuelta]);
 
+  if (fallo) return <NoCargo titulo="No se pudo cargar el dinero" onReintentar={() => { setFallo(false); setVuelta(v => v + 1); }} />;
   if (!d || (!verCobros && !verCostos)) return null;
   const minimo = d.minimo?.real ?? d.minimo?.presupuestado ?? null;
   const caja = d.sale30 === null ? null : d.entra30 - d.sale30;

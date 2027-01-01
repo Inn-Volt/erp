@@ -15,8 +15,12 @@ export function desglosarCobro(monto: number, cot?: { subtotal?: number | null; 
   }
   const iva = Math.round((total * cIva) / cTotal);
   // Lo exento de la cotización: el neto que no paga IVA (subtotal − base del IVA).
-  const exentoCot = Math.max(0, cSub - cIva / 0.19);
-  const exento = exentoCot >= 1 ? Math.min(total - iva, Math.round((total * exentoCot) / cTotal)) : 0;
+  // Si el IVA es el 19 % de todo el neto (redondeado al peso, o al centésimo en UF), no hay nada exento:
+  // la diferencia de $1 a $3 que deja el redondeo no es una línea exenta.
+  const enPesos = cTotal >= 2000 && Number.isInteger(cSub) && Number.isInteger(cIva);
+  const todoAfecto = Math.abs(cSub * 0.19 - cIva) <= (enPesos ? 0.5 : 0.005) + 1e-6;
+  const exentoCot = todoAfecto ? 0 : Math.max(0, cSub - cIva / 0.19);
+  const exento = exentoCot > 0 ? Math.min(total - iva, Math.round((total * exentoCot) / cTotal)) : 0;
   return { neto: total - iva - exento, exento, iva, total };
 }
 

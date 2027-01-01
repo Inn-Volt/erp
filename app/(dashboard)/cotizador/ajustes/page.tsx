@@ -11,8 +11,9 @@ import PlanCobro from '@/components/cotizador/PlanCobro';
 import { revisarPlan } from '@/lib/cotizador/planCobro';
 import { PLAN_COBRO_BASE } from '@/lib/cotizador/tipos';
 import EditorFormato from '@/components/EditorFormato';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
+import NoCargo from '@/components/NoCargo';
 import PageHeader from '@/components/PageHeader';
 import FaltaSQL from '@/components/FaltaSQL';
 import NumeroInput from '@/components/NumeroInput';
@@ -32,15 +33,19 @@ export default function AjustesCotPage() {
   useEffect(() => { costosEmpresaService.modelo().then(m => setEquilibrio(m?.tarifaReal ?? m?.tarifaEquilibrio ?? null)); }, []);
   const [proximo, setProximo] = useState('');
   const [falta, setFalta] = useState(false);
+  const [fallo, setFallo] = useState(false);
   const [guardando, setGuardando] = useState(false);
 
-  useEffect(() => {
+  const cargar = useCallback(() => {
+    setFallo(false);
     Promise.all([ajustesService.get(), ajustesService.ultimoNumero()])
       .then(([x, n]) => { setA(x); setUltimo(n); })
-      .catch(e => { if (faltaFase4(e)) setFalta(true); else toastError(e instanceof Error ? e.message : 'No se pudo cargar'); });
-  }, [toastError]);
+      .catch(e => { if (faltaFase4(e)) setFalta(true); else setFallo(true); });
+  }, []);
+  useEffect(() => { cargar(); }, [cargar]);
 
   if (falta) return <div className="anim-in"><PageHeader title="Ajustes de cotización" /><FaltaSQL /></div>;
+  if (fallo) return <div className="anim-in"><PageHeader title="Ajustes de cotización" /><NoCargo titulo="No se pudieron cargar los ajustes" onReintentar={cargar} /></div>;
   if (!a) return <div className="skeleton" style={{ height: 300 }} />;
 
   const guardar = async () => {

@@ -333,12 +333,12 @@ export default function EditorCotizacion({ id, clonarDe, clienteInicial, solicit
           const inf = await informesServicio.leer(informeInicial).catch(() => null);
           if (inf) {
             const enlazar = await faseAplicada(37);
-            // La solicitud de donde salió la visita también queda cotizada.
-            const visitaDe = inf.agendamiento_id ? (await supabase.from('agendamientos').select('solicitud_id').eq('id', inf.agendamiento_id).maybeSingle()).data : null;
+            // La solicitud de donde salió el informe (o su visita) también queda cotizada.
+            const visitaDe = inf.agendamiento_id && !inf.solicitud_id ? (await supabase.from('agendamientos').select('solicitud_id').eq('id', inf.agendamiento_id).maybeSingle()).data : null;
             Object.assign(nuevo, {
               cliente_id: nuevo.cliente_id || inf.cliente_id, titulo: nuevo.titulo || tituloCorto(inf.titulo),
               descripcion_general: introCotizacion(inf),
-              solicitud_id: nuevo.solicitud_id || visitaDe?.solicitud_id || null,
+              solicitud_id: nuevo.solicitud_id || inf.solicitud_id || visitaDe?.solicitud_id || null,
               ...(enlazar ? { informe_id: inf.id, incluir_fotos: fotosParaCotizar(inf).length > 0 } : {}),
             });
             if (!nuevo.cliente_id && inf.cliente_nombre.trim()) setBuscaCliente(inf.cliente_nombre.trim());

@@ -99,7 +99,10 @@ export interface InformeServicio {
   subtitulo: string | null; instalacion: string | null;
   cliente_id: string | null; cliente_nombre: string; cliente_rut: string | null;
   direccion: string | null; contacto: string | null;
-  agendamiento_id: string | null; cotizacion_id: string | null; tecnico_id: string | null;
+  agendamiento_id: string | null; cotizacion_id: string | null;
+  /** Fase 46: de qué solicitud salió. */
+  solicitud_id?: string | null;
+  tecnico_id: string | null;
   /** Nombre y cargo del responsable: los copia la base desde su cuenta y quedan fijos al terminar. */
   responsable_nombre: string | null; responsable_cargo: string | null;
   fecha: string; hora_inicio: string | null; hora_termino: string | null;

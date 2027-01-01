@@ -6,6 +6,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FileText } from 'lucide-react';
+import NoCargo from '@/components/NoCargo';
 import PageHeader from '@/components/PageHeader';
 import { Vacio } from '@/components/Piezas';
 import FichaTrabajo from '@/components/trabajos/FichaTrabajo';
@@ -22,15 +23,18 @@ export default function TrabajoPage() {
   const { error: toastError } = useToast();
   const [d, setD] = useState<{ t: Ficha | null; plan: HitoCobro[]; responsable: string | null } | null>(null);
 
+  const [fallo, setFallo] = useState(false);
   const cargar = useCallback(async () => {
+    setFallo(false);
     try {
       const [t, aj, equipo] = await Promise.all([trabajosService.ficha(id), cobranzaService.ajustes(), vendedoresService.mapa().catch(() => ({}))]);
       const persona = t?.vendedor_id ? (equipo as Record<string, { nombre: string }>)[t.vendedor_id] : null;
       setD({ t, plan: t ? planDeTrabajo(t, aj.plan) : [], responsable: persona?.nombre || null });
-    } catch (e) { toastError(e instanceof Error ? e.message : 'No se pudo cargar el trabajo'); }
+    } catch (e) { setFallo(true); toastError(e instanceof Error ? e.message : 'No se pudo cargar el trabajo'); }
   }, [id, toastError]);
   useEffect(() => { cargar(); }, [cargar]);
 
+  if (!d && fallo) return <div className="anim-in"><PageHeader title="Trabajo" volver={{ href: '/trabajos', label: 'Trabajos' }} /><NoCargo titulo="No se pudo cargar el trabajo" onReintentar={cargar} /></div>;
   if (!d) return <Cargando />;
   if (!d.t || d.t.estado !== 'Aprobada') return (
     <div className="anim-in">

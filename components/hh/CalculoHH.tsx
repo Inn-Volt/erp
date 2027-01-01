@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import NoCargo from '@/components/NoCargo';
 import FaltaSQL from '@/components/FaltaSQL';
 import { usePermisos } from '@/hooks/usePermisos';
 import { useToast } from '@/hooks/useToast';
@@ -53,11 +54,13 @@ export default function CalculoHH() {
   const [errInd, setErrInd] = useState('');
   const [leyendoInd, setLeyendoInd] = useState(false);
   const [falta, setFalta] = useState(false);
+  const [fallo, setFallo] = useState(false);
   const [pestana, setPestana] = useState<Pestana>('calcular');
 
   const cargar = useCallback(async () => {
+    setFallo(false);
     try { setCat(await hhService.catalogo()); }
-    catch (e) { if (faltaFase23(e)) setFalta(true); else toastError(mensajeHH(e, 'No se pudo cargar la calculadora.')); }
+    catch (e) { if (faltaFase23(e)) setFalta(true); else { setFallo(true); toastError(mensajeHH(e, 'No se pudo cargar la calculadora.')); } }
   }, [toastError]);
   const leerIndicadores = useCallback(async () => {
     try { setInd(await hhService.indicadores()); setErrInd(''); }
@@ -67,6 +70,7 @@ export default function CalculoHH() {
   useEffect(() => { cargar(); leerIndicadores(); }, [cargar, leerIndicadores]);
 
   if (falta) return <FaltaSQL archivo="supabase_fase23_calculo_hh.sql" />;
+  if (!cat && fallo) return <NoCargo titulo="No se pudo cargar la calculadora" onReintentar={cargar} />;
   if (!cat) return <div className="skeleton" style={{ height: 260 }} />;
 
   const dia = ind ?? respaldoDia(cat.parametros);
