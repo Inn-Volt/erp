@@ -453,6 +453,8 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
   producto: Linea | null; verCostos: boolean; editable: boolean; primera: boolean; ultima: boolean; partidas: PartidaCot[]; acc: AccionesLinea;
   esCargo: boolean; bases: { x: PartidaCot; i: number }[]; descPartida: number; descuentoMax: number | null;
 }) {
+  // Con los costos ocultos, los de la biblioteca se muestran solo al tocar «Ajustar costo y utilidad».
+  const [ajustando, setAjustando] = useState(false);
   // Un material que no se cobra: se ve su costo y su precio (por si vuelve a cobrarse), pero no suma.
   const fuera = sinCobro(l);
   const c = fuera ? valorDeLinea(l, moneda) : calc.lineas.get(l.id);
@@ -555,14 +557,20 @@ function FilaLinea({ l, esLigada, calc, moneda, fila, ligadas, conMano, desplega
             {desplegada ? '▾ Ocultar la instalación' : `▸ Incluye instalación: ${ligadas.map(m => m.descripcion).join(', ')}`}
           </button>
         )}
-        {nueva && editable && !verCostos && !esCargo && (
-          // Con los costos ocultos, el precio de lo nuevo sale de aquí.
+        {editable && !verCostos && !esCargo && !nueva && !ajustando && (
+          <button type="button" className="toque" onClick={() => setAjustando(true)} title="Cambia el costo o la utilidad solo en esta cotización; la biblioteca sigue igual"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--y)', fontSize: 'var(--fs-xs)', padding: '0.15rem 0.3rem', textAlign: 'left' }}>Ajustar costo y utilidad</button>
+        )}
+        {editable && !verCostos && !esCargo && (nueva || ajustando) && (
+          // Con los costos ocultos, el costo y la utilidad se cambian aquí, sin tocar la biblioteca.
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4, paddingLeft: 4, alignItems: 'center', fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
             <span>Costo</span>
-            <span style={{ width: 120 }}><CeldaNum valor={l.costo} onCambiar={v => acc.cambiar(l.id, { costo: v ?? 0 })} etiqueta="Costo unitario" prefijo={moneda === 'UF' ? 'UF' : '$'} decimales={moneda === 'UF' ? 4 : 0} /></span>
-            <QuitarIva l={l} moneda={moneda} onCosto={patch => acc.cambiar(l.id, patch)} />
+            <span style={{ width: 120 }}><CeldaNum valor={l.costo} onCambiar={v => acc.ajustar(l.id, { costo: v ?? 0 })} etiqueta="Costo unitario" prefijo={moneda === 'UF' ? 'UF' : '$'} decimales={moneda === 'UF' ? 4 : 0} /></span>
+            <QuitarIva l={l} moneda={moneda} onCosto={patch => acc.ajustar(l.id, patch)} />
             <span>Utilidad</span>
-            <span style={{ width: 84 }}><CeldaNum valor={c?.margenReal} decimales={1} sufijo="%" etiqueta="Utilidad %" onCambiar={v => { if (v !== null) acc.cambiar(l.id, { ganancia: gananciaParaUtilidad(v, l.descuento) }); }} /></span>
+            <span style={{ width: 84 }}><CeldaNum valor={c?.margenReal} decimales={1} sufijo="%" etiqueta="Utilidad %" onCambiar={v => { if (v !== null) acc.ajustar(l.id, { ganancia: gananciaParaUtilidad(v, l.descuento) }); }} /></span>
+            {!nueva && <button type="button" className="toque" onClick={() => setAjustando(false)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--y)', fontSize: 'var(--fs-xs)' }}>Listo</button>}
           </div>
         )}
         {verCostos && !esCargo && (l.categoria === 'mano_obra' || l.categoria === 'servicio') && (
